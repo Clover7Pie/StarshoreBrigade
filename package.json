@@ -1,0 +1,21 @@
+{
+  "name": "starshore-brigade",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node docs/checks/check_openings.mjs && node docs/checks/build_book.mjs --check",
+    "build": "tsc --noEmit && vite build && node scripts/check-interactions.mjs",
+    "preview": "vite preview",
+    "deploy": "npm test && npm run build && node scripts/publish.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

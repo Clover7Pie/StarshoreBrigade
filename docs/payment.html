@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星岸破魔團 · 出招操作示意</title>
+<style>
+:root { color-scheme:dark; --gold:#ffe1a0; --glacier:#96ebff; --line:#82cef94d; --gap:clamp(8px,2.3dvh,22px) }
+* { box-sizing:border-box }
+body { margin:0; background:radial-gradient(ellipse at 50% 54%,#1a6485 0%,#103b58 42%,#061a30 85%); color:#edf8ff; font:16px/1.5 "Microsoft JhengHei","PingFang TC",sans-serif; }
+button, input, label { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button { border:0; background:none; padding:0; min-height:44px; }
+button:disabled { cursor:default }
+button:focus-visible, input:focus-visible { outline:3px solid white; outline-offset:3px }
+svg { width:1.4em; height:1.4em; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
+#sky { z-index:-1; width:100%; height:100%; position:fixed; inset:0; stroke:none }
+main { max-width:1200px; margin:auto; min-height:100vh; min-height:100dvh; padding:0 max(18px,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(18px,env(safe-area-inset-right)); display:flex; flex-direction:column; }
+header,footer,.bar, .options, .tabs, .stats, .slots, .hand, .stat, .toggle { display:flex;align-items:center;justify-content:center }
+header, footer { justify-content:space-between; gap:10px; font-size:14px; color:#c0dbee; padding:8px 0 }
+header { border-bottom:1px solid var(--line) }
+.brand { color:var(--gold); font:bold 19px "PMingLiU","Songti TC",serif;letter-spacing:3px }
+.brand svg {margin-right:6px}
+.options { gap:18px }
+.toggle { min-height:44px;gap:9px }
+input { margin:0;width:35px;height:20px;appearance:none;background:#234a65;border:1px solid #7ca4bc;border-radius:14px;padding:2px }
+input:before {content:"";display:block;width:14px;height:14px;border-radius:9px;background:#e6f3f7}
+input:checked { background:#d8ad57;border-color:#ffd780 }
+input:checked:before { transform:translateX(15px);background:#09233b }
+.reset { min-width:44px;color:var(--gold) }
+.reset svg { margin-right:4px }
+section { flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:var(--gap); padding:var(--gap) 0; text-align:center }
+.tabs { border-radius:12px; background:#061b3180;border:1px solid var(--line);padding:3px;gap:3px }
+.tabs button { width:clamp(78px,11vw,115px);border-radius:8px;font-size:15px;letter-spacing:1px;color:#bad3e6 }
+.tabs button[aria-pressed=true] {background:#265374; color:white;box-shadow:inset 0 0 0 1px #7bb4ce84}
+.stats { gap:24px;min-height:36px; font-size:26px;font-weight:bold; font-variant-numeric:tabular-nums }
+.stat { gap:7px; text-shadow:0 1px 3px #09223b }
+.stat svg {color:var(--glacier);width:1.15em;height:1.15em}
+.stat:first-child svg {color:#ffcd85}
+.stat:last-child svg {color:#ffedb5}
+.move { display:grid;gap:12px;justify-items:center }
+#cast { position:relative; width:min(76vw,340px); height:clamp(54px,10dvh,94px); font:700 clamp(30px,6dvh,52px)/1.1 "PMingLiU","Songti TC",serif; letter-spacing:.15em; padding-left:.15em; border-block:1px solid #b3e5ff66; color:#e7f5ff; background:linear-gradient(90deg,transparent,#0b2f4aab,transparent) }
+#cast::before,#cast::after {content:"✦";position:absolute;top:50%;transform:translateY(-50%);font:20px serif;color:#a2ccdf }
+#cast::before { left:4% } #cast::after { right:4% }
+#cast:enabled { color:#fff7d6; text-shadow:0 0 10px #ffc34c,0 1px 2px #4b2000; border-color:#ffdf94; background:linear-gradient(90deg,transparent,#a36117cc,#ae6c18d9,#a36117cc,transparent); box-shadow:0 0 26px #ffb02565,inset 0 0 16px #ffe59b66; animation:glow 1.4s ease-in-out infinite alternate }
+#cast:enabled::before,#cast:enabled::after {color:#ffecac;font-size:32px}
+@keyframes glow { to { box-shadow:0 0 35px #ffb025a0,inset 0 0 32px #ffe59b88; text-shadow:0 0 16px #ffd759,0 1px 2px #4b2000 } }
+.slots { gap:14px }
+.slot { background:#051b2e70;border:1.5px dashed #93d3ec9c;border-radius:10px;width:clamp(46px,7dvh,64px);height:clamp(54px,9dvh,82px);font-size:19px;color:#9ccae0 }
+.slot:disabled:not([data-c]) {color:#7aafca}
+[data-c="冰"] {--tone:#78eeff;--hue:#1657a3}
+[data-c="火"] {--tone:#ffb998;--hue:#a92e20}
+[data-c="電"] {--tone:#ffe78d;--hue:#936009}
+[data-c="暗"] {--tone:#edcbff;--hue:#613093}
+[data-c="物"] {--tone:#e6f4ff;--hue:#3c5f79}
+[data-c] {background:radial-gradient(ellipse at 50% 18%,var(--hue) 0%,#091c36 130%);border:1.5px solid var(--tone); box-shadow:0 4px 12px #06162573, inset 0 0 11px #92daff20;color:#fff; position:relative }
+[data-c] svg { color:var(--tone);filter:drop-shadow(0 1px 3px #08142174) }
+.hand { gap:clamp(5px,1.25vw,16px); max-width:100%; user-select:none;-webkit-user-select:none }
+.card {width:clamp(44px,min(12vw,12dvh),110px);height:clamp(70px,min(18vw,17dvh),152px); border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;font-size:clamp(14px,2dvh,18px);font-weight:bold }
+.card::before {content:"";position:absolute;inset:4px;border-radius:8px;border:1px solid var(--tone);opacity:.33}
+.card svg { width:55%;height:45%;stroke-width:1.4 }
+.card.selected { visibility:hidden }
+.card:disabled { opacity:.55 }
+.slot[data-c]::after {content:"↩";font-size:12px;position:absolute;right:3px;bottom:0;opacity:.75}
+#hint { min-height:24px;color:#e0f4ff;font-size:15px; margin:0 }
+#hint.ready { color:var(--gold);font-weight:bold }
+footer {border-top:1px solid var(--line);justify-content:center;letter-spacing:.5px;font-size:13px;text-align:center}
+@media(hover:hover) { [data-c]:enabled:hover, .reset:hover, #cast:enabled:hover {filter:brightness(1.27)} }
+@media(prefers-reduced-motion:reduce) {#cast:enabled{animation:none}}
+@media(max-height:560px){
+ :root{--gap:clamp(3px,1.5dvh,8px)}
+ header {padding:0;font-size:13px} .brand{font-size:16px} .options{gap:8px}
+ .move {gap:5px} .stats{min-height:24px;font-size:19px} #cast{height:44px;width:260px;font-size:29px}
+ .slot{height:48px;width:44px} .card{height:clamp(66px,21dvh,105px);width:clamp(52px,16dvh,76px);gap:0}
+ .tabs{position:absolute;top:50%;left:max(14px,env(safe-area-inset-left));transform:translateY(-65%);flex-direction:column}
+ .tabs button{width:56px;font-size:13px} section{position:relative}
+ footer{display:none} #hint{font-size:13px;min-height:20px}
+}
+@media(max-width:580px) {header{font-size:12px}.brand{font-size:15px;letter-spacing:0}.brand svg, .reset svg{display:none}.options{gap:6px}main{padding-inline:9px}.stats{gap:12px}}
+@media(max-width:480px) and (max-height:560px){.tabs{position:static;flex-direction:row;transform:none}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+ <defs>
+  <symbol id="s-star" viewBox="0 0 24 24"><path d="M12 1 14 9 22 12 14 15 12 23 10 15 2 12 10 9Z"/><circle cx="12" cy="12" r="8" stroke-width=".7"/></symbol>
+  <symbol id="s-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+  <symbol id="s-sword" viewBox="0 0 24 24"><path d="M9 17 21 5V2h-4L6 14M4 12l8 8M7 17l-5 5M2 20l2 2"/></symbol>
+  <symbol id="s-hour" viewBox="0 0 24 24"><path d="M5 2h14M5 22h14M7 2v4c0 3 5 5 5 6s-5 3-5 6v4M17 2v4c0 3-5 5-5 6s5 3 5 6v4M8 6h8M8 19l4-3 4 3Z"/></symbol>
+  <symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM12 6v12"/></symbol>
+  <symbol id="s-draw" viewBox="0 0 24 24"><path d="M5 18H2V3h12v3M7 8h14v14H7ZM14 11v8M10 15h8"/></symbol>
+  <symbol id="s-冰" viewBox="0 0 24 24"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></symbol>
+  <symbol id="s-火" viewBox="0 0 24 24"><path d="M11 2c1 6-6 7-6 13 0 5 4 7 7 7s8-2 8-8c0-3-2-6-3-7 0 2-1 4-2 4 1-5-2-8-4-9Z"/><path d="M11 22c-4-3 0-5 1-8 1 3 5 5 1 8"/></symbol>
+  <symbol id="s-電" viewBox="0 0 24 24"><path d="M14 1 3 14h8L9 23 21 9h-8Z"/></symbol>
+  <symbol id="s-暗" viewBox="0 0 24 24"><path d="M19 17A10 10 0 0 1 8 3a10 10 0 1 0 11 14Z"/><path d="m16 3 1.4 3.6L21 8l-3.6 1.4L16 13l-1.4-3.6L11 8l3.6-1.4Z"/></symbol>
+  <symbol id="s-物" viewBox="0 0 24 24"><path d="m3 2 4 1 12 13-3 3L3 6ZM13 20l7-7M18 18l4 4M10 14l-3 4-2-2 4-3M14 8l4-5 4-1-1 4-5 5M4 14l6 6M6 18l-4 4"/></symbol>
+ </defs>
+</svg>
+<svg id="sky" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1400 840">
+ <defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#53c6ce" stop-opacity=".32"/><stop offset="1" stop-color="#051831"/></linearGradient>
+ <pattern id="night" width="233" height="191" patternUnits="userSpaceOnUse"><path fill="#a3dfff" d="m51 37 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/><circle fill="white" cx="183" cy="99" r="1.1"/><circle fill="white" cx="88" cy="170" r="1.4"/></pattern></defs>
+ <path fill="url(#night)" opacity=".5" d="M0 0h1400v590H0Z"/>
+ <path fill="#397895" opacity=".6" d="M0 430 166 534 262 514 386 566 440 546 600 590H0ZM1400 417 1250 534 1170 504 1100 546 930 586H1400Z"/>
+ <path fill="url(#sea)" d="M0 580H1400V840H0Z"/>
+ <path fill="#0c2943" d="M0 340 94 459 169 487 219 552 356 594 189 610 175 644 0 680ZM1400 390 1324 461 1256 520 1160 548 1086 602 1260 610 1400 672Z"/>
+ <path fill="#071c33" d="M0 606 68 611 99 675 202 688 270 772 389 794 472 840H0ZM1400 545 1292 641 1267 685 1133 740 1040 757 880 840H1400Z"/>
+ <path stroke="#d6fcff" opacity=".26" d="M338 611h180m400 10h217m-915 30h254m-177 16h148m509-9h156m-110 18h100"/>
+</svg>
+<main>
+ <header>
+  <div class="brand"><svg aria-hidden="true"><use href="#s-star"/></svg>星岸破魔團</div>
+  <div class="options"><label class="toggle"><input type="checkbox" id="auto">放滿費用直接出招</label>
+  <button id="reset"><svg aria-hidden="true"><use href="#s-reset"/></svg>重設</button></div>
+ </header>
+ <section aria-label="單招付款示意">
+  <nav class="tabs" aria-label="切換招式範例"><button>輕擊</button><button>中擊</button><button>重擊</button></nav>
+  <div class="move">
+   <div class="stats" aria-live="polite"></div>
+   <button id="cast" disabled></button>
+   <div class="slots" role="group" aria-label="費用格"></div>
+  </div>
+  <p id="hint" role="status"></p>
+  <div class="hand" role="group" aria-label="手牌"></div>
+ </section>
+ <footer>單招操作示意　·　選冰、火、火試試破浪斬　·　點費用格可退牌</footer>
+</main>
+<script src="checks/payment.js"></script>
+<script>
+const { moves, example } = globalThis.paymentExample;
+const $ = selector => document.querySelector(selector);
+const hand = ['冰','火','火','電','暗','物'];
+const explain = { 冰:'護甲＋1', 火:'攻擊＋2、耗時＋1', 電:'攻擊−1、耗時−1', 暗:'攻擊＋2、自己抽 1 張', 物:'攻擊＋1' };
+const icon = id => '<svg aria-hidden="true"><use href="#s-'+id+'"/></svg>';
+const hint = $('#hint'), cast = $('#cast'), auto = $('#auto');
+const tabs = [...document.querySelectorAll('.tabs button')];
+let stage, current, timer, hold, touched;
+function clearHold() { clearTimeout(timer); hold = false; touched = null; }
+function start(which) {
+  clearHold();
+  stage = which;
+  current = example(which,hand);
+  tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(which===i)));
+  render();
+}
+function render() {
+  const { slots,ready,submitted,attack,shield,time,self } = current.state();
+  const move=moves[stage];
+  cast.disabled=!ready||submitted;
+  cast.textContent=move.name;
+  cast.setAttribute('aria-label',move.name+(submitted?'，已出招':ready?'，點擊出招':'，尚未付足'));
+  const values=[['sword','攻擊',attack],['shield','護甲',shield],['hour','耗時',time],['draw','自抽',self]];
+  $('.stats').innerHTML=values.filter(x=>x[2]||x[0]==='sword').map(([id,name,n])=>
+    '<span class="stat" role="img" title="'+name+'" aria-label="'+name+' '+n+'">'+icon(id)+n+'</span>').join('');
+  $('.slots').replaceChildren(...slots.map((id,i)=>{
+    const b=document.createElement('button');
+    b.className='slot'; b.disabled=id===null||submitted;
+    if(id!==null) {b.dataset.c=hand[id];b.innerHTML=icon(hand[id]);}
+    else b.textContent='＋';
+    b.setAttribute('aria-label','費用格 '+(i+1)+(id===null?' 空':(' '+hand[id]+(submitted?'':'，點擊退回'))));
+    b.onclick=()=>{if(current.withdraw(i)){render();$('.hand').children[id].focus({preventScroll:true});}};
+    return b;
+  }));
+  [...$('.hand').children].forEach((b,id)=>{
+    b.classList.toggle('selected',slots.includes(id));b.disabled=ready||submitted||slots.includes(id);
+  });
+  const used=slots.filter(id=>id!==null).length;
+  hint.classList.toggle('ready',ready);
+  hint.textContent=submitted?'已出招 · '+move.name+'　選「重設」再試一次':ready?'已放滿，點擊「'+move.name+'」出招或點費用格退牌':
+    used+' / '+move.cost+'　'+(used?'點費用格退回，或繼續選牌':'點選手牌放入費用格');
+}
+for (const [id,card] of hand.entries()) {
+  const button=document.createElement('button');button.className='card';button.dataset.c=card;
+  const name=card==='物'?'物理':card;
+  button.innerHTML=icon(card)+'<span>'+name+'</span>';
+  button.title=explain[card];button.setAttribute('aria-label','手牌 '+(id+1)+' '+name+'，'+explain[card]);
+  button.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    clearHold();touched=button;
+    timer=setTimeout(()=>{hold=true;hint.textContent=name+'　'+explain[card];},470);
+  };
+  button.onpointercancel=()=>{if(touched===button){clearTimeout(timer);hold=true;}};
+  button.onpointerleave=e=>{if(e.buttons && touched===button){clearTimeout(timer);hold=true;}};
+  button.onpointerup=e=>{
+    clearTimeout(timer);
+    if(touched!==button)return;
+    if(!button.contains(document.elementFromPoint(e.clientX,e.clientY)))hold=true;
+    if(!hold)touched=null;
+  };
+  button.oncontextmenu=e=>e.preventDefault();
+  button.onclick=e=>{
+    const suppress=e.detail!==0&&hold&&touched===button;clearHold();
+    if(!suppress && current.select(id,auto.checked)){
+      render();
+      if(!cast.disabled)cast.focus({preventScroll:true});
+    }
+  };
+  $('.hand').append(button);
+}
+tabs.forEach((b,i)=>b.onclick=()=>start(i));
+cast.onclick=()=>{if(current.confirm())render()};
+$('#reset').onclick=()=>start(stage);
+start(2);
+</script>
+</body>
+</html>
