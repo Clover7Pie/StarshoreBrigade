@@ -22,17 +22,35 @@
 
 ## 開發與發布
 
-第一次在專案根目錄執行 `npm ci`，依鎖檔安裝套件。在 Windows PowerShell 也可用 `npm.cmd`。
+本機與私有庫 CI 使用 Node.js 26。第一次在根目錄執行下列指令，安裝鎖檔指定的套件和測試用 Chromium，然後驗收建置版。Windows PowerShell 可用 `npm.cmd` 和 `npx.cmd`。
+
+```sh
+npm ci
+npx playwright install --only-shell chromium
+npm run test:all
+```
 
 | 指令 | 用途 |
 |---|---|
 | `npm run dev` | 啟動 Vite 本機開發站 |
-| `npm test` | 驗算戰鬥規則與合本同步 |
+| `npm test` | 驗算火電 19 步、白龍首擊、合本同步及 Vitest 付款測試 |
 | `npm run build` | 檢查型別、建置、核對公開檔名及模擬出招操作 |
+| `npm run test:browser` | 在目前的建置版執行 Playwright 桌面滑鼠與橫向觸控模擬 |
+| `npm run test:all` | 依序執行 `npm test`、`npm run build`、`npm run test:browser` |
 | `npm run preview` | 本機預覽上次建置的 `dist/` |
 | `npm run deploy` | 執行測試與建置，使用已登入的 GitHub CLI 將產物推到公開庫，觸發 Pages 發布 |
 
 [私有開發庫](https://github.com/Clover7Pie/StarshoreBrigade-Dev) 的一般 `git push` 只更新開發資料。發布時，腳本以獨立的 Git 歷史更新[公開庫](https://github.com/Clover7Pie/StarshoreBrigade)，僅提交首頁、兩個打包模組、第三方授權與 `.nojekyll`。在[部署紀錄](https://github.com/Clover7Pie/StarshoreBrigade/actions)查看結果。新增網站資產時，須同步更新 `scripts/check-pages.mjs` 的檔案清單。
+
+## M0 單招示意驗收
+
+基準標籤 `m0-planning-baseline` 指向首次提交 `659500f`。在新的目錄以 `git worktree add --detach ../StarshoreBrigade-baseline m0-planning-baseline` 可獨立檢視原始企劃、示意、歷史測例與兩張概念圖。
+
+私有庫的功能分支推送與合併請求會分步檢查型別、參考驗算、Vitest、建置、公開清單與模擬操作、真實瀏覽器。任何一步失敗都會使整體失敗。驗收流程只有讀取權限，不執行發布。
+
+單獨重跑時，可先執行 `npm run typecheck` 及 `npm run test:unit -- tests/unit/payment.test.mjs`。修改示意或網頁程式後先執行 `npm run build`，再用 `npm run test:browser -- tests/browser/payment.spec.ts`。測試會自行啟閉臨時預覽站。
+
+首輪以 Windows 的 Chromium Headless Shell 160.0.8195.19 執行。桌面滑鼠為 1280 × 720，橫向觸控模擬為 844 × 390。冰火火顯示攻 9、盾 1、時 7，退回第二格降為攻 7、盾 1、時 6。補滿後點招式名，確認已出招且不能再次送出。Vitest 另驗證第二次確認會被拒絕。未測實體手機、其他瀏覽器、3D 畫質或正式戰鬥與戰報。
 
 ## 在 VS Code 驗算
 

@@ -192,7 +192,8 @@
 目前的[線上試玩頁](https://clover7pie.github.io/StarshoreBrigade/)提供單招練習。Vite 以 `payment.html` 生成暫存入口，共用離線範例的操作和數值。修改示意 HTML 後重新啟動開發站。載入 3D 燈塔不會阻擋出招，正式戰鬥核心仍待實作。
 
 - 依 [Three.js 安裝指南](https://threejs.org/manual/pages/installation.html) 及 [Vite 指南](https://vite.dev/guide/) 選相容的 Node.js LTS。在專案根目錄用 `npm ci` 安裝鎖定版本，執行 `npm run dev` 開發。
-- `npm test` 驗算規則和合本。`npm run build` 執行 TypeScript 檢查、Vite 建置、公開檔案清單檢查和模擬操作測試。`npm run preview` 可在本機檢視建置結果。
+- `npm test` 驗算規則、合本與 Vitest 付款案例。`npm run build` 執行 TypeScript 檢查、Vite 建置、公開檔案清單檢查和模擬操作測試。`npm run preview` 可在本機檢視建置結果。
+- 首次安裝測試瀏覽器用 `npx playwright install --only-shell chromium`。執行 `npm run test:all` 會完成上述驗算與建置，再以真實 Chromium 操作建置版，分別測試桌面滑鼠和橫向觸控模擬。實體手機另行驗收。
 - 開發時走本機 HTTP 伺服器。手機連開發機需在可信區網提供可連線的位址，手機的 localhost 指向手機本身。跨裝置、觸控及連線驗收用受信任的 HTTPS 測試站。
 - 使用已登入的 GitHub CLI 執行 `npm run deploy`，通過驗算和建置後，只把 `dist/` 中核准的檔案推到公開庫的 `main`。GitHub Pages 自動發布該分支根目錄。開發庫保持私有。網頁採用相對路徑，參考 [Vite 靜態部署指南](https://vite.dev/guide/static-deploy)。
 - 導入 GLB、貼圖、圖示和音訊時，逐一檢查可公開性與線上載入狀態。未來房間信令與中繼另行部署，見第 03 章。
