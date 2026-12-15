@@ -218,7 +218,7 @@ test('白龍凝氣保留預告與護甲，下一次咆哮才扣盾', async ({ pa
 });
 
 test('一般開局能容納七張手牌，單招練習可回到戰鬥', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/classic.html');
   const { player, dragon, press, button, card, cast, rows } = controls(page, info.project.use.hasTouch);
   await expect(dragon).toContainText('預告 翼掃');
   await press(button(/^凝氣/));

@@ -2,16 +2,16 @@ import { type Locator, type Page } from '@playwright/test';
 import type { Opening } from '../../src/session/local';
 
 
-// 僅替換首頁的初始戰況。與實際遊玩共用已建置的程式，不攔截指令或結果。
+// 僅替換舊版單人戰鬥的初始戰況。與實際遊玩共用已建置的程式，不攔截指令或結果。
 export async function start(page: Page, options: Partial<Opening>) {
-  await page.route('**/', async route => {
+  await page.route('**/classic.html', async route => {
     const response = await route.fetch();
     const html = await response.text();
     const body = html.replace('id="encounter">{}</script>', () =>
       'id="encounter">' + JSON.stringify({ seed: 8, ...options }) + '</script>');
     await route.fulfill({ response, body });
   });
-  await page.goto('/');
+  await page.goto('/classic.html');
 }
 
 export const physical = { draws: Array(30).fill('物'), ailments:false };

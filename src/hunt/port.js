@@ -1,0 +1,326 @@
+import './port.css';
+import town from '../../docs/art/lobby.png';
+import { swords, validPair, cascade, resolveMove, deal } from './rules';
+import { swordFlash } from './sword-flash';
+
+const $=id=>document.getElementById(id);
+$('town').src = town;
+const storageKey='starshore.hunt.port.21';
+const data={
+ crab:{name:'潮甲巨蟹',place:'赤礁淺灘',blade:'赤潮劍',ore:'潮甲',core:'赤潮核心',hint:'單招達到 4 連就能震碎牌陣，削弱巨蟹的下一波攻勢。',look:'赤金劍刃、橘紅披巾與珊瑚護手'},
+ dragon:{name:'月冠白龍',place:'月冠海崖',blade:'月華劍',ore:'月鱗',core:'月華核心',hint:'咆哮時，兩人各打出 4 連或追擊，就能合力破月。',look:'月白劍刃、紫色披巾與弦月護手'},
+ basic:{blade:'星岸旅劍',look:'海藍劍身與紅色披巾'}
+};
+const keys=['crab','dragon'],weapons=['basic',...keys];
+const chamber=()=>({ore:0,core:0,owned:false,wins:0,skips:0,best:0});
+let save={crab:chamber(),dragon:chamber(),wear:'basic',target:'crab',team:3,manual:'',sound:true},lasting=true;
+try{
+ const cached=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem('starshore.hunt.port.20')||'null');
+ if(cached){
+   for(const id of keys){
+     const r=cached[id];
+     for(const k of ['ore','core','wins','skips','best'])if(Number.isSafeInteger(r?.[k])&&r[k]>=0)save[id][k]=r[k];
+     save[id].owned=r?.owned===true;
+   }
+   if(keys.includes(cached.wear)&&save[cached.wear].owned)save.wear=cached.wear;
+   if(keys.includes(cached.target))save.target=cached.target;
+   if([2,3,4].includes(cached.team))save.team=cached.team;
+   if(typeof cached.manual==='string'&&/^[234]*$/.test(cached.manual))save.manual=cached.manual;
+   save.sound=cached.sound!==false;
+ }
+}catch(e){lasting=false}
+function write(){
+ try{localStorage.setItem(storageKey,JSON.stringify(save));lasting=true}catch(e){lasting=false}
+ $('saveState').innerText=lasting?'本機共用存檔':'無法存檔，僅本次有效';
+ $('saveState').classList.toggle('error',!lasting);
+}
+let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
+const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
+const beast=id=>'<svg class="beast" aria-hidden="true" viewBox="'+(id==='crab'?'499 54 505 265':'525 9 477 336')+'"><use href="#beast'+id+'"/></svg>';
+const owned=id=>id==='basic'||save[id].owned;
+const craftable=id=>!owned(id)&&save[id].ore>=3&&save[id].core>=1;
+const pressed=on=>'aria-pressed="'+(!!on)+'"';
+const teamDigits=()=> '234'.slice(0,save.team-1);
+const line=(id,num,label,amt,ok)=>'<div>'+icon(id)+'<span>'+label+'</span><b class="'+(ok?'ok':'')+'">'+num+amt+'</b></div>';
+const primary=(action,label,disabled=false)=>'<button class="primary" data-go="'+action+'" '+(disabled?'disabled':'')+'>'+icon('star')+label+'</button>';
+function tell(text){
+ clearTimeout(timer);
+ $('notice').textContent=text;
+ $('notice').hidden=false;
+ timer=setTimeout(()=>$('notice').hidden=true,2000)
+}
+function guild(){
+ const k=save.target,task=data[k],r=save[k];
+ const manual=teamDigits().split('').filter(s=>save.manual.includes(s)).length;
+ return '<div class="bosses" role="group" aria-label="選擇討伐委託">'+keys.map(id=>{
+   let d=data[id],s=save[id];
+   return '<button class="bossCard" data-kind="'+id+'" data-go="boss" '+pressed(id===k)+'>'+beast(id)+'<b>'+d.name+'</b><small>'+d.place+'</small></button>'
+ }).join('')+'</div>'+
+ '<div class="quest" data-kind="'+k+'"><h2>'+task.name+'<span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>'+task.hint+'</p>'+
+ '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3</span><span>'+icon('gem')+task.core+' ×1</span><span class="source">'+task.blade+' ›</span></button></div>'+
+ '<div class="crew"><label>隊伍人數</label><div class="controls" role="group" aria-label="隊伍人數">'+[2,3,4].map(n=>'<button data-go="team" data-n="'+n+'" '+pressed(n===save.team)+'>'+n+' 人</button>').join('')+'</div>'+
+ '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button></div>'+
+ primary('start','出發討伐')
+}
+function smith(){
+ const k=piece,d=data[k],r=save[k],have=owned(k);
+ return '<div class="shelf" role="group" aria-label="選擇武器">'+weapons.map(id=>{
+   const mark=id===save.wear?'裝備中':owned(id)?'已持有':craftable(id)?'可鍛造':'未製作';
+   return '<button class="item" data-kind="'+id+'" data-go="preview" '+pressed(id===k)+'>'+icon('sword','icon')+'<b>'+data[id].blade+'</b><small>'+mark+'</small></button>'
+ }).join('')+'</div>'+
+ '<div class="craft"><div class="preview" data-kind="'+k+'">'+icon('duelist','icon')+'<div><h2>'+d.blade+'</h2><p class="technique">'+swords[k].art+'　·　1P</p><p>'+swords[k].rule+'。</p></div></div>'+
+ (k==='basic'?'<p>初始配備。選一把首領武器，查看需要的素材和討伐地點。</p>':
+ '<p>'+(have?'已完成鍛造・剩餘素材':'鍛造需求・討伐'+d.name+'一次可集齊')+'</p><div class="recipe" data-kind="'+k+'">'+
+ line('scale',r.ore,d.ore,have?'':' / 3',r.ore>=3)+line('gem',r.core,d.core,have?'':' / 1',r.core>=1)+'</div>')+
+ '</div><div class="tryTools"><button class="secondary" data-go="trial">同牌試劍</button>'+
+ (have?primary(k===save.wear?'quests':'wear',k===save.wear?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source','前往'+d.name+'委託'))+'</div>'
+}
+function report(){
+ const t=lastHunt,id=t.boss,d=data[id],r=save[id];
+ const title=t.won?'討伐成功':t.dead?'討伐失敗':'已回港';
+ const desc=t.won?(t.skip?'跨階擊殺，三份素材全數入袋！':'成功取得'+d.core+'！'):(t.paid?'已取得的素材都會保留。':'這場沒有取得素材。');
+ return '<div class="recap"><h2>'+title+'</h2><p>'+d.name+'　／　第 '+t.wave+' 波</p>'+
+ '<div class="summary">'+[[t.peak,'本場最高連消'],[r.best,'歷來最高連消'],[r.wins,'累計討伐成功']].map(([n,label])=>'<div class="stat"><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
+ '<div class="recipe" data-kind="'+id+'">'+line('scale','＋'+t.paid,d.ore,'',t.paid>0)+line('gem','＋'+Number(t.won),d.core,'',t.won)+'</div>'+
+ '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p></div>'+
+  (t.opening?'<div class="tryTools"><button class="secondary" data-go="review">實戰試劍</button>':'')+
+  (craftable(id)?primary('recipe','鍛造'+d.blade):primary('start','再次討伐'))+
+  (t.opening?'</div>':'')+
+ '<div class="twins"><button class="secondary" data-go="quests">返回委託</button><button class="secondary" data-go="'+(craftable(id)?'start':'recipe')+'">'+(craftable(id)?'再次討伐':'前往工坊')+'</button></div>'
+}
+function render(focus=''){
+ $('worn').dataset.kind=save.wear;
+ $('worn').innerHTML=icon('sword','icon')+'<span><em>1P　裝備中</em><b>'+data[save.wear].blade+'</b></span><span>›</span>';
+ $('quests').setAttribute('aria-pressed',mode==='quests');
+ $('forge').setAttribute('aria-pressed',mode==='forge');
+ $('spark').hidden=!keys.some(craftable);
+ $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():report();
+ if(focus)$( 'content').querySelector(focus)?.focus({preventScroll:true});
+}
+function show(tab){
+ mode=tab;render();window.scrollTo(0,0);
+}
+function forge(want){
+ piece=want;show('forge');
+}
+function equip(make){
+ if(make){
+  if(!craftable(piece))return;
+  const r=save[piece];
+  r.ore-=3;r.core--;r.owned=true;
+ }else if(!owned(piece))return;
+ save.wear=piece;write();render();
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+   document.querySelector('.preview svg').animate([{opacity:.5,filter:'brightness(3)',transform:'scale(.8)'},{opacity:1,filter:'brightness(1)',transform:'scale(1)'}],{duration:430,easing:'ease-out'});
+ tell((make?'鍛造完成，已裝備':'已裝備')+data[piece].blade);
+}
+function enter(){
+ if(trip)return;
+ const id=crypto.getRandomValues(new Uint32Array(2)).join('-');
+ const frame=document.createElement('iframe');
+ const key=save.target;
+ frame.title=data[key].name+'討伐戰';
+ trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
+ const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear});
+ frame.dataset.options = params.toString();
+ const embedded = $('embeddedBattle');
+ if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
+ else frame.src = './hunt.html';
+ $('notice').hidden=true;$('port').hidden=true;$('field').hidden=false;
+ $('field').replaceChildren(frame);frame.focus();window.scrollTo(0,0)
+}
+window.addEventListener('message',e=>{
+ const t=trip,m=e.data;
+ if(!t||e.source!==t.frame.contentWindow||!m||m.id!==t.id||m.boss!==t.boss||!['progress','finish'].includes(m.event))return;
+ const r=save[t.boss];
+ if(!Number.isInteger(m.paid)||m.paid<0||m.paid>3)return;
+ const reward=m.won?3:m.paid;
+ if(reward>t.paid){r.ore+=reward-t.paid;t.paid=reward}
+ if(m.won&&!t.won){t.won=true;r.wins++;r.core++;t.skip=!!m.skip;if(t.skip)r.skips++}
+ t.peak=Math.max(t.peak,m.peak);r.best=Math.max(r.best,t.peak);
+ t.wave=m.wave;t.dead=m.dead;
+ save.sound=!!m.sound;save.manual=m.manual;
+ write();
+ if(m.event==='finish'){
+   t.opening=m.opening;
+   lastHunt=t;trip=null;
+   $('field').hidden=true;$('field').replaceChildren();t.frame=null;
+   $('port').hidden=false;show('report');document.querySelector('#content .primary').focus({preventScroll:true});
+ }
+});
+$('port').addEventListener('click',e=>{
+ const btn=e.target.closest('button[data-go]');
+ if(!btn||btn.disabled||trip)return;
+ const cmd=btn.dataset.go;
+ switch(cmd){
+  case 'quests':show('quests');break;
+  case 'forge':forge(keys.find(craftable)||save.target);break;
+  case 'showWorn':forge(save.wear);break;
+  case 'recipe':forge(save.target);break;
+  case 'source':save.target=piece;write();show('quests');break;
+  case 'make':equip(true);break;
+  case 'trial':openDojo(piece);break;
+  case 'review':openDojo(lastHunt.opening.weapon, lastHunt.opening.row);break;
+  case 'wear':equip(false);break;
+  case 'preview':piece=btn.dataset.kind;render('[data-kind="'+piece+'"]');break;
+  case 'boss':save.target=btn.dataset.kind;write();render('[data-kind="'+save.target+'"]');break;
+  case 'team':{
+   const all=teamDigits()===save.manual;
+   save.team=+btn.dataset.n;save.manual=all?teamDigits():save.manual.split('').filter(d=>+d<=save.team).join('');
+   write();render('[data-n="'+save.team+'"]');break;
+  }
+  case 'partner':save.manual=save.manual===teamDigits()?'':teamDigits();write();render('#teamMode');break;
+  case 'start':enter();break;
+ }
+});
+
+const symbols=['火','冰','雷','暗'];
+const dojo=$('dojo'),hand=$('practiceHand'),rack=$('trialRack');
+const sampleHand=[0,3,1,2,0,3,2,1,3,0,2,0,3,3,3,2,2,0,3,2];
+let row=sampleHand,trialSword='basic',bestOnHand={},roundID=0,chosen=-1,gesture=null,demoPair=[],busy=false,done=false;
+const legal=(a,b)=>validPair(row,a,b,false,trialSword);
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+function showScores(){
+ for(const btn of rack.children){
+  const id=btn.dataset.trial;
+  btn.setAttribute('aria-pressed',String(id===trialSword));
+  const score=bestOnHand[id];
+  btn.querySelector('small').textContent=score?score.chain+' 連　'+score.power+' 點':'尚未出招';
+ }
+}
+function openDojo(id, initial=sampleHand){
+ $('notice').hidden=true;
+ trialSword=id;
+ $('back').textContent=mode==='report'?'回結算':'回工坊';
+ $('lastHand').hidden=!lastHunt?.opening;
+ symbols[4]=lastHunt?.boss==='crab'?'潮':'星';
+ rack.innerHTML=weapons.map(k=>'<button data-kind="'+k+'" data-trial="'+k+'">'+icon('sword','icon')+'<span>'+data[k].blade+'<small></small></span></button>').join('');
+ dojo.showModal();dojo.scrollTop=0;switchHand(initial)
+}
+function markTrial(hover=-1){
+ if(busy||done)return;
+ const has=chosen>=0;
+ const original=demoPair===lastHunt?.opening?.pair;
+ for(const el of hand.querySelectorAll('.card')){
+  const i=Number(el.dataset.at),alt=has&&row[chosen]!==row[i]&&legal(chosen,i);
+  el.classList.toggle('selected',chosen===i);
+  el.classList.toggle('faded',has&&chosen!==i&&!legal(chosen,i));
+  el.classList.toggle('alt',alt);
+  el.classList.toggle('aim',i===hover&&legal(chosen,i));
+  el.classList.toggle('suggest',demoPair.includes(i));
+  el.setAttribute('aria-pressed',String(chosen===i));
+  el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[row[i]]+(alt?'，可用'+swords[trialSword].art:demoPair.includes(i)?(original?'，實戰起手':'，提示牌'):''))
+ }
+ $('trialHint').textContent=has?'再選一張亮牌配對':original?'金框是你當時選的兩張牌':demoPair.length?'試著配對兩張金框牌':'點選兩張牌，或拖曳配對';
+}
+function resetTrial(){
+ roundID++;busy=false;done=false;chosen=-1;gesture=null;demoPair=[];
+ $('tech').textContent=swords[trialSword].art;
+ $('instruction').textContent=swords[trialSword].rule;
+ const replay=lastHunt?.opening;
+ const reviewing=row===replay?.row;
+ $('handType').textContent=reviewing?'1P 第 '+replay.wave+' 波':row===sampleHand?'示範牌':'隨機牌';
+ $('lastHand').disabled=reviewing;
+ $('firstHand').disabled=row===sampleHand;
+ $('clue').disabled=false;hand.inert=false;
+ $('trialResult').textContent=reviewing
+   ?'實戰起手　'+swords[replay.weapon].name+'　'+replay.chain+' 連　'+replay.power+' 點'
+   :'找出能引發長連消的第一對';
+ if(reviewing&&trialSword===replay.weapon)demoPair=replay.pair;
+ hand.style.setProperty('--cards',Math.max(18,row.length));
+ hand.style.setProperty('--half',Math.max(9,Math.ceil(row.length/2)));
+ const fifth=lastHunt?.boss==='crab'?'tideCard':'starCard';
+ hand.innerHTML=row.map((c,i)=>'<button class="card" data-c="'+c+'" data-at="'+i+'">'+icon(c===4?fifth:'ic'+c)+'</button>').join('');
+ showScores();markTrial()
+}
+function switchHand(next){
+ row=next;bestOnHand={};resetTrial()
+}
+function clue(){
+ if(busy||done)return;
+ let possible=[],special=[];
+ for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
+   if(!legal(i,j))continue;
+   const steps=cascade(row,i,j);
+   possible.push(steps);
+   if(row[i]!==row[j])special.push(steps);
+ }
+ // 優先示範劍技，若同色起手能連得更長，仍會提示最長解。
+ possible.sort((a,b)=>b.length-a.length||Number(special.includes(b))-Number(special.includes(a))||b.flat().length-a.flat().length);
+ demoPair=possible[0][0];chosen=-1;markTrial();
+}
+async function takePair(a,b){
+ if(busy||done||!legal(a,b))return;
+ const token=++roundID,weapon=trialSword,steps=cascade(row,a,b),move=resolveMove(row,steps);
+ const label=row[a]===row[b]?'同色配對':swords[weapon].art;
+ const result=$('trialResult');
+ chosen=-1;demoPair=[];markTrial();busy=true;hand.inert=true;$('clue').disabled=true;
+ $('trialHint').textContent=label+'　'+symbols[row[a]]+' ＋ '+symbols[row[b]];
+ if(row[a]!==row[b])swordFlash(weapon,[hand.children[a],hand.children[b]]);
+ let dmg=0,removed=0;
+ for(const [k,batch] of steps.entries()){
+  const hit=move.hits[k];dmg+=hit.points;removed+=hit.count;
+  const tiles=batch.map(i=>hand.querySelector('[data-at="'+i+'"]'));
+  const ms=reduce.matches?35:Math.max(135,240-15*k);
+  if(!reduce.matches)for(const tile of tiles){
+    tile.animate([{filter:'brightness(1.2)'},{filter:'brightness(2)',transform:'scale(1.11)',offset:.38},{transform:'scale(.25)',opacity:0}],{duration:ms,fill:'forwards'})
+  }
+  result.innerHTML='<b>'+hit.depth+' 連</b><span>消掉 '+removed+' 張</span><span>'+dmg+' 點</span>';
+  await pause(ms);
+  if(token!==roundID)return;
+  const keep=Array.from(hand.querySelectorAll('.card')).filter(el=>!tiles.includes(el));
+  const boxes=keep.map(el=>el.getBoundingClientRect());
+  for(const tile of tiles){tile.remove();const slot=document.createElement('span');slot.className='empty';hand.append(slot)}
+  if(!reduce.matches)keep.forEach((el,i)=>{
+    const r=el.getBoundingClientRect(),old=boxes[i];
+    el.animate([{transform:'translate('+(old.left-r.left)+'px,'+(old.top-r.top)+'px)'},{transform:'none'}],{duration:150,easing:'ease-out'})
+  });
+  await pause(reduce.matches?18:172);
+  if(token!==roundID)return;
+ }
+ const last=bestOnHand[weapon];
+ if(!last||steps.length>last.chain||steps.length===last.chain&&move.power>last.power)bestOnHand[weapon]={chain:steps.length,power:move.power};
+ showScores();busy=false;done=true;
+ $('trialHint').textContent=label+'　換劍可再試同一手';
+ $('resetHand').focus({preventScroll:true});
+}
+function tapCard(i){
+ if(busy||done)return;
+ if(legal(chosen,i)){void takePair(chosen,i);return}
+ chosen=i===chosen?-1:i;demoPair=[];markTrial()
+}
+function atTrial(e){
+ const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-at]');
+ return tile&&hand.contains(tile)?Number(tile.dataset.at):-1
+}
+hand.addEventListener('pointerdown',e=>{
+ if(busy||done||gesture||e.button!==0)return;
+ const i=atTrial(e);if(i<0)return;
+ gesture={id:e.pointerId,from:i,old:chosen,x:e.clientX,y:e.clientY,drag:false};hand.setPointerCapture(e.pointerId)
+});
+hand.addEventListener('pointermove',e=>{
+ const g=gesture;
+ if(!g||g.id!==e.pointerId||(!g.drag&&Math.hypot(g.x-e.clientX,g.y-e.clientY)<7))return;
+ g.drag=true;chosen=g.from;demoPair=[];markTrial(atTrial(e))
+});
+hand.addEventListener('pointerup',e=>{
+ const g=gesture;if(!g||g.id!==e.pointerId)return;
+ const dest=atTrial(e);gesture=null;chosen=g.old;
+ if(g.drag&&legal(g.from,dest)){void takePair(g.from,dest);return}
+ if(!g.drag&&dest===g.from){tapCard(dest);return}
+ markTrial();
+});
+for(const ev of ['pointercancel','lostpointercapture'])hand.addEventListener(ev,e=>{
+ if(gesture&&gesture.id===e.pointerId){chosen=gesture.old;gesture=null;markTrial()}
+});
+hand.addEventListener('click',e=>{const tile=e.target.closest('[data-at]');if(tile&&e.detail===0)tapCard(+tile.dataset.at)});
+rack.onclick=e=>{const btn=e.target.closest('button[data-trial]');if(btn){trialSword=btn.dataset.trial;resetTrial()}};
+$('clue').onclick=clue;
+$('resetHand').onclick=resetTrial;
+$('newHand').onclick=()=>switchHand(deal(20));
+$('firstHand').onclick=()=>switchHand(sampleHand);
+$('lastHand').onclick=()=>switchHand(lastHunt.opening.row);
+$('back').onclick=()=>dojo.close();
+dojo.addEventListener('close',()=>{roundID++;gesture=null;hand.replaceChildren()});
+write();render();

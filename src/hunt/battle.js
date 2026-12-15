@@ -1,0 +1,1415 @@
+import './battle.css';
+import { thunder, partition, skillName, swords, validPair, cascade, resolveMove, deal } from './rules';
+import { swordFlash } from './sword-flash';
+
+const $=id=>document.getElementById(id);
+const symbols=['火','冰','雷','暗'], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
+
+const maxCharge=20,openingCharge=12;
+// 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
+const settings = new URLSearchParams(window.frameElement?.dataset.options);
+const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
+const hp=12,dragonHP=204*crew,baseDefense=6,wardDefense=9;
+const roarDamage=3,breakChain=4;
+const stage=$('stage'),call=$('callout');
+const enemies={
+  crab:{name:'潮甲巨蟹',short:'巨蟹',forms:['淺灘','漲潮','巨浪','怒海'],
+    moves:[
+     {id:'pincer',short:'雙鉗',title:'雙鉗交擊',line:'雙鉗從左右夾入'},
+     {id:'surf',short:'潮湧',title:'漲潮浪湧',line:'潮浪由下向上湧起'},
+     {id:'eddy',short:'漩渦',title:'深海漩渦',line:'漩渦捲起中央的牌'},
+     {id:'breaker',short:'怒潮',title:'怒潮崩岸',line:'兩道巨浪相撞'}
+    ]},
+  dragon:{name:'月冠白龍',short:'白龍',forms:['初月','霜月','滿月','月蝕'],
+    moves:[
+     {id:'wind',short:'翼掃',title:'翼掃',line:'上、下兩道風刃'},
+     {id:'ice',short:'吐息',title:'星霜吐息',line:'寒霜沿錐形擴散'},
+     {id:'moon',short:'咆哮',title:'滿月咆哮',line:'月輪即將墜落'},
+     {id:'moon',short:'月蝕',title:'月蝕咆哮',line:'蝕月即將墜落'}
+    ]}
+};
+const enemyId=settings.get('boss')==='dragon'?'dragon':'crab',enemy=enemies[enemyId],isCrab=enemyId==='crab';
+symbols.push(isCrab?'潮':'星');glow.push('#60ffd4');
+$('ic4').querySelector(isCrab?'.dragonMark':'.crabMark').remove();
+const fifthName='「'+symbols[4]+'」';
+const lastForm=enemy.forms.length-1;
+const usesFifth=spell=>spell.form===lastForm;
+const avatar=stage.querySelector(isCrab?'#tideBeast':'.dragon');
+document.documentElement.dataset.boss=enemyId;
+const skin = ['crab','dragon'].includes(settings.get('skin')) ? settings.get('skin') : 'basic';
+if(['crab','dragon'].includes(skin)){
+  document.documentElement.dataset.skin=skin;
+  $('lane0').dataset.skin=skin;
+  $('lane0').querySelector('.who').title=skin==='crab'?'赤潮劍':'月華劍';
+}
+$('cargoName').textContent=enemy.name;
+let paid=0,settled=false;
+let bestOpening = null;
+const material=isCrab?'潮甲':'月鱗';
+const renderCargo=()=>{$('cargo').textContent=material+' '+paid+'/3'+(settled?' ＋核心':'')};
+renderCargo();
+function notifyPort(event){
+  if (parent === window) {
+    if (event === 'finish') location.replace('./index.html');
+    return;
+  }
+  parent.postMessage({event,id:settings.get('id'),boss:enemyId,paid,won:settled,peak:best,wave,
+    opening: event === 'finish' ? bestOpening : null,
+    skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0),
+    manual:peers.filter(p=>!p.auto).map(p=>p.id+1).join('')},'*');
+}
+stage.setAttribute('aria-label',enemy.name+'討伐戰');
+$('bossLife').setAttribute('aria-label',enemy.name+'生命');
+$('rival').setAttribute('aria-label',enemy.name+'牌陣');
+$('bookTitle').textContent=enemy.name+'・共鬥規則';
+$('gridTitle').textContent=enemy.name+'牌陣';
+$('foeTag').textContent=enemy.short+'牌陣';
+const narrowMode=matchMedia('(max-width:600px)');
+function updateButtons(){
+  for(const [id,full,small] of [['book','共鬥規則','規則'],['retry','重試這波','重試']]){
+    $(id).textContent=narrowMode.matches?small:full;
+    $(id).setAttribute('aria-label',full);
+  }
+}
+narrowMode.addEventListener('change',updateButtons);updateButtons();
+
+let wave,boss,start,action,phase='busy',total=0,brokenBy='',roarLoss=0,aid=true,best=0;
+let audio,sound=settings.get('mute')!=='1',ending=false;
+document.documentElement.dataset.crew=crew;
+const playerColors=['#85fff0','#d6bfff','#ffca8e','#a7ed97'];
+const poses={
+  2:[[93,54,.87],[-52,44,.77]],
+  3:[[104,61,.81],[-60,76,.73],[50,28,.64]],
+  4:[[134,79,.78],[-10,83,.72],[-64,40,.60],[78,34,.60]]
+};
+for(let i=0;i<4;i++){
+  if(i>=crew){
+    $('lane'+i).remove();$('avatar'+i).remove();$('meter'+i).remove();
+  }else{
+    const [x,y,k]=poses[crew][i];
+    $('avatar'+i).setAttribute('transform','translate('+x+' '+y+') scale('+k+')');
+  }
+}
+const players=Array.from({length:crew},(_,id)=>{
+  const pane=$('lane'+id),get=cls=>pane.querySelector('.'+cls);
+  return {id,name:(id+1)+'P',pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+    auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
+    health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
+});
+const peers=players.slice(1);
+
+const required=2;
+let moonBannerUntil=0;
+const landed=new Map();
+const named=()=>[...landed.keys()].map(id=>players[id].name).join('＋');
+const moonHint=()=>required===1?'一人 4 連或追擊即可破月':landed.size>0?named()+' 已打裂，換人 4 連或追擊':'兩人各自 4 連或追擊，打碎月亮';
+function resetMoon(){
+  landed.clear();moonBannerUntil=0;
+  stage.classList.remove('cracked');
+  for(const p of players)$('meter'+p.id).removeAttribute('data-landed');
+  for(const el of [$('moonBurst'),$('moonTrail'),$('moonCore'),$('moonShards'),...$('moonShards').children]){
+    for(const a of el.getAnimations())a.cancel();
+  }
+}
+// 血量決定招式。牌陣取出牌前才判斷強化，補抽不能觸發強化。
+const forms=enemy.forms,roman=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'];
+const tiers=[40*crew,70*crew];
+const formHP=i=>[204,162,114,60,0][i]*crew;
+const formAt=life=>life<=formHP(3)?3:life<=formHP(2)?2:life<=formHP(1)?1:0;
+$('bossLife').style.setProperty('--last',100*formHP(lastForm)/dragonHP+'%');
+$('bossLife').style.setProperty('--bars',[1,2,3].map(i=>{
+  const x=100*formHP(i)/dragonHP+'%';
+  return 'linear-gradient(to right,transparent calc('+x+' - 1px),#211732 calc('+x+' - 1px) calc('+x+' + 1px),transparent calc('+x+' + 1px))';
+}).join(','));
+const bonusAt=count=>count>=tiers[1]?4:count>=tiers[0]?2:0;
+function empower(base,count){
+  const bonus=bonusAt(count);
+  return {...base,bonus,size:base.baseSize+bonus};
+}
+const nextSpell=()=>empower(patterns[formAt(boss)],dragonCards.length);
+const labelFor=spell=>roman[spell.form]+' '+forms[spell.form];
+const bonusText=s=>s.bonus?'（含追加 '+s.bonus+' 張）':'';
+const forecast=s=>s.title+'　每人 '+s.size+' 張'+bonusText(s);
+function setForm(i){
+  stage.dataset.form=i;
+  $('formName').textContent=roman[i]+' '+forms[i];
+  $('bossLife').title=enemy.name+'　'+forms[i]+'　'+(i===lastForm?'終階加入'+fifthName+'牌':'波末剩 '+formHP(i+1)+' 血以下時換階');
+}
+function paintCharge(count,casting=false){
+  const extra=bonusAt(count),limit=tiers[1],rail=$('chargeRail');
+  const stopped=!casting&&phase==='end'&&(!boss||players.some(p=>!p.health));
+  rail.dataset.extra=extra;
+  $('chargeFill').style.width=Math.min(100,100*count/limit)+'%';
+  for(let i=0;i<2;i++)$('step'+i).classList.toggle('on',count>=tiers[i]);
+  const effect=extra?'每人追加 '+extra+' 張牌':'沒有追加牌';
+  rail.title=count+' 張牌，'+effect+(extra<4?'。再 '+(tiers[extra/2]-count)+' 張升級':'，已滿階');
+  rail.setAttribute('aria-label',rail.title);
+  if(!casting)$('rivalNote').textContent=stopped?'戰鬥結束':extra?'下招 ＋'+extra+' 張':'差 '+(tiers[0]-count)+' 張強化';
+}
+function evolve(){
+  const next=nextSpell();
+  if(next.form===action.form)return;
+  setForm(next.form);
+  const dragon=avatar;
+  animate(dragon,[{filter:'brightness(1.07)'},{filter:'brightness(2.3) drop-shadow(0 0 16px #ffefbe)',offset:.37},{filter:'brightness(1)'}],705);
+  castTween($('ascendFX'),[{transform:'scale(.15)',opacity:0},{opacity:.9,offset:.24},{transform:'scale(1.35)',opacity:0}],790);
+  castTween(isCrab?$('crabRight'):$('wingR'),[{transform:'rotate(10deg)'},{transform:'rotate(-22deg)',offset:.42},{transform:'none'}],670);
+  const box=stage.getBoundingClientRect();
+  sparks(box.x+box.width*.74,box.y+box.height*.59,['#8affdc','#83ebff','#db98ff','#ffac57'][next.form],22);
+  [165,247,330,494].forEach((f,j)=>note(f,.36,.045,j*.068,'triangle',f*1.15));
+  const jump=next.form-action.form;
+  const line=usesFifth(next)?'下一波加入'+fifthName+'牌':'下一波每人 '+next.size+' 張';
+  banner(jump>1?enemy.short+'連跳 '+jump+' 階':enemy.short+'換階',line,true);
+}
+function setupHunt(){
+  for(const b of $('demos').querySelectorAll('button')){
+    const spell=patterns[+b.dataset.demo];b.textContent=spell.short;
+    b.setAttribute('aria-label','試看'+spell.title);
+  }
+  $('ruleIntro').textContent='前三階只有火、冰、雷、暗。血條上的綠線是第四階門檻（'+formHP(lastForm)+' 血）。跨線後，這一波還能繼續出招。全隊收招前擊倒'+enemy.short+'，就能跳過第四階。';
+  $('suitRule').textContent='只有第四階出招時，每張發出的牌才有 20% 機會變成綠色的'+fifthName+'牌，發牌總數不變。'+fifthName+'牌照常配對、連消，也能搭配引雷。';
+  $('thresholdRule').textContent=crew+' 人局存滿 '+tiers[0]+' 張，每人追加 2 張牌。滿 '+tiers[1]+' 張改為追加 4 張。換人數會依比例調整門檻。';
+  $('training').onclick=()=>{
+    if(now())return;
+    if(phase==='end'&&(!boss||players.some(p=>!p.health)))return notifyPort('finish');
+    $('lab').showModal();scheduleAI();
+  };
+  $('stay').onclick=()=>$('lab').close();
+  $('leave').onclick=()=>notifyPort('finish');
+}
+function burstMoon(){
+  if(motion.matches)return;
+  const el=$('moonShards');
+  el.replaceChildren();
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    const shard=document.createElementNS('http://www.w3.org/2000/svg','path');
+    shard.setAttribute('d',i%2?'M563 201L576 196L572 211Z':'M563 200L581 197L584 208L572 213Z');
+    shard.setAttribute('fill',['#fff7d9','var(--first)','#ffd288','var(--second)'][i%4]);
+    el.append(shard);
+    const radius=70+(i*31)%74;
+    castTween(shard,[{transform:'rotate('+a+'rad) scale(.18)'},{transform:'translate('+Math.cos(a)*radius+'px,'+Math.sin(a)*radius+'px) rotate('+(a+2.8)+'rad) scale(.65)'}],570);
+  }
+  castTween(el,[{opacity:0},{opacity:1,offset:.13},{opacity:.87,offset:.6},{opacity:0}],570);
+  castTween($('moonBurst'),[{transform:'scale(.25)',opacity:0},{transform:'scale(.98)',opacity:1,offset:.35},{transform:'scale(1.56)',opacity:0}],545);
+}
+async function tryBreak(p,reason){
+  if(!raging()||landed.has(p.id))return;
+  landed.set(p.id,reason);
+  $('meter'+p.id).setAttribute('data-landed','');
+  stage.style.setProperty(landed.size===1?'--first':'--second',playerColors[p.id]);
+  if(landed.size>=required){
+    if(required===1)stage.style.setProperty('--second',playerColors[p.id]);
+    return interruptRoar(named());
+  }
+  stage.classList.add('cracked');
+  showIntent();
+  $('tip').textContent=moonHint();
+  banner(p.name+' 裂月','換隊友接招',true,340);
+  castTween($('moonTrail'),[{strokeDashoffset:215,opacity:0},{strokeDashoffset:0,opacity:1,offset:.34},{strokeDashoffset:-215,opacity:0}],375);
+  castTween($('moonCore'),[{transform:'scale(.8)'},{transform:'scale(1.34) rotate(-6deg)',offset:.38},{transform:'none'}],355);
+  [495,740,988].forEach((x,i)=>note(x,.25,.05,i*.042,'triangle',x*.88));
+  const r=stage.getBoundingClientRect();
+  sparks(r.left+r.width*.563,r.top+r.height*.57,playerColors[p.id],14);
+  await wait(motion.matches?30:285);
+}
+$('sound').textContent=sound?'音效 開':'音效 關';
+$('sound').setAttribute('aria-pressed',String(sound));
+const acting=()=>players.some(p=>p.state==='moving');
+const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
+const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
+const bot=p=>p.auto;
+const raging=()=>action.id==='moon'&&!brokenBy&&boss>0;
+const safe=p=>p.row.length<=p.defense;
+const loss=p=>Math.max(0,p.row.length-p.defense);
+const wardOK=p=>p.ward&&loss(p)>0&&(p.left===0||p.left===1&&p.row.length<=wardDefense);
+const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
+const pendingAid=()=>players.find(p=>p.aim==='aid');
+const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
+const canAid=p=>eligible(p)&&(!pendingAid()||p.aim==='aid');
+const canCast=p=>p.charge===maxCharge&&p.row.length>0;
+const tiles=p=>Array.from(p.hand.querySelectorAll('.card'));
+const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
+
+const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[c]+'"><use href="#ic'+c+'"/></svg>';
+
+const hasSurge=p=>p.left===1;
+const openingSword=p=>p.id===0&&p.left===2?skin:'basic';
+const mayPair=(p,a,b)=>validPair(p.row,a,b,hasSurge(p),openingSword(p));
+$('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技，第二對仍可用引雷。';
+function choices(colors,surge=false,weapon='basic'){
+  const options=[];
+  for(let i=0;i<colors.length;i++) for(let j=i+1;j<colors.length;j++) {
+    if(validPair(colors,i,j,surge,weapon))options.push(cascade(colors,i,j));
+  }
+  return options.sort((a,b)=>b.length-a.length||b.flat().length-a.flat().length);
+}
+new ResizeObserver(()=>{
+  const scale=stage.clientHeight/stage.clientWidth*1000/350;
+  stage.style.setProperty('--stretch',Math.min(1.2,Math.max(.60,scale)));
+  stage.style.setProperty('--orb-x',Math.min(scale,1.24));
+  stage.style.setProperty('--orb-y',Math.min(1,1.24/scale));
+}).observe(stage);
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+function lightning(el){
+  const r=el.getBoundingClientRect();
+  const bolt=document.createElement('div');
+  bolt.className='bolt';
+  bolt.style.left=(r.x+r.width/2)+'px';
+  bolt.style.top=(r.y+r.height/2)+'px';
+  bolt.innerHTML='<svg viewBox="0 0 70 180" width="70" height="180"><path d="M55 0 17 77 42 69 8 129 34 117 35 180 55 95 29 106 65 43 36 56Z" fill="#fffde4" stroke="#ffce4c" stroke-width="2"/></svg>';
+  document.body.append(bolt);
+  animate(bolt,[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)',offset:.4,opacity:1},{opacity:0}],350);
+  setTimeout(()=>bolt.remove(),355);
+  note(1480,.33,.055,0,'sawtooth',70);
+  note(85,.42,.08,.08,'triangle',38);
+}
+
+function unlock(){
+  if(!sound) return;
+  try {
+    audio??=new AudioContext();
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+  }catch{}
+}
+function note(frequency,duration=.14,volume=.035,offset=0,type='sine',end=frequency){
+  if(!sound||!audio||audio.state!=='running') return;
+  const t=audio.currentTime+offset, tone=audio.createOscillator(), gain=audio.createGain();
+  tone.type=type;
+  tone.frequency.setValueAtTime(frequency,t);
+  tone.frequency.exponentialRampToValueAtTime(end,t+duration);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(volume,t+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  tone.connect(gain).connect(audio.destination);
+  tone.start(t); tone.stop(t+duration+.02);
+}
+function hitSound(step){
+  const hz=[330,392,494,587,659,784,988,1175,1318,1568,1976][step];
+  note(hz,.28,.064,0,'triangle');
+  note(hz*1.5,.31,.03,.035);
+  note(145,.2,.08,0,'sine',40);
+  if(step>2) note(hz*2,.28,.02,.075);
+}
+function animate(node,frames,duration){
+  if(!motion.matches) node.animate(frames,{duration,easing:'ease-out'});
+}
+function sparks(x,y,color,n=9){
+  if(motion.matches) return;
+  for(let i=0;i<n;i++){
+    const dot=document.createElement('i');
+    dot.className='spark';
+    dot.style.cssText='left:'+x+'px;top:'+y+'px;color:'+color;
+    document.body.append(dot);
+    const r=Math.random()*.7+0.3, a=i*2*Math.PI/n, dx=70*r*Math.cos(a), dy=65*r*Math.sin(a);
+    dot.animate([{transform:'scale(1.4) rotate(45deg)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.1) rotate(165deg)',opacity:0}],
+      {duration:260+150*r,easing:'ease-out'}).finished.then(()=>dot.remove());
+  }
+}
+function strike(k,color,points,parts=null,seat=0){
+  if(k===4){
+    const surge=document.createElement('div');
+    surge.className='slash surge';
+    surge.innerHTML='<i></i><i></i><i></i>';
+    stage.append(surge);
+    animate(surge,[{transform:'translateX(-20%) scale(.72)',opacity:.3},{opacity:1,offset:.4},{transform:'translateX(9%) scale(1.15)',opacity:0}],330);
+    setTimeout(()=>surge.remove(),330);
+  }
+  const heavy=k>=3, sign=k%2?1:-1;
+  const streak=document.createElement('div');
+  streak.className='slash';
+  streak.style.color=color;
+  streak.style.filter='drop-shadow(0 0 9px '+color+')';
+  streak.innerHTML='<i style="transform:rotate('+sign*23+'deg)"></i>'+(heavy?'<i style="transform:rotate('+(-sign*19)+'deg)"></i>':'');
+  if(k===2) {
+    streak.innerHTML+='<i style="transform:rotate('+(-sign*20)+'deg)"></i>';
+  }
+  stage.append(streak);
+  animate(streak,[{transform:'translateX(-16%)',opacity:.3},{opacity:1,offset:.36},{transform:'translateX(6%)',opacity:0}],230);
+  setTimeout(()=>streak.remove(),230);
+  const pop=document.createElement('b');
+  pop.className=seat?'number partner':'number';
+  if(seat){pop.style.setProperty('--left',['','76%','64%','84%'][seat]);pop.style.setProperty('--top',['','71%','56%','44%'][seat])}
+  if(parts){
+    const entries=parts.map((value,i)=>value?'<span>'+badge(i)+'−'+value+'</span>':'').filter(Boolean);
+    pop.classList.toggle('mixed',entries.length>1);
+    pop.innerHTML=entries.join('');
+  }else pop.textContent='−'+points;
+  stage.append(pop);
+  animate(pop,[{transform:'translateY(0) scale(1.15)'},{transform:'translateY(-96%) scale(.87)',opacity:0}],365);
+  setTimeout(()=>pop.remove(),365);
+  animate(avatar,[{transform:'translate(0)'},{transform:'translate('+(heavy?24:12)+'px,-3px)',filter:'brightness(1.8)'},{transform:'translate(0)'}],245);
+  animate(stage.querySelector(seat?'#hero'+(seat+1):'.hero'),[{transform:'translate(0)'},{transform:'translate('+(heavy?114:72)+'px,0)'},{transform:'translate(0)'}],220);
+  if(heavy&&!players[seat].auto) animate(stage,[{transform:'translateX(-3px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],165);
+  const r=stage.getBoundingClientRect();
+  sparks(r.x+r.width*.66,r.y+r.height*.52,color,heavy?20:9);
+  hitSound(k);
+}
+function banner(title,line,big=false,hold=0) {
+  if(hold)moonBannerUntil=performance.now()+(motion.matches?30:hold);
+  else if(phase==='play'&&performance.now()<moonBannerUntil)return;
+  call.classList.toggle('big',big);
+  call.firstElementChild.innerHTML=title;
+  call.lastElementChild.textContent=line;
+  animate(call.firstElementChild,[{transform:'scale(1.24)'},{transform:'scale(1)'}],185);
+}
+
+function popRing(x,y,color,width){
+  if(motion.matches)return;
+  const el=document.createElement('div');
+  el.className='snapRing';
+  Object.assign(el.style,{width:width+'px',height:width+'px',color,left:(x-width/2)+'px',top:(y-width/2)+'px'});
+  document.body.append(el);
+  el.animate([{transform:'scale(.14) rotate(0deg)',opacity:.98},{opacity:.88,offset:.26},{transform:'scale(1.23) rotate(36deg)',opacity:0}],{duration:290,easing:'ease-out'}).finished.then(()=>el.remove());
+}
+// 只聚合同一段中、同一排、彼此相鄰的同色牌。跨行與遠端配對在各自原位消除。
+async function collapse(els,hit){
+  const groups=[];
+  for(const el of els){
+    const r=el.getBoundingClientRect();
+    const part={el,x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,color:+el.dataset.c,index:+el.dataset.i};
+    const last=groups.at(-1)?.at(-1);
+    if(!last||last.index+1!==part.index||last.color!==part.color||Math.abs(last.y-part.y)>r.height*.6)groups.push([]);
+    groups.at(-1).push(part);
+  }
+  const ms=motion.matches?60:Math.max(83,148-hit.depth*10);
+  for(const cluster of groups){
+    const x=(cluster[0].x+cluster.at(-1).x)/2;
+    for(const card of cluster){
+      card.el.classList.remove('join');card.el.classList.add('hit');
+      if(!motion.matches)card.el.animate([
+        {transform:'scale(1)',opacity:1},
+        {transform:'translateY(-4px) scale(1.05)',offset:.35},
+        {transform:'translateX('+(x-card.x)+'px) scale(.34)',opacity:.2}
+      ],{duration:ms,easing:'cubic-bezier(.5,0,.86,.48)',fill:'forwards'});
+    }
+  }
+  await wait(ms);
+  for(const cluster of groups){
+    const {x,y,color,width}=cluster[0], cx=(x+cluster.at(-1).x)/2;
+    popRing(cx,y,glow[color],Math.max(32,width*1.2));
+    sparks(cx,y,glow[color],Math.min(16,6+cluster.length+hit.depth));
+  }
+}
+
+const patterns=enemy.moves.map((move,form)=>({...move,form,baseSize:18+2*form,size:18+2*form}));
+let dragonCards=[],dragonPlan,dragonDrawn=0,watching=false,skipTurn=false,stopBeat=null;
+setupHunt();
+// 招式一次命中全隊，牌陣的每個位置只發給一位隊員。
+function planTurn(saved,base){
+  const spell=empower(base,saved.length);
+  const source=saved.slice(),need=spell.size*crew;
+  if(source.length<need)source.push(...deal(need-source.length));
+  const used=new Set(),dest=players.map(()=>[]),batches=[],n=source.length,rows=Math.floor(n/10);
+  function pick(seat,y,x,batch,lo=0,hi=n){
+    let best=-1,distance=Infinity;
+    for(let i=lo;i<hi;i++){
+      if(used.has(i))continue;
+      const d=(Math.floor(i/10)-y)**2+(i%10-x)**2;
+      if(d<distance){best=i;distance=d}
+    }
+    if(best<0)throw Error('首領牌陣不足');
+    used.add(best);batch.push(best);dest[seat].push(best);
+  }
+  if(isCrab){
+    const side=spell.id==='pincer',split=side||spell.id==='breaker';
+    const size=spell.baseSize/(split?2:1),last=Math.ceil(n/10)-1;
+    for(let k=0;k<(split?2:1);k++){
+      const batch=[];
+      const priority=i=>{
+        const x=i%10,y=Math.floor(i/10);
+        if(side)return (k?9-x:x)*n+y;
+        if(spell.id==='breaker')return k?n-i:i;
+        if(spell.id==='surf')return -y*10+x;
+        return (x-4.5)**2+((y-last/2)*10/(last+1))**2;
+      };
+      const ordered=source.map((_,i)=>i).filter(i=>!used.has(i)).sort((a,b)=>priority(a)-priority(b));
+      for(let j=0;j<size*crew;j++){
+        const id=ordered[j];used.add(id);batch.push(id);dest[Math.floor(j/size)].push(id);
+      }
+      batches.push(batch);
+    }
+  }else if(spell.id==='wind'){
+    const half=Math.floor(n/2);
+    for(let k=0;k<2;k++){
+      const batch=[],top=Math.floor(rows*(k?.75:.25)-crew/2+.5);
+      for(const p of players)for(let i=0;i<9;i++)pick(p.id,top+p.id,i+k,batch,k?half:0,k?n:half);
+      batches.push(batch);
+    }
+  }else if(spell.id==='ice'){
+    const batch=[],startRow=Math.max(0,Math.floor((rows-crew*3)/2));
+    for(const p of players){
+      const single=crew===3&&p.id===2;
+      const widths=single?[3,7,10]:[1,2,3,4,5,5];
+      const top=startRow+Math.floor(p.id/2)*6;
+      widths.forEach((width,y)=>{
+        const x0=single?Math.floor((10-width)/2):p.id%2*5+Math.floor((5-width)/2);
+        for(let i=0;i<width;i++)pick(p.id,top+y,x0+i,batch);
+      });
+    }
+    batches.push(batch);
+  }else{
+    const batch=[],widths=spell.baseSize===24?{
+      2:[4,6,9,10,9,6,4],3:[4,6,8,8,10,10,8,8,6,4],4:[4,6,8,10,10,10,10,10,10,8,6,4]
+    }[crew]:{
+      2:[4,8,10,10,8,4],
+      3:[4,6,8,10,10,10,8,6,4],
+      4:[4,6,8,8,8,10,10,8,8,8,6,4]
+    }[crew];
+    const top=Math.floor((rows-widths.length)/2);
+    widths.forEach((w,y)=>{
+      for(let i=0;i<w;i++)pick(Math.floor(batch.length/spell.baseSize),top+y,(10-w)/2+i,batch);
+    });
+    batches.push(batch);
+  }
+  // 追加牌與一般牌採相同規則，動畫和結算共用首領牌陣的索引。
+  const bonusSlots=[6,14,2,11].slice(0,spell.bonus).sort((a,b)=>a-b);
+  if(spell.bonus){
+    const batch=[];
+    for(const p of players){
+      for(let j=0;j<spell.bonus;j++)pick(p.id,Math.floor(n/10*(j+1)/(spell.bonus+1)),p.id*2+1,batch);
+      const slots=dest[p.id],added=slots.splice(spell.baseSize);
+      bonusSlots.forEach((slot,i)=>slots.splice(slot,0,added[i]));
+    }
+    batches.push(batch);
+  }
+  // 出招時鎖定本波的屬性，連消跨過血線不會改變已發出的牌，也不影響未發出的存牌。
+  if(usesFifth(spell))for(const id of used)if(Math.random()<.2)source[id]=4;
+  const left=source.filter((_,i)=>!used.has(i));
+  const hands=dest.map(ids=>ids.map(i=>source[i]));
+  return {source,spell,dest,hands,left,batches,topUp:n-saved.length};
+}
+
+function drawRival(colors,added=0){
+  const rack=$('rivalCards'),rows=Math.max(6,Math.ceil(colors.length/10));
+  rack.style.setProperty('--rows',rows);
+  rack.classList.toggle('dense',rows>8);
+  rack.classList.toggle('tiny',rows>14);
+  rack.classList.toggle('packed',rows>24&&rack.clientHeight<rows*5);
+  rack.innerHTML=Array.from({length:rows*10},(_,i)=>{
+    const c=colors[i];
+    const status=added?(i<colors.length-added?'old':'new'):'';
+    return c===undefined?'<i></i>':'<i class="'+status+'" data-suit="'+c+'"><svg viewBox="0 0 40 44"><use href="#ic'+c+'"/></svg></i>';
+  }).join('');
+  rack.setAttribute('aria-label',enemy.name+'牌陣，共 '+colors.length+' 張，每排 10 張。');
+  $('rivalCount').textContent=colors.length+' 張';
+}
+// 每種招式使用牌陣上不同的區域。傳給玩家的牌在他們動手前就已確定。
+function seaAttack(spell,part){
+  const left=$('crabLeft'),right=$('crabRight');
+  const claw=spell.id==='pincer',both=spell.id==='breaker';
+  if(part===0||!claw)castTween(left,[{transform:'none'},{transform:'rotate(31deg) translate(-5px,2px)',offset:.38},{transform:'rotate(-20deg) translate(-33px,6px)',offset:.57},{transform:'none'}],650);
+  if(part===1||!claw)castTween(right,[{transform:'none'},{transform:'rotate(-24deg)',offset:.36},{transform:'rotate(32deg) translate(-15px,9px)',offset:.58},{transform:'none'}],650);
+  castTween(avatar,[{transform:'none'},{transform:'translateY(-13px)',offset:.26},{transform:'translateY(6px)',offset:.58},{transform:'none'}],635);
+  note(claw?196:147,.39,.075,.18,'triangle',48);
+  const fx=magicSvg(spell.id==='eddy'?
+    '<g fill="none" stroke="#d9ffff" stroke-linecap="round"><path d="M0 140Q0 10 210 10T391 149Q375 281 184 250T78 87Q216 -5 293 118T184 210Q132 167 195 117L223 148" stroke-width="8"/><ellipse cx="200" cy="150" rx="146" ry="112" stroke="#59d9f1" stroke-width="11" stroke-dasharray="77 40"/></g>':
+    claw?'<path d="M0 0Q153 10 260 165L118 89 169 151 94 133 0 93Z M0 300Q192 277 247 146L151 196 173 157 86 199 0 198Z" fill="#ffa43cbd" stroke="#fff2bf" stroke-width="6"/>':
+    '<path d="M-24 148Q36 80 88 132T193 118T311 137T430 99V297H0Z" fill="#24baf8a8" stroke="#e0ffff" stroke-width="10"/><path d="M-20 198Q60 141 118 194T242 175T425 150" fill="none" stroke="#93ffff" stroke-width="7"/>');
+  fx.style.transformOrigin='center';
+  const mirror=claw&&part?'scaleX(-1) ':'';
+  if(both)fx.innerHTML+='<g transform="rotate(180 200 150)">'+fx.innerHTML+'</g>';
+  const poses=spell.id==='eddy'?['scale(.15)','scale(.9) rotate(175deg)','scale(1.25) rotate(360deg)']:claw?['translateX(-95%)','translateX(0)','translateX(22%)']:both?['scaleY(2.7)','scaleY(1.25)','scaleY(.12)']:['translateY(82%)','translateY(0)','translateY(-92%)'];
+  castTween(fx,poses.map((t,i)=>({transform:mirror+t,opacity:i===1?1:0})),655);
+}
+// 牌陣從前方掉牌，抽牌累計仍用原傷害索引，不能把已震掉的牌再抽一次。
+let scattered=0;
+const oldCount=()=>Math.max(0,dragonPlan.left.length-scattered);
+const liveDraws=()=>dragonCards.length-oldCount();
+function scatterRow(p){
+  const count=Math.min(10,dragonCards.length);
+  if(!count)return;
+  const rack=$('rivalCards'),fx=$('scatterFx'),root=fx.getBoundingClientRect();
+  if(!motion.matches)for(const [i,tile] of [...rack.children].slice(0,count).entries()){
+    const r=tile.getBoundingClientRect();
+    const shard=document.createElement('i');
+    Object.assign(shard.style,{left:r.left-root.left+'px',top:r.top-root.top+'px',width:r.width+'px',height:Math.max(6,r.height)+'px'});
+    fx.append(shard);
+    shard.animate([{transform:'scale(1.1)',opacity:1},{transform:'translate('+(i-4.5)*9+'px,'+(root.height*(.45+.22*(i%3)))+'px) rotate('+(i%2?170:-152)+'deg) scale(.25)',opacity:0}],{duration:450+i%3*40,easing:'ease-out'}).finished.then(()=>shard.remove());
+  }
+  dragonCards.splice(0,count);scattered+=count;p.broken+=count;
+  drawRival(dragonCards,liveDraws());rivalNote();
+  const badge=document.createElement('b');
+  fx.querySelector('b')?.remove();
+  badge.textContent=p.name+' 震碎 '+count+' 張';fx.append(badge);
+  animate(badge,[{scale:'1.18'},{scale:'1'}],180);
+  setTimeout(()=>badge.remove(),680);
+  castTween(avatar,[{transform:'rotate(0)'},{transform:'rotate(6deg) translate(10px,-10px)',offset:.37},{transform:'none'}],305);
+  note(680,.19,.042,0,'triangle',258);
+}
+function zoomGrid(fresh){
+  const grid=$('zoomRack');
+  const list=fresh?dragonCards.slice(oldCount()):dragonCards;
+  grid.replaceChildren(...list.map((c,i)=>{
+    const tile=document.createElement('i');tile.dataset.suit=c;
+    const index=fresh?i+oldCount():i;
+    if(dragonDrawn)tile.className=index<oldCount()?'old':'new';
+    tile.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[c]);
+    tile.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><use href="#ic'+c+'"/></svg>';
+    return tile;
+  }));
+  $('zoomAll').setAttribute('aria-pressed',String(!fresh));
+  $('zoomNew').setAttribute('aria-pressed',String(fresh));
+  $('zoomText').textContent='出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+(scattered?'，震碎 '+scattered+' 張':'')+'。'+
+    (fresh?'顯示本波新增且仍在牌陣中的 '+liveDraws()+' 張。':'金框是本波新增的牌，目前共 '+dragonCards.length+' 張。');
+  if(!fresh&&boss&&players.every(p=>p.health))$('zoomText').textContent+=' 以目前牌量，下一招'+(bonusAt(dragonCards.length)?'每人追加 '+bonusAt(dragonCards.length)+' 張。':'不追加牌。');
+  $('zoomScroll').scrollTop=0;
+}
+function inspectGrid(){
+  if(watching||now()||$('gridDialog').open)return;
+  $('zoomAll').textContent='全陣 '+dragonCards.length+' 張';
+  $('zoomNew').textContent='新增留存 '+liveDraws()+' 張';
+  $('zoomNew').disabled=!liveDraws();
+  zoomGrid(false);
+  $('gridDialog').showModal();
+}
+$('zoomAll').onclick=()=>zoomGrid(false);
+$('zoomNew').onclick=()=>zoomGrid(true);
+$('expandGrid').onclick=inspectGrid;
+$('field').onclick=inspectGrid;
+$('field').onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectGrid()}
+};
+function rivalNote(){
+  $('training').disabled=now();
+  $('expandGrid').disabled=now();
+  $('field').setAttribute('aria-disabled',String(phase==='busy'));
+  $('field').tabIndex=phase==='busy'?-1:0;
+  if(watching)return;
+  paintCharge(dragonCards.length);
+  for(const b of $('demos').querySelectorAll('button'))b.disabled=now()||players.some(p=>p.aim);
+}
+function takeCards(damage){
+  const from=dragonCards.length;
+  dragonCards.push(...start.reserve.slice(dragonDrawn,dragonDrawn+damage));
+  dragonDrawn+=damage;
+  drawRival(dragonCards,liveDraws());rivalNote();
+  for(let i=from;i<dragonCards.length;i++){
+    const el=$('rivalCards').children[i];
+    castTween(el,[{transform:'translateY(-7px) scale(.25)',opacity:.12},{transform:'scale(1.08)',filter:'brightness(2.1)',offset:.62},{transform:'none'}],160,(i-from)*Math.min(13,125/damage));
+  }
+  animate($('rivalCount'),[{transform:'scale(1.2)',color:'#ffed9e'},{transform:'none'}],250);
+}
+function pauseBeat(ms){
+  if(skipTurn)return Promise.resolve();
+  return new Promise(resolve=>{
+    function done(){clearTimeout(timer);stopBeat=null;resolve()}
+    const timer=setTimeout(done,ms);
+    stopBeat=done;
+  });
+}
+$('skipCast').onclick=()=>{
+  if(!watching)return;
+  skipTurn=true;
+  if(stopBeat)stopBeat();
+};
+
+function castSound(type){
+  if(!sound||!audio||audio.state!=='running')return;
+  // 氣流、碎冰和咆哮各自有不同的音色與起伏。
+  if(type==='ice')[1175,1568,1976,2349].forEach((f,i)=>note(f,.36,.032,.20+i*.065,'sine',f*.94));
+  if(type==='moon'){note(84,.87,.095,0,'triangle',205);note(246,.69,.035,.19,'sine',494)}
+  if(type==='break'){note(220,.36,.09,0,'triangle',52);note(784,.32,.055);note(1175,.36,.04,.09)}
+  if(type==='wind')note(180,.43,.06,.11,'triangle',54);
+  if(type==='roar'){note(140,.65,.093,0,'triangle',39);note(65,.82,.08,.04,'sawtooth',35)}
+  const length=type==='break'?.3:type==='roar'?.76:.63;
+  const buf=audio.createBuffer(1,Math.ceil(audio.sampleRate*length),audio.sampleRate);
+  const samples=buf.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+  const breath=audio.createBufferSource(),tone=audio.createBiquadFilter(),vol=audio.createGain(),t=audio.currentTime;
+  breath.buffer=buf;tone.type='bandpass';
+  tone.frequency.value=type==='ice'?5400:type==='break'?3000:type==='roar'?650:1200;
+  tone.frequency.exponentialRampToValueAtTime(type==='moon'?2400:180,t+length);
+  vol.gain.setValueAtTime(0,t);vol.gain.linearRampToValueAtTime(type==='roar'?.23:.13,t+length*.39);
+  vol.gain.exponentialRampToValueAtTime(.0001,t+length);
+  breath.connect(tone).connect(vol).connect(audio.destination);breath.start();
+}
+function castTween(node,frames,ms,delay=0){
+  if(!motion.matches)node.animate(frames,{duration:ms,delay,easing:'cubic-bezier(.3,.08,.18,1)'});
+}
+function jaws(ms,extent=22){
+  castTween($('jaw'),[{transform:'rotate(0)'},{transform:'rotate(-'+extent+'deg)',offset:.25},{transform:'rotate(-'+extent+'deg)',offset:.72},{transform:'rotate(0)'}],ms);
+}
+function gust(){
+  castTween($('wingL'),[{transform:'none'},{transform:'rotate(19deg)',offset:.25},{transform:'rotate(-39deg) scaleX(1.16)',offset:.53},{transform:'none'}],840);
+  castTween($('wingR'),[{transform:'none'},{transform:'rotate(-13deg)',offset:.25},{transform:'rotate(52deg) scaleX(.87)',offset:.54},{transform:'none'}],875);
+  castTween($('head'),[{transform:'none'},{transform:'rotate(8deg)'},{transform:'rotate(-5deg)'},{transform:'none'}],770);
+  castTween(stage.querySelector('.dragon'),[{transform:'none'},{transform:'translate(18px,-9px)',offset:.25},{transform:'translate(-65px,10px) rotate(-5deg)',offset:.5},{transform:'none'}],860);
+  castTween($('galeFX'),[{transform:'translate(125px,-48px) scaleX(.34)',opacity:0},{opacity:1,offset:.35},{opacity:1,offset:.60},{transform:'translate(-364px,42px) scaleX(1.24)',opacity:0}],530,180);
+}
+function breathe(){
+  castTween($('head'),[{transform:'none'},{transform:'rotate(19deg) translate(6px,-7px)',offset:.21},{transform:'rotate(-4deg) translate(-14px,1px)',offset:.39},{transform:'translate(-8px,0)',offset:.76},{transform:'none'}],940);
+  jaws(900,25);
+  castTween($('wingR'),[{transform:'none'},{transform:'rotate(23deg)'},{transform:'none'}],920);
+  castTween($('frostFX'),[{transform:'scale(.04,.3)',opacity:.5},{transform:'scale(1,.82)',offset:.28,opacity:1},{transform:'scale(1,1.08)',offset:.62,opacity:.95},{transform:'scale(1.15,1.3)',opacity:0}],665,225);
+  $('frostBits').innerHTML=Array.from({length:20},(_,i)=>'<use href="#iceShard" transform="translate('+(120+i*20)+' '+(210+Math.sin(i*13.33)*(110-i*3))+') rotate('+(-72+i%3*8)+') scale('+(i%3*.25+.5)+')"/>').join('');
+  castTween($('frostBits'),[{transform:'translate(120px,-12px)'},{transform:'translate(-150px,15px)'}],580,245);
+}
+function gather(){
+  stage.classList.add('charging');
+  jaws(790,18);
+  castTween($('head'),[{transform:'none'},{transform:'rotate(17deg)',offset:.32},{transform:'none'}],765);
+  castTween($('wingL'),[{transform:'none'},{transform:'rotate(11deg)'},{transform:'none'}],800);
+  castTween($('wingR'),[{transform:'none'},{transform:'rotate(-13deg)'},{transform:'none'}],800);
+  castTween($('chargeFX'),[{transform:'scale(.05)',opacity:0},{transform:'scale(1.32)',opacity:1,offset:.74},{transform:'scale(1)',opacity:1}],780);
+}
+// 在牌陣上按實際格子位置繪製風路、冰錐或月落。出招特效結束後不會再抽新牌。
+function positions(tiles){
+  const r=$('field').getBoundingClientRect();
+  const cell=tiles.map(el=>el.getBoundingClientRect());
+  const l=Math.min(...cell.map(c=>c.left))-r.left,t=Math.min(...cell.map(c=>c.top))-r.top;
+  const w=Math.max(...cell.map(c=>c.right))-r.left-l,h=Math.max(...cell.map(c=>c.bottom))-r.top-t;
+  return {x:l+w/2,y:t+h/2,l,t,w,h,W:r.width,H:r.height};
+}
+function magicSvg(body){
+  $('magic').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="none">'+body+'</svg>';
+  return $('magic').firstElementChild;
+}
+function windLine(tiles,lower){
+  const {y,H,h}=positions(tiles);
+  const wave=magicSvg(
+    '<defs><linearGradient id="gustPath"><stop stop-color="#6de8ff" stop-opacity="0"/><stop offset=".52" stop-color="#96ffea" stop-opacity=".6"/><stop offset=".98" stop-color="#fff"/></linearGradient></defs>'+
+    '<g transform="translate(0 '+(300*y/H)+') scale(1 '+Math.max(.6,h/H*6)+')">'+
+    '<path d="M-30 -4 Q112 -45 245 -8 T427 -18 Q377 20 272 9 T-30 15Z" fill="url(#gustPath)"/>'+
+    '<g fill="none" stroke="#dffff6" stroke-linecap="round"><path d="M-43 -13Q55 -37 191 -14 T349 -20Q369 -47 323 -32M-4 20Q110 -1 226 19T430 1" stroke-width="3"/>'+
+    '<path d="M40 -26L160 -32M118 32Q268 15 303 26M284 -5L420 -23M178 20L326 12" stroke-width="1.5"/></g>'+
+    '<path fill="#fff" d="M18 0Q253 -6 393 -2Q288 0 235 6Z"/></g>');
+  if(lower)wave.firstElementChild.nextElementSibling.setAttribute('transform','translate(400 '+(300*y/H)+') scale(-1 '+Math.max(.6,h/H*6)+')');
+  castTween(wave,[{transform:'translateX('+(lower?'88%':'-88%')+')',opacity:0},{opacity:1,offset:.31},{opacity:.88,offset:.69},{transform:'translateX('+(lower?'-58%':'58%')+')',opacity:0}],605);
+}
+function cone(tiles){
+  const {x,t,h,w,W,H}=positions(tiles);
+  const a=x*400/W,b=t*300/H-10,rx=w*200/W+5,ry=h*300/H+18;
+  const fan=magicSvg(
+    '<defs><linearGradient id="freezeFan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".23" stop-color="#65e8ff" stop-opacity=".88"/><stop offset="1" stop-color="#2c98ff" stop-opacity=".18"/></linearGradient></defs>'+
+    '<g transform="translate('+a+' '+b+') scale('+(rx/160)+' '+(ry/200)+')">'+
+    '<path d="M-21 0H21L168 183Q0 221 -168 183Z" stroke="#bff9ff" stroke-width="3" fill="url(#freezeFan)"/>'+
+    '<path stroke="#ecffff" stroke-width="2" fill="none" d="M-10 1L-121 181M-7 1L-49 184M9 1L100 185M12 2L150 180M0 0L15 179"/>'+
+    Array.from({length:19},(_,i)=>{
+      const cy=26+i*8.4,cx=Math.cos(i*18.13)*cy*.76;
+      return '<path d="M0 -18 5 0 0 11 -5 0Z" fill="#f3ffff" stroke="#82eafa" transform="translate('+cx+' '+cy+') rotate('+(-cx*.26)+')"/>';
+    }).join('')+'</g>');
+  castTween(fan,[{clipPath:'inset(0 0 100% 0)',opacity:1},{clipPath:'inset(0 0 0 0)',opacity:.91,offset:.62},{opacity:0}],850);
+}
+async function moonfall(tiles){
+  const {x,y,w,h,W,H}=positions(tiles);
+  const moon=document.createElement('div'),d=Math.min(w,h,W*.5,H*.68);
+  moon.className='luna';
+  Object.assign(moon.style,{width:d+'px',top:y-d/2+'px',left:x-d/2+'px'});
+  $('magic').append(moon);
+  if(!motion.matches){
+    moon.animate([{transform:'translate(-18%,-140%) scale(.46)',opacity:.3},
+      {transform:'translate(-8%,-55%) scale(.87)',opacity:1,offset:.46},
+      {transform:'translate(-7%,-50%) scale(.93)',opacity:1,offset:.69},
+      {transform:'scale(1.08,.94)',opacity:1}],{duration:750,easing:'ease-in',fill:'forwards'});
+  }
+  await pauseBeat(740);
+  if(skipTurn)return;
+  const r=$('field').getBoundingClientRect();
+  popRing(r.left+x,r.top+y,'#ffe9a9',d*1.5);
+  sparks(r.left+x,r.top+y,'#ffda8e',21);
+  note(120,.52,.13,0,'triangle',31);
+  animate($('field'),[{transform:'translateY(-5px)'},{transform:'translateY(4px)'},{transform:'none'}],310);
+  castTween(moon,[{transform:'scale(1.08,.94)',opacity:1},{transform:'scale(1.85)',opacity:0}],295);
+  const halo=magicSvg('<defs><radialGradient id="nova"><stop stop-color="#fffbd9"/><stop offset="1" stop-color="#ffc07c" stop-opacity="0"/></radialGradient></defs>'+
+    '<circle cx="'+x*400/W+'" cy="'+y*300/H+'" r="150" fill="url(#nova)"/>'+
+    '<ellipse cx="'+x*400/W+'" cy="'+y*300/H+'" rx="'+w*195/W+'" ry="'+h*146/H+'" stroke-width="4" stroke="#fff7c0" fill="none"/>');
+  halo.style.transformOrigin=(100*x/W)+'% '+(100*y/H)+'%';
+  castTween(halo,[{transform:'scale(.3)',opacity:1},{transform:'scale(1.38)',opacity:0}],525);
+}
+function toss(src,dst,kind,i,n,seat){
+  if(motion.matches){dst.classList.add('landed');src.classList.add('sent');return}
+  const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect();
+  const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
+  const el=document.createElement('i');
+  el.className='voyage';el.dataset.suit=src.dataset.suit;el.innerHTML=src.innerHTML;
+  Object.assign(el.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
+  el.style.setProperty('--aura',kind==='wind'?'#98ffdb':kind==='ice'?'#8feaff':'#ffd190');
+  document.body.append(el);
+  const delay=seat*56+i*(n>12?13:24),dir=i/(n-1)-.5;
+  const high=kind==='moon'?105:kind==='ice'?47:29;
+  const duration=kind==='moon'?665:530;
+  const animation=el.animate([
+    {transform:'translate(0,0) scale(1)',opacity:1},
+    {transform:'translate('+(dx*.22+dir*69)+'px,'+(dy*.1-high)+'px) rotate('+(dir*45)+'deg) scale(1.16)',offset:.32},
+    {transform:'translate('+dx+'px,'+dy+'px) scale('+(b.width/a.width)+','+(b.height/a.height)+')',opacity:1}
+  ],{delay,duration,easing:'cubic-bezier(.32,.06,.24,1)',fill:'forwards'});
+  src.classList.add('sent');src.classList.remove('lit');
+  animation.finished.then(()=>{
+    el.remove();dst.classList.add('landed');
+    animate(dst,[{filter:'brightness(1.65)',transform:'translateY(3px)'},{transform:'none'}],140);
+  },()=>el.remove());
+}
+async function playRival(plan,preview=false){
+  const {source,spell,batches}=plan;
+  const panel=$('rival'),kind=spell.id;
+  watching=true;skipTurn=false;
+  stage.classList.add('casting');stage.classList.remove('charging');
+  stage.dataset.action=kind;
+  panel.dataset.cast=kind;panel.classList.add('running');
+  setForm(spell.form);
+  paintCharge(source.length,true);
+  $('demos').hidden=true;$('skipTools').hidden=false;
+  $('round').dataset.kind=kind;
+  $('round').innerHTML=(preview?'試招':'第 '+wave+' 波')+'<b>'+spell.title+'</b><span>每人 '+spell.size+' 張</span>';
+  drawRival(source);
+  const rack=[...$('rivalCards').children],landing=players.map(p=>Array.from(p.hand.querySelectorAll('.card')));
+  for(const p of players)p.hand.classList.add('receiving');
+  $('rivalNote').textContent=plan.topUp?'補抽 '+plan.topUp+' 張':'準備出招';
+  $('castStep').textContent=enemy.short+'瞄準牌陣';
+  $('tip').textContent=preview?'試招結束後會回到原本的牌局':'全隊同時接招，每人一份手牌';
+  banner(spell.title,spell.line);
+  await pauseBeat(320);
+  let dealt=0;
+  for(const [k,ids] of batches.entries()){
+    if(skipTurn)break;
+    const tiles=ids.map(i=>rack[i]);
+    rack.forEach(tile=>{if(!tile.classList.contains('sent'))tile.classList.add('shaded')});
+    const extra=spell.bonus>0&&k===batches.length-1;
+    $('rivalNote').textContent=extra?'追加出招':isCrab?spell.short:kind==='wind'?(k?'下半陣':'上半陣'):kind==='ice'?'冰霜擴散':'月輪降下';
+    $('castStep').textContent=extra?enemy.short+'蓄力釋放':isCrab?spell.line:kind==='wind'?(k?'第二道風':'第一道風'):kind==='ice'?'冰封範圍':'月輪衝擊';
+    castSound(extra?'wind':isCrab?'roar':kind);
+    if(extra){
+      banner(isCrab?'浪花追擊':'龍翼追擊','每人追加 '+spell.bonus+' 張',true);
+      const r=stage.getBoundingClientRect();
+      sparks(r.left+r.width*.73,r.top+r.height*.45,'#92edff',18);
+      castTween(isCrab?$('crabRight'):$('wingR'),[{transform:'rotate(-8deg)'},{transform:'rotate(28deg)'},{transform:'none'}],560);
+      if(!skipTurn)await pauseBeat(125);
+      if(skipTurn)break;
+    }else if(isCrab){
+      seaAttack(spell,k);
+      if(kind==='pincer'||kind==='breaker')banner(spell.title,kind==='pincer'?(k?'右鉗夾擊':'左鉗夾擊'):(k?'下方浪潮':'上方浪潮'));
+      await pauseBeat(210);
+      if(skipTurn)break;
+    }else if(kind==='wind'){
+      banner('翼掃',k?'下半陣　·　第二道風':'上半陣　·　第一道風');
+      gust();await pauseBeat(194);
+      if(skipTurn)break;
+      windLine(tiles,k);
+    }else if(kind==='ice'){
+      breathe();await pauseBeat(220);
+      if(skipTurn)break;
+      const fans=[];
+      for(const p of players){
+        cone(tiles.slice(p.id*20,(p.id+1)*20));fans.push($('magic').firstElementChild);
+      }
+      $('magic').replaceChildren(...fans);
+    }else{
+      gather();await moonfall(tiles);
+      if(skipTurn)break;
+      stage.classList.remove('charging');
+    }
+    $('tip').textContent=extra?'每人追加 '+spell.bonus+' 張，照常配對':isCrab?'單招第 4 連起，每一連都能震碎一排牌':kind==='wind'?'兩道風各送 9 張給每個人':kind==='ice'?'冰霜落到手上就會化開，所有牌都能配對':moonHint();
+    tiles.forEach((tile,i)=>{
+      tile.classList.remove('shaded');tile.classList.add('lit',extra?'bonus':kind);
+      const owner=Math.floor(i/(tiles.length/crew));
+      if(owner)tile.classList.add(['first','second','third','fourth'][owner]);
+      if(!extra&&kind==='ice'&&i%5===0)tile.classList.add('sealed');
+      const delay=extra?i*14:isCrab?i*225/tiles.length:kind==='wind'?(k?8-i%9:i%9)*39:kind==='ice'?Math.floor((i%20)/4)*76:0;
+      castTween(tile,[{transform:'scale(.83)',filter:'brightness(.46)'},{transform:'scale(1.16)',filter:'brightness(2.2)',offset:.63},{transform:'none'}],250,delay);
+    });
+    await pauseBeat(extra?360:kind==='ice'?850:kind==='wind'?560:460);
+    if(skipTurn)break;
+    $('magic').replaceChildren();
+    $('rivalNote').textContent='命中 '+tiles.length+' 張';
+    $('castStep').textContent='移入手牌';
+    await pauseBeat(extra?60:kind==='ice'?400:158);
+    if(skipTurn)break;
+    tiles.forEach((el,i)=>{
+      const n=tiles.length/crew,j=i%n,seat=Math.floor(i/n);
+      const slot=plan.dest[seat].indexOf(ids[i]);
+      toss(el,landing[seat][slot],extra?'wind':kind,j,n,seat);
+    });
+    dealt+=tiles.length;
+    paintCharge(source.length-dealt,true);
+    $('rivalCount').textContent=(source.length-dealt)+' 張';
+    $('castStep').textContent='每人接到 '+dealt/crew+' 張';
+    [392,523,659].forEach((f,i)=>note(f,.21,.027,.14+i*.09));
+    await pauseBeat((extra?660:kind==='wind'?807:kind==='ice'?897:isCrab?880:1015)+56*(crew-1));
+  }
+  if(!skipTurn&&preview){
+    $('castStep').textContent='試招完成';
+    $('tip').textContent='每人收到 '+spell.size+' 張，牌陣剩下 '+plan.left.length+' 張';
+    await pauseBeat(750);
+  }
+  document.querySelectorAll('.voyage').forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.remove()});
+  if(skipTurn)for(const el of stage.querySelectorAll('svg *'))for(const animation of el.getAnimations())if(animation instanceof Animation&&!(animation instanceof CSSAnimation))animation.cancel();
+  $('magic').replaceChildren();
+  watching=false;stopBeat=null;
+  for(const p of players)p.hand.classList.remove('receiving');
+  stage.classList.remove('casting','charging');
+  panel.classList.remove('running');panel.removeAttribute('data-cast');
+  $('skipTools').hidden=true;$('demos').hidden=false;
+  drawRival(dragonCards,liveDraws());rivalNote();
+}
+
+
+async function interruptRoar(reason){
+  if(!raging())return;
+  brokenBy=reason;
+  burstMoon();
+  stage.classList.remove('charging');
+  showIntent();
+  $('tip').textContent=reason+'打斷滿月咆哮！';
+  banner(required===2?'合力破月！':'破月！',reason+' 打斷咆哮',true,590);
+  castSound('break');
+  castTween($('breakFX'),[{transform:'scale(.3)',opacity:0},{opacity:1,offset:.31},{transform:'scale(1.5)',opacity:0}],465);
+  castTween($('head'),[{transform:'none'},{transform:'rotate(28deg) translateX(20px)',offset:.35},{transform:'none'}],550);
+  castTween($('wingR'),[{transform:'none'},{transform:'rotate(31deg)'},{transform:'none'}],530);
+  const r=stage.getBoundingClientRect();
+  sparks(r.left+r.width*.58,r.top+r.height*.57,'#ffe4fd',23);
+  await wait(motion.matches?80:510);
+}
+async function fireRoar(){
+  stage.classList.remove('charging');
+  banner(action.title,'咆哮命中　−'+roarDamage+' 血',true);
+  $('tip').textContent='沒打斷咆哮，額外扣 '+roarDamage+' 血';
+  castSound('roar');
+  jaws(795,29);
+  castTween($('head'),[{transform:'none'},{transform:'rotate(12deg)',offset:.18},{transform:'translate(-21px,2px)',offset:.45},{transform:'none'}],805);
+  castTween($('roarFX'),[{transform:'scale(.1)',opacity:0},{transform:'scale(1,.86)',opacity:1,offset:.29},{transform:'scale(1.1,1.12)',opacity:1,offset:.62},{transform:'scale(1.22,1.25)',opacity:0}],610,145);
+  for(const p of players)castTween(stage.querySelector(p.id?'#hero'+(p.id+1):'.hero'),[{transform:'none'},{transform:'translate(-56px,-8px) rotate(-15deg)',offset:.31},{transform:'none'}],495,306);
+  await wait(motion.matches?115:790);
+}
+
+function draw(p,display=p.row,capacity=action.size){
+  const hand=p.hand;
+  hand.replaceChildren();
+  for(let i=0;i<capacity;i++){
+    const el=document.createElement(i<display.length?'button':'div');
+    if(i<display.length){
+      el.className='card';
+      el.dataset.i=i;
+      el.dataset.c=display[i];
+      el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[display[i]]);
+      el.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><use href="#ic'+display[i]+'"/></svg>';
+    }else el.className='slot';
+    hand.append(el);
+  }
+  if(display===p.row)mark(p);
+}
+
+
+function showIntent(){
+  if(watching)return;
+  const ended=phase==='end';
+  let label=action.title,line=action.id==='moon'?moonHint():'每人 '+action.size+' 張'+'・各配兩對';
+  let kind=action.id;
+  if(raging()&&landed.size){label=named()+' 裂月';kind='crack';line='換另一人 4 連或追擊'}
+  if(brokenBy){label=required===2?'合力破月':'破月成功';line=brokenBy+' 保護全隊';kind='broken'}
+  if(ended){
+    if(boss>0&&players.every(p=>p.health>0)){
+      kind='rival';label='下招・'+nextSpell().title;
+      line='每人 '+nextSpell().size+' 張'+bonusText(nextSpell());
+    }
+    else line=boss===0?'討伐成功':'隊伍倒下';
+  }
+  const r=$('round');r.dataset.kind=kind;
+  const text=('第 '+wave+' 波')+'<b>'+label+'</b><span>'+line+'</span>';
+  if(text!==r.innerHTML)r.innerHTML=text;
+  document.querySelectorAll('#lunarOrbit .seal').forEach((el,i)=>el.classList.toggle('lit',players.some(p=>p.chain>i)));
+}
+function mark(p,hover=-1){
+  for(const el of tiles(p)){
+    const i=+el.dataset.i,c=p.row[i],chosen=p.selected;
+    const bridge=p.aim&&i>0&&i<p.row.length-1&&p.row[i-1]===p.row[i+1];
+    el.classList.toggle('bridge',!!bridge);
+    el.classList.toggle('pick',chosen===i);
+    el.classList.toggle('target',hover===i);
+    el.classList.toggle('guide',p.hint===i);
+    el.classList.toggle('keypick',p.cursor===i);
+    el.classList.toggle('dim',chosen>=0&&chosen!==i&&!mayPair(p,chosen,i));
+    const swordLink=chosen>=0&&p.state==='free'&&!p.aim&&openingSword(p)!=='basic'&&p.row[chosen]!==c&&mayPair(p,chosen,i);
+    el.classList.toggle('swordLink',swordLink);
+    el.setAttribute('aria-pressed',String(chosen===i));
+    el.setAttribute('aria-label',p.name+' 第 '+(i+1)+' 張 '+symbols[c]+(swordLink?'，可用'+swords[skin].art:bridge?'，可接連消':c===thunder&&hasSurge(p)&&!p.aim&&p.state==='free'?'，引雷可配任意牌':''));
+  }
+}
+function status(p){
+  if(phase==='end')return '威力 '+p.power+'　'+(p.loss?'扣 '+p.loss+' 血':'無傷')+(p.peak?'　最高 '+p.peak+' 連':'')+(p.broken?'　震碎 '+p.broken+' 張':'');
+  if(p.state==='moving')return p.line;
+  if(phase==='busy')return p.state==='ready'?'已收招':'等待'+enemy.short+'出招';
+  if(p.state==='ready')return (safe(p)?'已守住':'已收招')+'　威力 '+p.power+'　'+p.peak+' 連';
+  if(p.aim)return (p.aim==='aid'?'援護斬':'迅雷斬')+'・點一張牌，金框可接連消';
+  const link=hasSurge(p)&&p.row.includes(thunder),weapon=openingSword(p);
+  if(p.selected>=0){
+    const c=p.row[p.selected];
+    if(link)return c===thunder?'引雷・可配任意一張':'選「'+symbols[c]+'」或任一張雷牌';
+    if(weapon!=='basic'&&p.row.some((v,i)=>v!==c&&mayPair(p,p.selected,i)))return '選「'+symbols[c]+'」或亮框牌發動'+swords[weapon].art;
+    return '再選一張「'+symbols[c]+'」';
+  }
+  if(p.hint>=0&&weapon!=='basic')return '從亮牌起手，可以用同色或'+swords[weapon].art;
+  if(p.hint>=0)return link?'從亮牌起手，同色或搭雷牌':'從亮牌起手，找另一張同色牌';
+  if(canAid(p))return '可請 '+helperFor(p).name+' 幫你斬一張';
+  if(bot(p)&&p.state!=='offer')return '電腦隊友正在選牌';
+  if(p.state==='offer'){
+    if(safe(p))return canCast(p)?'可接技或保留充能':'已守住';
+    if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
+    return (p.ward?'護符擋 '+Math.min(3,loss(p))+' 血　':'')+'收招扣 '+loss(p)+' 血';
+  }
+  if(link)return wardOK(p)?'雷可配任意牌，或護符追擊':'引雷・雷可配任意牌';
+  if(wardOK(p)&&p.left===1)return '可用護符追擊，或再配一對';
+
+  if(weapon!=='basic')return weapon==='crab'?'赤潮劍・相鄰兩張可跨色':'月華劍・隔一張可跨色';
+  if(p.left===2&&!bot(p))return '首對選同色，第二對雷可配任意牌';
+  if(p.left===1)return p.chain+' 連　威力 '+p.power+'　再配一對';
+  return '選兩張同色牌，讓缺口合攏';
+}
+function updatePlayer(p){
+  const get=p.get,open=unlocked(p),thinking=bot(p),active=open&&(!thinking||canAid(p));
+  const done=p.state==='ready',safeNow=safe(p);
+  $('life'+p.id).textContent=p.health;
+  $('bar'+p.id).style.width=(100*p.health/hp)+'%';
+  if(p.id){
+    const toggle=get('who');
+    toggle.textContent=p.name+(thinking?' 電腦':' 手動');
+    toggle.setAttribute('aria-pressed',String(thinking));
+    toggle.disabled=!!p.gesture||!!p.aim;
+  }
+  p.pane.classList.toggle('waiting',open&&canAid(p));
+  p.pane.classList.toggle('conducting',open&&p.state==='free'&&!p.aim&&hasSurge(p)&&p.row.includes(thunder));
+  get('message').classList.toggle('weaponOn',open&&p.state==='free'&&!p.aim&&openingSword(p)!=='basic');
+  get('message').classList.toggle('live',p.state==='moving');
+  get('hearts').textContent='♥ '+p.health;
+  get('pairs').textContent=done?'✓':'◆'.repeat(p.left)+'◇'.repeat(2-p.left);
+  get('message').textContent=status(p);
+  get('danger').textContent=safeNow?'守住 '+p.defense+' 格':'框外 '+loss(p)+' 張';
+  get('danger').classList.toggle('clear',safeNow);
+  p.pane.classList.toggle('done',done);
+  const skill=get('thunder'),charm=get('charm'),help=get('help'),accept=get('accept');
+  skill.querySelector('span').textContent=p.aim==='skill'?'取消選牌':canCast(p)?'⚡ 迅雷斬':'⚡ '+p.charge+' / 20';
+  skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
+  skill.setAttribute('aria-pressed',String(p.aim==='skill'));
+  skill.disabled=!active||!canCast(p)||p.aim==='aid';
+  charm.disabled=!active||!wardOK(p)||!!p.aim;
+  charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?'護符追擊':'護符'):(p.defense===9?'護盾':'已用');
+  help.hidden=!open||!canAid(p);
+  help.disabled=p.aim==='skill';
+  help.textContent=p.aim==='aid'?'取消':'援護斬';
+  help.setAttribute('aria-pressed',String(p.aim==='aid'));
+  accept.hidden=!open||p.state!=='offer'||!!p.aim||thinking&&!canAid(p);
+  accept.textContent=p.left===1&&safeNow?'追擊':safeNow?'收招':'承受 '+loss(p);
+  accept.classList.toggle('hurt',!safeNow);
+  get('hint').hidden=!active||p.state!=='free'||!!p.aim;
+  const canPick=open&&(!!p.aim||!thinking&&p.state==='free');
+  p.hand.inert=!canPick;
+  p.hand.classList.toggle('locked',!canPick);
+  p.hand.classList.toggle('aiming',!!p.aim);
+  p.hand.classList.toggle('tight',p.defense===6);
+  p.hand.classList.toggle('shielded',p.defense===9);
+  p.hand.classList.toggle('safe',safeNow);
+}
+const skippedFinal=()=>boss===0&&!usesFifth(action);
+const canFinishEarly=()=>phase==='play'&&boss>0&&boss<=formHP(lastForm)&&!usesFifth(action);
+function tipText(){
+  if(phase==='end'){
+    if(!boss)return skippedFinal()?'跳過第四階！'+enemy.short+'來不及使出「'+patterns[lastForm].title+'」':enemy.short+'倒下，全隊獲勝！';
+    if(players.some(p=>!p.health))return '有隊員倒下，可以重試這波';
+    const next=nextSpell();
+    if(usesFifth(next)&&!usesFifth(action))return '進入第四階，'+enemy.short+'出招將加入'+fifthName+'牌';
+    return (roarLoss?'咆哮各扣 3　':brokenBy?brokenBy+' 破月　':'')+'下招 '+forecast(next);
+  }
+  const reserved=pendingAid();
+  if(reserved)return '請點 '+reserved.name+' 的一張牌，接續連消';
+  const targets=players.filter(eligible);
+  if(targets.length)return targets.map(p=>p.name).join('、')+' 可求援，全隊共用一次';
+  if(canFinishEarly())return '這波擊倒'+enemy.short+'，就能跳過第四階！';
+  if(players[0].state==='free'&&!players[0].aim&&hasSurge(players[0])&&players[0].row.includes(thunder))return '引雷只作用在起手，合攏仍要同色';
+  if(isCrab)return scattered?'已震碎 '+scattered+' 張　單招第 4 連起每連再碎一排':'單招第 4 連起，每連震碎巨蟹 10 張牌';
+  if(raging())return moonHint();
+  if(brokenBy)return brokenBy+'打斷咆哮，全隊免受咆哮';
+  const waiting=players.filter(p=>p.state!=='ready');
+  if(waiting.length===1)return '等 '+waiting[0].name+' 收招，一起結算';
+  if(!peers.some(bot))return '各自配對，同時出招';
+  return peers.every(bot)?'你操作 1P，點隊友編號可換手':'點隊友編號可切換電腦和手動';
+}
+function refresh(){
+  $('bossLife').classList.toggle('clutch',canFinishEarly());
+  $('dh').textContent=boss+' / '+dragonHP;
+  $('dragon').style.width=(100*boss/dragonHP)+'%';
+  for(const p of players)updatePlayer(p);
+  const busy=now();
+  $('retry').disabled=busy||settled;
+  $('book').disabled=busy;
+  $('partner').disabled=peers.some(p=>!!p.gesture||!!p.aim);
+  $('partner').textContent=peers.some(bot)?'全員手動':'隊友交電腦';
+  $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
+  $('advance').hidden=phase!=='end';
+  $('advance').textContent=players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
+  const locked=players.filter(p=>p.state==='ready').length;
+  $('teamInfo').textContent=locked+' / '+crew+' 收招';
+  $('teamInfo').hidden=phase==='end';
+  const keep=$('keepAid');
+  keep.hidden=phase!=='play'||!!pendingAid()||!peers.some(p=>bot(p)&&eligible(p))||!players.every(p=>p.state==='ready'||bot(p)&&eligible(p));
+  keep.disabled=busy;
+  if(!keep.hidden)$('teamInfo').hidden=true;
+  $('aidState').textContent=aid?'援護斬　全隊 1 次':'援護斬　已使用';
+  $('score').textContent='合計 '+total+' 點　最高 '+best+' 連';
+  if(phase!=='busy')$('tip').textContent=tipText();
+  showIntent();rivalNote();scheduleAI();
+}
+
+function book(){
+  if(now())return;
+  $('report').innerHTML='<h3>'+('第 '+wave+' 波')+'　隊伍威力 '+total+'</h3>'+
+    (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
+    const state=phase==='end'?(p.loss?'已扣 '+p.loss+' 血':'無傷'):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
+    const head='<div class="recap"><b>'+p.name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
+    return head+p.moves.map(m=>'<p>'+m.name+'　'+m.hits.map(h=>h.count+' 張').join(' → ')+'　'+m.power+' 點'+(m.extra?'，追擊 '+m.extra+' 點':'')+'</p>').join('');
+  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+(scattered?'，震碎 '+scattered+' 張':'')+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
+  $('guidebook').showModal();$('guidebook').scrollTop=0;
+}
+
+function resetCursor(p){
+  p.selected=p.hint=p.cursor=-1;p.gesture=null;p.path.removeAttribute('d');
+}
+function setWidth(hand,size){
+  hand.style.setProperty('--n',size);
+  hand.style.setProperty('--half',size/2);
+  hand.dataset.size=size;
+}
+async function prepare(retry=false){
+  for(const p of peers){clearTimeout(p.timer);p.timer=0}
+  phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
+  if(!retry){
+    const plan=planTurn(dragonCards,patterns[formAt(boss)]);
+    start={boss,aid,best,plan,roster:players.map(({health,charge,ward})=>({health,charge,ward})),reserve:deal(plan.spell.size**2*crew)};
+  }
+  dragonPlan=start.plan;
+  action=dragonPlan.spell;
+  boss=start.boss;aid=start.aid;best=start.best;
+  dragonCards=dragonPlan.left.slice();dragonDrawn=0;scattered=0;$('scatterFx').replaceChildren();
+  stage.classList.remove('casting','charging');
+  stage.dataset.action=action.id;setForm(action.form);
+  $('tide').hidden=true;
+  for(const p of players){
+    Object.assign(p,start.roster[p.id],{defense:baseDefense,row:dragonPlan.hands[p.id].slice(),
+      state:'waiting',aim:'',line:'',left:2,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
+    resetCursor(p);setWidth(p.hand,action.size);draw(p);
+  }
+  drawRival(dragonCards);refresh();
+  if(!retry)await playRival(dragonPlan);
+  phase='play';for(const p of players)p.state='free';
+  stage.classList.toggle('charging',action.id==='moon');
+  banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();
+}
+function restart(form=0,reserve=30,life=formHP(form),charge=openingCharge){
+  wave=1;boss=life;best=0;aid=true;dragonCards=deal(reserve*crew);
+  players.forEach(p=>Object.assign(p,{health:hp,charge,ward:true}));
+  return prepare();
+}
+async function demo(spell){
+  if(now()||players.some(p=>p.aim))return;
+  const saved={phase,tip:$('tip').textContent,banner:call.innerHTML,big:call.classList.contains('big'),nodes:players.map(p=>[...p.hand.childNodes]),charging:stage.classList.contains('charging')};
+  const plan=planTurn(dragonCards,spell);
+  spell=plan.spell;const savedForm=+stage.dataset.form;
+  phase='busy';refresh();
+  for(const p of players){setWidth(p.hand,spell.size);draw(p,plan.hands[p.id],spell.size)}
+  await playRival(plan,true);
+  stage.dataset.action=action.id;stage.classList.toggle('charging',saved.charging);setForm(savedForm);
+  for(const p of players){p.hand.replaceChildren(...saved.nodes[p.id]);setWidth(p.hand,action.size)}
+  phase=saved.phase;call.innerHTML=saved.banner;call.classList.toggle('big',saved.big);
+  refresh();$('tip').textContent=saved.tip;
+}
+function strikeBoss(p,hit,actor=p){
+  total+=hit.points;p.power+=hit.points;boss=Math.max(0,boss-hit.points);
+  takeCards(hit.points);
+  strike(hit.cut?0:Math.min(10,Math.max(0,hit.depth-1)),glow[hit.removed[0]]||playerColors[actor.id],hit.points,hit.damage,actor.id);
+  if(!boss)stage.classList.remove('charging');
+}
+function compact(p,indices,ids,duration){
+  const rects=tiles(p).map(el=>el.getBoundingClientRect()),row=[],rest=[];
+  ids.forEach((id,i)=>{
+    if(!indices.includes(id)){row.push(p.row[i]);rest.push(id)}
+  });
+  p.row=row;draw(p);
+  tiles(p).forEach((el,i)=>{
+    const old=rects[ids.indexOf(rest[i])],r=el.getBoundingClientRect();
+    if(old)animate(el,[{transform:'translate('+(old.x-r.x)+'px,'+(old.y-r.y)+'px)'},{transform:'none'}],duration);
+  });
+  return rest;
+}
+async function execute(p,a,b){
+  const cut=b===undefined,kind=p.aim,helper=kind==='aid';
+  if(!unlocked(p)||!Number.isInteger(a)||a<0||a>=p.row.length)return;
+  if(cut){
+    if(!kind||(helper?!canAid(p):!canCast(p)))return;
+  }else if(kind||p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
+  const steps=cascade(p.row,a,b),move=resolveMove(p.row,steps,cut,p.chain);
+  const actor=helper?helperFor(p):p;
+  const linked=!cut&&p.row[a]!==p.row[b];
+  const weapon=openingSword(p),art=linked?(hasSurge(p)?'引雷':swords[weapon].art):'';
+  // 保留 1P 實際配第一對時的牌序。若先放了技能，只記技能結束後的手牌。
+  if (p.id === 0 && !cut && p.left === 2 &&
+      (!bestOpening || steps.length > bestOpening.chain ||
+        (steps.length === bestOpening.chain && move.power > bestOpening.power))) {
+    bestOpening = {
+      wave, weapon, row: p.row.slice(), pair: steps[0],
+      chain: steps.length, power: move.power,
+    };
+  }
+  if(linked)move.name=art+'・'+move.name;
+  if(helper){move.name=actor.name+' 援護斬';aid=false}
+  p.state='moving';p.aim='';resetCursor(p);mark(p);
+  if(cut&&!helper)p.charge=0;
+  if(!cut){p.left--;p.chain=0}
+  p.line=cut?move.name+'・接續連消':linked?art+'・跨色配對':'兩張配對';refresh();
+  if(linked){
+    if(!bot(p))banner(p.name+' '+art,symbols[p.row[a]]+' ＋ '+symbols[p.row[b]],false,420);
+    if(weapon!=='basic')swordFlash(weapon,[p.hand.children[a],p.hand.children[b]]);
+    for(const i of [a,b]){
+      const el=p.hand.children[i],r=el.getBoundingClientRect();
+      popRing(r.left+r.width/2,r.top+r.height/2,weapon==='basic'?'#ffe88f':swords[weapon].color,Math.max(20,r.width));
+      animate(el,[{filter:'brightness(1.8)'},{filter:'brightness(1)'}],230);
+    }
+    const pitch=weapon==='crab'?392:weapon==='dragon'?880:698;
+    note(pitch,.15,.026);note(pitch*1.5,.17,.027,.055);
+  }
+  if(cut){
+    lightning(p.hand.children[a]);
+    banner(move.name,helper?actor.name+' 支援 '+p.name:p.name+' 接招',helper);
+    await wait(motion.matches?40:225);
+  }
+  let ids=p.row.map((_,i)=>i),count=0;
+  for(const [k,indices] of steps.entries()){
+    const els=indices.map(id=>p.hand.children[ids.indexOf(id)]),hit=move.hits[k];
+    const duration=motion.matches?48:Math.max(98,190-hit.depth*12);
+    await collapse(els,hit);
+    count+=hit.count;p.chain=hit.depth;p.peak=Math.max(p.peak,p.chain);best=Math.max(best,p.peak);
+    p.charge=Math.min(maxCharge,p.charge+hit.removed.filter(c=>c===thunder).length);
+    p.line=(helper?'援護・':'')+p.chain+' 連　消掉 '+count+' 張';
+    strikeBoss(p,hit,actor);
+    if(isCrab&&!hit.cut&&hit.depth>=4)scatterRow(p);
+    if(!hit.cut&&(!p.auto||!players.some(q=>!q.auto&&q.state==='moving')))banner(p.name+'・'+p.chain+' 連',skillName(p.chain)+'　'+hit.points+' 點',p.chain>=5);
+    ids=compact(p,indices,ids,duration);
+    for(const id of steps[k+1]||[])p.hand.children[ids.indexOf(id)].classList.add('join');
+    refresh();
+    if(raging()&&p.chain>=breakChain)await tryBreak(p,p.chain+' 連');
+    await wait(duration+(motion.matches?1:60));
+  }
+  p.moves.push(move);
+  if(!boss){p.state='ready';await checkEnd();return}
+  if(p.left>0&&!safe(p)){p.state='free';refresh();return}
+  if(canCast(p)||!safe(p)){
+    p.state='offer';refresh();return;
+  }
+  await lockIn(p);
+}
+async function lockIn(p,useWard=false){
+  if(phase!=='play'||p.aim||p.state==='ready'||(useWard&&!wardOK(p)))return;
+  resetCursor(p);p.state='moving';p.line='收招';
+  if(useWard){
+    p.ward=false;p.defense=9;p.line='潮汐護符・防禦擴至 9 格';
+    banner('潮汐護符',p.name+'　6 格 → 9 格');note(523,.32);note(784,.38,.045,.1);
+    refresh();animate(p.hand,[{filter:'brightness(1.45)'},{filter:'none'}],400);
+    await wait(motion.matches?50:420);
+  }
+  if(p.left===1&&safe(p)&&boss>0){
+    const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
+    const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
+    move.extra=all.length;p.left=0;p.line='追擊 ＋'+move.extra;
+    banner(p.name+' 追擊','再打 '+move.extra+' 點',true);
+    strikeBoss(p,{removed:all,points:all.length,depth:7,damage:partition(all,1)});
+    refresh();
+    if(raging())await tryBreak(p,'追擊');
+    await wait(motion.matches?60:355);
+  }
+  p.state='ready';refresh();await checkEnd();
+}
+async function checkEnd(){
+  if(ending||phase!=='play')return;
+  if(boss>0&&!players.every(p=>p.state==='ready'))return;
+  if(acting())return;
+  ending=true;phase='busy';
+  for(const p of players){p.state='ready';p.aim='';resetCursor(p);mark(p)}
+  refresh();await wait(motion.matches?30:220);
+  if(raging()){await fireRoar();roarLoss=roarDamage}
+  stage.classList.remove('charging');
+  for(const p of players){
+    const taken=boss>0?loss(p)+roarLoss:0;
+    p.loss=Math.min(taken,p.health);p.health-=p.loss;
+    if(p.loss)animate(p.hand,[{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],260);
+  }
+  const dead=players.some(p=>!p.health);
+  if(players.some(p=>p.loss))note(150,.43,.09,0,'triangle',40);
+  else [523,659,784,1047].forEach((f,i)=>note(f,.32,.047,i*.075));
+  phase='end';ending=false;
+  banner(!boss?'討伐成功':dead?'再戰一次':players.some(p=>p.loss)?'合計 '+total+' 點':'全隊無傷',
+    '隊伍威力 '+total+'　最高 '+Math.max(...players.map(p=>p.peak))+' 連',!boss);
+  // 同一場只結算每個門檻一次。重試可以重打傷害，不能重抽報酬。
+  paid=Math.max(paid,boss?formAt(boss):lastForm);
+  settled=boss===0;renderCargo();notifyPort('progress');
+  if(!dead&&boss>0)evolve();
+  refresh();
+}
+
+function aim(p,kind){
+  if(!unlocked(p)||p.gesture)return;
+  if(kind==='skill'&&(!canCast(p)||(bot(p)&&!canAid(p))))return;
+  if(kind==='aid'&&!canAid(p))return;
+  p.aim=p.aim===kind?'':kind;
+  resetCursor(p);mark(p);refresh();
+}
+function pick(p,i){
+  if(!unlocked(p)||i<0||i>=p.row.length)return;
+  unlock();
+  if(p.aim){void execute(p,i);return}
+  if(p.state!=='free'||bot(p))return;
+
+  if(p.selected===i)p.selected=-1;
+  else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,p.selected,i);return}
+  else p.selected=i;
+  p.hint=-1;note(370+i*8,.12,.027);mark(p);updatePlayer(p);
+}
+function canInput(p){
+  return unlocked(p)&&(!!p.aim||!bot(p)&&p.state==='free');
+}
+function atPoint(p,e){
+  const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('.card');
+  return tile&&p.hand.contains(tile)?+tile.dataset.i:-1;
+}
+function cancelInput(p){
+  if(p.gesture)p.selected=p.gesture.old;
+  p.gesture=null;p.path.removeAttribute('d');mark(p);refresh();
+}
+function wire(p){
+  const hand=p.hand;
+  hand.addEventListener('pointerdown',e=>{
+    if(!canInput(p)||p.gesture||e.button!==0)return;
+    const from=atPoint(p,e);
+    if(from<0)return;
+
+    unlock();p.cursor=-1;
+    p.gesture={id:e.pointerId,from,x:e.clientX,y:e.clientY,old:p.selected,drag:false};
+    hand.setPointerCapture(e.pointerId);refresh();
+  });
+  hand.addEventListener('pointermove',e=>{
+    const g=p.gesture;
+    if(!g||g.id!==e.pointerId||p.aim||(!g.drag&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8))return;
+    g.drag=true;p.selected=g.from;
+    const dest=atPoint(p,e);
+    mark(p,mayPair(p,g.from,dest)?dest:-1);
+    const r=hand.children[g.from].getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    p.path.setAttribute('d','M'+x+' '+y+' Q'+(x+e.clientX)/2+' '+(Math.min(y,e.clientY)-36)+' '+e.clientX+' '+e.clientY);
+  });
+  hand.addEventListener('pointerup',e=>{
+    const g=p.gesture;if(!g||g.id!==e.pointerId)return;
+    const dest=atPoint(p,e);
+    cancelInput(p);
+    if(!canInput(p))return;
+    if(!g.drag&&dest===g.from)pick(p,dest);
+    else if(g.drag&&mayPair(p,g.from,dest))void execute(p,g.from,dest);
+    else if(g.drag)p.get('message').textContent=openingSword(p)!=='basic'?swords[skin].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
+  });
+  for(const event of ['pointercancel','lostpointercapture'])hand.addEventListener(event,e=>{
+    if(p.gesture?.id===e.pointerId)cancelInput(p);
+  });
+  hand.addEventListener('click',e=>{
+    const tile=e.target.closest('.card');
+    if(tile&&e.detail===0&&canInput(p))pick(p,+tile.dataset.i);
+  });
+  p.get('thunder').onclick=()=>{unlock();aim(p,'skill')};
+  p.get('help').onclick=()=>{unlock();aim(p,'aid')};
+  p.get('accept').onclick=()=>{if(unlocked(p)&&p.state==='offer'&&!p.gesture)void lockIn(p)};
+  p.get('charm').onclick=()=>{if(unlocked(p)&&wardOK(p)&&!p.gesture)void lockIn(p,true)};
+  p.get('hint').onclick=()=>{
+    if(!canInput(p)||p.gesture||p.aim)return;
+    resetCursor(p);p.hint=choices(p.row,hasSurge(p),openingSword(p))[0][0][0];mark(p);updatePlayer(p);
+  };
+}
+function setDriver(p,useCPU){
+  if(!p.id||p.aim||p.gesture)return;
+  p.auto=useCPU;
+  clearTimeout(p.timer);p.timer=0;
+  resetCursor(p);mark(p);
+}
+function scheduleAI(){
+  for(const p of peers){
+    if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused()){
+      clearTimeout(p.timer);p.timer=0;continue;
+    }
+    if(p.timer)continue;
+    // 錯開第一次起手，之後各自連消，不必等其他人的演出。
+    const tempo=p.moves.length?580+55*p.id:480+390*p.id;
+    p.timer=setTimeout(()=>{
+      p.timer=0;
+      if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
+      let cut=null;
+      if(canCast(p))cut=p.row.map((_,i)=>cascade(p.row,i)).sort((a,b)=>b.length-a.length||b.flat().length-a.flat().length)[0];
+      if(cut&&(cut.length>=3||p.state==='offer'&&(!safe(p)||cut.length>1))){
+        p.aim='skill';void execute(p,cut[0][0]);return;
+      }
+      if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
+      if(p.state==='offer'){
+        // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
+        const possible=players.some(q=>q!==p&&(
+          q.state==='moving'||q.state==='free'||safe(q)||
+          q.state==='offer'&&!bot(q)&&(canCast(q)||wardOK(q)&&loss(q)<=3)
+        ));
+        if(!safe(p)&&aid&&possible)return;
+        void lockIn(p);return;
+      }
+      const best=choices(p.row,hasSurge(p))[0];
+      void execute(p,...best[0]);
+    },motion.matches?110+45*p.id:tempo);
+  }
+}
+function declineBots(){
+  if(phase!=='play'||pendingAid()||now())return;
+  for(const p of peers)if(bot(p)&&eligible(p)&&!p.aim)void lockIn(p);
+}
+$('keepAid').onclick=declineBots;
+for(const p of players){
+  wire(p);
+  if(p.id)p.get('who').onclick=()=>{
+    if(p.aim||p.gesture)return;
+    unlock();setDriver(p,!bot(p));refresh();
+  };
+}
+window.addEventListener('blur',()=>{for(const p of players)if(p.gesture)cancelInput(p)});
+window.addEventListener('keydown',e=>{
+  if(paused()||phase!=='play'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='Escape'){
+    for(const p of players)if(unlocked(p)){p.aim='';resetCursor(p);mark(p)}
+    refresh();return;
+  }
+  const keys=['KeyA','KeyD','Space','ArrowLeft','ArrowRight','Enter','KeyJ','KeyL','KeyK','KeyF','KeyH','KeyG'];
+  const n=keys.indexOf(e.code);if(n<0)return;
+  const p=players[Math.floor(n/3)];if(!p||!canInput(p)||p.gesture)return;
+  if(n%3===2&&n<6&&p.cursor<0&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
+  e.preventDefault();
+  if(n%3===2){if(!e.repeat)pick(p,Math.max(0,p.cursor));return}
+  const step=n%3===0?-1:1;
+  let i=p.cursor<0?(step>0?-1:0):p.cursor;
+  i=(i+step+p.row.length)%p.row.length;
+  p.cursor=i;mark(p);
+});
+$('partner').onclick=()=>{
+  if(peers.some(p=>p.gesture||p.aim))return;
+  unlock();
+  const allBot=!peers.some(bot);
+  peers.forEach(p=>setDriver(p,allBot));refresh();
+};
+
+$('book').onclick=book;
+for(const id of ['guidebook','gridDialog','lab'])$(id).addEventListener('close',scheduleAI);
+$('sound').onclick=()=>{
+  sound=!sound;$('sound').textContent=sound?'音效 開':'音效 關';
+  $('sound').setAttribute('aria-pressed',String(sound));
+  if(sound){unlock();note(523)}
+};
+$('retry').onclick=()=>{if(!now()&&!settled)void prepare(true)};
+$('advance').onclick=()=>{
+  if(phase!=='end')return;
+  unlock();
+  if(!boss||players.some(p=>p.health<=0)){notifyPort('finish');return}
+  wave++;void prepare();
+};
+$('demos').onclick=e=>{
+  const b=e.target.closest('button[data-demo]');
+  if(b&&!b.disabled){unlock();void demo(patterns[+b.dataset.demo])}
+};
+$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　');
+void restart();
