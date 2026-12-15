@@ -7,6 +7,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:first": "vitest run tests/unit/first-battle.test.ts",
     "test:reference": "node docs/checks/check_openings.mjs && node docs/checks/build_book.mjs --check",
     "test:simulated": "node scripts/check-interactions.mjs",
     "test:browser": "playwright test",

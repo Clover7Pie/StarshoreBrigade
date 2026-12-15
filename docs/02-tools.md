@@ -26,10 +26,10 @@
 
 ### 試玩頁開發與發布
 
-目前的[線上試玩頁](https://clover7pie.github.io/StarshoreBrigade/)提供單招練習。Vite 以 `payment.html` 生成暫存入口，共用離線範例的操作和數值。修改示意 HTML 後重新啟動開發站。載入 3D 燈塔不會阻擋出招，正式戰鬥核心仍待實作。
+目前的[線上試玩頁](https://clover7pie.github.io/StarshoreBrigade/)提供單招練習。本機開發版由 Vite 生成兩個入口。首頁從 `src/ui/arena.html` 接到本地戰鬥裁決，支援三段連擊、白龍預告、護甲、異常、換階、三選一、特殊牌、復活、勝敗、逐步戰報、統計及 JSON 匯出與匯入重算。`demo.html` 共用離線 `payment.html` 的操作和數值，載入 3D 燈塔不會阻擋出招。修改兩份來源 HTML 後重新啟動開發站。
 
 - 依 [Three.js 安裝指南](https://threejs.org/manual/pages/installation.html) 及 [Vite 指南](https://vite.dev/guide/) 選相容的 Node.js LTS。在專案根目錄用 `npm ci` 安裝鎖定版本，執行 `npm run dev` 開發。
-- `npm test` 驗算規則、合本與 Vitest 付款案例。`npm run build` 執行 TypeScript 檢查、Vite 建置、公開檔案清單檢查和模擬操作測試。`npm run preview` 可在本機檢視建置結果。
+- `npm test` 驗算參考測例、合本與 Vitest 戰鬥及付款案例。`npm run build` 執行 TypeScript 檢查、Vite 建置、公開檔案清單檢查和模擬操作測試。`npm run preview` 可在本機檢視建置結果。
 - 首次安裝測試瀏覽器用 `npx playwright install --only-shell chromium`。執行 `npm run test:all` 會完成上述驗算與建置，再以真實 Chromium 操作建置版，分別測試桌面滑鼠和橫向觸控模擬。實體手機另行驗收。
 - 開發時走本機 HTTP 伺服器。手機連開發機需在可信區網提供可連線的位址，手機的 localhost 指向手機本身。跨裝置、觸控及連線驗收用受信任的 HTTPS 測試站。
 - 使用已登入的 GitHub CLI 執行 `npm run deploy`，通過驗算和建置後，只把 `dist/` 中核准的檔案推到公開庫的 `main`。GitHub Pages 自動發布該分支根目錄。開發庫保持私有。網頁採用相對路徑，參考 [Vite 靜態部署指南](https://vite.dev/guide/static-deploy)。
@@ -44,7 +44,7 @@
 | 付款區 | 置於手牌正上方。攻擊、耗時、盾、自抽用 SVG 圖示配數字與可讀標籤。發光和可點狀態並用，支援減少動態效果與鍵盤。提示、取回與設定不可穿透到 3D 場景 |
 | 音效與資產 | 由「開始狩獵」的使用者操作啟用音訊；音訊被拒時可靜音繼續。先載入首戰必需模型與小貼圖，顯示進度及重試。缺模型可使用明示的測試簡模 |
 | 背景及復原 | 依 [Page Visibility](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) 處理切頁與鎖屏。單人保存狀態、暫停本地演出。多人回到前景先取權威版本與時鐘。不可用動畫幀數推算倒數；GPU context 遺失時保留規則狀態、重建渲染資源 |
-| 保存 | 偏好單獨保存。使用 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) 保存本地戰報、重播及快照。瀏覽器資料有[容量與清除風險](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)，寫入失敗要提示並提供匯出。跨裝置進度或正式獎勵需另有可驗證的後端紀錄 |
+| 保存 | M0 由玩家匯出 JSON，匯入後唯讀回放。偏好單獨保存。後續規劃使用 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) 保存本地戰報、重播及快照。瀏覽器資料有[容量與清除風險](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)，寫入失敗要提示並提供匯出。跨裝置進度或正式獎勵需另有可驗證的後端紀錄 |
 
 ## 4. 3D 資產、風格與效能
 

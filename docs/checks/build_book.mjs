@@ -12,7 +12,7 @@ const header = [
   '**3D 網頁遊戲企劃與開發指南**　｜　Prototype 0.1　｜　Q1～Q120　｜　2026 年 12 月 13 日', '',
   '電腦與手機瀏覽器直接橫向遊玩，免安裝。首場單人挑戰月冠白龍，後續支援 1～4 人合作。預設填滿費用後點發光的招式名出招，設定可改為自動。', '',
   '[線上試玩](https://clover7pie.github.io/StarshoreBrigade/)　·　[離線出招示意](docs/payment.html)　·　[專案入口與概念圖](README.md)', '',
-  '> 本合本由四份分章產生。編修分章後執行 `node docs/checks/build_book.mjs` 更新。遊戲本體與連線服務仍在規劃階段。', '',
+  '> 本合本由四份分章產生。編修分章後執行 `node docs/checks/build_book.mjs` 更新。本機版可完成單人首戰與戰報回放。完整 3D 戰鬥和多人連線仍在規劃階段。', '',
   ...chapters.map(c => '- [' + c.split('\n')[0].slice(2) + '](#chapter-' + c.slice(2,4) + ')'),
 ].join('\n');
 

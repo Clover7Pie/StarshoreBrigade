@@ -1,0 +1,94 @@
+aside nav, .review-tabs, .review-heading, .review-controls, #review-cards {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+aside nav {
+  padding: 6px 10px;
+  gap: 5px;
+  border-bottom: 1px solid var(--edge);
+  font-size: .87rem;
+}
+aside nav button, .review-tabs button { flex: 1; background: transparent; color: var(--dim) }
+aside nav button:disabled, #review button:disabled { opacity: .48 }
+#watch:enabled, #play, .review-tabs [aria-pressed="true"] {
+  background: #18465e;
+  color: var(--sea);
+  border-color: #347485;
+}
+#import-error { margin: 0; padding: 9px; color: #ffd09d; font-size: .87em; overflow-wrap: anywhere }
+#review {
+  width: min(1120px, 96vw);
+  max-width: 100%;
+  height: min(690px, 93dvh);
+  max-height: 100%;
+  padding: 0;
+  color: inherit;
+  background: #091c30;
+  border: 1px solid #4d7891;
+  border-radius: 15px;
+  box-shadow: 0 15px 70px #020814bc;
+}
+#review[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto }
+#review::backdrop { background: #030913de }
+.review-heading, .review-controls { padding: 9px 16px; font-size: .9rem }
+.review-heading { border-bottom: 1px solid var(--edge) }
+#review-title { font-size: 1.15rem; letter-spacing: .12em; color: var(--gold) }
+#review-message { margin-right: auto; color: var(--sea); overflow-wrap: anywhere }
+.review-heading button, .review-controls button { padding: 0 12px; flex-shrink: 0 }
+#leave { color: var(--gold) }
+.review-main { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,32%) }
+.review-board { min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto auto; text-align: center }
+.review-board .field { overflow: auto; background: linear-gradient(#081931, #0b1e42 30%) }
+.review-board .sky { top: auto; width: 100%; aspect-ratio: 1000 / 350; max-height: 100% }
+#review-action { color: var(--gold); font-weight: 600; padding: 10px 4px 6px }
+#review-cards {
+  justify-content: safe center;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 4px 8px 12px;
+  min-height: 76px;
+}
+#review-cards span {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 54px;
+  font-size: .85rem;
+  border: 1px solid var(--glint);
+  border-radius: 6px;
+  padding: .48em;
+}
+#review-cards svg { width: 1.7em; height: 1.7em }
+.review-detail { border-left: 1px solid var(--edge); display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0 }
+.review-tabs { padding: 8px; font-size: .9rem }
+#step-pane, #totals { overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
+#totals, #before-first { margin: 0; padding: 0 1em; font-size: .9rem; color: #cce5f7 }
+#totals p { margin-block: .65em }
+#totals p:first-child { color: var(--gold); font-weight: 600 }
+.review-controls { border-top: 1px solid var(--edge) }
+#seek { min-width: 40px; flex: 1; height: 44px; accent-color: var(--sea); cursor: pointer }
+#counter { min-width: 4.5em; text-align: center; color: var(--sea) }
+#speed { font: inherit; min-height: 44px; color: inherit; padding-inline: 6px; background: #102b43; border-radius: 6px; border: 1px solid var(--edge) }
+@media (max-height:570px), (max-width:960px) {
+  aside nav { padding: 3px 5px }
+  #review { width: 98vw; height: 97dvh; border-radius: 10px }
+  .review-main { grid-template-columns: minmax(0,1fr) 30% }
+  .review-heading, .review-controls { padding: 3px 7px }
+  .review-heading button, .review-controls button { padding-inline: 9px }
+  #review-cards { min-height: 46px; padding: 0 4px 4px; gap: 4px }
+  #review-cards span { min-width: 37px; font-size: 11px; padding: 4px; gap: 2px }
+  #review-cards svg { height: 1.35em; width: 1.35em }
+  #review-action { padding: 4px; font-size: 12px }
+  .review-tabs { padding: 3px }
+  #totals { padding-inline: 7px; font-size: 12px }
+  #review-title { font-size: 1rem }
+}
+@media (max-width:660px) {
+  .review-heading, .review-controls { flex-wrap: wrap }
+  .review-main { display: flex; flex-direction: column; overflow-y: auto }
+  .review-board { flex: 0 0 245px }
+  .review-detail { flex: 1 0 160px; border: none }
+  #seek { order: 1; min-width: 90% }
+}

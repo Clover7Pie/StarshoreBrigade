@@ -1,0 +1,301 @@
+
+:root {
+  color-scheme: dark;
+  --edge: #31506a;
+  --sea: #8ee8ea;
+  --gold: #f7d491;
+  --dim: #aec6da;
+  --gap: clamp(8px, 1.6vh, 18px);
+  --card: clamp(52px, min(12vh, 8vw), 94px);
+  background: #061221;
+  color: #f0f8ff;
+  font: 16px/1.4 system-ui, "Microsoft JhengHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  width: min(100%, 1660px);
+  padding: 0 max(env(safe-area-inset-right), 2vw) max(var(--gap), env(safe-area-inset-bottom)) max(env(safe-area-inset-left), 2vw);
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: radial-gradient(ellipse at 34% 15%, #123150, transparent 65%);
+}
+button, a, label { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button, a { color: inherit; font: inherit }
+button {
+  border: 1px solid var(--edge);
+  background: #102b43;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button:disabled { cursor: default }
+a { color: var(--sea); text-underline-offset: 4px }
+:focus-visible { outline: 3px solid #fff3b1; outline-offset: 2px }
+@media (hover:hover) {
+  button:enabled:hover { border-color: var(--gold); filter: brightness(1.2) }
+  a:hover { color: white }
+}
+button:enabled:active { filter: brightness(1.3) }
+svg {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: middle;
+  pointer-events: none;
+}
+header, header strong, header label, #reset, h2, .title, .details, .details span, .stats,
+.stats span, #slots, #hand, .order, li div, .fighters { display: flex; align-items: center }
+header { min-height: clamp(54px, 8vh, 78px); gap: 2vw; font-size: .88rem }
+header strong {
+  gap: .35em;
+  font: bold 1.4rem/1.2 "Noto Serif TC", "PMingLiU", serif;
+  letter-spacing: .12em;
+  color: var(--gold);
+  margin-right: auto;
+}
+header label, #reset { gap: 6px; min-height: 44px }
+#reset { padding: 0 12px; background-color: #0f2439 }
+#auto { margin: 0; accent-color: var(--sea); width: 18px; height: 18px }
+main { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr) clamp(270px, 24vw, 350px) }
+article, aside { min-width: 0; min-height: 0; border: 1px solid var(--edge); background: #0a1b2f; border-radius: 15px; overflow: hidden }
+article { display: grid; grid-template-rows: minmax(0, 1fr) auto }
+.field { position: relative; isolation: isolate; background: #103154; border-bottom: 1px solid #739db2 }
+.sky { position: absolute; inset: 0; background: url('./shore.svg?inline') center / 100% 100% no-repeat; z-index: -1 }
+.fighters { align-items: flex-start; justify-content: space-between; padding: var(--gap) }
+.fighters section {
+  width: clamp(236px, 30%, 310px);
+  font-size: .87rem;
+  padding: 10px 14px;
+  background: linear-gradient(120deg, #071529ed, #0b233bd9);
+  border: 1px solid #8cb9d454;
+  border-radius: 9px;
+  box-shadow: 0 4px 18px #02091840;
+}
+.title, .details { justify-content: space-between }
+.title b { font-size: 1.12rem; letter-spacing: .09em }
+.title span { font-weight: 700 }
+.bar { margin: 6px 0; background: #040f1f; border-radius: 5px; overflow: hidden }
+.bar i { display: block; height: 7px; background: linear-gradient(90deg,#2fa8ae,#80ffe2) }
+#dragon i, #review-boss i { background: linear-gradient(90deg,#d65152,#ffaf84) }
+.details span { gap: 4px }
+.details svg { color: var(--sea); width: 1.1em }
+.order { margin: 7px 0; gap: 4px; flex-wrap: wrap }
+.order span { padding: 1px 6px; border-radius: 4px; font-weight: 600; border: 1px solid var(--glint) }
+.intent { white-space: nowrap; color: var(--dim) }
+.intent b { color: var(--gold) }
+.perks { color: var(--gold); margin-top: .3em }
+.initiative {
+  position: absolute;
+  top: var(--gap);
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 700;
+  letter-spacing: .16em;
+  background: #081b34d9;
+  border-block: 1px solid #d2b179;
+  color: #ffe2a0;
+  padding: .4em 1.6em;
+  clip-path: polygon(0 50%,12% 0,88% 0,100% 50%,88% 100%,12% 100%);
+}
+.console {
+  padding: var(--gap);
+  text-align: center;
+  background: radial-gradient(ellipse at center top, #184468, transparent 74%), #07182a;
+}
+.moves { display: grid; grid-template-columns: 1fr min(44%, 400px) 1fr; align-items: center; gap: 5px }
+.utility {
+  grid-row: 1 / 4;
+  width: min(82%, 138px);
+  padding: .55em 0;
+  font-weight: 700;
+  font-size: 1.17rem;
+  letter-spacing: .08em;
+  background: linear-gradient(#1b4560,#10273e);
+  border-color: #4d7996;
+}
+.utility:disabled { opacity: .54 }
+.utility span { display: block; font-size: .83rem; font-weight: normal; letter-spacing: 0; color: #cee6f4 }
+#charge { grid-column: 1; justify-self: end }
+#wait { grid-column: 3; justify-self: start }
+.stats, #hand, #slots { justify-content: center; gap: var(--gap) }
+.stats { font-size: 1.18rem; font-weight: bold }
+.stats span { gap: .3em }
+.stats svg { color: var(--gold) }
+#cast {
+  justify-self: center;
+  width: min(90%, 235px);
+  padding: 6px 0;
+  font: bold 1.8rem/1.2 "Noto Serif TC", "PMingLiU", serif;
+  letter-spacing: .15em;
+  background: transparent;
+  border-color: transparent;
+  color: #daeafe;
+}
+#cast:enabled {
+  background: linear-gradient(90deg, #446780, #3a5c76 50%, #446780);
+  color: #ffefb7;
+  border-color: #ffe6a1;
+  box-shadow: 0 0 16px #f3bf5890, inset 0 0 16px #ffe99948;
+  text-shadow: 0 0 8px #fb5;
+}
+#slots button { width: clamp(44px, 7vh, 60px); aspect-ratio: 1; font-size: 1.4rem }
+#slots button:disabled { color: #829fb8; border: 1px dashed #79a5c3; background: #06162a99 }
+#hint { margin: .55em 0; line-height: 1.35; min-height: 1.35em; color: var(--dim); font-size: .9rem }
+[data-c="冰"] { --glint:#a7f5ff; --color:#207bb9; --shade:#103664 }
+[data-c="電"] { --glint:#fff395; --color:#98700d; --shade:#553914 }
+[data-c="火"] { --glint:#ffdaa3; --color:#bc432f; --shade:#6f1d2b }
+[data-c="暗"] { --glint:#edc6ff; --color:#754ea3; --shade:#3a235d }
+[data-c="物"] { --glint:#ecf6ff; --color:#547390; --shade:#203951 }
+[data-c] { background: linear-gradient(145deg, var(--color), var(--shade)); border-color: var(--glint) }
+[data-c] svg { color: var(--glint) }
+#hand { min-height: calc(1.22 * var(--card)) }
+#hand button {
+  position: relative;
+  width: var(--card);
+  height: calc(1.22 * var(--card));
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  box-shadow: 0 6px 8px #010c1c80;
+}
+#hand button::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--glint);
+  border-radius: 5px;
+  opacity: .38;
+}
+#hand svg { width: calc(var(--card) * .46); height: calc(var(--card) * .46); stroke-width: 1.5 }
+#hand button:disabled { opacity: .56 }
+#hand button:has(small) { gap: 0 }
+#hand button:has(small) svg { width: 1.5em; height: 1.5em }
+#slots button:has(small) svg { width: .87em; height: .87em; display: block; margin: auto }
+.console small { display: block; font: bold 11px/1.2 system-ui; color: #ffefc5; background: #671839; border-radius: 4px; padding-inline: 2px }
+#hand { overflow-x: auto; justify-content: safe center; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
+#hand button { flex-shrink: 0 }
+.console { min-width: 0 }
+.selected { visibility: hidden }
+aside { display: flex; flex-direction: column }
+h2 { margin: 0; gap: 8px; font-size: 1.07rem; padding: 14px; border-bottom: 1px solid var(--edge); color: var(--gold) }
+h2 span { margin-left: auto; color: var(--dim); font-weight: 400; font-size: .8rem }
+#empty { padding: 1.4em 1em; line-height: 1.85; color: var(--dim); font-size: .92rem }
+[role="log"] { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #345771 transparent }
+ol { margin: 0; padding: 0; list-style: none }
+li { padding: .9em; border-bottom: 1px solid #264057; font-size: .85rem; color: #d1e6ef; line-height: 1.58 }
+li div { gap: .5em; color: var(--sea); flex-wrap: wrap }
+li.dragon div { color: #ffbd9b }
+li div span { margin-left: auto; font-size: .95em; color: #e3edf6 }
+li small { font-size: .85em; font-weight: 600 }
+li p { margin: .25em 0 0 }
+li p:last-child { font-size: .92em; color: var(--dim) }
+li:last-child { background: #102840 }
+
+@media (max-height: 570px), (max-width: 960px) {
+  :root { --gap: 5px; --card: clamp(44px, min(13vh, 8vw), 65px); font-size: 14px }
+  body { padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right)) }
+  header { min-height: 44px; gap: 1.7vw }
+  #reset { border: none; background: none; padding: 0 3px }
+  main { grid-template-columns: minmax(0,1fr) clamp(198px, 26vw, 260px) }
+  article, aside { border-radius: 8px }
+  .fighters section { width: 196px; font-size: 12px; line-height: 1.25; padding: 4px 6px }
+  .title b { font-size: 14px }
+  .bar { margin: 3px 0 }
+  .bar i { height: 4px }
+  .order { margin: 3px 0 }
+  .order span { padding: 0 4px }
+  .initiative { font-size: 12px; padding-inline: 1.2em }
+  .console { padding-block: 3px 5px }
+  .moves { gap: 1px }
+  .utility { padding: 5px 0; font-size: 16px; max-width: 103px }
+  .utility span { font-size: 12px }
+  .stats { font-size: 14px; gap: 10px }
+  #cast { padding: 0; font-size: 22px; width: min(90%, 170px) }
+  #hint { margin: 2px 0; font-size: 12px }
+  #hand button { gap: 0; font-size: 12px }
+  #hand button::after { inset: 2px }
+  h2 { padding: 7px 10px }
+  li { font-size: 12px; padding: 7px; line-height: 1.4 }
+}
+@media (max-width: 750px) {
+  .fighters section { width: 178px; padding: 4px; font-size: 11px }
+  .order span { padding-inline: 3px }
+  .details span { gap: 1px }
+  .initiative { padding-inline: .8em; letter-spacing: 0 }
+  .utility { width: 92% }
+}
+@media (max-width: 660px), (orientation: portrait) {
+  body { height: auto; padding-bottom: 12px }
+  header { flex-wrap: wrap; justify-content: center; gap: 0 8px }
+  header strong { font-size: 1.05rem }
+  main { grid-template-columns: minmax(0, 1fr) }
+  article { grid-template-rows: minmax(180px, 42vh) auto }
+  aside { max-height: 52vh }
+  .initiative { top: auto; bottom: 4px }
+  .fighters section { max-width: 49% }
+  .intent { white-space: normal }
+  #hand { flex-wrap: wrap; gap: 3px }
+  .moves { grid-template-columns: 1fr minmax(145px, 1fr) 1fr }
+}
+@media (max-height: 360px) and (min-width: 661px) {
+  :root { --card: 44px }
+  .initiative { top: 3px }
+  .console { padding-block: 0 3px }
+}
+
+.passives { font-size: .93em; color: var(--sea); text-wrap: balance }
+.console { position: relative }
+.choosing > :not(#rewards) { visibility: hidden }
+#rewards:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  padding: var(--gap) 4%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+  background: radial-gradient(ellipse at center top, #1b4462, #081a33);
+  align-items: center;
+}
+#rewards strong { grid-column: span 2; text-align: left; font-size: 1.1rem; color: var(--gold) }
+#rewards button:first-of-type { justify-self: end; padding-inline: 14px }
+#rewards button:disabled { opacity: .5 }
+#rewards .passive, #rewards .special {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  padding: 4px;
+  gap: 1.4vh;
+  font-size: .92em;
+  text-wrap: balance;
+  border-color: #caab75;
+  background: linear-gradient(#443749, #19243b);
+}
+#rewards .special { border-color: #47bfb9; background: linear-gradient(#164453,#11273d) }
+#rewards b { color: var(--gold); font-size: 1.6em; letter-spacing: .1em }
+#rewards .special b { color: var(--sea) }
+#rewards span:first-child { color: var(--dim) }
+[data-c="守護"] { --glint:#b6ffcd; --color:#208474; --shade:#0b4344 }
+[data-c="淨化"] { --glint:#d6fcff; --color:#378793; --shade:#254476 }
+[data-c="加速"] { --glint:#ffeab6; --color:#ab651a; --shade:#502544 }
+[data-c="爆發"] { --glint:#ffd9de; --color:#b53169; --shade:#671438 }
+@media (max-width: 750px), (max-height: 400px) {
+  #rewards:not([hidden]) { padding-inline: 2% }
+  #rewards .passive, #rewards .special { gap: 5px; font-size: 12px }
+  #rewards b { font-size: 1.35em }
+  #rewards button:first-of-type { font-size: 12px; padding-inline: 4px }
+  #rewards strong { font-size: 13px }
+}

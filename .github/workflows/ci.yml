@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify:
-    name: 單招示意與規格
+    name: 單人戰鬥與規格
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -27,13 +27,13 @@ jobs:
         run: npm run typecheck
       - name: 19 步規則、白龍首擊與合本同步
         run: npm run test:reference
-      - name: Vitest 出招驗算
+      - name: Vitest 正式裁決、四條開局路線、60 血勝敗與戰報重算
         run: npm run test:unit
       - name: Vite 正式建置
         run: npm run build:site
-      - name: 公開檔案清單與無 WebGL 模擬操作
+      - name: 公開檔案與私有資料檢查、無 WebGL 單招模擬
         run: npm run test:simulated
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
-      - name: 真實瀏覽器出招驗收
+      - name: Chromium 滑鼠與觸控模擬、首戰與離線回放
         run: npm run test:browser

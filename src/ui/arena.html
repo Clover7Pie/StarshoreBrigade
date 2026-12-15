@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>星岸破魔團 · 月冠白龍</title>
+</head>
+<body>
+  <!-- icons -->
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+    <symbol id="s-淨化" viewBox="0 0 24 24"><path d="M12 2C9 8 5 10 5 15a7 7 0 0 0 14 0c0-2-1-4-3-6M18 1v7m-3-3h6M9 15l2 2 4-5"/></symbol>
+    <symbol id="s-爆發" viewBox="0 0 24 24"><path d="m12 1 2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z"/></symbol>
+    <symbol id="s-加速" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
+    <symbol id="s-守護" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM8 11h8m-4-4v8"/></symbol>
+  </svg>
+  <script type="application/json" id="encounter">{}</script>
+  <header>
+    <strong><svg aria-hidden="true"><use href="#s-star"/></svg>星岸破魔團</strong>
+    <a href="./demo.html">單招練習</a>
+    <label><input type="checkbox" id="auto">放滿費用直接出招</label>
+    <button id="reset"><svg aria-hidden="true"><use href="#s-reset"/></svg>重新開局</button>
+  </header>
+  <main>
+    <article aria-label="月冠白龍討伐戰">
+      <div class="field">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="fighters">
+          <section aria-label="女劍士戰況" id="player"></section>
+          <section aria-label="白龍戰況" id="dragon"></section>
+        </div>
+        <div class="initiative" id="turn"></div>
+      </div>
+      <div class="console">
+        <div class="moves">
+          <button class="utility" id="charge">凝氣<span></span></button>
+          <button class="utility" id="wait">等待<span>讓王先動</span></button>
+          <div class="stats" aria-label="出招預覽"></div>
+          <button id="cast" disabled></button>
+          <div id="slots" role="group" aria-label="費用格"></div>
+        </div>
+        <p id="hint" role="status"></p>
+        <div id="hand" role="group" aria-label="手牌"></div>
+        <section id="rewards" aria-label="選擇強化" hidden></section>
+      </div>
+    </article>
+    <aside>
+      <h2><svg aria-hidden="true"><use href="#s-draw"/></svg>戰報<span id="count"></span></h2>
+      <nav aria-label="戰報工具">
+        <button id="watch" aria-label="回看本局" disabled>回看</button>
+        <button id="save" aria-label="匯出戰報" disabled>匯出</button>
+        <button id="load" aria-label="匯入戰報">匯入</button>
+      </nav>
+      <input id="replay-file" type="file" accept="application/json,.json" hidden>
+      <p id="import-error" role="alert" hidden></p>
+      <div role="log" aria-label="行動戰報" tabindex="0"><ol></ol></div>
+      <div id="empty">先選牌，再點發光的招式。<br>每次行動都會記在這裡。</div>
+    </aside>
+  </main>
+  <dialog id="review" aria-labelledby="review-title">
+    <div class="review-heading">
+      <strong id="review-title">戰報回放</strong>
+      <span id="review-message" role="status"></span>
+      <button id="verify">重算核對</button>
+      <button id="leave">返回戰鬥</button>
+    </div>
+    <div class="review-main">
+      <div class="review-board">
+        <div class="field">
+          <div class="sky" aria-hidden="true"></div>
+          <div class="fighters">
+            <section id="review-hero" aria-label="回放女劍士"></section>
+            <section id="review-boss" aria-label="回放白龍"></section>
+          </div>
+        </div>
+        <div id="review-action"></div>
+        <div id="review-cards" role="group" aria-label="回放手牌"></div>
+      </div>
+      <div class="review-detail">
+        <div class="review-tabs">
+          <button id="step-tab" aria-pressed="true">本步戰報</button>
+          <button id="stats-tab" aria-pressed="false">統計</button>
+        </div>
+        <div id="step-pane"><p id="before-first">起手戰況</p><ol></ol></div>
+        <div id="totals" hidden></div>
+      </div>
+    </div>
+    <div class="review-controls">
+      <button id="previous">上一步</button>
+      <button id="play">播放</button>
+      <button id="next">下一步</button>
+      <input id="seek" type="range" min="0" step="1" aria-label="回放步驟">
+      <span id="counter"></span>
+      <select id="speed" aria-label="播放速度">
+        <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+        <option value="2">2×</option><option value="4">4×</option>
+      </select>
+    </div>
+  </dialog>
+  <script type="module">
+    import '../src/ui/battle.ts';
+  </script>
+</body>
+</html>

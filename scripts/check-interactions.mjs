@@ -25,7 +25,7 @@ globalThis.document = {
 globalThis.matchMedia = () => ({ matches: true, addEventListener(){}, removeEventListener(){} });
 globalThis.setTimeout = f => {longPress = f;};
 globalThis.clearTimeout = () => {longPress = null;};
-const entry = release.find(path => path.startsWith('assets/index-'));
+const entry = release.find(path => path.startsWith('assets/demo-'));
 await import(pathToFileURL(resolve(dist, entry)));
 const handle=(i,type='tap')=>{
  const button=get('.hand').children[i];assert.ok(!button.disabled);

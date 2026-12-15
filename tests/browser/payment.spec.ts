@@ -15,7 +15,7 @@ test('破浪斬補滿後可退回第二格，點招式名才出招一次', async
     }
   }
 
-  await page.goto('/');
+  await page.goto('/demo.html');
   await expect(page.getByRole('checkbox', { name: '放滿費用直接出招' })).not.toBeChecked();
   await press(button(/^手牌 1 冰/));
   await press(fire);

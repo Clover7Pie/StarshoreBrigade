@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" preserveAspectRatio="none">
+  <style>
+    @media (min-aspect-ratio: 7/2) {
+      .moon { transform: translate(176px,0) scale(.63,1) }
+      .dragon { transform: translate(177px,0) scale(.63,1) }
+      .hero { transform: translate(172px,14px) scale(.66,1) }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b1e42"/><stop offset=".49" stop-color="#235481"/>
+      <stop offset=".83" stop-color="#649cb2"/><stop offset="1" stop-color="#efcda4"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#418fac"/><stop offset=".45" stop-color="#145675"/><stop offset="1" stop-color="#0c2039"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#b3faff"/><stop offset="1" stop-color="#48ddff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wing" x2=".4" y2="1"><stop stop-color="#bce5fa"/><stop offset=".43" stop-color="#61a4d6"/><stop offset="1" stop-color="#284871"/></linearGradient>
+    <pattern id="stars" width="168" height="91" patternUnits="userSpaceOnUse" fill="#eafcfe">
+      <circle cx="14" cy="65" r=".9"/><circle cx="109" cy="25" r="1.2"/><circle cx="136" cy="62" r=".7"/>
+      <path d="m57 32 1 5 4 1-4 1-1 5-1-5-4-1 4-1Z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1000V235H0Z"/>
+  <path fill="url(#stars)" opacity=".72" d="M0 0H1000V214H0Z"/>
+  <g class="moon">
+  <circle fill="url(#halo)" opacity=".56" cx="463" cy="130" r="143"/>
+  <circle fill="#fff5cb" cx="463" cy="130" r="45"/>
+  <circle stroke="#fdf1c4" opacity=".48" fill="none" cx="463" cy="130" r="52"/>
+  </g>
+  <path fill="#e1eeff" opacity=".38" d="M72 158 265 130 354 142 411 141 351 151ZM343 167 458 151 500 151 611 121 523 162ZM442 177 621 164 552 180Z"/>
+  <path fill="#4e7f9a" d="M0 143 162 175 247 162 313 206 389 189 450 226 489 217 532 220 628 169 728 191 856 115 1000 117V238H0Z"/>
+  <path fill="#224969" d="M0 105 60 148 123 137 241 192 324 216 367 210 424 232H0ZM512 232 561 212 602 218 673 175 714 183 914 143 1000 64V233Z"/>
+  <path fill="url(#sea)" d="M0 232H1000V350H0Z"/>
+  <path fill="#ffedc9" opacity=".75" d="M406 233H523L444 239 509 243 424 245 490 250 453 253 517 257H393L471 251 412 248 463 242 418 238 471 236ZM426 264H497L468 268H410ZM449 276H531L438 279ZM378 289H488L447 294ZM428 310H514L474 313Z"/>
+  <path stroke="#9edeeb" opacity=".68" d="M208 248h166m21-5h32m70-5h166m-98 13h55m-288 25h57m96-7h109m-315 22h69m200 0h57m-243 13h57m98 9h60m70-34h75"/>
+  <path fill="#112c49" d="M0 186 108 202 176 259 231 277 0 296ZM1000 132 887 171 829 212 750 258 1000 296Z"/>
+  <path fill="#09192c" d="M0 255 125 278 204 299 308 298 377 313 388 331 459 350H0ZM1000 234 847 251 757 282 603 299 583 321 505 350H1000Z"/>
+  <path fill="#245473" d="M0 255 126 276 213 298 302 295 377 313 306 310 252 320 190 308 105 297ZM585 318 605 298 798 272 850 251 1000 234 864 265 839 291 673 306 603 303Z"/>
+  <!-- 月冠白龍 -->
+  <g class="dragon" stroke="#163259" stroke-linejoin="round" stroke-width="2">
+    <path fill="#163259" d="M805 292 590 301 536 335 679 344Z"/>
+    <path fill="url(#wing)" d="M780 211 700 79 572 24 631 87 618 85 663 130 640 121 694 182 730 233ZM736 229 802 112 975 66 905 119 946 113 882 154 917 147 855 187 865 198 798 248Z"/>
+    <path fill="#e5f9ff" d="M746 196 695 88 577 27 695 66 744 124 731 120 767 168ZM763 197 798 103 977 64 813 118 801 145 887 106 811 158 794 201Z"/>
+    <path fill="#89badb" d="M705 255Q800 146 872 219T983 189Q975 289 852 250L810 267 853 291 770 293 749 263Z"/>
+    <path fill="#e2f8ff" d="M716 246Q774 113 877 208T986 178Q990 299 866 233L828 222 845 254 811 246 771 267 754 297 697 300 721 278Z"/>
+    <path fill="#709bc7" stroke="none" d="M715 244 766 199 843 213 793 219 819 244 767 246 741 291 702 298 721 278Z"/>
+    <path fill="#c0e5f6" d="M619 169Q740 83 785 197L817 221 777 218 802 240 764 235 747 267 726 264 692 302 629 304 651 283 670 281 686 243 710 222 677 172Z"/>
+    <path fill="#6997c8" stroke="none" d="M645 163 706 147 761 193 730 177 753 210 717 205 748 224 691 259 677 289 640 303 651 283 670 281 686 243 710 222 677 172Z"/>
+    <path fill="#f7ffff" d="M656 159 724 125 710 145 760 139 713 169 739 172 682 198 711 197 670 218 629 191Z"/>
+    <path fill="#f5cb76" d="M604 156 608 113 620 145 642 86 640 142 695 88 669 141 623 172Z"/>
+    <path fill="#fbffff" d="M556 210 558 192 582 182 604 148 681 134 654 165 689 155 648 193 618 205 604 223 569 220Z"/>
+    <path fill="#89bddf" stroke="none" d="M559 209 609 198 672 164 648 192 618 205 603 222 570 219ZM579 190 610 151 649 146 612 165Z"/>
+    <path fill="#092d51" d="m561 205 41-2 25-10-20 16-37 2ZM596 176l36-13-20 18Z"/>
+    <path stroke="#41faff" stroke-width="4" d="m605 176 11-4"/>
+    <path fill="#fff5bf" d="m606 153 6 14 9-19 0-16ZM635 302l14-13-4 13ZM656 301l12-12-2 12ZM699 300l17-14-4 13Z"/>
+  </g>
+  <!-- 紅髮女劍士 -->
+  <g class="hero" stroke="#151b37" stroke-linejoin="round" stroke-width="2.2">
+    <path fill="#a52946" d="M264 155Q236 159 204 137T132 151Q173 128 194 162L164 155Q185 176 224 175L200 181Q227 192 261 173Z"/>
+    <path fill="#17233f" d="M241 222 229 251 189 294 182 304 211 304 220 292 219 285 254 260 264 241 296 252 309 294 303 305 345 305 320 292 314 243 283 217Z"/>
+    <path fill="#59839d" d="M234 249 220 270 248 257 258 238ZM293 251 314 272 311 242Z"/>
+    <path fill="#f2d195" d="m204 280 10 7 6-9-11-5ZM305 273l14-3 1 9-11 3Z"/>
+    <path fill="#1b4260" d="M262 169 228 184 246 211 181 253 220 246 200 267 251 238 277 234 300 250 280 214 291 188Z"/>
+    <path fill="#86c4d6" d="M246 181 257 208 273 213 289 191 271 171ZM238 218 202 245 258 223Z"/>
+    <path fill="#ffd281" d="M240 207 279 214 283 223 239 216Z"/>
+    <path fill="#ffdbb6" d="M254 162 262 177 281 174 286 160 282 143 253 144Z"/>
+    <path fill="#ee553c" d="M243 170 237 144 248 133 246 128 274 131 288 143 292 154 277 147 265 165 263 150 255 173Z"/>
+    <path fill="#dc3e3d" d="M281 171 253 165Q225 198 188 184T92 212Q134 191 169 207L147 213Q218 231 262 180L279 182Z"/>
+    <path fill="#e1faff" d="M245 177 271 194 296 199 283 213 258 205 236 189Z"/>
+    <path fill="#ffce77" d="M228 183 244 172 254 187 237 197Z"/>
+    <path fill="#eaffff" d="M307 190 415 119 404 137 311 201Z"/>
+    <path fill="#61c7ea" stroke="none" d="M310 195 411 124 403 136 311 199Z"/>
+    <path fill="#ffe397" d="m292 182 9 1 21 30-10-2-8-12-22 15-6-8 25-12Z"/>
+    <path fill="#fffdec" stroke="none" d="m404 111 2 13 11 2-11 2-2 14-3-14-12-2 12-2Z"/>
+  </g>
+  <path fill="#fffdec" d="M516 180l2 8 9 2-9 2-2 9-2-9-7-2 7-2Z"/>
+</svg>
