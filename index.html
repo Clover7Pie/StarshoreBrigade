@@ -3,115 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>星岸破魔團 · 月冠白龍</title>
-  <script type="module" crossorigin src="./assets/index-Cja0U6II.js"></script>
+  <title>星岸破魔團 · 星岸港</title>
+  <script type="module" crossorigin src="./assets/index-D4follcI.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-P2Xu9kJm.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-C-rP2-GT.css">
+  <link rel="modulepreload" crossorigin href="./assets/sword-flash-B6Vi7ASf.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-Xi7XQmzt.css">
 </head>
 <body>
-  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
- <defs>
-  <symbol id="s-star" viewBox="0 0 24 24"><path d="M12 1 14 9 22 12 14 15 12 23 10 15 2 12 10 9Z"/><circle cx="12" cy="12" r="8" stroke-width=".7"/></symbol>
-  <symbol id="s-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
-  <symbol id="s-sword" viewBox="0 0 24 24"><path d="M9 17 21 5V2h-4L6 14M4 12l8 8M7 17l-5 5M2 20l2 2"/></symbol>
-  <symbol id="s-hour" viewBox="0 0 24 24"><path d="M5 2h14M5 22h14M7 2v4c0 3 5 5 5 6s-5 3-5 6v4M17 2v4c0 3-5 5-5 6s5 3 5 6v4M8 6h8M8 19l4-3 4 3Z"/></symbol>
-  <symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM12 6v12"/></symbol>
-  <symbol id="s-draw" viewBox="0 0 24 24"><path d="M5 18H2V3h12v3M7 8h14v14H7ZM14 11v8M10 15h8"/></symbol>
-  <symbol id="s-冰" viewBox="0 0 24 24"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></symbol>
-  <symbol id="s-火" viewBox="0 0 24 24"><path d="M11 2c1 6-6 7-6 13 0 5 4 7 7 7s8-2 8-8c0-3-2-6-3-7 0 2-1 4-2 4 1-5-2-8-4-9Z"/><path d="M11 22c-4-3 0-5 1-8 1 3 5 5 1 8"/></symbol>
-  <symbol id="s-電" viewBox="0 0 24 24"><path d="M14 1 3 14h8L9 23 21 9h-8Z"/></symbol>
-  <symbol id="s-暗" viewBox="0 0 24 24"><path d="M19 17A10 10 0 0 1 8 3a10 10 0 1 0 11 14Z"/><path d="m16 3 1.4 3.6L21 8l-3.6 1.4L16 13l-1.4-3.6L11 8l3.6-1.4Z"/></symbol>
-  <symbol id="s-物" viewBox="0 0 24 24"><path d="m3 2 4 1 12 13-3 3L3 6ZM13 20l7-7M18 18l4 4M10 14l-3 4-2-2 4-3M14 8l4-5 4-1-1 4-5 5M4 14l6 6M6 18l-4 4"/></symbol>
- </defs>
-</svg>
-  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
-    <symbol id="s-淨化" viewBox="0 0 24 24"><path d="M12 2C9 8 5 10 5 15a7 7 0 0 0 14 0c0-2-1-4-3-6M18 1v7m-3-3h6M9 15l2 2 4-5"/></symbol>
-    <symbol id="s-爆發" viewBox="0 0 24 24"><path d="m12 1 2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z"/></symbol>
-    <symbol id="s-加速" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
-    <symbol id="s-守護" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM8 11h8m-4-4v8"/></symbol>
-  </svg>
-  <script type="application/json" id="encounter">{}</script>
-  <header>
-    <strong><svg aria-hidden="true"><use href="#s-star"/></svg>星岸破魔團</strong>
-    <a href="./demo.html">單招練習</a>
-    <label><input type="checkbox" id="auto">放滿費用直接出招</label>
-    <button id="reset"><svg aria-hidden="true"><use href="#s-reset"/></svg>重新開局</button>
-  </header>
-  <main>
-    <article aria-label="月冠白龍討伐戰">
-      <div class="field">
-        <div class="sky" aria-hidden="true"></div>
-        <div class="fighters">
-          <section aria-label="女劍士戰況" id="player"></section>
-          <section aria-label="白龍戰況" id="dragon"></section>
-        </div>
-        <div class="initiative" id="turn"></div>
-      </div>
-      <div class="console">
-        <div class="moves">
-          <button class="utility" id="charge">凝氣<span></span></button>
-          <button class="utility" id="wait">等待<span>讓王先動</span></button>
-          <div class="stats" aria-label="出招預覽"></div>
-          <button id="cast" disabled></button>
-          <div id="slots" role="group" aria-label="費用格"></div>
-        </div>
-        <p id="hint" role="status"></p>
-        <div id="hand" role="group" aria-label="手牌"></div>
-        <section id="rewards" aria-label="選擇強化" hidden></section>
-      </div>
-    </article>
-    <aside>
-      <h2><svg aria-hidden="true"><use href="#s-draw"/></svg>戰報<span id="count"></span></h2>
-      <nav aria-label="戰報工具">
-        <button id="watch" aria-label="回看本局" disabled>回看</button>
-        <button id="save" aria-label="匯出戰報" disabled>匯出</button>
-        <button id="load" aria-label="匯入戰報">匯入</button>
-      </nav>
-      <input id="replay-file" type="file" accept="application/json,.json" hidden>
-      <p id="import-error" role="alert" hidden></p>
-      <div role="log" aria-label="行動戰報" tabindex="0"><ol></ol></div>
-      <div id="empty">先選牌，再點發光的招式。<br>每次行動都會記在這裡。</div>
-    </aside>
-  </main>
-  <dialog id="review" aria-labelledby="review-title">
-    <div class="review-heading">
-      <strong id="review-title">戰報回放</strong>
-      <span id="review-message" role="status"></span>
-      <button id="verify">重算核對</button>
-      <button id="leave">返回戰鬥</button>
-    </div>
-    <div class="review-main">
-      <div class="review-board">
-        <div class="field">
-          <div class="sky" aria-hidden="true"></div>
-          <div class="fighters">
-            <section id="review-hero" aria-label="回放女劍士"></section>
-            <section id="review-boss" aria-label="回放白龍"></section>
-          </div>
-        </div>
-        <div id="review-action"></div>
-        <div id="review-cards" role="group" aria-label="回放手牌"></div>
-      </div>
-      <div class="review-detail">
-        <div class="review-tabs">
-          <button id="step-tab" aria-pressed="true">本步戰報</button>
-          <button id="stats-tab" aria-pressed="false">統計</button>
-        </div>
-        <div id="step-pane"><p id="before-first">起手戰況</p><ol></ol></div>
-        <div id="totals" hidden></div>
-      </div>
-    </div>
-    <div class="review-controls">
-      <button id="previous">上一步</button>
-      <button id="play">播放</button>
-      <button id="next">下一步</button>
-      <input id="seek" type="range" min="0" step="1" aria-label="回放步驟">
-      <span id="counter"></span>
-      <select id="speed" aria-label="播放速度">
-        <option value="0.5">0.5×</option><option value="1" selected>1×</option>
-        <option value="2">2×</option><option value="4">4×</option>
-      </select>
-    </div>
-  </dialog>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
+ <symbol id="tideCard" viewBox="0 0 40 44" fill="currentColor">
+  <path d="M2 27C9 27 10 17 14 11Q19 3 28 6Q37 8 38 17Q32 12 28 17Q24 24 28 29Q20 23 19 16Q15 30 2 27Z"/>
+  <path d="M2 35Q8 38 17 32Q26 38 38 34L38 38Q26 43 17 36Q9 43 2 39Z"/>
+ </symbol>
+ <symbol id="starCard" viewBox="0 0 40 44" fill="currentColor" fill-rule="evenodd">
+  <path d="M20 1L25 14 39 16 28 26 32 40 20 33 8 40 11 26 1 16 15 14Z M20 12L17 19 12 20 16 24 15 30 20 27 25 30 24 24 28 20 23 19Z"/>
+ </symbol>
+ <symbol id="ic0" viewBox="0 0 40 44"><path fill="currentColor" d="M21 1C28 15 13 16 15 25Q7 23 10 14C-4 29 9 42 19 42Q8 35 23 24C20 30 32 34 24 42C43 38 40 18 30 11Q31 19 27 21Q31 10 21 1Z"/></symbol>
+ <symbol id="ic1" viewBox="0 0 40 44"><g stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path id="flake" d="M20 3V41M14 8L20 13 26 8M14 36L20 31 26 36"/><use href="#flake" transform="rotate(60 20 22)"/><use href="#flake" transform="rotate(120 20 22)"/></g></symbol>
+ <symbol id="ic2" viewBox="0 0 40 44"><path fill="currentColor" d="M21 2H36L23 18H36L8 43 16 26H4Z"/></symbol>
+ <symbol id="ic3" viewBox="0 0 40 44"><path fill="currentColor" d="M27 4A19 19 0 1 0 38 32A17 17 0 0 1 27 4ZM29 8L31 16 39 18 31 20 29 28 27 20 19 18 27 16Z"/></symbol>
+    <linearGradient id="wing" x2=".4" y2="1"><stop stop-color="#bce5fa"/><stop offset=".43" stop-color="#61a4d6"/><stop offset="1" stop-color="#284871"/></linearGradient>
+     <linearGradient id="scarlet" x2=".25" y2="1"><stop stop-color="#ffcf74"/><stop offset=".36" stop-color="#fe7747"/><stop offset="1" stop-color="#bf3043"/></linearGradient>
+     <linearGradient id="reef" x2=".08" y2="1"><stop stop-color="#7ce7dd"/><stop offset=".4" stop-color="#218aa9"/><stop offset="1" stop-color="#16385f"/></linearGradient>
+     <g id="crabLeg" stroke="#1e2447" stroke-width="3" stroke-linejoin="round">
+      <path d="M0 0 56 -18 95 1 115 61 89 50 73 20 39 28 9 22Z" fill="url(#scarlet)"/>
+      <path d="M73 20 95 1 115 61 89 50Z" fill="#c34948"/>
+      <path d="M89 50 107 39 115 61Z" fill="#fff4bc"/>
+      <path d="M19 2 55 -10 84 0 69 4 56 0Z" fill="#ffda91" stroke="none"/>
+     </g>
+     <g id="pincer" stroke="#261d40" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M35 65Q-8 41 -27 -13L-61 -48 -32 -45Q30 -28 49 6L32 7 50 25 41 35 22 22 24 35 -1 19Q4 41 35 65Z" fill="url(#scarlet)"/>
+      <path d="M-54 -45 -15 -40 4 -26 -24 -29 -31 -18Z" fill="#fff1ae" stroke="none"/>
+      <path d="M50 68 Q92 64 85 13L72 -3 77 11 68 16 65 5 54 14 55 26 40 25 45 40 15 42 -18 20 -49 3 -37 30Q-11 87 50 68Z" fill="url(#scarlet)"/>
+      <path d="M-43 11 -14 25 6 39 -19 36 -23 43Z" fill="#ffecae" stroke="none"/>
+      <path d="M-8 49 Q38 71 71 32L68 53Q44 75 -8 49Z" fill="#a92f4d" stroke="none"/>
+      <path d="M18 49 26 39 33 50 25 57Z" fill="#9bfffb"/>
+     </g>
+<g id="beastcrab">    <g id="tideBeast">
+     <use href="#crabLeg" transform="translate(831 211) scale(1.23 .94)"/>
+     <use href="#crabLeg" transform="translate(813 232) scale(1.18 .98)"/>
+     <use href="#crabLeg" transform="translate(787 253) scale(1.05 .92)"/>
+     <use href="#crabLeg" transform="translate(696 214) scale(-1.25 .93)"/>
+     <use href="#crabLeg" transform="translate(710 233) scale(-1.22 1)"/>
+     <use href="#crabLeg" transform="translate(745 253) scale(-1.13 .94)"/>
+     <g id="crabRight">
+      <path d="M809 221Q872 253 895 208L917 160 887 137 851 193 811 170Z" fill="url(#scarlet)" stroke="#221e40" stroke-width="4"/>
+      <use href="#pincer" transform="translate(920 136) scale(-.89 .92) rotate(6)"/>
+     </g>
+     <g stroke="#202040" stroke-width="3.7" stroke-linejoin="round">
+      <path d="M658 182 633 121 683 142 692 91 729 123 760 79 800 119 844 89 838 140 897 118 858 192Z" fill="url(#reef)"/>
+      <path class="reefCrest" d="M677 144 687 96 720 131 757 68 797 128 842 88 832 139 874 122 853 171Z" fill="#6cf7e1"/>
+      <path class="reefCrest" d="M736 112 757 68 771 98 757 91Z" fill="#fffad9" stroke="none"/>
+      <path d="M632 188 658 169Q752 79 860 158L874 145 864 178 885 185 849 246 786 276 687 269 655 244Z" fill="url(#scarlet)"/>
+      <path d="M656 177 690 151 724 142 696 170Z M800 154 855 167 825 174Z" fill="#ffe4a3" stroke="none"/>
+      <path d="M666 227 738 210 849 222 831 251 789 278 703 271Z" fill="#ffd88c"/>
+      <path d="M689 235 762 242 827 232 777 258 711 254Z" fill="#e39462" stroke="none"/>
+      <path d="M645 186 688 170 732 187 793 167 857 183 807 217 765 215 737 228 677 213Z" fill="#2c2447"/>
+      <path d="M659 184 712 199 690 208 673 202Z M751 199 809 180 790 202 772 210Z" fill="#94fff3" stroke="#0c314b"/>
+      <path d="M677 184 690 202 696 190 M771 193 775 207 786 184" fill="#12213d" stroke="none"/>
+      <path d="M716 208 739 181 764 204 741 224Z" fill="url(#reef)"/>
+      <path d="M681 219 706 222 719 242 733 231 733 260 702 248Z M808 219 776 224 760 242 747 233 744 261 782 249Z" fill="#ffedb5"/>
+      <path d="M713 151 739 123 773 149 739 184Z" fill="#ffdc86"/>
+      <path d="M725 149 739 133 757 149 739 171Z" fill="#3dbab7"/>
+      <path d="M729 147 740 137 743 144 732 154Z" fill="#dcffff" stroke="none"/>
+      <g class="reefLava" stroke="#ffe785" stroke-width="4" fill="none">
+       <path d="M793 132 813 156 838 150 824 172M831 228 811 249 823 251 801 265M662 157 676 158 691 138"/>
+      </g>
+     </g>
+     <g id="crabLeft">
+      <path d="M683 193 671 237 628 228 595 185 636 158 647 196Z" stroke="#2a2041" stroke-width="4" fill="#d44b3f"/>
+      <use href="#pincer" transform="translate(579 139) scale(.99 1.1) rotate(-12)"/>
+     </g>
+    </g></g>
+<g id="beastdragon">  <g class="dragon" stroke="#163259" stroke-linejoin="round" stroke-width="2">
+    <path fill="#163259" d="M805 292 590 301 536 335 679 344Z"/>
+    <g id="wingL"><path class="highForm" fill="var(--form)" d="M698 165 575 94 620 138 589 129 665 194Z"/>
+      <path fill="url(#wing)" d="M780 211 700 79 572 24 631 87 618 85 663 130 640 121 694 182 730 233Z"/>
+      <path fill="#e5f9ff" d="M746 196 695 88 577 27 695 66 744 124 731 120 767 168Z"/>
+    </g>
+    <g id="wingR">
+      <path fill="url(#wing)" d="M736 229 802 112 975 66 905 119 946 113 882 154 917 147 855 187 865 198 798 248Z"/>
+      <path fill="#e5f9ff" d="M763 197 798 103 977 64 813 118 801 145 887 106 811 158 794 201Z"/>
+    </g>
+    <g class="midForm" stroke-width="2" stroke="#f2ffff" fill="var(--form)"><path d="M845 184 909 141 894 168 962 154 897 187 916 183 844 211Z"/><path class="highForm" d="M866 198 932 192 910 209 965 211 883 230Z"/></g>
+    <path fill="#89badb" d="M705 255Q800 146 872 219T983 189Q975 289 852 250L810 267 853 291 770 293 749 263Z"/>
+    <path fill="#e2f8ff" d="M716 246Q774 113 877 208T986 178Q990 299 866 233L828 222 845 254 811 246 771 267 754 297 697 300 721 278Z"/>
+    <path fill="#709bc7" stroke="none" d="M715 244 766 199 843 213 793 219 819 244 767 246 741 291 702 298 721 278Z"/>
+    <path fill="#c0e5f6" d="M619 169Q740 83 785 197L817 221 777 218 802 240 764 235 747 267 726 264 692 302 629 304 651 283 670 281 686 243 710 222 677 172Z"/>
+    <path fill="#6997c8" stroke="none" d="M645 163 706 147 761 193 730 177 753 210 717 205 748 224 691 259 677 289 640 303 651 283 670 281 686 243 710 222 677 172Z"/>
+    <g id="head">
+    <path fill="#f7ffff" d="M656 159 724 125 710 145 760 139 713 169 739 172 682 198 711 197 670 218 629 191Z"/>
+    <path fill="#f5cb76" d="M604 156 608 113 620 145 642 86 640 142 695 88 669 141 623 172Z"/>
+     <g class="midForm" fill="var(--form)"><path d="M617 143 615 101 626 119 651 63 645 119 704 74 671 134Z"/><path class="highForm" fill="#fff2ac" d="M642 92 648 76 654 92 648 107Z"/><path class="lastForm" fill="#ff683b" d="M650 46 660 66 649 83 640 66Z"/></g>
+     <g id="jaw">
+      <path fill="#8bb9df" d="M557 207 598 204 632 189 619 205 604 223 569 220Z"/>
+      <path fill="#152648" d="M559 206 598 204 629 192 606 210 569 212Z"/>
+      <path fill="#e6ffff" stroke="none" d="M571 212 575 203 580 212 597 210 601 204 603 210Z"/>
+     </g>
+     <path fill="#fbffff" d="M556 208 558 192 582 182 604 148 681 134 654 165 689 155 648 193 621 196 602 203Z"/>
+     <path fill="#89bddf" stroke="none" d="M559 206 609 198 672 164 648 192 621 196 602 203ZM579 190 610 151 649 146 612 165Z"/>
+     <path stroke-width="1.5" fill="#f9feff" d="M565 207 576 205 571 216ZM590 203 597 202 593 211Z"/>
+     <path fill="#092d51" d="M596 176l36-13-20 18Z"/>
+     <path id="eye" stroke="#41faff" stroke-width="4" d="m605 176 11-4"/>
+     <path fill="#fff5bf" d="m606 153 6 14 9-19 0-16Z"/>
+    </g>
+    <path fill="#fff5bf" d="M635 302l14-13-4 13ZM656 301l12-12-2 12ZM699 300l17-14-4 13Z"/>
+  </g></g>
+<symbol id="duelist" viewBox="78 86 359 239"><g class="hero" stroke="#151b37" stroke-linejoin="round" stroke-width="2.2">
+    <path class="jacket" fill="#a52946" d="M264 155Q236 159 204 137T132 151Q173 128 194 162L164 155Q185 176 224 175L200 181Q227 192 261 173Z"/>
+    <path fill="#17233f" d="M241 222 229 251 189 294 182 304 211 304 220 292 219 285 254 260 264 241 296 252 309 294 303 305 345 305 320 292 314 243 283 217Z"/>
+    <path fill="#59839d" d="M234 249 220 270 248 257 258 238ZM293 251 314 272 311 242Z"/>
+    <path fill="#f2d195" d="m204 280 10 7 6-9-11-5ZM305 273l14-3 1 9-11 3Z"/>
+    <path class="jacket" fill="#1b4260" d="M262 169 228 184 246 211 181 253 220 246 200 267 251 238 277 234 300 250 280 214 291 188Z"/>
+    <path class="dye" fill="#86c4d6" d="M246 181 257 208 273 213 289 191 271 171ZM238 218 202 245 258 223Z"/>
+    <path fill="#ffd281" d="M240 207 279 214 283 223 239 216Z"/>
+    <path fill="#ffdbb6" d="M254 162 262 177 281 174 286 160 282 143 253 144Z"/>
+    <path fill="#ee553c" d="M243 170 237 144 248 133 246 128 274 131 288 143 292 154 277 147 265 165 263 150 255 173Z"/>
+    <path class="scarf" fill="#dc3e3d" d="M281 171 253 165Q225 198 188 184T92 212Q134 191 169 207L147 213Q218 231 262 180L279 182Z"/>
+    <path fill="#e1faff" d="M245 177 271 194 296 199 283 213 258 205 236 189Z"/>
+    <path fill="#ffce77" d="M228 183 244 172 254 187 237 197Z"/>
+    <path class="blade" fill="#eaffff" d="M307 190 424 111 399 144 311 201Z"/>
+    <path class="facet" fill="#61c7ea" stroke="none" d="M310 195 419 117 399 141 311 199Z"/>
+    <path fill="#ffe397" d="m292 182 9 1 21 30-10-2-8-12-22 15-6-8 25-12Z"/>
+    <path class="trim reef" fill="#ffcf65" d="M308 182 300 172 324 181 340 180 325 190 329 205 308 198Z M372 140 387 126 424 111 407 132 385 145 391 134Z"/>
+    <path class="trim luna" fill="#edfaff" d="M299 160Q332 168 318 198Q331 194 336 187Q339 211 308 208L309 187Z M354 154 392 119 387 131 424 111 382 145 387 132Z"/>
+    <path fill="#fffdec" stroke="none" d="m415 103 2 13 11 2-11 2-2 14-3-14-12-2 12-2Z"/>
+  </g>
+</symbol>
+<symbol id="star" viewBox="0 0 72 72"><circle cx="36" cy="36" r="25" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M36 0 43 28 70 36 43 43 36 72 29 43 2 36 29 28Z" fill="currentColor"/><path d="M10 10 36 29 62 10 44 36 62 62 36 43 10 62 28 36Z" fill="currentColor"/><path d="M36 12 40 32 36 36 32 32ZM12 36 32 40 36 36 32 32ZM36 60 40 40 36 36 32 40ZM60 36 40 40 36 36 40 32Z" fill="#267182"/><path d="M36 29 42 36 36 43 30 36Z" fill="#a7fffb" stroke="#134062" stroke-width="2"/></symbol>
+<symbol id="paper" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H27Q32 5 30 12H25M25 24V9Q25 5 28 5M9 5Q5 5 5 10V21M2 22H20Q19 28 23 28Q26 28 25 22M5 28H23M5 28Q1 28 2 22M11 11H19M11 16H17"/></g></symbol>
+<symbol id="hammer" viewBox="0 0 32 32"><path fill="currentColor" d="M3 10 11 2 14 5 16 4 26 14 28 13 31 16 23 24 20 21 21 19 11 9 9 10 6 13ZM14 15 18 19 7 30Q1 31 2 26Z"/></symbol>
+<symbol id="gem" viewBox="0 0 44 44"><g stroke="#ffeaad" stroke-width="1.6" stroke-linejoin="round"><path fill="currentColor" d="M22 2 37 15 34 31 20 42 6 29 8 13Z"/><path fill="#fff" fill-opacity=".55" d="M8 13 19 18 22 2ZM34 31 25 26 20 42Z"/><path fill="#190e47" fill-opacity=".52" d="M6 29 19 18 20 42Z M37 15 25 26 34 31Z"/><path fill="none" d="M22 2 29 14 25 26 19 18 29 14 37 15"/></g></symbol>
+<symbol id="scale" viewBox="0 0 44 44"><g stroke="#ffefb0" stroke-linejoin="round"><path d="M4 15 19 6 38 7 40 26 26 40 9 32Z" fill="#242959"/><path d="M5 12 21 3 38 10 33 25 20 34 7 23Z" fill="currentColor" stroke-width="1.8"/><path d="M6 13 21 3 36 10 21 14 10 22Z" fill="white" opacity=".58"/><path d="M20 34 21 14 38 10 33 25Z" fill="#140e44" fill-opacity=".38"/></g></symbol>
+<symbol id="sword" viewBox="0 0 128 128">
+ <g transform="rotate(42 64 64)" stroke="#162144" stroke-width="1.8" stroke-linejoin="round">
+ <path d="M64 -7 76 12 73 76 64 89 55 76 52 12Z" fill="var(--sRelief,#dff6ff)"/>
+ <path d="M64 -2 71 14 68 68 64 80 59 68 56 14Z" fill="var(--sCore,#62cff1)" stroke="none"/>
+ <path d="M64 0 64 80 59 68 56 14Z" fill="#fff" opacity=".66" stroke="none"/>
+ <path d="M60 80 68 80 69 115 64 123 59 115Z" fill="#3f3658"/>
+ <path d="M59 93 68 98M59 101 69 106M59 109 69 114" stroke="#ebc78b"/>
+ <path d="M64 109 71 118 64 127 57 118Z" fill="#ffcb68"/>
+ <path d="M31 63Q36 74 64 77Q92 74 97 63L90 83 72 88 64 96 56 88 38 83Z" fill="#ffcf75"/>
+ <path d="M37 72 57 82 41 79ZM91 72 71 82 87 79Z" fill="#fffae9" stroke="none"/>
+ <path d="M64 66 74 79 64 92 54 79Z" fill="#fff4b5"/>
+ <path d="M64 72 69 79 64 86 59 79Z" fill="var(--sCore,#62cff1)"/>
+ </g>
+</symbol>
+<symbol id="shimmer" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></symbol>
+</defs></svg>
+<main id="port">
+ <div id="scene">
+  <img id="town" alt="" draggable="false">
+  <div id="brand"><svg aria-hidden="true"><use href="#star"/></svg><h1>星岸破魔團</h1></div>
+  <button id="worn" data-go="showWorn"></button>
+ </div>
+ <section id="desk">
+  <div class="inside">
+   <div class="place"><svg aria-hidden="true"><use href="#star"/></svg>星岸港<span></span><small id="saveState"></small></div>
+   <nav aria-label="港口公會">
+    <button id="quests" data-go="quests"><svg><use href="#paper"/></svg>討伐委託</button>
+    <button id="forge" data-go="forge"><svg><use href="#hammer"/></svg>武器工坊<i id="spark" hidden></i></button>
+   </nav>
+   <div id="content"></div>
+  </div>
+ </section>
+</main>
+<div id="notice" role="status" hidden></div>
+<div id="field" hidden></div>
+<dialog id="dojo" aria-labelledby="dojoTitle">
+ <div class="dojoTop">
+  <h2 id="dojoTitle"><svg aria-hidden="true"><use href="#star"/></svg>同牌試劍</h2>
+  <button id="back" autofocus>回工坊</button>
+ </div>
+ <div id="trialRack" role="group" aria-label="試用武器"></div>
+ <div class="ruleBar"><b id="tech"></b><span id="instruction"></span></div>
+ <div class="rangeBox">
+  <div id="slate"><span id="handType"></span><span id="trialHint" aria-live="polite"></span></div>
+  <div id="practiceHand" role="group" aria-label="試劍手牌"></div>
+  <div id="trialResult" role="status"></div>
+ </div>
+ <div id="commands">
+  <button id="clue">提示一對</button>
+  <button id="resetHand">重試這手</button>
+  <button id="newHand">隨機換牌</button>
+  <button id="lastHand" hidden>實戰手牌</button>
+  <button id="firstHand">示範牌</button>
+ </div>
+ <p class="dojoNote">自由試用三把劍。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。</p>
+</dialog>
 </body>
 </html>

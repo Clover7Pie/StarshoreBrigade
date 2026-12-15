@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>星岸破魔團 · 月冠白龍</title>
+  <script type="module" crossorigin src="./assets/classic-DTkTphya.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-P2Xu9kJm.js">
+  <link rel="stylesheet" crossorigin href="./assets/classic-C-rP2-GT.css">
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+ <defs>
+  <symbol id="s-star" viewBox="0 0 24 24"><path d="M12 1 14 9 22 12 14 15 12 23 10 15 2 12 10 9Z"/><circle cx="12" cy="12" r="8" stroke-width=".7"/></symbol>
+  <symbol id="s-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+  <symbol id="s-sword" viewBox="0 0 24 24"><path d="M9 17 21 5V2h-4L6 14M4 12l8 8M7 17l-5 5M2 20l2 2"/></symbol>
+  <symbol id="s-hour" viewBox="0 0 24 24"><path d="M5 2h14M5 22h14M7 2v4c0 3 5 5 5 6s-5 3-5 6v4M17 2v4c0 3-5 5-5 6s5 3 5 6v4M8 6h8M8 19l4-3 4 3Z"/></symbol>
+  <symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM12 6v12"/></symbol>
+  <symbol id="s-draw" viewBox="0 0 24 24"><path d="M5 18H2V3h12v3M7 8h14v14H7ZM14 11v8M10 15h8"/></symbol>
+  <symbol id="s-冰" viewBox="0 0 24 24"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></symbol>
+  <symbol id="s-火" viewBox="0 0 24 24"><path d="M11 2c1 6-6 7-6 13 0 5 4 7 7 7s8-2 8-8c0-3-2-6-3-7 0 2-1 4-2 4 1-5-2-8-4-9Z"/><path d="M11 22c-4-3 0-5 1-8 1 3 5 5 1 8"/></symbol>
+  <symbol id="s-電" viewBox="0 0 24 24"><path d="M14 1 3 14h8L9 23 21 9h-8Z"/></symbol>
+  <symbol id="s-暗" viewBox="0 0 24 24"><path d="M19 17A10 10 0 0 1 8 3a10 10 0 1 0 11 14Z"/><path d="m16 3 1.4 3.6L21 8l-3.6 1.4L16 13l-1.4-3.6L11 8l3.6-1.4Z"/></symbol>
+  <symbol id="s-物" viewBox="0 0 24 24"><path d="m3 2 4 1 12 13-3 3L3 6ZM13 20l7-7M18 18l4 4M10 14l-3 4-2-2 4-3M14 8l4-5 4-1-1 4-5 5M4 14l6 6M6 18l-4 4"/></symbol>
+ </defs>
+</svg>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+    <symbol id="s-淨化" viewBox="0 0 24 24"><path d="M12 2C9 8 5 10 5 15a7 7 0 0 0 14 0c0-2-1-4-3-6M18 1v7m-3-3h6M9 15l2 2 4-5"/></symbol>
+    <symbol id="s-爆發" viewBox="0 0 24 24"><path d="m12 1 2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4Z"/></symbol>
+    <symbol id="s-加速" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
+    <symbol id="s-守護" viewBox="0 0 24 24"><path d="M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM8 11h8m-4-4v8"/></symbol>
+  </svg>
+  <script type="application/json" id="encounter">{}</script>
+  <header>
+    <strong><svg aria-hidden="true"><use href="#s-star"/></svg>星岸破魔團</strong>
+    <a href="./demo.html">單招練習</a>
+    <label><input type="checkbox" id="auto">放滿費用直接出招</label>
+    <button id="reset"><svg aria-hidden="true"><use href="#s-reset"/></svg>重新開局</button>
+  </header>
+  <main>
+    <article aria-label="月冠白龍討伐戰">
+      <div class="field">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="fighters">
+          <section aria-label="女劍士戰況" id="player"></section>
+          <section aria-label="白龍戰況" id="dragon"></section>
+        </div>
+        <div class="initiative" id="turn"></div>
+      </div>
+      <div class="console">
+        <div class="moves">
+          <button class="utility" id="charge">凝氣<span></span></button>
+          <button class="utility" id="wait">等待<span>讓王先動</span></button>
+          <div class="stats" aria-label="出招預覽"></div>
+          <button id="cast" disabled></button>
+          <div id="slots" role="group" aria-label="費用格"></div>
+        </div>
+        <p id="hint" role="status"></p>
+        <div id="hand" role="group" aria-label="手牌"></div>
+        <section id="rewards" aria-label="選擇強化" hidden></section>
+      </div>
+    </article>
+    <aside>
+      <h2><svg aria-hidden="true"><use href="#s-draw"/></svg>戰報<span id="count"></span></h2>
+      <nav aria-label="戰報工具">
+        <button id="watch" aria-label="回看本局" disabled>回看</button>
+        <button id="save" aria-label="匯出戰報" disabled>匯出</button>
+        <button id="load" aria-label="匯入戰報">匯入</button>
+      </nav>
+      <input id="replay-file" type="file" accept="application/json,.json" hidden>
+      <p id="import-error" role="alert" hidden></p>
+      <div role="log" aria-label="行動戰報" tabindex="0"><ol></ol></div>
+      <div id="empty">先選牌，再點發光的招式。<br>每次行動都會記在這裡。</div>
+    </aside>
+  </main>
+  <dialog id="review" aria-labelledby="review-title">
+    <div class="review-heading">
+      <strong id="review-title">戰報回放</strong>
+      <span id="review-message" role="status"></span>
+      <button id="verify">重算核對</button>
+      <button id="leave">返回戰鬥</button>
+    </div>
+    <div class="review-main">
+      <div class="review-board">
+        <div class="field">
+          <div class="sky" aria-hidden="true"></div>
+          <div class="fighters">
+            <section id="review-hero" aria-label="回放女劍士"></section>
+            <section id="review-boss" aria-label="回放白龍"></section>
+          </div>
+        </div>
+        <div id="review-action"></div>
+        <div id="review-cards" role="group" aria-label="回放手牌"></div>
+      </div>
+      <div class="review-detail">
+        <div class="review-tabs">
+          <button id="step-tab" aria-pressed="true">本步戰報</button>
+          <button id="stats-tab" aria-pressed="false">統計</button>
+        </div>
+        <div id="step-pane"><p id="before-first">起手戰況</p><ol></ol></div>
+        <div id="totals" hidden></div>
+      </div>
+    </div>
+    <div class="review-controls">
+      <button id="previous">上一步</button>
+      <button id="play">播放</button>
+      <button id="next">下一步</button>
+      <input id="seek" type="range" min="0" step="1" aria-label="回放步驟">
+      <span id="counter"></span>
+      <select id="speed" aria-label="播放速度">
+        <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+        <option value="2">2×</option><option value="4">4×</option>
+      </select>
+    </div>
+  </dialog>
+</body>
+</html>
