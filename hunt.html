@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>星岸破魔團 · 公會討伐</title>
-  <script type="module" crossorigin src="./assets/hunt-BJex8P4Y.js"></script>
+  <script type="module" crossorigin src="./assets/hunt-Bey0IOJB.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-P2Xu9kJm.js">
-  <link rel="modulepreload" crossorigin href="./assets/sword-flash-B6Vi7ASf.js">
-  <link rel="stylesheet" crossorigin href="./assets/hunt-Bl7FyiP0.css">
+  <link rel="modulepreload" crossorigin href="./assets/sword-flash-D4TG8hSJ.js">
+  <link rel="stylesheet" crossorigin href="./assets/hunt-CRZe_fsm.css">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -32,7 +32,7 @@
  <h1><svg viewBox="0 0 36 36" fill="currentColor"><path d="M18 0L21 14 36 18 21 21 18 36 15 21 0 18 15 14Z"/><circle cx="18" cy="18" r="12" fill="none" stroke="currentColor"/></svg>星岸破魔團</h1>
  <span id="cargoName"></span><span id="cargo"></span>
  </div>
- 
+
 <nav><button id="book" aria-haspopup="dialog">共鬥規則</button><button id="sound" aria-pressed="true">音效 開</button><button id="retry" title="還原這波，已領素材不重發">重試這波</button><button id="training">回港</button></nav>
 </header>
 <div id="arena">
@@ -465,7 +465,10 @@
  <h3>跨階擊殺</h3>
  <p id="ruleIntro"></p>
  <h3>角色被動・引雷</h3>
- <p>每波第二次配對時，一張雷牌可以搭任意一張牌。合攏仍只消同色，雷牌按實際消掉的張數充能。迅雷斬和援護不占配對次數。</p>
+ <p>每波第二次配對時，一張雷牌可以搭任意一張牌。合攏仍只消同色。主動技和援護斬不占配對次數。</p>
+ <h3>主動技與充能</h3>
+ <p id="activeRule"></p>
+ <p>每場起始 12 點，充滿後按技能再選牌。金框表示能接連消，選滿才會消耗充能。第一刀每張打 1 點，合攏後接續這排的連數。按「取消選牌」或 Esc 可取消。</p>
  <h3>1P 武器劍技</h3>
  <p id="weaponRule"></p>
  <p>同色牌一樣可以自由配對。赤潮劍可以跨色配相鄰兩張，月華劍可以跨色配中間隔一張的兩張。隔開的那張會留在原來的牌序中，也可能參與合攏後的連消。分成兩行時，從上排最右邊接到下排最左邊。</p>
@@ -498,7 +501,6 @@
  <p>電腦優先處理自己的牌。若有幾人同時需要援護，由你選一人。只剩電腦隊友等求援時，也能按「保留援護」一次收招。重試這波會還原全隊血量、牌、充能和技能次數。</p>
  <h3>連消與技能</h3>
  <p>第幾連消掉的牌，每張就打幾點。第一對就守住會追擊，追加這招消掉的張數。每人各有一枚護符，第一招後剩 7～9 張可以擴至 9 格並追擊，第二招後則能抵擋最多 3 點。</p>
- <p>消一張雷牌替自己的迅雷斬充能 1 點，滿 20 時可指定消掉一張牌。金框表示能延續連消。迅雷斬和援護斬的第一刀打 1 點，不占配對次數。</p>
 </dialog>
 <svg id="link" aria-hidden="true"><path/><path/><path/><path/></svg>
 </body>
