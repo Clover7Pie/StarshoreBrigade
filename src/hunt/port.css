@@ -339,3 +339,50 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  .recap{gap:3px}
  .stat{padding-block:3px}
 }
+
+/* 討伐委託・席位與角色 */
+#formation{position:absolute;bottom:calc(5dvh + 92px);left:3.4vw;width:calc(100% - 6.8vw);max-width:595px;padding:15px;border-radius:12px;border:1px solid #d7ba86bb;background:linear-gradient(125deg,#08283bf5,#091831f5);box-shadow:0 8px 30px #05152660;backdrop-filter:blur(5px)}
+.seats,.roster{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seats button{padding:4px 0 7px;border-radius:5px 5px 0 0;line-height:1.4;font-size:17px;background:#183853;color:#cee0ea;border-bottom:2px solid #55758b}
+.seats small{display:block;font:600 12px system-ui;color:var(--sub)}
+.seats button[aria-pressed=true]{background:linear-gradient(#174452,#125252);color:#eafffc;border-bottom-color:var(--aqua)}
+.seats [aria-pressed=true] small{color:var(--aqua)}
+.roster{margin:12px 0}
+.roster button{display:flex;align-items:center;justify-content:center;gap:.4em;min-height:42px;border-color:#4d6880;font-size:16px;color:var(--tone);background:#10263d}
+.roster [data-hero=homura]{--tone:#ffa886;--wash:#bd513d}
+.roster [data-hero=yukino]{--tone:#8aeaff;--wash:#208fb8}
+.roster [data-hero=chidori]{--tone:#ffe186;--wash:#a57736}
+.roster [data-hero=yozuki]{--tone:#ecbdff;--wash:#8e59c4}
+.roster [aria-pressed=true]{border-color:var(--tone);background:linear-gradient(125deg,var(--wash),#0f213b 95%);color:white}
+.roster .sigil{width:1.4em;height:1.55em}
+#profile h2{font:700 20px var(--type);color:var(--gold);letter-spacing:.06em;margin-bottom:6px}
+#profile small{margin-left:.6em;font:600 14px system-ui;letter-spacing:0;color:var(--aqua)}
+#profile p{font-size:clamp(13px,1.08vw,16px);line-height:1.65}
+#profile b{color:var(--aqua);margin-right:.3em}
+#profile .previewNote{border-top:1px solid #586476;padding-top:6px;margin-top:8px;font-size:13px;color:#ffdf9a}
+@media(max-width:1020px),(max-height:485px){
+ #formation{left:12px;bottom:72px;width:calc(100% - 24px);padding:10px}
+ .seats button,.roster button{font-size:14px}
+ .roster{margin:8px 0}.roster button{min-height:35px}
+ #profile h2{font-size:17px}
+ #profile p{font-size:12px;line-height:1.45}
+}
+@media(max-width:900px),(max-height:485px){
+ #formation{left:8px;bottom:68px;width:calc(100% - 16px);padding:8px}
+ .seats,.roster{gap:4px}
+ .seats button{padding:2px 0;font-size:13px}.seats small{font-size:10px}
+ .roster{margin:6px 0}.roster button{gap:3px;min-height:32px;font-size:13px}
+ #profile h2{margin-bottom:3px;font-size:15px}
+ #profile small,#profile .previewNote{font-size:12px}
+ #profile .previewNote{padding-top:4px;margin-top:4px}
+}
+@media(orientation:portrait),(max-width:620px){
+ #scene:has(#formation:not([hidden])){height:auto;min-height:380px;padding:118px 10px 74px}
+ #formation{position:static;width:100%;margin:auto}
+}
+@media(orientation:landscape) and (min-width:621px){
+ #scene:has(#formation:not([hidden])){min-height:340px}
+}
+@container (max-width:325px){
+ #profile p:not(.previewNote){min-height:2lh}
+}

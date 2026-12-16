@@ -1,7 +1,8 @@
 import './battle.css';
 import { thunder, partition, skillName, swords, validPair, cascade, resolveMove, deal } from './rules';
-import { skills, equippedSkill, maxCharge, chargeAfter, skillOptions, validTarget } from './skills';
-import { skillFlash, swordFlash } from './sword-flash';
+import { maxCharge, skillOptions, validTarget } from './skills';
+import { activeTarget, chargeAfter, heroes, partyFor } from './heroes';
+import { swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 const symbols=['火','冰','雷','暗'], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
@@ -38,7 +39,7 @@ const usesFifth=spell=>spell.form===lastForm;
 const avatar=stage.querySelector(isCrab?'#tideBeast':'.dragon');
 document.documentElement.dataset.boss=enemyId;
 const skin = ['crab','dragon'].includes(settings.get('skin')) ? settings.get('skin') : 'basic';
-const activeSkill=equippedSkill(settings.get('skill'),Number(settings.get('mastery')));
+const party=partyFor(settings.get('party')?.split(','));
 if(['crab','dragon'].includes(skin)){
   document.documentElement.dataset.skin=skin;
   $('lane0').dataset.skin=skin;
@@ -94,10 +95,13 @@ for(let i=0;i<4;i++){
 }
 const players=Array.from({length:crew},(_,id)=>{
   const pane=$('lane'+id),get=cls=>pane.querySelector('.'+cls);
-  const skill=id===0?activeSkill:'thunder',spec=skills[skill];
-  get('thunder').dataset.skill=skill;
-  get('thunder').title=spec.name+'・'+spec.rule+'。消除'+symbols[spec.element]+'牌充能';
-  return {id,name:(id+1)+'P',skill,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  const hero=party[id],spec=heroes[hero],name=(id+1)+'P';
+  pane.setAttribute('aria-label',name+' '+spec.name+' 手牌');
+  get('active').dataset.hero=hero;
+  get('active').title=spec.active+'・自動斬 1 張'+symbols[spec.element]+'牌（快捷鍵 '+(id+1)+'）';
+  get('passive').textContent=spec.passive+(hero==='chidori'?'':'・預覽');
+  get('passive').title=spec.passiveEffect;
+  return {id,name,hero,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -232,20 +236,21 @@ const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
 const pendingAid=()=>players.find(p=>p.aim==='aid');
 const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
 const canAid=p=>eligible(p)&&(!pendingAid()||p.aim==='aid');
-const canCast=p=>p.charge===maxCharge&&p.row.length>skills[p.skill].span;
-const doubleCut=p=>p.aim==='skill'&&skills[p.skill].span>0;
+const castTarget=p=>unlocked(p)&&!p.gesture&&!p.aim?activeTarget(p):-1;
+const canCast=p=>castTarget(p)>=0;
 const tiles=p=>Array.from(p.hand.querySelectorAll('.card'));
 const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
 
 const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[c]+'"><use href="#ic'+c+'"/></svg>';
 
-const hasSurge=p=>p.left===1;
+const hasSurge=p=>p.hero==='chidori'&&p.left===1;
 const openingSword=p=>p.id===0&&p.left===2?skin:'basic';
-const mayPair=(p,a,b)=>p.aim==='skill'?validTarget(p.row.length,p.skill,a,b):
-  !p.aim&&validPair(p.row,a,b,hasSurge(p),openingSword(p));
-$('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技，第二對仍可用引雷。';
-const activeSpec=skills[activeSkill];
-$('activeRule').textContent='1P 裝備'+activeSpec.name+'，'+activeSpec.rule+'。每消一張'+symbols[activeSpec.element]+'牌充能 1 點。其他隊員用雷牌替迅雷斬充能，滿 '+maxCharge+' 點可施放。';
+const mayPair=(p,a,b)=>!p.aim&&validPair(p.row,a,b,hasSurge(p),openingSword(p));
+$('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技。';
+$('activeRule').textContent=players.map(p=>{
+  const spec=heroes[p.hero];
+  return p.name+' '+spec.name+'・'+spec.active+'（'+symbols[spec.element]+'牌）・'+spec.passive;
+}).join('　／　');
 function choices(colors,surge=false,weapon='basic'){
   const options=[];
   for(let i=0;i<colors.length;i++) for(let j=i+1;j<colors.length;j++) {
@@ -923,7 +928,7 @@ function showIntent(){
 function mark(p,hover=-1){
   const bridges=new Set();
   if(p.aim){
-    for(const steps of skillOptions(p.row,p.aim==='aid'?'thunder':p.skill,p.selected)){
+    for(const steps of skillOptions(p.row,'thunder')){
       if(steps.length>1)for(const i of steps[0])bridges.add(i);
     }
   }
@@ -936,14 +941,11 @@ function mark(p,hover=-1){
     el.classList.toggle('guide',p.hint===i);
     el.classList.toggle('keypick',p.cursor===i);
     const match=chosen>=0&&mayPair(p,chosen,i);
-    const skillLink=doubleCut(p)&&match;
     const swordLink=match&&p.state==='free'&&!p.aim&&openingSword(p)!=='basic'&&p.row[chosen]!==c;
     el.classList.toggle('dim',chosen>=0&&chosen!==i&&!match);
-    el.classList.toggle('skillLink',skillLink);
     el.classList.toggle('swordLink',swordLink);
     el.setAttribute('aria-pressed',String(chosen===i));
     const hint=swordLink?'，可用'+swords[skin].art:bridge?'，可接連消':
-      skillLink?'，可用'+skills[p.skill].name:
       c===thunder&&hasSurge(p)&&!p.aim&&p.state==='free'?'，引雷可配任意牌':'';
     el.setAttribute('aria-label',p.name+' 第 '+(i+1)+' 張 '+symbols[c]+hint);
   }
@@ -953,8 +955,7 @@ function status(p){
   if(p.state==='moving')return p.line;
   if(phase==='busy')return p.state==='ready'?'已收招':'等待'+enemy.short+'出招';
   if(p.state==='ready')return (safe(p)?'已守住':'已收招')+'　威力 '+p.power+'　'+p.peak+' 連';
-  if(doubleCut(p))return skills[p.skill].name+'・'+(p.selected<0?skills[p.skill].rule:'再點亮牌，金框可接連消');
-  if(p.aim)return (p.aim==='aid'?'援護斬':skills[p.skill].name)+'・點一張牌，金框可接連消';
+  if(p.aim)return '援護斬・點一張牌，金框可接連消';
   const link=hasSurge(p)&&p.row.includes(thunder),weapon=openingSword(p);
   if(p.selected>=0){
     const c=p.row[p.selected];
@@ -975,7 +976,7 @@ function status(p){
   if(wardOK(p)&&p.left===1)return '可用護符追擊，或再配一對';
 
   if(weapon!=='basic')return weapon==='crab'?'赤潮劍・相鄰兩張可跨色':'月華劍・隔一張可跨色';
-  if(p.left===2&&!bot(p))return '首對選同色，第二對雷可配任意牌';
+  if(p.left===2&&p.hero==='chidori')return '首對選同色，第二對雷可配任意牌';
   if(p.left===1)return p.chain+' 連　威力 '+p.power+'　再配一對';
   return '選兩張同色牌，讓缺口合攏';
 }
@@ -984,9 +985,9 @@ function updatePlayer(p){
   const done=p.state==='ready',safeNow=safe(p);
   $('life'+p.id).textContent=p.health;
   $('bar'+p.id).style.width=(100*p.health/hp)+'%';
+  const spec=heroes[p.hero],toggle=get('who');
+  toggle.textContent=p.name+' '+spec.name+(p.id?(thinking?' 電腦':' 手動'):'');
   if(p.id){
-    const toggle=get('who');
-    toggle.textContent=p.name+(thinking?' 電腦':' 手動');
     toggle.setAttribute('aria-pressed',String(thinking));
     toggle.disabled=!!p.gesture||!!p.aim;
   }
@@ -1000,17 +1001,16 @@ function updatePlayer(p){
   get('danger').textContent=safeNow?'守住 '+p.defense+' 格':'框外 '+loss(p)+' 張';
   get('danger').classList.toggle('clear',safeNow);
   p.pane.classList.toggle('done',done);
-  const skill=get('thunder'),charm=get('charm'),help=get('help'),accept=get('accept');
-  const spec=skills[p.skill];
-  skill.querySelector('span').textContent=p.aim==='skill'?'取消選牌':canCast(p)?spec.name:symbols[spec.element]+' '+p.charge+' / '+maxCharge;
-  skill.setAttribute('aria-label',p.aim==='skill'?'取消選牌':spec.name+'，'+symbols[spec.element]+'牌充能 '+p.charge+' / '+maxCharge);
+  const skill=get('active'),charm=get('charm'),help=get('help'),accept=get('accept');
+  const suit=symbols[spec.element],charge=p.charge+' / '+maxCharge;
+  const missing=p.charge===maxCharge&&activeTarget(p)<0;
+  skill.querySelector('span').textContent=spec.active+'　'+(missing?'無'+suit+'牌':suit)+' '+charge;
+  skill.setAttribute('aria-label',p.name+' '+spec.active+'，'+suit+'牌充能 '+charge+(missing?'，無目標':''));
   skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
-  skill.setAttribute('aria-pressed',String(p.aim==='skill'));
-  skill.disabled=!active||!canCast(p)||p.aim==='aid';
+  skill.disabled=!active||!canCast(p);
   charm.disabled=!active||!wardOK(p)||!!p.aim;
   charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?'護符追擊':'護符'):(p.defense===9?'護盾':'已用');
   help.hidden=!open||!canAid(p);
-  help.disabled=p.aim==='skill';
   help.textContent=p.aim==='aid'?'取消':'援護斬';
   help.setAttribute('aria-pressed',String(p.aim==='aid'));
   accept.hidden=!open||p.state!=='offer'||!!p.aim||thinking&&!canAid(p);
@@ -1080,7 +1080,7 @@ function book(){
   $('report').innerHTML='<h3>'+('第 '+wave+' 波')+'　隊伍威力 '+total+'</h3>'+
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?(p.loss?'已扣 '+p.loss+' 血':'無傷'):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
-    const head='<div class="recap"><b>'+p.name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
+    const head='<div class="recap"><b>'+p.name+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
     return head+p.moves.map(m=>'<p>'+m.name+'　'+m.hits.map(h=>h.count+' 張').join(' → ')+'　'+m.power+' 點'+(m.extra?'，追擊 '+m.extra+' 點':'')+'</p>').join('');
   }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+(scattered?'，震碎 '+scattered+' 張':'')+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
@@ -1155,12 +1155,14 @@ function compact(p,indices,ids,duration){
   });
   return rest;
 }
-async function execute(p,a,b){
-  const kind=p.aim,cut=!!kind,helper=kind==='aid';
-  if(!unlocked(p)||!Number.isInteger(a)||a<0||a>=p.row.length)return;
-  if(cut){
-    if(helper?!canAid(p):!canCast(p))return;
-    if(!validTarget(p.row.length,helper?'thunder':p.skill,a,b))return;
+async function execute(p,kind,a,b){
+  if(!unlocked(p)||p.gesture)return;
+  const helper=kind==='aid',cut=helper||kind==='active';
+  if(kind==='active'){
+    a=castTarget(p);
+    if(a<0)return;
+  }else if(helper){
+    if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
   }else if(p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
   const steps=cascade(p.row,a,b),move=resolveMove(p.row,steps,cut,p.chain);
   const actor=helper?helperFor(p):p;
@@ -1176,10 +1178,10 @@ async function execute(p,a,b){
     };
   }
   if(linked)move.name=art+'・'+move.name;
-  if(cut)move.name=skills[p.skill].name;
+  if(kind==='active')move.name=heroes[p.hero].active;
   if(helper){move.name=actor.name+' 援護斬';aid=false}
   p.state='moving';p.aim='';resetCursor(p);mark(p);
-  if(cut&&!helper)p.charge=0;
+  if(kind==='active')p.charge-=maxCharge;
   if(!cut){p.left--;p.chain=0}
   p.line=cut?move.name+'・接續連消':linked?art+'・跨色配對':'兩張配對';refresh();
   if(linked){
@@ -1194,17 +1196,7 @@ async function execute(p,a,b){
     note(pitch,.15,.026);note(pitch*1.5,.17,.027,.055);
   }
   if(cut){
-    if(b===undefined)lightning(p.hand.children[a]);
-    else{
-      const color=glow[skills[p.skill].element];
-      skillFlash(p.skill,[p.hand.children[a],p.hand.children[b]]);
-      for(const i of [a,b]){
-        const r=p.hand.children[i].getBoundingClientRect();
-        popRing(r.x+r.width/2,r.y+r.height/2,color,Math.max(34,r.width*1.4));
-      }
-      const pitch=p.skill==='flame'?330:988;
-      note(pitch,.23,.05);note(pitch*1.5,.26,.05,.075);
-    }
+    lightning(p.hand.children[a]);
     banner(move.name,helper?actor.name+' 支援 '+p.name:p.name+' 接招',helper);
     await wait(motion.matches?40:225);
   }
@@ -1214,7 +1206,7 @@ async function execute(p,a,b){
     const duration=motion.matches?48:Math.max(98,190-hit.depth*12);
     await collapse(els,hit);
     count+=hit.count;p.chain=hit.depth;p.peak=Math.max(p.peak,p.chain);best=Math.max(best,p.peak);
-    p.charge=chargeAfter(p.charge,hit.removed,p.skill);
+    p.charge=chargeAfter(p.charge,hit.removed,p.hero);
     p.line=(hit.cut?move.name:(helper?'援護・':'')+p.chain+' 連')+'　消掉 '+count+' 張';
     strikeBoss(p,hit,actor);
     if(isCrab&&!hit.cut&&hit.depth>=4)scatterRow(p);
@@ -1228,9 +1220,8 @@ async function execute(p,a,b){
   p.moves.push(move);
   if(!boss){p.state='ready';await checkEnd();return}
   if(p.left>0&&!safe(p)){p.state='free';refresh();return}
-  if(canCast(p)||!safe(p)){
-    p.state='offer';refresh();return;
-  }
+  p.state='offer';
+  if(canCast(p)||!safe(p)){refresh();return}
   await lockIn(p);
 }
 async function lockIn(p,useWard=false){
@@ -1281,21 +1272,19 @@ async function checkEnd(){
   refresh();
 }
 
-function aim(p,kind){
-  if(!unlocked(p)||p.gesture)return;
-  if(kind==='skill'&&(!canCast(p)||(bot(p)&&!canAid(p))))return;
-  if(kind==='aid'&&!canAid(p))return;
-  p.aim=p.aim===kind?'':kind;
+function aimAid(p){
+  if(!unlocked(p)||p.gesture||!canAid(p))return;
+  p.aim=p.aim?'':'aid';
   resetCursor(p);mark(p);refresh();
 }
 function pick(p,i){
   if(!unlocked(p)||i<0||i>=p.row.length)return;
   unlock();
-  if(p.aim&&!doubleCut(p)){void execute(p,i);return}
-  if(!p.aim&&(p.state!=='free'||bot(p)))return;
+  if(p.aim){void execute(p,'aid',i);return}
+  if(p.state!=='free'||bot(p))return;
 
   if(p.selected===i)p.selected=-1;
-  else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,p.selected,i);return}
+  else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,'pair',p.selected,i);return}
   else p.selected=i;
   p.hint=-1;note(370+i*8,.12,.027);mark(p);updatePlayer(p);
 }
@@ -1324,7 +1313,7 @@ function wire(p){
   });
   hand.addEventListener('pointermove',e=>{
     const g=p.gesture;
-    if(!g||g.id!==e.pointerId||(p.aim&&!doubleCut(p))||(!g.drag&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8))return;
+    if(!g||g.id!==e.pointerId||p.aim||(!g.drag&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8))return;
     g.drag=true;p.selected=g.from;
     const dest=atPoint(p,e);
     mark(p,mayPair(p,g.from,dest)?dest:-1);
@@ -1337,7 +1326,7 @@ function wire(p){
     cancelInput(p);
     if(!canInput(p))return;
     if(!g.drag&&dest===g.from)pick(p,dest);
-    else if(g.drag&&mayPair(p,g.from,dest))void execute(p,g.from,dest);
+    else if(g.drag&&mayPair(p,g.from,dest))void execute(p,'pair',g.from,dest);
     else if(g.drag)p.get('message').textContent=p.aim?status(p):openingSword(p)!=='basic'?swords[skin].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
   });
   for(const event of ['pointercancel','lostpointercapture'])hand.addEventListener(event,e=>{
@@ -1347,8 +1336,8 @@ function wire(p){
     const tile=e.target.closest('.card');
     if(tile&&e.detail===0&&canInput(p))pick(p,+tile.dataset.i);
   });
-  p.get('thunder').onclick=()=>{unlock();aim(p,'skill')};
-  p.get('help').onclick=()=>{unlock();aim(p,'aid')};
+  p.get('active').onclick=()=>{unlock();void execute(p,'active')};
+  p.get('help').onclick=()=>{unlock();aimAid(p)};
   p.get('accept').onclick=()=>{if(unlocked(p)&&p.state==='offer'&&!p.gesture)void lockIn(p)};
   p.get('charm').onclick=()=>{if(unlocked(p)&&wardOK(p)&&!p.gesture)void lockIn(p,true)};
   p.get('hint').onclick=()=>{
@@ -1373,11 +1362,7 @@ function scheduleAI(){
     p.timer=setTimeout(()=>{
       p.timer=0;
       if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
-      let cut=null;
-      if(canCast(p))cut=skillOptions(p.row,p.skill).sort((a,b)=>b.length-a.length||b.flat().length-a.flat().length)[0];
-      if(cut&&(cut.length>=3||p.state==='offer'&&(!safe(p)||cut.length>1))){
-        p.aim='skill';void execute(p,...cut[0]);return;
-      }
+      if(canCast(p)){void execute(p,'active');return}
       if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
         // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
@@ -1389,7 +1374,7 @@ function scheduleAI(){
         void lockIn(p);return;
       }
       const best=choices(p.row,hasSurge(p))[0];
-      void execute(p,...best[0]);
+      void execute(p,'pair',...best[0]);
     },motion.matches?110+45*p.id:tempo);
   }
 }
@@ -1408,6 +1393,10 @@ for(const p of players){
 window.addEventListener('blur',()=>{for(const p of players)if(p.gesture)cancelInput(p)});
 window.addEventListener('keydown',e=>{
   if(paused()||phase!=='play'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(/^Digit[1-4]$/.test(e.code)){
+    if(!e.repeat)players[Number(e.code.at(-1))-1]?.get('active').click();
+    return;
+  }
   if(e.key==='Escape'){
     for(const p of players)if(unlocked(p)){p.aim='';resetCursor(p);mark(p)}
     refresh();return;
@@ -1415,9 +1404,9 @@ window.addEventListener('keydown',e=>{
   const keys=['KeyA','KeyD','Space','ArrowLeft','ArrowRight','Enter','KeyJ','KeyL','KeyK','KeyF','KeyH','KeyG'];
   const n=keys.indexOf(e.code);if(n<0)return;
   const p=players[Math.floor(n/3)];if(!p||!canInput(p)||p.gesture)return;
-  if(n%3===2&&n<6&&p.cursor<0&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
+  if(n%3===2&&n<6&&document.activeElement?.matches('button:focus-visible'))return;
   e.preventDefault();
-  // 觸控後技能按鈕仍可能有焦點。切到手牌操作時移走焦點，避免放開空白鍵又點到技能。
+  // 切到手牌操作時移走按鈕焦點，避免放開空白鍵再次啟動按鈕。
   p.hand.focus({preventScroll:true});
   if(n%3===2){if(!e.repeat)pick(p,Math.max(0,p.cursor));return}
   const step=n%3===0?-1:1;
@@ -1450,5 +1439,5 @@ $('demos').onclick=e=>{
   const b=e.target.closest('button[data-demo]');
   if(b&&!b.disabled){unlock();void demo(patterns[+b.dataset.demo])}
 };
-$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　');
+$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 1～'+crew+' 出招';
 void restart();

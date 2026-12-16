@@ -22,11 +22,6 @@ export function equippedSkill(id: unknown, points: number): Skill {
   return skillIds.find(key => key === id && skills[key].unlock <= points) ?? 'thunder';
 }
 
-export function chargeAfter(charge: number, removed: readonly number[], skill: Skill) {
-  const gain = removed.filter(color => color === skills[skill].element).length;
-  return Math.min(maxCharge, charge + gain);
-}
-
 // 主動技不使用武器或引雷的配對例外，同色牌也要符合指定距離。
 export function validTarget(size: number, skill: Skill, a: number, b?: number) {
   if (!Number.isInteger(a) || a < 0 || a >= size) return false;
@@ -35,7 +30,7 @@ export function validTarget(size: number, skill: Skill, a: number, b?: number) {
   return b !== undefined && Number.isInteger(b) && b >= 0 && b < size && Math.abs(a - b) === span;
 }
 
-// 戰鬥的金框、電腦出招和道場提示都用同一組實際連消結果。
+// 援護斬的金框和道場提示都用同一組實際連消結果。
 export function skillOptions(row: readonly number[], skill: Skill, selected = -1) {
   const span = skills[skill].span;
   const options: number[][][] = [];

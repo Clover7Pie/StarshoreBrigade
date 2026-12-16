@@ -387,7 +387,8 @@
   <div class="lanehead">
    <b class="who">1P</b>
    <span class="hearts"></span><span class="pairs"></span>
-   <button class="thunder" title="迅雷斬，斬掉一張牌接續連消"><span></span><i></i></button>
+   <span class="passive"></span>
+   <button class="active"><span></span><i></i></button>
    <button class="charm" title="每場一次，這波防禦從 6 格擴至 9 格">護符</button>
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
@@ -401,7 +402,8 @@
   <div class="lanehead">
    <button class="who" title="切換手動或電腦">2P 電腦</button>
    <span class="hearts"></span><span class="pairs"></span>
-   <button class="thunder" title="迅雷斬，斬掉一張牌接續連消"><span></span><i></i></button>
+   <span class="passive"></span>
+   <button class="active"><span></span><i></i></button>
    <button class="charm" title="每場一次，這波防禦從 6 格擴至 9 格">護符</button>
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
@@ -415,7 +417,8 @@
   <div class="lanehead">
    <button class="who" title="切換手動或電腦">3P 電腦</button>
    <span class="hearts"></span><span class="pairs"></span>
-   <button class="thunder" title="迅雷斬，斬掉一張牌接續連消"><span></span><i></i></button>
+   <span class="passive"></span>
+   <button class="active"><span></span><i></i></button>
    <button class="charm" title="每場一次，這波防禦從 6 格擴至 9 格">護符</button>
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
@@ -429,7 +432,8 @@
   <div class="lanehead">
    <button class="who" title="切換手動或電腦">4P 電腦</button>
    <span class="hearts"></span><span class="pairs"></span>
-   <button class="thunder" title="迅雷斬，斬掉一張牌接續連消"><span></span><i></i></button>
+   <span class="passive"></span>
+   <button class="active"><span></span><i></i></button>
    <button class="charm" title="每場一次，這波防禦從 6 格擴至 9 格">護符</button>
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
@@ -460,11 +464,12 @@
  <div class="bookTitle"><h2 id="bookTitle">月冠白龍・共鬥規則</h2><form method="dialog"><button>回到戰鬥</button></form></div>
  <h3>跨階擊殺</h3>
  <p id="ruleIntro"></p>
- <h3>角色被動・引雷</h3>
- <p>每波第二次配對時，一張雷牌可以搭任意一張牌。合攏仍只消同色。主動技和援護斬不占配對次數。</p>
+ <h3>千鳥被動・引雷</h3>
+ <p>只有千鳥每波第二次配對時，可以用一張雷牌搭任意一張牌。合攏仍只消同色。主動技和援護斬不占配對次數。</p>
  <h3>主動技與充能</h3>
  <p id="activeRule"></p>
- <p>每場起始 12 點，充滿後按技能再選牌。金框表示能接連消，選滿才會消耗充能。第一刀每張打 1 點，合攏後接續這排的連數。按「取消選牌」或 Esc 可取消。</p>
+ <p>每人起始 12 點，每消一張自己手上的對應牌加 1 點，連消也算。充能最多 20 點，跨波保留。滿 20 點按一次技能就能出招，沒有對應牌會保留充能。</p>
+ <p>目前四招共用單張斬擊，自動消掉最左邊一張對應牌，打 1 點，合攏後接續這排的連數。先扣 20 點，再計消牌充能。標示「預覽」的被動尚未開放。</p>
  <h3>1P 武器劍技</h3>
  <p id="weaponRule"></p>
  <p>同色牌一樣可以自由配對。赤潮劍可以跨色配相鄰兩張，月華劍可以跨色配中間隔一張的兩張。隔開的那張會留在原來的牌序中，也可能參與合攏後的連消。分成兩行時，從上排最右邊接到下排最左邊。</p>
@@ -489,7 +494,7 @@
  <p>回港後可以換人數和任務。你操作 1P，其餘可選電腦或手動。點每排的隊員編號，就能在手動和電腦之間切換。「全員手動」讓你們共用一台裝置，各自選牌。</p>
  <p>點兩張可配對的牌，或從一張拖到另一張。合攏後剛碰到的同色牌會整串消掉。每排各配兩次，兩次的連消分開計算。不同排能同時操作。</p>
  <h3>鍵盤也能選牌</h3>
- <p>1P 用 A、D 移動，空白鍵選牌。2P 用 ←、→ 移動，Enter 選牌。3P 用 J、L 移動，K 選牌。4P 用 F、H 移動，G 選牌。Esc 取消選取。技能、護符及收招按鈕可用滑鼠或觸控操作。</p>
+ <p>1P 用 A、D 移動，空白鍵選牌。2P 用 ←、→ 移動，Enter 選牌。3P 用 J、L 移動，K 選牌。4P 用 F、H 移動，G 選牌。Esc 取消選取。按數字鍵 1～4 施放各排的主動技，也可用 Tab 選到技能按鈕，按空白鍵或 Enter 出招。</p>
  <h3>共同結算</h3>
  <p>首領的總血量為 204 乘以隊員人數。每人有 12 血、6 格防禦。全員收招後，框外每張扣 1 血。只要有人倒下，挑戰就會失敗。先打倒首領則全隊獲勝。</p>
  <h3>全隊共用一次援護斬</h3>

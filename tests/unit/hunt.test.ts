@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
-import { chargeAfter, equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
+import { activeTarget, chargeAfter, partyFor } from '../../src/hunt/heroes';
+import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
   it('旅劍配同色，赤潮配相鄰，月華隔一張。第二對只保留同色及引雷', () => {
@@ -63,14 +64,6 @@ describe('劍術熟練度與主動技', () => {
     expect(equippedSkill('frost', 8)).toBe('frost');
   });
 
-  it('充能只計實際消除的指定屬性，最多 20 點', () => {
-    const removed = [0, 0, 0, 1, 1, 2, 3, 4];
-    expect(chargeAfter(12, removed, 'thunder')).toBe(13);
-    expect(chargeAfter(12, removed, 'flame')).toBe(15);
-    expect(chargeAfter(12, removed, 'frost')).toBe(14);
-    expect(chargeAfter(19, removed, 'flame')).toBe(20);
-  });
-
   it('單斬只選一張。雙斬允許反向選取，同色和雷牌都不能跳過距離限制', () => {
     expect(validTarget(3, 'thunder', 2)).toBe(true);
     expect(validTarget(3, 'thunder', 1, 2)).toBe(false);
@@ -94,4 +87,30 @@ describe('劍術熟練度與主動技', () => {
     expect(move.hits[0].damage).toEqual([0, 0, 1, 1, 0]);
     expect(move.power).toBe(20);
   });
+});
+
+describe('討伐編成和角色充能', () => {
+  it('按席位補齊編成，不限制隊友重複選角', () => {
+    expect(partyFor()).toEqual(['chidori', 'homura', 'yukino', 'yozuki']);
+    expect(partyFor(['yozuki', 'yozuki', 'toString', 'homura'])).toEqual(['yozuki', 'yozuki', 'yukino', 'homura']);
+  });
+
+  it.each([['homura', 0], ['yukino', 1], ['chidori', 2], ['yozuki', 3]] as const)(
+    '%s 每張本屬性手牌加 1，包含連消，滿 20 點且有對應牌才能出招', (hero, color) => {
+      const other = (color + 1) % 4;
+      const row = [color, other, other, ...Array(6).fill(color)];
+      const { hits } = resolveMove(row, cascade(row, 1, 2));
+      let charge = chargeAfter(12, hits[0].removed, hero);
+      expect(charge).toBe(12);
+      charge = chargeAfter(charge, hits[1].removed, hero);
+      expect(charge).toBe(19);
+      expect(activeTarget({ hero, row, charge })).toBe(-1);
+      expect(chargeAfter(charge, [other, 4], hero)).toBe(19);
+      charge = chargeAfter(charge, [color], hero);
+      expect(charge).toBe(20);
+      expect(chargeAfter(charge, [color, color], hero)).toBe(20);
+      expect(activeTarget({ hero, row: [], charge })).toBe(-1);
+      expect(activeTarget({ hero, row: [4, other], charge })).toBe(-1);
+      expect(activeTarget({ hero, row: [other, color, 4], charge })).toBe(1);
+    });
 });

@@ -1,7 +1,8 @@
 import './port.css';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
-import { skillIds, skills, equippedSkill, mastery, maxCharge, recipe, skillOptions, validTarget } from './skills';
+import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
+import { heroes, heroIds, partyFor } from './heroes';
 import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
@@ -38,6 +39,8 @@ function write(){
 }
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let lesson=save.skill,fromReport=false;
+const party=partyFor();
+let seat=0;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
 const beast=id=>'<svg class="beast" aria-hidden="true" viewBox="'+(id==='crab'?'499 54 505 265':'525 9 477 336')+'"><use href="#beast'+id+'"/></svg>';
 const owned=id=>id==='basic'||save[id].owned;
@@ -51,6 +54,22 @@ function tell(text){
  $('notice').textContent=text;
  $('notice').hidden=false;
  timer=setTimeout(()=>$('notice').hidden=true,2000)
+}
+function formation(){
+ const selected=party[seat],spec=heroes[selected],suit=symbols[spec.element];
+ const seats=party.slice(0,save.team).map((id,i)=>{
+   const driver=i&&!save.manual.includes(String(i+1))?'電腦':'手動';
+   return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driver+'</small>'+heroes[id].name+'</button>';
+ });
+ const options=heroIds.map(id=>'<button data-go="choose" data-hero="'+id+'" '+pressed(selected===id)+'>'+
+   icon('ic'+heroes[id].element,'sigil')+heroes[id].name+'</button>');
+ return '<div class="seats" role="group" aria-label="選擇席位">'+seats.join('')+'</div>'+
+   '<div class="roster" role="group" aria-label="替 '+(seat+1)+'P 選角">'+options.join('')+'</div>'+
+   '<div id="profile" aria-live="polite"><h2>'+(seat+1)+'P '+spec.name+'・'+spec.job+
+   '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+
+   '<p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
+   '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
+   '<p class="previewNote">技能預覽｜實戰斬 1 張'+suit+'牌，'+(selected==='chidori'?'可引雷':'無被動')+'</p></div>';
 }
 function guild(){
  const k=save.target,task=data[k],r=save[k];
@@ -98,7 +117,7 @@ function school(){
  '<section class="lesson" data-skill="'+lesson+'"><div class="diagram" aria-hidden="true">'+example+'</div>'+
  '<div><h2>'+spec.name+'<small>'+symbols[spec.element]+'牌充能</small></h2><p>'+spec.rule+'。</p></div></section>'+
  '<p class="studyNote">'+(locked?'還差 '+(spec.unlock-points)+' 點解鎖，可先試招。':'')+
- '每消一張'+symbols[spec.element]+'牌充能 1 點，滿 '+maxCharge+' 點可用。技能接續連消，不占配對次數。</p>'+
+ '道場裝備只用於試招。討伐時依各排選角決定技能。</p>'+
  '<div class="tryTools">'+returnButton+'<button class="secondary" data-go="practice">同牌試招</button>'+
  (canEquip?primary('learn','裝備'+spec.name):back)+'</div>';
 }
@@ -127,11 +146,13 @@ function render(focus=''){
  $('worn').dataset.kind=save.wear;
  $('worn').innerHTML=icon('sword','icon')+'<span><em>1P　裝備中</em><b>'+data[save.wear].blade+'</b></span><span>›</span>';
  $('currentSkill').dataset.skill=save.skill;
- $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>1P　主動技</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
+ $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
  for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
  $('spark').hidden=!keys.some(craftable);
+ $('formation').hidden=mode!=='quests';
+ if(mode==='quests')$('formation').innerHTML=formation();
  $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():report();
- if(focus)$( 'content').querySelector(focus)?.focus({preventScroll:true});
+ if(focus)$('content').querySelector(focus)?.focus({preventScroll:true});
 }
 function show(tab){
  mode=tab;render();window.scrollTo(0,0);
@@ -157,7 +178,7 @@ function enter(){
  const key=save.target;
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
- const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear,skill:save.skill,mastery:mastery(save)});
+ const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear,party:party.slice(0,save.team).join(',')});
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -198,7 +219,7 @@ $('port').addEventListener('click',e=>{
   case 'practice':openDojo(lesson);break;
   case 'learn':
    if(equippedSkill(lesson,mastery(save))!==lesson)return;
-   save.skill=lesson;write();render('.primary');tell('1P 已裝備'+skills[lesson].name);break;
+   save.skill=lesson;write();render('.primary');tell('道場已裝備'+skills[lesson].name);break;
   case 'report':show('report');break;
   case 'forge':forge(keys.find(craftable)||save.target);break;
   case 'showWorn':forge(save.wear);break;
@@ -213,9 +234,19 @@ $('port').addEventListener('click',e=>{
   case 'team':{
    const all=teamDigits()===save.manual;
    save.team=+btn.dataset.n;save.manual=all?teamDigits():save.manual.split('').filter(d=>+d<=save.team).join('');
+   seat=Math.min(seat,save.team-1);
    write();render('[data-n="'+save.team+'"]');break;
   }
   case 'partner':save.manual=save.manual===teamDigits()?'':teamDigits();write();render('#teamMode');break;
+  case 'seat':
+  case 'choose':{
+   if(cmd==='seat')seat=Number(btn.dataset.seat);
+   else party[seat]=btn.dataset.hero;
+   $('formation').innerHTML=formation();
+   const focus=cmd==='seat'?'[data-seat="'+seat+'"]':'[data-hero="'+party[seat]+'"]';
+   $('formation').querySelector(focus).focus({preventScroll:true});
+   break;
+  }
   case 'start':enter();break;
  }
 });
