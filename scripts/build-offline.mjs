@@ -27,7 +27,7 @@ async function inline(entry, extra = '') {
 
 const battle = JSON.stringify(await inline('battle')).replaceAll('<', '\\u003c');
 const port = await inline('port', '<script type="application/json" id="embeddedBattle">' + battle + '</script>');
-const file = '.preview/22-星岸港（公會討伐與武器工坊）.html';
+const file = '.preview/23-星岸港（劍術道場與主動技）.html';
 mkdirSync('.preview', { recursive: true });
 writeFileSync(file, port);
 console.log('已產生 ' + file);

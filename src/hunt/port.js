@@ -1,7 +1,8 @@
 import './port.css';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
-import { swordFlash } from './sword-flash';
+import { skillIds, skills, equippedSkill, mastery, maxCharge, recipe, skillOptions, validTarget } from './skills';
+import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 $('town').src = town;
@@ -13,7 +14,7 @@ const data={
 };
 const keys=['crab','dragon'],weapons=['basic',...keys];
 const chamber=()=>({ore:0,core:0,owned:false,wins:0,skips:0,best:0});
-let save={crab:chamber(),dragon:chamber(),wear:'basic',target:'crab',team:3,manual:'',sound:true},lasting=true;
+let save={crab:chamber(),dragon:chamber(),wear:'basic',skill:'thunder',target:'crab',team:3,manual:'',sound:true},lasting=true;
 try{
  const cached=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem('starshore.hunt.port.20')||'null');
  if(cached){
@@ -23,6 +24,7 @@ try{
      save[id].owned=r?.owned===true;
    }
    if(keys.includes(cached.wear)&&save[cached.wear].owned)save.wear=cached.wear;
+   save.skill=equippedSkill(cached.skill,mastery(save));
    if(keys.includes(cached.target))save.target=cached.target;
    if([2,3,4].includes(cached.team))save.team=cached.team;
    if(typeof cached.manual==='string'&&/^[234]*$/.test(cached.manual))save.manual=cached.manual;
@@ -35,10 +37,11 @@ function write(){
  $('saveState').classList.toggle('error',!lasting);
 }
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
+let lesson=save.skill,fromReport=false;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
 const beast=id=>'<svg class="beast" aria-hidden="true" viewBox="'+(id==='crab'?'499 54 505 265':'525 9 477 336')+'"><use href="#beast'+id+'"/></svg>';
 const owned=id=>id==='basic'||save[id].owned;
-const craftable=id=>!owned(id)&&save[id].ore>=3&&save[id].core>=1;
+const craftable=id=>!owned(id)&&save[id].ore>=recipe.ore&&save[id].core>=recipe.core;
 const pressed=on=>'aria-pressed="'+(!!on)+'"';
 const teamDigits=()=> '234'.slice(0,save.team-1);
 const line=(id,num,label,amt,ok)=>'<div>'+icon(id)+'<span>'+label+'</span><b class="'+(ok?'ok':'')+'">'+num+amt+'</b></div>';
@@ -71,9 +74,41 @@ function smith(){
  '<div class="craft"><div class="preview" data-kind="'+k+'">'+icon('duelist','icon')+'<div><h2>'+d.blade+'</h2><p class="technique">'+swords[k].art+'　·　1P</p><p>'+swords[k].rule+'。</p></div></div>'+
  (k==='basic'?'<p>初始配備。選一把首領武器，查看需要的素材和討伐地點。</p>':
  '<p>'+(have?'已完成鍛造・剩餘素材':'鍛造需求・討伐'+d.name+'一次可集齊')+'</p><div class="recipe" data-kind="'+k+'">'+
- line('scale',r.ore,d.ore,have?'':' / 3',r.ore>=3)+line('gem',r.core,d.core,have?'':' / 1',r.core>=1)+'</div>')+
+ line('scale',r.ore,d.ore,have?'':' / '+recipe.ore,r.ore>=recipe.ore)+line('gem',r.core,d.core,have?'':' / '+recipe.core,r.core>=recipe.core)+'</div>')+
  '</div><div class="tryTools"><button class="secondary" data-go="trial">同牌試劍</button>'+
  (have?primary(k===save.wear?'quests':'wear',k===save.wear?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source','前往'+d.name+'委託'))+'</div>'
+}
+const skillIcon=id=>icon('ic'+skills[id].element,'sigil');
+function school(){
+ const points=mastery(save),spec=skills[lesson],locked=points<spec.unlock;
+ const max=skills[skillIds.at(-1)].unlock;
+ const marks=Array.from({length:max},(_,i)=>'<i class="'+(i<points?'lit':'')+'"></i>').join('');
+ const targets=spec.span===0?[2]:[1,1+spec.span];
+ const example=[3,0,1,2,3].map((c,i)=>'<span data-c="'+c+'" class="card '+(targets.includes(i)?'cut':'')+'">'+icon('ic'+c)+'</span>').join('');
+ const canEquip=!locked&&lesson!==save.skill;
+ const back=fromReport?primary('report','回到結算'):primary('quests','返回委託');
+ const returnButton=fromReport&&canEquip?'<button class="secondary" data-go="report">回結算</button>':'';
+ return '<div class="mastery"><h2>劍術熟練度 <b>'+points+' 點</b></h2><p>三把劍共用，每份素材、每顆核心各加 1 點</p>'+
+ '<div class="marks" aria-hidden="true">'+marks+'</div></div>'+
+ '<div class="shelf lessons" role="group" aria-label="選擇主動技">'+skillIds.map(id=>{
+   const s=skills[id],state=id===save.skill?'裝備中':points>=s.unlock?'可裝備':s.unlock+' 點解鎖';
+   return '<button class="item" data-go="lesson" data-skill="'+id+'" '+pressed(lesson===id)+'>'+
+     skillIcon(id)+'<b>'+s.name+'</b><small>'+state+'</small></button>';
+ }).join('')+'</div>'+
+ '<section class="lesson" data-skill="'+lesson+'"><div class="diagram" aria-hidden="true">'+example+'</div>'+
+ '<div><h2>'+spec.name+'<small>'+symbols[spec.element]+'牌充能</small></h2><p>'+spec.rule+'。</p></div></section>'+
+ '<p class="studyNote">'+(locked?'還差 '+(spec.unlock-points)+' 點解鎖，可先試招。':'')+
+ '每消一張'+symbols[spec.element]+'牌充能 1 點，滿 '+maxCharge+' 點可用。技能接續連消，不占配對次數。</p>'+
+ '<div class="tryTools">'+returnButton+'<button class="secondary" data-go="practice">同牌試招</button>'+
+ (canEquip?primary('learn','裝備'+spec.name):back)+'</div>';
+}
+function progress(t){
+ const points=mastery(save),gain=t.paid+Number(t.won);
+ const unlocked=skillIds.find(id=>skills[id].unlock>points-gain&&skills[id].unlock<=points);
+ const next=skillIds.find(id=>skills[id].unlock>points);
+ const label=unlocked?'解鎖'+skills[unlocked].name:next?'再 '+(skills[next].unlock-points)+' 點解鎖'+skills[next].name:'已學會全部技能';
+ return '<button class="studyLink" data-go="school" data-skill="'+(unlocked||next||save.skill)+'">'+
+   icon('arts')+'劍術熟練度 ＋'+gain+'<span>'+label+' ›</span></button>';
 }
 function report(){
  const t=lastHunt,id=t.boss,d=data[id],r=save[id];
@@ -82,7 +117,7 @@ function report(){
  return '<div class="recap"><h2>'+title+'</h2><p>'+d.name+'　／　第 '+t.wave+' 波</p>'+
  '<div class="summary">'+[[t.peak,'本場最高連消'],[r.best,'歷來最高連消'],[r.wins,'累計討伐成功']].map(([n,label])=>'<div class="stat"><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
  '<div class="recipe" data-kind="'+id+'">'+line('scale','＋'+t.paid,d.ore,'',t.paid>0)+line('gem','＋'+Number(t.won),d.core,'',t.won)+'</div>'+
- '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p></div>'+
+ '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p>'+progress(t)+'</div>'+
   (t.opening?'<div class="tryTools"><button class="secondary" data-go="review">實戰試劍</button>':'')+
   (craftable(id)?primary('recipe','鍛造'+d.blade):primary('start','再次討伐'))+
   (t.opening?'</div>':'')+
@@ -91,10 +126,11 @@ function report(){
 function render(focus=''){
  $('worn').dataset.kind=save.wear;
  $('worn').innerHTML=icon('sword','icon')+'<span><em>1P　裝備中</em><b>'+data[save.wear].blade+'</b></span><span>›</span>';
- $('quests').setAttribute('aria-pressed',mode==='quests');
- $('forge').setAttribute('aria-pressed',mode==='forge');
+ $('currentSkill').dataset.skill=save.skill;
+ $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>1P　主動技</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
+ for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
  $('spark').hidden=!keys.some(craftable);
- $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():report();
+ $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():report();
  if(focus)$( 'content').querySelector(focus)?.focus({preventScroll:true});
 }
 function show(tab){
@@ -107,7 +143,7 @@ function equip(make){
  if(make){
   if(!craftable(piece))return;
   const r=save[piece];
-  r.ore-=3;r.core--;r.owned=true;
+  r.ore-=recipe.ore;r.core-=recipe.core;r.owned=true;
  }else if(!owned(piece))return;
  save.wear=piece;write();render();
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -121,7 +157,7 @@ function enter(){
  const key=save.target;
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
- const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear});
+ const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear,skill:save.skill,mastery:mastery(save)});
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -154,6 +190,16 @@ $('port').addEventListener('click',e=>{
  const cmd=btn.dataset.go;
  switch(cmd){
   case 'quests':show('quests');break;
+  case 'school':
+   if(mode!=='school')fromReport=mode==='report';
+   lesson=btn.dataset.skill||save.skill;
+   show('school');break;
+  case 'lesson':lesson=btn.dataset.skill;render('[data-go="lesson"][data-skill="'+lesson+'"]');break;
+  case 'practice':openDojo(lesson);break;
+  case 'learn':
+   if(equippedSkill(lesson,mastery(save))!==lesson)return;
+   save.skill=lesson;write();render('.primary');tell('1P 已裝備'+skills[lesson].name);break;
+  case 'report':show('report');break;
   case 'forge':forge(keys.find(craftable)||save.target);break;
   case 'showWorn':forge(save.wear);break;
   case 'recipe':forge(save.target);break;
@@ -177,25 +223,36 @@ $('port').addEventListener('click',e=>{
 const symbols=['火','冰','雷','暗'];
 const dojo=$('dojo'),hand=$('practiceHand'),rack=$('trialRack');
 const sampleHand=[0,3,1,2,0,3,2,1,3,0,2,0,3,3,3,2,2,0,3,2];
-let row=sampleHand,trialSword='basic',bestOnHand={},roundID=0,chosen=-1,gesture=null,demoPair=[],busy=false,done=false;
-const legal=(a,b)=>validPair(row,a,b,false,trialSword);
+let row=sampleHand,trialId='basic',bestOnHand={},roundID=0,chosen=-1,gesture=null,demoPair=[],busy=false,done=false;
+const trainingSkill=()=>mode==='school';
+const singleCut=()=>trainingSkill()&&!skills[trialId].span;
+const legal=(a,b)=>trainingSkill()?validTarget(row.length,trialId,a,b):validPair(row,a,b,false,trialId);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 function showScores(){
  for(const btn of rack.children){
   const id=btn.dataset.trial;
-  btn.setAttribute('aria-pressed',String(id===trialSword));
+  btn.setAttribute('aria-pressed',String(id===trialId));
   const score=bestOnHand[id];
   btn.querySelector('small').textContent=score?score.chain+' 連　'+score.power+' 點':'尚未出招';
  }
 }
 function openDojo(id, initial=sampleHand){
  $('notice').hidden=true;
- trialSword=id;
- $('back').textContent=mode==='report'?'回結算':'回工坊';
+ trialId=id;
+ const active=trainingSkill();
+ $('dojoTitle').querySelector('span').textContent=active?'同牌試招':'同牌試劍';
+ $('back').textContent=active?'回道場':mode==='report'?'回結算':'回工坊';
+ rack.setAttribute('aria-label',active?'試用主動技':'試用武器');
+ dojo.querySelector('.dojoNote').textContent=active
+   ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
+   :'自由試用三把劍。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  $('lastHand').hidden=!lastHunt?.opening;
  symbols[4]=lastHunt?.boss==='crab'?'潮':'星';
- rack.innerHTML=weapons.map(k=>'<button data-kind="'+k+'" data-trial="'+k+'">'+icon('sword','icon')+'<span>'+data[k].blade+'<small></small></span></button>').join('');
+ rack.innerHTML=(active?skillIds:weapons).map(k=>
+   '<button '+(active?'data-skill':'data-kind')+'="'+k+'" data-trial="'+k+'">'+
+   (active?skillIcon(k):icon('sword','icon'))+'<span>'+(active?skills[k].name:data[k].blade)+'<small></small></span></button>'
+ ).join('');
  dojo.showModal();dojo.scrollTop=0;switchHand(initial)
 }
 function markTrial(hover=-1){
@@ -203,31 +260,34 @@ function markTrial(hover=-1){
  const has=chosen>=0;
  const original=demoPair===lastHunt?.opening?.pair;
  for(const el of hand.querySelectorAll('.card')){
-  const i=Number(el.dataset.at),alt=has&&row[chosen]!==row[i]&&legal(chosen,i);
+  const i=Number(el.dataset.at),alt=has&&(trainingSkill()||row[chosen]!==row[i])&&legal(chosen,i);
   el.classList.toggle('selected',chosen===i);
   el.classList.toggle('faded',has&&chosen!==i&&!legal(chosen,i));
   el.classList.toggle('alt',alt);
   el.classList.toggle('aim',i===hover&&legal(chosen,i));
   el.classList.toggle('suggest',demoPair.includes(i));
   el.setAttribute('aria-pressed',String(chosen===i));
-  el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[row[i]]+(alt?'，可用'+swords[trialSword].art:demoPair.includes(i)?(original?'，實戰起手':'，提示牌'):''))
+  el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[row[i]]+(alt?'，可用'+(trainingSkill()?skills[trialId].name:swords[trialId].art):demoPair.includes(i)?(original?'，實戰起手':'，提示牌'):''))
  }
- $('trialHint').textContent=has?'再選一張亮牌配對':original?'金框是你當時選的兩張牌':demoPair.length?'試著配對兩張金框牌':'點選兩張牌，或拖曳配對';
+ $('trialHint').textContent=singleCut()?(demoPair.length?'試著點金框牌':'點一張牌出招'):
+   has?'再選一張亮牌配對':original?'金框是你當時選的兩張牌':demoPair.length?'試著配對兩張金框牌':'點選兩張牌，或拖曳配對';
 }
 function resetTrial(){
  roundID++;busy=false;done=false;chosen=-1;gesture=null;demoPair=[];
- $('tech').textContent=swords[trialSword].art;
- $('instruction').textContent=swords[trialSword].rule;
+ const active=trainingSkill(),spec=active?skills[trialId]:swords[trialId];
+ $('tech').textContent=active?spec.name:spec.art;
+ $('instruction').textContent=spec.rule;
+ $('clue').textContent=singleCut()?'提示一張':'提示一對';
  const replay=lastHunt?.opening;
  const reviewing=row===replay?.row;
  $('handType').textContent=reviewing?'1P 第 '+replay.wave+' 波':row===sampleHand?'示範牌':'隨機牌';
  $('lastHand').disabled=reviewing;
  $('firstHand').disabled=row===sampleHand;
- $('clue').disabled=false;hand.inert=false;
- $('trialResult').textContent=reviewing
+ $('clue').disabled=active&&row.length<=spec.span;hand.inert=false;
+ $('trialResult').textContent=active?'充能已滿，試著讓手牌合攏連消':reviewing
    ?'實戰起手　'+swords[replay.weapon].name+'　'+replay.chain+' 連　'+replay.power+' 點'
    :'找出能引發長連消的第一對';
- if(reviewing&&trialSword===replay.weapon)demoPair=replay.pair;
+ if(!active&&reviewing&&trialId===replay.weapon)demoPair=replay.pair;
  hand.style.setProperty('--cards',Math.max(18,row.length));
  hand.style.setProperty('--half',Math.max(9,Math.ceil(row.length/2)));
  const fifth=lastHunt?.boss==='crab'?'tideCard':'starCard';
@@ -239,6 +299,12 @@ function switchHand(next){
 }
 function clue(){
  if(busy||done)return;
+ if(trainingSkill()){
+   const options=skillOptions(row,trialId);
+   const power=steps=>resolveMove(row,steps,true).power;
+   options.sort((a,b)=>b.length-a.length||power(b)-power(a));
+   demoPair=options[0]?.[0]||[];chosen=-1;markTrial();return;
+ }
  let possible=[],special=[];
  for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
    if(!legal(i,j))continue;
@@ -250,14 +316,16 @@ function clue(){
  possible.sort((a,b)=>b.length-a.length||Number(special.includes(b))-Number(special.includes(a))||b.flat().length-a.flat().length);
  demoPair=possible[0][0];chosen=-1;markTrial();
 }
-async function takePair(a,b){
+async function tryAction(a,b){
  if(busy||done||!legal(a,b))return;
- const token=++roundID,weapon=trialSword,steps=cascade(row,a,b),move=resolveMove(row,steps);
- const label=row[a]===row[b]?'同色配對':swords[weapon].art;
+ const token=++roundID,id=trialId,active=trainingSkill();
+ const steps=cascade(row,a,b),move=resolveMove(row,steps,active);
+ const label=active?skills[id].name:row[a]===row[b]?'同色配對':swords[id].art;
  const result=$('trialResult');
  chosen=-1;demoPair=[];markTrial();busy=true;hand.inert=true;$('clue').disabled=true;
- $('trialHint').textContent=label+'　'+symbols[row[a]]+' ＋ '+symbols[row[b]];
- if(row[a]!==row[b])swordFlash(weapon,[hand.children[a],hand.children[b]]);
+ $('trialHint').textContent=label+'　'+steps[0].map(i=>symbols[row[i]]).join(' ＋ ');
+ if(active&&b!==undefined)skillFlash(id,[hand.children[a],hand.children[b]]);
+ if(!active&&row[a]!==row[b])swordFlash(id,[hand.children[a],hand.children[b]]);
  let dmg=0,removed=0;
  for(const [k,batch] of steps.entries()){
   const hit=move.hits[k];dmg+=hit.points;removed+=hit.count;
@@ -266,7 +334,7 @@ async function takePair(a,b){
   if(!reduce.matches)for(const tile of tiles){
     tile.animate([{filter:'brightness(1.2)'},{filter:'brightness(2)',transform:'scale(1.11)',offset:.38},{transform:'scale(.25)',opacity:0}],{duration:ms,fill:'forwards'})
   }
-  result.innerHTML='<b>'+hit.depth+' 連</b><span>消掉 '+removed+' 張</span><span>'+dmg+' 點</span>';
+  result.innerHTML='<b>'+(hit.cut?'第一刀':hit.depth+' 連')+'</b><span>消掉 '+removed+' 張</span><span>'+dmg+' 點</span>';
   await pause(ms);
   if(token!==roundID)return;
   const keep=Array.from(hand.querySelectorAll('.card')).filter(el=>!tiles.includes(el));
@@ -279,15 +347,16 @@ async function takePair(a,b){
   await pause(reduce.matches?18:172);
   if(token!==roundID)return;
  }
- const last=bestOnHand[weapon];
- if(!last||steps.length>last.chain||steps.length===last.chain&&move.power>last.power)bestOnHand[weapon]={chain:steps.length,power:move.power};
+ const last=bestOnHand[id],chain=move.hits.at(-1).depth;
+ if(!last||chain>last.chain||chain===last.chain&&move.power>last.power)bestOnHand[id]={chain,power:move.power};
  showScores();busy=false;done=true;
- $('trialHint').textContent=label+'　換劍可再試同一手';
+ $('trialHint').textContent=label+(active?'　換招可再試同一手':'　換劍可再試同一手');
  $('resetHand').focus({preventScroll:true});
 }
 function tapCard(i){
  if(busy||done)return;
- if(legal(chosen,i)){void takePair(chosen,i);return}
+ if(singleCut()){void tryAction(i);return}
+ if(legal(chosen,i)){void tryAction(chosen,i);return}
  chosen=i===chosen?-1:i;demoPair=[];markTrial()
 }
 function atTrial(e){
@@ -302,12 +371,13 @@ hand.addEventListener('pointerdown',e=>{
 hand.addEventListener('pointermove',e=>{
  const g=gesture;
  if(!g||g.id!==e.pointerId||(!g.drag&&Math.hypot(g.x-e.clientX,g.y-e.clientY)<7))return;
- g.drag=true;chosen=g.from;demoPair=[];markTrial(atTrial(e))
+ g.drag=true;if(singleCut())return;
+ chosen=g.from;demoPair=[];markTrial(atTrial(e))
 });
 hand.addEventListener('pointerup',e=>{
  const g=gesture;if(!g||g.id!==e.pointerId)return;
  const dest=atTrial(e);gesture=null;chosen=g.old;
- if(g.drag&&legal(g.from,dest)){void takePair(g.from,dest);return}
+ if(g.drag&&legal(g.from,dest)){void tryAction(g.from,dest);return}
  if(!g.drag&&dest===g.from){tapCard(dest);return}
  markTrial();
 });
@@ -315,7 +385,7 @@ for(const ev of ['pointercancel','lostpointercapture'])hand.addEventListener(ev,
  if(gesture&&gesture.id===e.pointerId){chosen=gesture.old;gesture=null;markTrial()}
 });
 hand.addEventListener('click',e=>{const tile=e.target.closest('[data-at]');if(tile&&e.detail===0)tapCard(+tile.dataset.at)});
-rack.onclick=e=>{const btn=e.target.closest('button[data-trial]');if(btn){trialSword=btn.dataset.trial;resetTrial()}};
+rack.onclick=e=>{const btn=e.target.closest('button[data-trial]');if(btn){trialId=btn.dataset.trial;resetTrial()}};
 $('clue').onclick=clue;
 $('resetHand').onclick=resetTrial;
 $('newHand').onclick=()=>switchHand(deal(20));

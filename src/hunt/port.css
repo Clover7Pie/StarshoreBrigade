@@ -10,15 +10,17 @@ svg{width:1.2em;height:1.2em;flex:none;vertical-align:middle}
 #scene{isolation:isolate;position:sticky;top:0;overflow:hidden;height:100dvh;background:#355271;container-type:size;box-shadow:inset 0 0 20px #02152877}
 #town{height:auto;width:max(235cqw,182cqh);position:absolute;left:50%;transform:translateX(-44.25%);top:0;z-index:-2;pointer-events:none}
 #scene:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#0b2443aa,transparent 32%),linear-gradient(0deg,#041323d9,transparent 25%),linear-gradient(90deg,transparent 87%,#09203570)}
-#brand,#worn{position:absolute;left:clamp(18px,3.4vw,62px);display:flex;align-items:center}
+#brand,#loadout{position:absolute;left:clamp(18px,3.4vw,62px);display:flex;align-items:center}
 #brand{top:clamp(22px,5dvh,70px);gap:.35em;font-size:clamp(26px,2.65vw,50px);color:#ffdf8e;filter:drop-shadow(0 3px 7px #0a203c98)}
 #brand svg{width:1.5em;height:1.5em}
 h1{font:900 1em var(--type);letter-spacing:.1em;color:#fff9db;text-shadow:0 1px 3px #102244}
-#worn{bottom:5dvh;gap:15px;text-align:left;padding:8px 22px 8px 12px;border:1px solid #fff0b088;background:#051e32db;box-shadow:0 7px 32px #05152640;border-radius:7px}
-#worn em{display:block;font-size:12px;font-style:normal;color:#bfd9e7;letter-spacing:.14em}
-#worn b{font-size:19px;letter-spacing:.08em;line-height:1.55}
+#loadout{bottom:5dvh;gap:10px}
+#loadout button{display:flex;align-items:center;gap:15px;text-align:left;padding:8px 18px 8px 12px;border:1px solid #fff0b088;background:#051e32db;box-shadow:0 7px 32px #05152640;border-radius:7px;white-space:nowrap}
+#loadout em{display:block;font-size:12px;font-style:normal;color:#bfd9e7;letter-spacing:.12em}
+#loadout b{font-size:19px;letter-spacing:.08em;line-height:1.55}
 #worn .icon{width:56px;height:56px}
-#worn span:last-child{color:var(--gold);font-size:22px}
+#loadout span:last-child{color:var(--gold);font-size:22px}
+#currentSkill .sigil{width:40px;height:56px;padding:4px}
 #desk{position:relative;display:grid;align-items:center;padding:clamp(18px,3.3dvh,44px) clamp(26px,4.3vw,82px);background:radial-gradient(ellipse at 80% 0%,#18466588,transparent 60%),linear-gradient(132deg,#0c293e,#071529 80%);border-left:1px solid #c09964;box-shadow:-5px 0 6px #06243c74}
 #desk:before{content:"";position:absolute;inset:0 auto 0 5px;border-left:1px solid #dcb77944}
 .inside{width:100%;max-width:640px;margin:auto;display:grid;gap:clamp(14px,2.5dvh,30px);min-width:0}
@@ -26,7 +28,7 @@ h1{font:900 1em var(--type);letter-spacing:.1em;color:#fff9db;text-shadow:0 1px 
 .place svg{width:24px;height:24px}
 .place span{height:1px;background:linear-gradient(90deg,#b19867,#4e6874);flex:1}
 .place small{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.06em}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-bottom:1px solid #456176}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid #456176}
 nav button{font-size:clamp(17px,1.58vw,24px);display:flex;align-items:center;justify-content:center;gap:12px;letter-spacing:.1em;border-radius:5px 5px 0 0;position:relative;padding:10px 0 15px;color:#aac3d5}
 nav button[aria-pressed=true]{background:linear-gradient(transparent,#ffd58415);color:var(--gold);border-bottom:2px solid #ffce74}
 nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;left:50%;transform:rotate(45deg);width:7px;height:7px;background:#ffe4ac}
@@ -36,6 +38,10 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;lef
 [data-kind=crab]{--sCore:#ff7443;--sRelief:#ffdc72;--tone:#ffb980;--wash:#9f4d43;--sea:#432536}
 [data-kind=dragon]{--sCore:#9682ff;--sRelief:#92fff6;--tone:#b7e7ff;--wash:#5e75b7;--sea:#262650}
 [data-kind=basic]{--tone:#90eae7;--wash:#217c82;--sea:#173952}
+[data-skill=thunder]{--tone:#ffe186;--wash:#a57736;--sea:#453245}
+[data-skill=flame]{--tone:#ffa886;--wash:#bd513d;--sea:#4c2337}
+[data-skill=frost]{--tone:#8aeaff;--wash:#208fb8;--sea:#172e5b}
+.sigil{color:var(--tone);filter:drop-shadow(0 2px 3px #09132e88) drop-shadow(0 0 8px var(--wash))}
 .bossCard,.item{position:relative;border:1px solid #658297;background:radial-gradient(ellipse 90% 105% at 48% 17%,var(--wash),var(--sea) 88%);isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:9px 6px 13px;min-height:0}
 .bossCard:before,.item:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 50% 38%,transparent 0 29px,#fafed71c 30px,transparent 31px 34px),linear-gradient(0deg,#081929 0%,#07162ba3 28%,transparent 62%);pointer-events:none}
 .bossCard[aria-pressed=true],.item[aria-pressed=true]{border-color:#ffe29f;box-shadow:inset 0 0 0 2px #eeac506b,0 0 14px #fffab115}
@@ -88,7 +94,7 @@ p{font-size:clamp(14px,1.1vw,17px);line-height:1.6;color:#c3d6e4}
 #notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:10px;color:#fff5c4;box-shadow:0 5px 20px #07112570;background:#122a43f7;border:1px solid #b5a379;z-index:10;width:max-content;max-width:96vw;font-weight:bold;font-size:15px}
 #field,#field iframe{position:fixed;inset:0;display:block;width:100%;height:100dvh;border:0}
 @media(hover:hover){button:not(:disabled):hover{filter:brightness(1.12);border-color:#ffe59e}nav button:hover:not(:disabled){border-color:transparent transparent var(--gold)}button:hover .beast{transform:scale(1.06)}}
-@media(max-width:1020px){#port{grid-template-columns:minmax(0,1fr) min(54vw,520px)}#desk{padding:20px 24px}#brand{font-size:23px;left:16px}.crew{gap:6px}.controls button,#teamMode{padding:7px 10px}#worn{gap:10px;padding:5px 14px}.loot{gap:5px 9px;font-size:13px}}
+@media(max-width:1020px){#port{grid-template-columns:minmax(0,1fr) min(54vw,520px)}#desk{padding:20px 24px}#brand{font-size:23px;left:16px}.crew{gap:6px}.controls button,#teamMode{padding:7px 10px}#loadout button{gap:8px;padding:5px 12px}.loot{gap:5px 9px;font-size:13px}}
 @media(max-height:650px) and (orientation:landscape){
  #desk{padding:12px 20px}.inside,#content{gap:11px}nav button{font-size:16px;padding:6px 0 9px}.place{font-size:13px}.place svg{width:18px;height:18px}
  .beast{height:17dvh}.bossCard,.item{padding:5px 5px 8px}.bossCard b,.item b{font-size:16px}.bossCard small,.item small{margin-top:2px;font-size:12px}
@@ -106,13 +112,12 @@ p{font-size:clamp(14px,1.1vw,17px);line-height:1.6;color:#c3d6e4}
  .crew{padding-top:6px}.loot{font-size:12px}.loot svg{width:20px;height:20px}.primary{min-height:37px;font-size:16px}
  .item{display:grid;grid-template-columns:41% 1fr;padding:3px 5px}.item .icon{grid-row:1/3;width:100%;height:12dvh}.item b{font-size:13px;align-self:end}.item small{font-size:10px;align-self:start}
  .preview svg{height:18dvh;width:38%}.preview{padding:3px 8px}.recipe div{padding:3px}.stat b{font-size:20px}.stat{font-size:12px}
- #brand{font-size:18px;left:10px;top:13px}#worn{bottom:12px;left:10px}#worn b{font-size:14px}#worn .icon{width:38px;height:38px}
+ #brand{font-size:18px;left:10px;top:13px}
 }
 @media(orientation:portrait),(max-width:620px){
  #port{display:block}#scene{position:relative;width:100%;height:clamp(160px,30dvh,345px)}
  #town{width:235cqw;top:-6cqw}#brand{font-size:clamp(17px,4.5vw,25px);left:12px;top:15px;gap:.12em}
  #scene:after{background:linear-gradient(135deg,#122c47a8,transparent 43%),linear-gradient(0deg,#06192efa,transparent 30%)}
- #worn{bottom:10px;left:12px;gap:6px;padding:5px 10px;border-radius:6px}#worn em{font-size:10px}#worn b{font-size:14px}#worn .icon{width:35px;height:35px}
  #desk{padding:16px clamp(14px,4.3vw,36px) 25px;border-left:0;border-top:1px solid #b79a63;box-shadow:none;min-height:70dvh}#desk:before{display:none}
  .inside,#content{gap:clamp(12px,2dvh,20px)}.place{font-size:14px}.place svg{width:19px;height:19px}
  nav button{font-size:17px;padding:4px 0 10px}.bossCard,.item{padding:6px 5px 10px}.bossCard b{font-size:17px}
@@ -250,3 +255,87 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  .tryTools .secondary{font-size:14px}
 }
 @media(max-width:370px){.tryTools{grid-template-columns:85px 1fr}.tryTools .primary{font-size:14px}#trialRack small{font-size:10px}#dojo{padding:13px}#practiceHand .card{border-width:1px}.rangeBox{padding:8px}}
+
+/* 1P 的主動技與劍術熟練度 */
+#notice{pointer-events:none}
+.tryTools:has(>button:nth-child(3)){grid-template-columns:.85fr 1fr 1.8fr;gap:6px}
+.studyNote{min-height:3.2em}
+.mastery{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+.mastery h2,.lesson h2{font:700 clamp(20px,1.8vw,28px) var(--type);letter-spacing:.06em}
+.mastery h2 b{font:700 .85em system-ui;color:var(--gold)}
+.mastery p{font-size:13px;color:var(--sub)}
+.marks{display:flex;gap:4px;width:100%;margin-top:4px}
+.marks i{flex:1;height:7px;border-radius:2px;background:#193851;box-shadow:inset 0 1px 3px #06122899}
+.marks i:nth-child(4){margin-right:5px}
+.marks .lit{background:linear-gradient(#fff0ad,#f7b763);box-shadow:0 0 8px #ffdb7836}
+.lessons .sigil{height:clamp(60px,10dvh,108px);width:58%;margin:7px auto}
+.lesson{display:flex;align-items:center;gap:4%;padding:clamp(14px,2.6dvh,28px) 4%;background:linear-gradient(90deg,#203e57bb,#19364b55);border-block:1px solid var(--line)}
+.lesson h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
+.lesson small{color:var(--tone);font:600 14px system-ui;letter-spacing:.04em}
+.lesson p{margin-top:6px}
+.diagram{display:flex;flex:0 0 39%;gap:4px}
+.diagram .card{margin:0;flex:1;aspect-ratio:.7;display:flex;align-items:center;justify-content:center;border-radius:4px;filter:saturate(.6) brightness(.68)}
+.diagram .card svg{width:78%;height:80%}
+.diagram .cut{filter:brightness(1.25);outline:2px solid #ffdf85;translate:0 -11%;box-shadow:0 0 10px var(--wash)}
+.studyLink{display:flex;align-items:center;gap:8px;background:#0b3946;border-color:#347678;color:var(--aqua);padding:10px 14px;font-size:15px}
+.studyLink span{margin-left:auto;color:var(--gold)}
+#trialRack .sigil{height:clamp(40px,4.5vw,64px);width:clamp(40px,4.5vw,64px);padding:5px}
+@media(max-width:1020px),(orientation:portrait),(max-height:485px){
+ #loadout{left:12px;bottom:12px;gap:7px}
+ #loadout button{gap:6px;padding:5px 9px}
+ #loadout em{font-size:10px}
+ #loadout b{font-size:14px}
+ #worn .icon{width:36px;height:36px}
+ #currentSkill .sigil{width:30px;height:36px}
+ nav button{gap:6px;letter-spacing:.04em}
+ .mastery p{font-size:12px}
+ .lesson small{font-size:12px}
+ .studyLink{font-size:13px;padding:7px}
+}
+@media(max-width:750px),(max-width:940px) and (min-height:486px) and (orientation:landscape){
+ #loadout{left:8px;gap:4px}
+ #loadout button{gap:4px;padding:5px 6px}
+ #loadout span:last-child{display:none}
+ #loadout b{letter-spacing:.02em}
+ .lesson{padding-inline:3%}
+ .lesson p,.studyNote{font-size:13px}
+}
+@media(max-width:420px){
+ nav button{font-size:15px;gap:4px}
+ .lessons .sigil{height:clamp(52px,8dvh,78px);margin:3px auto}
+ .lesson{padding-block:14px}
+ .lesson h2{gap:4px 7px;font-size:17px}
+ .diagram{gap:3px}
+ .studyLink{gap:4px;font-size:12px}
+}
+@media(max-width:355px){
+ nav button svg,.studyLink svg{display:none}
+ .tryTools:has(>button:nth-child(3)) button{font-size:13px;padding-inline:2px}
+ .diagram{flex-basis:36%}
+ .lesson h2,.lesson small{letter-spacing:0}
+}
+@media(max-height:650px) and (orientation:landscape){
+ .mastery h2,.lesson h2{font-size:17px}
+ .lesson{padding-block:10px}
+ .mastery{gap:4px 8px}
+ .mastery p,.lesson p,.studyNote{font-size:12px;line-height:1.4}
+ .studyNote{min-height:2.8em}
+ .marks{margin-top:1px}
+ .marks i{height:5px}
+ .lessons .sigil{height:10dvh;margin:4px auto}
+ .studyLink{font-size:12px;padding:6px 10px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .lessons .sigil{height:10dvh;grid-row:1/3;width:86%;margin:3px auto}
+ .lesson{padding-block:9px}
+ .lesson p{margin-top:3px}
+ .diagram{flex-basis:34%}
+ .diagram .card{aspect-ratio:.85}
+ .studyLink{padding-block:4px;min-height:28px}
+ #trialRack .sigil{width:32px;height:32px;padding:2px}
+}
+@media(max-height:345px) and (orientation:landscape){
+ .inside,#content{gap:5px}
+ .recap{gap:3px}
+ .stat{padding-block:3px}
+}

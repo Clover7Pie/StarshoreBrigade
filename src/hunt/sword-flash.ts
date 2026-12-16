@@ -1,8 +1,13 @@
 import { swords, type Weapon } from './rules';
+import type { Skill } from './skills';
 
-export function swordFlash(weapon: Weapon, els: HTMLElement[]){
+export function skillFlash(skill: Skill, els: HTMLElement[]){
+ if(skill==='flame')swordFlash('crab',els,'#ff8861');
+ if(skill==='frost')swordFlash('dragon',els,'#54e4ff');
+}
+
+export function swordFlash(weapon: Weapon, els: HTMLElement[], color: string = swords[weapon].color){
  if(weapon==='basic'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const color=swords[weapon].color;
  for(const el of els){
   const r=el.getBoundingClientRect(),size=Math.max(34,Math.min(106,r.width*1.75));
   const f=document.createElement('span');

@@ -1158,3 +1158,12 @@ html[data-skin="crab"] #avatar0 .reef,html[data-skin="dragon"] #avatar0 .luna{di
 }
 #duo .palm .card.swordLink:not(.target,.hit){border-color:#fffaaf;outline:2px solid var(--silk);z-index:2;box-shadow:0 0 10px var(--silk);filter:brightness(1.28)}
 #duo .lane[data-skin] .lanehead .message.weaponOn{color:var(--silk)}
+.lanehead .thunder[data-skill=flame]{--lit:#ffab76;--low:#ff6c48;--base:#422334}
+.lanehead .thunder[data-skill=frost]{--lit:#a2faff;--low:#43bbed;--base:#123353}
+.lanehead .thunder:is([data-skill=flame],[data-skill=frost]){color:var(--lit);background:var(--base);border-color:var(--low)}
+.lanehead .thunder:is([data-skill=flame],[data-skill=frost]) i{background:linear-gradient(90deg,var(--low),var(--lit))}
+.lanehead .thunder:is([data-skill=flame],[data-skill=frost]):enabled{color:#13192a;background:linear-gradient(var(--lit),var(--low));border-color:var(--lit)}
+#duo .palm.aiming .card.pick{outline:2px solid white;filter:brightness(1.2)}
+#duo .palm.aiming .card.dim:not(.keypick){filter:saturate(.55) brightness(.5)}
+#duo .palm.aiming .card.skillLink{outline:2px solid #97fff1;filter:brightness(1.15);z-index:2}
+#duo .palm.aiming .card.skillLink.bridge{outline-color:#ffdd74;box-shadow:0 0 14px #ffcb36b0}

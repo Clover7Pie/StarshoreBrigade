@@ -1,11 +1,12 @@
 import './battle.css';
 import { thunder, partition, skillName, swords, validPair, cascade, resolveMove, deal } from './rules';
-import { swordFlash } from './sword-flash';
+import { skills, equippedSkill, maxCharge, chargeAfter, skillOptions, validTarget } from './skills';
+import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 const symbols=['火','冰','雷','暗'], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 
-const maxCharge=20,openingCharge=12;
+const openingCharge=12;
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
@@ -37,6 +38,7 @@ const usesFifth=spell=>spell.form===lastForm;
 const avatar=stage.querySelector(isCrab?'#tideBeast':'.dragon');
 document.documentElement.dataset.boss=enemyId;
 const skin = ['crab','dragon'].includes(settings.get('skin')) ? settings.get('skin') : 'basic';
+const activeSkill=equippedSkill(settings.get('skill'),Number(settings.get('mastery')));
 if(['crab','dragon'].includes(skin)){
   document.documentElement.dataset.skin=skin;
   $('lane0').dataset.skin=skin;
@@ -92,7 +94,10 @@ for(let i=0;i<4;i++){
 }
 const players=Array.from({length:crew},(_,id)=>{
   const pane=$('lane'+id),get=cls=>pane.querySelector('.'+cls);
-  return {id,name:(id+1)+'P',pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  const skill=id===0?activeSkill:'thunder',spec=skills[skill];
+  get('thunder').dataset.skill=skill;
+  get('thunder').title=spec.name+'・'+spec.rule+'。消除'+symbols[spec.element]+'牌充能';
+  return {id,name:(id+1)+'P',skill,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -227,7 +232,8 @@ const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
 const pendingAid=()=>players.find(p=>p.aim==='aid');
 const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
 const canAid=p=>eligible(p)&&(!pendingAid()||p.aim==='aid');
-const canCast=p=>p.charge===maxCharge&&p.row.length>0;
+const canCast=p=>p.charge===maxCharge&&p.row.length>skills[p.skill].span;
+const doubleCut=p=>p.aim==='skill'&&skills[p.skill].span>0;
 const tiles=p=>Array.from(p.hand.querySelectorAll('.card'));
 const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
 
@@ -235,8 +241,11 @@ const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[
 
 const hasSurge=p=>p.left===1;
 const openingSword=p=>p.id===0&&p.left===2?skin:'basic';
-const mayPair=(p,a,b)=>validPair(p.row,a,b,hasSurge(p),openingSword(p));
+const mayPair=(p,a,b)=>p.aim==='skill'?validTarget(p.row.length,p.skill,a,b):
+  !p.aim&&validPair(p.row,a,b,hasSurge(p),openingSword(p));
 $('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技，第二對仍可用引雷。';
+const activeSpec=skills[activeSkill];
+$('activeRule').textContent='1P 裝備'+activeSpec.name+'，'+activeSpec.rule+'。每消一張'+symbols[activeSpec.element]+'牌充能 1 點。其他隊員用雷牌替迅雷斬充能，滿 '+maxCharge+' 點可施放。';
 function choices(colors,surge=false,weapon='basic'){
   const options=[];
   for(let i=0;i<colors.length;i++) for(let j=i+1;j<colors.length;j++) {
@@ -912,19 +921,31 @@ function showIntent(){
   document.querySelectorAll('#lunarOrbit .seal').forEach((el,i)=>el.classList.toggle('lit',players.some(p=>p.chain>i)));
 }
 function mark(p,hover=-1){
+  const bridges=new Set();
+  if(p.aim){
+    for(const steps of skillOptions(p.row,p.aim==='aid'?'thunder':p.skill,p.selected)){
+      if(steps.length>1)for(const i of steps[0])bridges.add(i);
+    }
+  }
   for(const el of tiles(p)){
     const i=+el.dataset.i,c=p.row[i],chosen=p.selected;
-    const bridge=p.aim&&i>0&&i<p.row.length-1&&p.row[i-1]===p.row[i+1];
-    el.classList.toggle('bridge',!!bridge);
+    const bridge=bridges.has(i);
+    el.classList.toggle('bridge',bridge);
     el.classList.toggle('pick',chosen===i);
     el.classList.toggle('target',hover===i);
     el.classList.toggle('guide',p.hint===i);
     el.classList.toggle('keypick',p.cursor===i);
-    el.classList.toggle('dim',chosen>=0&&chosen!==i&&!mayPair(p,chosen,i));
-    const swordLink=chosen>=0&&p.state==='free'&&!p.aim&&openingSword(p)!=='basic'&&p.row[chosen]!==c&&mayPair(p,chosen,i);
+    const match=chosen>=0&&mayPair(p,chosen,i);
+    const skillLink=doubleCut(p)&&match;
+    const swordLink=match&&p.state==='free'&&!p.aim&&openingSword(p)!=='basic'&&p.row[chosen]!==c;
+    el.classList.toggle('dim',chosen>=0&&chosen!==i&&!match);
+    el.classList.toggle('skillLink',skillLink);
     el.classList.toggle('swordLink',swordLink);
     el.setAttribute('aria-pressed',String(chosen===i));
-    el.setAttribute('aria-label',p.name+' 第 '+(i+1)+' 張 '+symbols[c]+(swordLink?'，可用'+swords[skin].art:bridge?'，可接連消':c===thunder&&hasSurge(p)&&!p.aim&&p.state==='free'?'，引雷可配任意牌':''));
+    const hint=swordLink?'，可用'+swords[skin].art:bridge?'，可接連消':
+      skillLink?'，可用'+skills[p.skill].name:
+      c===thunder&&hasSurge(p)&&!p.aim&&p.state==='free'?'，引雷可配任意牌':'';
+    el.setAttribute('aria-label',p.name+' 第 '+(i+1)+' 張 '+symbols[c]+hint);
   }
 }
 function status(p){
@@ -932,7 +953,8 @@ function status(p){
   if(p.state==='moving')return p.line;
   if(phase==='busy')return p.state==='ready'?'已收招':'等待'+enemy.short+'出招';
   if(p.state==='ready')return (safe(p)?'已守住':'已收招')+'　威力 '+p.power+'　'+p.peak+' 連';
-  if(p.aim)return (p.aim==='aid'?'援護斬':'迅雷斬')+'・點一張牌，金框可接連消';
+  if(doubleCut(p))return skills[p.skill].name+'・'+(p.selected<0?skills[p.skill].rule:'再點亮牌，金框可接連消');
+  if(p.aim)return (p.aim==='aid'?'援護斬':skills[p.skill].name)+'・點一張牌，金框可接連消';
   const link=hasSurge(p)&&p.row.includes(thunder),weapon=openingSword(p);
   if(p.selected>=0){
     const c=p.row[p.selected];
@@ -979,7 +1001,9 @@ function updatePlayer(p){
   get('danger').classList.toggle('clear',safeNow);
   p.pane.classList.toggle('done',done);
   const skill=get('thunder'),charm=get('charm'),help=get('help'),accept=get('accept');
-  skill.querySelector('span').textContent=p.aim==='skill'?'取消選牌':canCast(p)?'⚡ 迅雷斬':'⚡ '+p.charge+' / 20';
+  const spec=skills[p.skill];
+  skill.querySelector('span').textContent=p.aim==='skill'?'取消選牌':canCast(p)?spec.name:symbols[spec.element]+' '+p.charge+' / '+maxCharge;
+  skill.setAttribute('aria-label',p.aim==='skill'?'取消選牌':spec.name+'，'+symbols[spec.element]+'牌充能 '+p.charge+' / '+maxCharge);
   skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
   skill.setAttribute('aria-pressed',String(p.aim==='skill'));
   skill.disabled=!active||!canCast(p)||p.aim==='aid';
@@ -1132,11 +1156,12 @@ function compact(p,indices,ids,duration){
   return rest;
 }
 async function execute(p,a,b){
-  const cut=b===undefined,kind=p.aim,helper=kind==='aid';
+  const kind=p.aim,cut=!!kind,helper=kind==='aid';
   if(!unlocked(p)||!Number.isInteger(a)||a<0||a>=p.row.length)return;
   if(cut){
-    if(!kind||(helper?!canAid(p):!canCast(p)))return;
-  }else if(kind||p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
+    if(helper?!canAid(p):!canCast(p))return;
+    if(!validTarget(p.row.length,helper?'thunder':p.skill,a,b))return;
+  }else if(p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
   const steps=cascade(p.row,a,b),move=resolveMove(p.row,steps,cut,p.chain);
   const actor=helper?helperFor(p):p;
   const linked=!cut&&p.row[a]!==p.row[b];
@@ -1151,6 +1176,7 @@ async function execute(p,a,b){
     };
   }
   if(linked)move.name=art+'・'+move.name;
+  if(cut)move.name=skills[p.skill].name;
   if(helper){move.name=actor.name+' 援護斬';aid=false}
   p.state='moving';p.aim='';resetCursor(p);mark(p);
   if(cut&&!helper)p.charge=0;
@@ -1168,7 +1194,17 @@ async function execute(p,a,b){
     note(pitch,.15,.026);note(pitch*1.5,.17,.027,.055);
   }
   if(cut){
-    lightning(p.hand.children[a]);
+    if(b===undefined)lightning(p.hand.children[a]);
+    else{
+      const color=glow[skills[p.skill].element];
+      skillFlash(p.skill,[p.hand.children[a],p.hand.children[b]]);
+      for(const i of [a,b]){
+        const r=p.hand.children[i].getBoundingClientRect();
+        popRing(r.x+r.width/2,r.y+r.height/2,color,Math.max(34,r.width*1.4));
+      }
+      const pitch=p.skill==='flame'?330:988;
+      note(pitch,.23,.05);note(pitch*1.5,.26,.05,.075);
+    }
     banner(move.name,helper?actor.name+' 支援 '+p.name:p.name+' 接招',helper);
     await wait(motion.matches?40:225);
   }
@@ -1178,8 +1214,8 @@ async function execute(p,a,b){
     const duration=motion.matches?48:Math.max(98,190-hit.depth*12);
     await collapse(els,hit);
     count+=hit.count;p.chain=hit.depth;p.peak=Math.max(p.peak,p.chain);best=Math.max(best,p.peak);
-    p.charge=Math.min(maxCharge,p.charge+hit.removed.filter(c=>c===thunder).length);
-    p.line=(helper?'援護・':'')+p.chain+' 連　消掉 '+count+' 張';
+    p.charge=chargeAfter(p.charge,hit.removed,p.skill);
+    p.line=(hit.cut?move.name:(helper?'援護・':'')+p.chain+' 連')+'　消掉 '+count+' 張';
     strikeBoss(p,hit,actor);
     if(isCrab&&!hit.cut&&hit.depth>=4)scatterRow(p);
     if(!hit.cut&&(!p.auto||!players.some(q=>!q.auto&&q.state==='moving')))banner(p.name+'・'+p.chain+' 連',skillName(p.chain)+'　'+hit.points+' 點',p.chain>=5);
@@ -1255,8 +1291,8 @@ function aim(p,kind){
 function pick(p,i){
   if(!unlocked(p)||i<0||i>=p.row.length)return;
   unlock();
-  if(p.aim){void execute(p,i);return}
-  if(p.state!=='free'||bot(p))return;
+  if(p.aim&&!doubleCut(p)){void execute(p,i);return}
+  if(!p.aim&&(p.state!=='free'||bot(p)))return;
 
   if(p.selected===i)p.selected=-1;
   else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,p.selected,i);return}
@@ -1276,6 +1312,7 @@ function cancelInput(p){
 }
 function wire(p){
   const hand=p.hand;
+  hand.tabIndex=-1;
   hand.addEventListener('pointerdown',e=>{
     if(!canInput(p)||p.gesture||e.button!==0)return;
     const from=atPoint(p,e);
@@ -1287,7 +1324,7 @@ function wire(p){
   });
   hand.addEventListener('pointermove',e=>{
     const g=p.gesture;
-    if(!g||g.id!==e.pointerId||p.aim||(!g.drag&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8))return;
+    if(!g||g.id!==e.pointerId||(p.aim&&!doubleCut(p))||(!g.drag&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8))return;
     g.drag=true;p.selected=g.from;
     const dest=atPoint(p,e);
     mark(p,mayPair(p,g.from,dest)?dest:-1);
@@ -1301,7 +1338,7 @@ function wire(p){
     if(!canInput(p))return;
     if(!g.drag&&dest===g.from)pick(p,dest);
     else if(g.drag&&mayPair(p,g.from,dest))void execute(p,g.from,dest);
-    else if(g.drag)p.get('message').textContent=openingSword(p)!=='basic'?swords[skin].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
+    else if(g.drag)p.get('message').textContent=p.aim?status(p):openingSword(p)!=='basic'?swords[skin].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
   });
   for(const event of ['pointercancel','lostpointercapture'])hand.addEventListener(event,e=>{
     if(p.gesture?.id===e.pointerId)cancelInput(p);
@@ -1337,9 +1374,9 @@ function scheduleAI(){
       p.timer=0;
       if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
       let cut=null;
-      if(canCast(p))cut=p.row.map((_,i)=>cascade(p.row,i)).sort((a,b)=>b.length-a.length||b.flat().length-a.flat().length)[0];
+      if(canCast(p))cut=skillOptions(p.row,p.skill).sort((a,b)=>b.length-a.length||b.flat().length-a.flat().length)[0];
       if(cut&&(cut.length>=3||p.state==='offer'&&(!safe(p)||cut.length>1))){
-        p.aim='skill';void execute(p,cut[0][0]);return;
+        p.aim='skill';void execute(p,...cut[0]);return;
       }
       if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
@@ -1380,6 +1417,8 @@ window.addEventListener('keydown',e=>{
   const p=players[Math.floor(n/3)];if(!p||!canInput(p)||p.gesture)return;
   if(n%3===2&&n<6&&p.cursor<0&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
   e.preventDefault();
+  // 觸控後技能按鈕仍可能有焦點。切到手牌操作時移走焦點，避免放開空白鍵又點到技能。
+  p.hand.focus({preventScroll:true});
   if(n%3===2){if(!e.repeat)pick(p,Math.max(0,p.cursor));return}
   const step=n%3===0?-1:1;
   let i=p.cursor<0?(step>0?-1:0):p.cursor;

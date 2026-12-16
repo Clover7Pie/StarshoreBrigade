@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
+import { chargeAfter, equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
   it('旅劍配同色，赤潮配相鄰，月華隔一張。第二對只保留同色及引雷', () => {
@@ -38,4 +39,59 @@ describe('公會討伐和試劍共用的出招規則', () => {
       expect(move.hits).toHaveLength(count);
       expect(move.power).toBe(power);
     });
+});
+
+describe('劍術熟練度與主動技', () => {
+  const empty = { ore: 0, core: 0, owned: false };
+  const forged = { ...empty, owned: true };
+
+  it('兩個委託共用點數，分段報酬也算，鍛造不會扣掉熟練度', () => {
+    const loot = { ore: 3, core: 1, owned: false };
+    const partial = { ...empty, ore: 2 };
+    expect(mastery({ crab: empty, dragon: empty })).toBe(0);
+    expect(mastery({ crab: partial, dragon: loot })).toBe(6);
+    expect(mastery({ crab: partial, dragon: forged })).toBe(6);
+    expect(mastery({ crab: forged, dragon: forged })).toBe(8);
+  });
+
+  it('舊存檔、未知或未解鎖的招式回到迅雷斬', () => {
+    expect(equippedSkill(undefined, 8)).toBe('thunder');
+    expect(equippedSkill('unknown', 8)).toBe('thunder');
+    expect(equippedSkill('flame', 3)).toBe('thunder');
+    expect(equippedSkill('flame', 4)).toBe('flame');
+    expect(equippedSkill('frost', 7)).toBe('thunder');
+    expect(equippedSkill('frost', 8)).toBe('frost');
+  });
+
+  it('充能只計實際消除的指定屬性，最多 20 點', () => {
+    const removed = [0, 0, 0, 1, 1, 2, 3, 4];
+    expect(chargeAfter(12, removed, 'thunder')).toBe(13);
+    expect(chargeAfter(12, removed, 'flame')).toBe(15);
+    expect(chargeAfter(12, removed, 'frost')).toBe(14);
+    expect(chargeAfter(19, removed, 'flame')).toBe(20);
+  });
+
+  it('單斬只選一張。雙斬允許反向選取，同色和雷牌都不能跳過距離限制', () => {
+    expect(validTarget(3, 'thunder', 2)).toBe(true);
+    expect(validTarget(3, 'thunder', 1, 2)).toBe(false);
+    expect(validTarget(3, 'flame', 0)).toBe(false);
+    expect(validTarget(3, 'flame', 2, 1)).toBe(true);
+    expect(validTarget(3, 'flame', 2, 0)).toBe(false);
+    expect(validTarget(3, 'frost', 2, 0)).toBe(true);
+    expect(validTarget(3, 'frost', 0, 1)).toBe(false);
+    expect(validTarget(3, 'frost', -1, 1)).toBe(false);
+    expect(validTarget(3, 'frost', 1, 3)).toBe(false);
+    expect(skillOptions([1, 1], 'frost')).toEqual([]);
+    expect(skillOptions([2, 2, 2, 2, 2], 'frost', 2).map(s => s[0])).toEqual([[0, 2], [2, 4]]);
+  });
+
+  it('雙斬首刀按實際兩張各計 1 點，合攏後沿用前一招的連數', () => {
+    const row = [0, 1, 2, 3, 1, 0];
+    const steps = skillOptions(row, 'flame', 2).find(s => s[0][1] === 3)!;
+    expect(steps).toEqual([[2, 3], [1, 4], [0, 5]]);
+    const move = resolveMove(row, steps, true, 3);
+    expect(move.hits.map(h => [h.depth, h.points])).toEqual([[3, 2], [4, 8], [5, 10]]);
+    expect(move.hits[0].damage).toEqual([0, 0, 1, 1, 0]);
+    expect(move.power).toBe(20);
+  });
 });
