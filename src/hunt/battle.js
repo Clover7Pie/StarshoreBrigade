@@ -2,7 +2,7 @@ import './battle.css';
 import { attackPath } from './attack-path';
 import { thunder, partition, skillName, swords, validPair, cascade, deal } from './rules';
 import { maxCharge, skillOptions, validTarget } from './skills';
-import { activeTarget, chargeAfter, handMove, heroes, isPreview, partyFor, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames } from './heroes';
+import { activeTarget, chargeAfter, defenseResult, iceCounter, iceShield, outside, handMove, heroes, isPreview, partyFor, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames } from './heroes';
 import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
 
@@ -13,7 +13,7 @@ const openingCharge=12;
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
-const hp=12,dragonHP=204*crew,baseDefense=6,wardDefense=9;
+const hp=12,dragonHP=204*crew,baseDefense=6,wardBonus=3;
 const roarDamage=3,breakChain=4;
 const stage=$('stage'),call=$('callout');
 const enemies={
@@ -235,9 +235,9 @@ const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
 const bot=p=>p.auto;
 const raging=()=>action.id==='moon'&&!brokenBy&&boss>0;
-const safe=p=>p.row.length<=p.defense;
-const loss=p=>Math.max(0,p.row.length-p.defense);
-const wardOK=p=>p.ward&&loss(p)>0&&(p.left===0||p.left===1&&p.row.length<=wardDefense);
+const safe=p=>outside(p)===0;
+const wardOK=p=>p.ward&&!safe(p)&&(p.left===0||p.left===1&&outside(p)<=wardBonus);
+const canFinish=p=>p.state==='offer'||p.state==='free'&&p.left===1&&safe(p);
 const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
 const pendingAid=()=>players.find(p=>p.aim==='aid');
 const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
@@ -823,8 +823,9 @@ async function fireRoar(){
   await wait(motion.matches?115:790);
 }
 
-function draw(p,display=p.row,capacity=action.size){
+function draw(p,display=p.row,capacity=Math.max(action.size,p.defense)){
   const hand=p.hand;
+  setWidth(hand,capacity);
   hand.replaceChildren();
   for(let i=0;i<capacity;i++){
     const el=document.createElement(i<display.length?'button':'div');
@@ -905,8 +906,9 @@ function status(p){
   if(p.state==='offer'){
     if(safe(p))return canCast(p)?'可接技或保留充能':'已守住';
     if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
-    return (p.ward?'護符擋 '+Math.min(3,loss(p))+' 血　':'')+'收招扣 '+loss(p)+' 血';
+    return (p.ward?'護符擋 '+Math.min(wardBonus,outside(p))+' 血　':'')+'收招扣 '+outside(p)+' 血';
   }
+  if(canFinish(p))return '可追擊，或再配一對增加反擊';
   if(link)return wardOK(p)?'雷可配任意牌，或護符追擊':'引雷・雷可配任意牌';
   if(wardOK(p)&&p.left===1)return '可用護符追擊，或再配一對';
 
@@ -933,9 +935,14 @@ function updatePlayer(p){
   get('hearts').textContent='♥ '+p.health;
   get('pairs').textContent=done?'✓':'◆'.repeat(p.left)+'◇'.repeat(2-p.left);
   get('message').textContent=status(p);
-  get('danger').textContent=safeNow?'守住 '+p.defense+' 格':'框外 '+loss(p)+' 張';
+  get('danger').textContent=safeNow?'守住 '+p.defense+' 格':'框外 '+outside(p)+' 張';
   get('danger').classList.toggle('clear',safeNow);
   p.pane.classList.toggle('done',done);
+  if(p.hero==='yukino'){
+    const power=p.counter??(phase==='end'?'－':iceCounter(p));
+    get('passive').textContent=spec.passive+' '+power;
+    get('danger').title='防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張';
+  }
   const skill=get('active'),charm=get('charm'),help=get('help'),accept=get('accept');
   const suit=symbols[spec.element],charge=p.charge+' / '+maxCharge;
   const missing=p.charge===maxCharge&&activeTarget(p,dragonCards)<0;
@@ -945,20 +952,21 @@ function updatePlayer(p){
   skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
   skill.disabled=!active||!canCast(p);
   charm.disabled=!active||!wardOK(p)||!!p.aim;
-  charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?'護符追擊':'護符'):(p.defense===9?'護盾':'已用');
+  charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?'護符追擊':'護符'):'已用';
   help.hidden=!open||!canAid(p);
   help.textContent=p.aim==='aid'?'取消':'援護斬';
   help.setAttribute('aria-pressed',String(p.aim==='aid'));
-  accept.hidden=!open||p.state!=='offer'||!!p.aim||thinking&&!canAid(p);
-  accept.textContent=p.left===1&&safeNow?'追擊':safeNow?'收招':'承受 '+loss(p);
+  accept.hidden=!open||!canFinish(p)||!!p.aim||thinking&&!canAid(p);
+  accept.textContent=p.left===1&&safeNow?'追擊':safeNow?'收招':'承受 '+outside(p);
   accept.classList.toggle('hurt',!safeNow);
-  get('hint').hidden=!active||p.state!=='free'||!!p.aim;
+  get('hint').hidden=!active||p.state!=='free'||!accept.hidden||!!p.aim;
   const canPick=open&&(!!p.aim||!thinking&&p.state==='free');
   p.hand.inert=!canPick;
   p.hand.classList.toggle('locked',!canPick);
   p.hand.classList.toggle('aiming',!!p.aim);
-  p.hand.classList.toggle('tight',p.defense===6);
-  p.hand.classList.toggle('shielded',p.defense===9);
+  p.hand.style.setProperty('--defense',p.defense);
+  p.hand.classList.toggle('shielded',p.defense>baseDefense);
+  p.hand.classList.toggle('wrapped',p.defense>Math.ceil(action.size/2));
   p.hand.classList.toggle('safe',safeNow);
 }
 const skippedFinal=()=>boss===0&&!usesFifth(action);
@@ -1017,11 +1025,14 @@ function book(){
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?(p.loss?'已扣 '+p.loss+' 血':'無傷'):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
     const head='<div class="recap"><b>'+p.name+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
+    const guard=p.hero==='yukino'?'<p>防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張。'+
+      (p.counter!=null?'冰晶反擊 '+p.counter+' 點':phase==='end'?'出招中已擊倒首領，未反擊':'預計反擊 '+iceCounter(p)+' 點')+'</p>':'';
     return head+p.moves.map(m=>{
+      if(m.shield)return '<p>'+m.name+'　'+m.shield+' 張冰牌，防禦 ＋'+m.shield+' 格</p>';
       const detail=m.blast?'燒掉 '+m.blast+' 張，首領抽回 '+m.draws+' 張':m.hits.map(h=>h.count+' 張').join(' → ');
       return '<p>'+m.name+'　'+detail+'　'+m.power+' 點'+(m.burn?'（含燃燒 '+m.burn+' 點）':'')+
         (m.extra?'，追擊 '+m.extra+' 點':'')+'</p>';
-    }).join('');
+    }).join('')+guard;
   }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
 }
@@ -1031,7 +1042,7 @@ function resetCursor(p){
 }
 function setWidth(hand,size){
   hand.style.setProperty('--n',size);
-  hand.style.setProperty('--half',size/2);
+  hand.style.setProperty('--half',Math.ceil(size/2));
   hand.dataset.size=size;
 }
 async function prepare(retry=false){
@@ -1050,9 +1061,9 @@ async function prepare(retry=false){
   stage.dataset.action=action.id;setForm(action.form);
   $('tide').hidden=true;
   for(const p of players){
-    Object.assign(p,start.roster[p.id],{defense:baseDefense,row:dragonPlan.hands[p.id].slice(),
+    Object.assign(p,start.roster[p.id],{defense:baseDefense,counter:null,row:dragonPlan.hands[p.id].slice(),
       state:'waiting',aim:'',line:'',left:2,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
-    resetCursor(p);setWidth(p.hand,action.size);draw(p);
+    resetCursor(p);draw(p);
   }
   drawRival(dragonCards);refresh();
   if(!retry)await playRival(dragonPlan);
@@ -1071,10 +1082,10 @@ async function demo(spell){
   const plan=planTurn(dragonCards,spell);
   spell=plan.spell;const savedForm=+stage.dataset.form;
   phase='busy';refresh();
-  for(const p of players){setWidth(p.hand,spell.size);draw(p,plan.hands[p.id],spell.size)}
+  for(const p of players)draw(p,plan.hands[p.id],spell.size);
   await playRival(plan,true);
   stage.dataset.action=action.id;stage.classList.toggle('charging',saved.charging);setForm(savedForm);
-  for(const p of players){p.hand.replaceChildren(...saved.nodes[p.id]);setWidth(p.hand,action.size)}
+  for(const p of players){p.hand.replaceChildren(...saved.nodes[p.id]);setWidth(p.hand,Math.max(action.size,p.defense))}
   phase=saved.phase;call.innerHTML=saved.banner;call.classList.toggle('big',saved.big);
   refresh();$('tip').textContent=saved.tip;
 }
@@ -1127,6 +1138,23 @@ async function castFlames(p){
   for(const el of flames)el.remove();
   return finishAction(p);
 }
+async function castShield(p){
+  const {active:name,element}=heroes.yukino;
+  const shield=iceShield(p.row),from=p.defense;
+  p.state='moving';p.charge-=maxCharge;p.defense+=shield;
+  p.line=name+'・防禦 ＋'+shield+' 格';
+  p.moves.push({name,skill:true,hits:[],shield});
+  resetCursor(p);draw(p);refresh();
+  banner(p.name+' '+name,from+' 格 → '+p.defense+' 格');
+  const ms=motion.matches?50:350;
+  animate(p.hand,[{filter:'brightness(1.55)'},{filter:'none'}],ms);
+  for(const el of [...p.hand.children].slice(from,p.defense)){
+    animate(el,[{boxShadow:'inset 0 0 15px '+glow[element]},{boxShadow:'none'}],ms);
+  }
+  [784,1175,1568].forEach((f,i)=>note(f,.3,.04,i*.06));
+  await wait(ms);
+  return finishAction(p);
+}
 async function execute(p,kind,a,b){
   if(!unlocked(p)||p.gesture)return;
   const helper=kind==='aid',cut=helper||kind==='active';
@@ -1134,6 +1162,7 @@ async function execute(p,kind,a,b){
     a=castTarget(p);
     if(a<0)return;
     if(p.hero==='homura')return castFlames(p);
+    if(p.hero==='yukino')return castShield(p);
     if(p.hero==='chidori')a=selectThunder(p.row);
   }else if(helper){
     if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
@@ -1196,7 +1225,9 @@ async function execute(p,kind,a,b){
 }
 async function finishAction(p){
   if(!boss){p.state='ready';await checkEnd();return}
-  if(p.left>0&&!safe(p)){p.state='free';refresh();return}
+  // 開盾入框也能繼續配對。第一對後仍可選擇追擊，手上已無對子時沿用自動收招。
+  const keepPairing=p.hero==='yukino'&&p.defense>baseDefense&&p.left>0&&safe(p)&&choices(p.row).length;
+  if(p.left>0&&(!safe(p)||keepPairing)){p.state='free';refresh();return}
   p.state='offer';
   if(canCast(p)||!safe(p)){refresh();return}
   await lockIn(p);
@@ -1205,8 +1236,10 @@ async function lockIn(p,useWard=false){
   if(phase!=='play'||p.aim||p.state==='ready'||(useWard&&!wardOK(p)))return;
   resetCursor(p);p.state='moving';p.line='收招';
   if(useWard){
-    p.ward=false;p.defense=9;p.line='潮汐護符・防禦擴至 9 格';
-    banner('潮汐護符',p.name+'　6 格 → 9 格');note(523,.32);note(784,.38,.045,.1);
+    const from=p.defense;
+    p.ward=false;p.defense+=wardBonus;p.line='潮汐護符・防禦擴至 '+p.defense+' 格';
+    draw(p);
+    banner('潮汐護符',p.name+'　'+from+' 格 → '+p.defense+' 格');note(523,.32);note(784,.38,.045,.1);
     refresh();animate(p.hand,[{filter:'brightness(1.45)'},{filter:'none'}],400);
     await wait(motion.matches?50:420);
   }
@@ -1229,11 +1262,24 @@ async function checkEnd(){
   ending=true;phase='busy';
   for(const p of players){p.state='ready';p.aim='';resetCursor(p);mark(p)}
   refresh();await wait(motion.matches?30:220);
-  if(raging()){await fireRoar();roarLoss=roarDamage}
+  const result=defenseResult(players,boss,raging()?roarDamage:0);
+  if(boss){
+    const {element,passive}=heroes.yukino;
+    for(const p of players){
+      if(p.hero!=='yukino')continue;
+      p.counter=result.counters[p.id];
+      if(p.counter)strikeBoss(p,{element,points:p.counter,depth:1,damage:partition([element],p.counter)});
+    }
+    const points=result.counters.reduce((sum,n)=>sum+n,0);
+    if(points){
+      banner(passive,'合計 '+points+' 點',true);refresh();
+      await wait(motion.matches?60:365);
+    }
+  }
+  if(result.roar){await fireRoar();roarLoss=result.roar}
   stage.classList.remove('charging');
   for(const p of players){
-    const taken=boss>0?loss(p)+roarLoss:0;
-    p.loss=Math.min(taken,p.health);p.health-=p.loss;
+    p.loss=result.losses[p.id];p.health-=p.loss;
     if(p.loss)animate(p.hand,[{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],260);
   }
   const dead=players.some(p=>!p.health);
@@ -1315,7 +1361,7 @@ function wire(p){
   });
   p.get('active').onclick=()=>{unlock();void execute(p,'active')};
   p.get('help').onclick=()=>{unlock();aimAid(p)};
-  p.get('accept').onclick=()=>{if(unlocked(p)&&p.state==='offer'&&!p.gesture)void lockIn(p)};
+  p.get('accept').onclick=()=>{if(unlocked(p)&&canFinish(p)&&!p.gesture)void lockIn(p)};
   p.get('charm').onclick=()=>{if(unlocked(p)&&wardOK(p)&&!p.gesture)void lockIn(p,true)};
   p.get('hint').onclick=()=>{
     if(!canInput(p)||p.gesture||p.aim)return;
@@ -1337,6 +1383,7 @@ function wantsActive(p){
   if(!canCast(p))return false;
   if(p.hero==='homura')return wantsFlames(dragonCards,boss);
   if(p.hero==='chidori')return thunderTargets(p.row).canChain;
+  if(p.hero==='yukino')return p.left===2;
   return true;
 }
 function scheduleAI(){
@@ -1351,12 +1398,12 @@ function scheduleAI(){
       p.timer=0;
       if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
       if(wantsActive(p)){void execute(p,'active');return}
-      if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
+      if(wardOK(p)&&(p.left===1||outside(p)>=2||outside(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
         // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
         const possible=players.some(q=>q!==p&&(
           q.state==='moving'||q.state==='free'||safe(q)||
-          q.state==='offer'&&!bot(q)&&(canCast(q)||wardOK(q)&&loss(q)<=3)
+          q.state==='offer'&&!bot(q)&&(canCast(q)||wardOK(q)&&outside(q)<=wardBonus)
         ));
         if(!safe(p)&&aid&&possible)return;
         void lockIn(p);return;

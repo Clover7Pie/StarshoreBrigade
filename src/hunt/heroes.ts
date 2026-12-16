@@ -9,8 +9,8 @@ export const heroes = {
   },
   yukino: {
     name: '雪乃', job: '守護騎士', element: 1,
-    active: '冰晶護盾', activeEffect: '手上每張冰牌讓本波防禦加 1 格',
-    passive: '冰晶反擊', passiveEffect: '收招時每個防禦空格反擊 1 點',
+    active: '冰晶護盾', activeEffect: '每張冰牌本波防禦＋1，保留冰牌',
+    passive: '冰晶反擊', passiveEffect: '扣血前每個防禦空格反擊 1 點',
   },
   chidori: {
     name: '千鳥', job: '疾風劍士', element: thunder,
@@ -26,7 +26,7 @@ export const heroes = {
 
 export type Hero = keyof typeof heroes;
 export const heroIds = Object.keys(heroes) as Hero[];
-export const isPreview = (hero: Hero) => hero === 'yukino' || hero === 'yozuki';
+export const isPreview = (hero: Hero) => hero === 'yozuki';
 const defaultParty: Hero[] = ['chidori', 'homura', 'yukino', 'yozuki'];
 
 export function partyFor(choices?: unknown) {
@@ -96,4 +96,19 @@ export function handMove(hero: Hero, row: readonly number[], steps: number[][], 
     move.power += burn;
   }
   return { ...move, burn };
+}
+
+type Defender = { hero: Hero; row: readonly number[]; defense: number; health: number };
+
+export const iceShield = (row: readonly number[]) => row.filter(c => c === heroes.yukino.element).length;
+export const outside = (p: Defender) => Math.max(0, p.row.length - p.defense);
+export const iceCounter = (p: Defender) => p.hero === 'yukino' ? Math.max(0, p.defense - p.row.length) : 0;
+
+// 以全員收招那刻的牌面一起算。出招中已勝利就不反擊，合力擊倒也免除框外與咆哮傷害。
+export function defenseResult(players: readonly Defender[], boss: number, pendingRoar: number) {
+  const counters = players.map(p => boss > 0 ? iceCounter(p) : 0);
+  const defeated = boss <= counters.reduce((sum, points) => sum + points, 0);
+  const roar = defeated ? 0 : pendingRoar;
+  const losses = players.map(p => defeated ? 0 : Math.min(outside(p) + roar, p.health));
+  return { counters, losses, roar };
 }

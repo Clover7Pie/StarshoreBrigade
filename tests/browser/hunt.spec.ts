@@ -291,16 +291,18 @@ for (const [dojo, hero, title, suit, element] of [
     if (hero === 'chidori') await skill.press('Enter');
     else await press(skill);
     await page.keyboard.press('Digit1');
-    await expect(cards).toHaveCount(hero === 'homura' ? row.length : row.length - move.count);
+    await expect(cards).toHaveCount(hero === 'chidori' ? row.length - move.count : row.length);
     await expect(battle.locator('#training')).toBeEnabled();
     await expect(lane.locator('.pairs')).toHaveText('◆◆');
-    const charge = hero === 'homura' ? 0 : steps.flat().filter(i => row[i] === element).length;
+    const charge = hero === 'chidori' ? steps.flat().filter(i => row[i] === element).length : 0;
     await expect(skill).toContainText(suit + ' ' + charge + ' / 20');
     await press(battle.locator('#book'));
     await expect(battle.locator('#activeRule')).toContainText(title);
     const counts = move.hits.map(hit => hit.count + ' 張').join(' → ');
     await expect(battle.locator('#report')).toContainText(hero === 'homura'
-      ? '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點' : title + '　' + counts + '　' + move.power + ' 點');
+      ? '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點' : hero === 'yukino'
+        ? '冰晶護盾　' + row.filter(c => c === element).length + ' 張冰牌'
+        : title + '　' + counts + '　' + move.power + ' 點');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
     await expect(skill).toContainText('20 / 20');
@@ -568,10 +570,10 @@ test('滿充能無對應牌保留 20 點，電腦隊友有目標才會出招', a
   await page.addInitScript(() => {
     if (parent === window) return;
     Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
-      // 巨蟹首波全冰；第二波 1P 只有火牌，2P 只有一張冰牌。
-      if (bytes.length === 60) return bytes.fill(1);
+      // 巨蟹首波兩側發全冰，留中間火牌。雙反擊後牌陣 140 張，第二波僅 2P 末張是冰。
+      if (bytes.length === 60) return bytes.map((_, i) => i % 10 < 3 || i % 10 > 6 ? 1 : 0);
       bytes.fill(0);
-      bytes[78] = 1;
+      bytes[85] = 1;
       return bytes;
     } });
   });
@@ -597,9 +599,10 @@ test('滿充能無對應牌保留 20 點，電腦隊友有目標才會出招', a
   await page.keyboard.press('Digit1');
   expect(await colors(cards)).toEqual(row);
   await expect(skill).toContainText('20 / 20');
-  await expect(battle.locator('#lane1 .active')).toContainText('冰 1 / 20');
+  await expect(battle.locator('#lane1 .active')).toContainText('冰 0 / 20');
+  await expect(battle.locator('#lane1 .danger')).toHaveText('守住 7 格');
   await press(battle.locator('#book'));
-  await expect(battle.locator('#report')).toContainText('冰晶護盾　1 張');
+  await expect(battle.locator('#report .recap + p').last()).toContainText('冰晶護盾　1 張冰牌，防禦 ＋1 格');
 });
 
 test('縮編後完成一波並回港，重開換委託仍保留四席的選角與操作方式', async ({ page }, info) => {
@@ -773,4 +776,138 @@ test('同角接手不補出電腦動作，保留手牌、配對次數、血量�
   await expect(two.locator('.pairs')).toHaveText('◆◆');
   await expect(two.locator('.active')).toContainText('雷 12 / 20');
   await expect(two.locator('.charm')).toHaveText('護符');
+});
+
+test('雪乃以五冰開盾，護符追擊可重試，消冰後仍守 11 格並反擊 7 點', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  const hand = [3, 3, 1, 1, 1, 1, 1, 3, ...Array(10).fill(0), 2, 2, 2, 2];
+  await page.addInitScript(hand => {
+    if (parent === window) return;
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      if (bytes.length === 60) return bytes.fill(1);
+      // 首波剩 24 張，再抽 110 張。按第二波漲潮浪湧含追加兩張排好 1P 手牌。
+      bytes.fill(0);
+      [106, 107, 108, 109, 96, 97, 17, 98, 99, 100, 101, 102, 103, 104, 57, 105, 86, 87, 88, 89, 90, 91]
+        .forEach((slot, index) => { bytes[slot] = hand[index]; });
+      return bytes;
+    } });
+  }, hand);
+  await page.goto('/');
+  await press(page.locator('[data-n="2"]'));
+  await press(choice(page, 'yukino'));
+  await expect(page.getByRole('img', { name: '雪乃・守護騎士' })).toBeVisible();
+  await expect(page.locator('#profile')).toContainText('冰牌充能');
+  await press(seat(page, 1));
+  await press(choice(page, 'chidori'));
+  await press(page.locator('#teamMode'));
+  await press(page.locator('[data-go="start"]'));
+  const battle = page.frameLocator('iframe');
+  const lane = battle.locator('#lane0'), cards = lane.locator('.card');
+  const pair = async (seat: number, index: number) => {
+    const row = battle.locator('#lane' + seat + ' .card');
+    await press(row.nth(index));
+    await press(row.nth(index + 1));
+    await expect(battle.locator('#training')).toBeEnabled();
+  };
+  await press(battle.locator('#skipCast'));
+  await pair(0, 1);
+  await pair(1, 1);
+  await press(battle.locator('#advance'));
+  await press(battle.locator('#skipCast'));
+  await expect(lane).toHaveAccessibleName(/雪乃・守護騎士（冰）/);
+  const shield = lane.locator('.active');
+  await shield.press('Enter');
+  await expect(battle.locator('.danger')).toHaveText(['框外 11 張', '框外 16 張']);
+  expect(await colors(cards)).toEqual(hand);
+  await pair(0, 3);
+  await expect(shield).toContainText('冰 5 / 20');
+  await expect(lane.locator('.danger')).toHaveText('框外 3 張');
+  await press(lane.locator('.charm'));
+  await expect(lane.locator('.danger')).toHaveText('守住 14 格');
+  await expect(battle.locator('#dh')).toHaveText('273 / 408');
+  await pair(1, 1);
+  await press(battle.locator('#retry'));
+  await expect(battle.locator('#dh')).toHaveText('298 / 408');
+  await expect(lane.locator('.charm')).toHaveText('護符');
+  await expect(shield).toContainText('20 / 20');
+  await expect(lane.locator('.danger')).toHaveText('框外 16 張');
+  expect(await colors(cards)).toEqual(hand);
+  await press(shield);
+  await pair(0, 9);
+  await expect(lane.locator('.danger')).toHaveText('框外 1 張');
+  await pair(0, 3);
+  await expect(cards).toHaveCount(4);
+  await expect(lane.locator('.danger')).toHaveText('守住 11 格');
+  await expect(lane.locator('.passive')).toHaveText('冰晶反擊 7');
+  await expect(battle.locator('#dh')).toHaveText('263 / 408');
+  await pair(1, 1);
+  await expect(battle.locator('#dh')).toHaveText('192 / 408');
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report')).toContainText('防禦 11 格，剩牌 4 張，框外 0 張。冰晶反擊 7 點');
+  await press(battle.locator('#guidebook button'));
+  await press(battle.locator('#advance'));
+  await press(battle.locator('#skipCast'));
+  await expect(lane.locator('.danger')).toHaveText('框外 20 張');
+});
+
+test('雙雪乃開盾入框仍可配對，全員收招才合計反擊，白龍存活才咆哮', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent !== window) Object.defineProperty(crypto, 'getRandomValues', {
+      value: (bytes: Uint8Array) => bytes.fill(1),
+    });
+  });
+  await page.goto('/');
+  await press(page.locator('.bossCard[data-kind="dragon"]'));
+  await press(page.locator('[data-n="2"]'));
+  for (const id of [0, 1]) {
+    await press(seat(page, id));
+    await press(choice(page, 'yukino'));
+  }
+  await press(page.locator('#teamMode'));
+  await press(page.locator('[data-go="start"]'));
+  const battle = page.frameLocator('iframe');
+  const pair = async (id: number, index = 1) => {
+    const row = battle.locator('#lane' + id + ' .card');
+    await press(row.nth(index));
+    await press(row.nth(index + 1));
+    await expect(battle.locator('#training')).toBeEnabled();
+  };
+  const life = battle.locator('#dh'), shield = battle.locator('#lane0 .active');
+  await press(battle.locator('#skipCast'));
+  await pair(0);
+  await expect(life).toHaveText('356 / 408');
+  await pair(1);
+  await expect(life).toHaveText('292 / 408');
+  await press(battle.locator('#advance'));
+  await press(battle.locator('#skipCast'));
+  await press(shield);
+  await expect(battle.locator('.danger')).toHaveText(['守住 30 格', '框外 18 張']);
+  await expect(battle.locator('.pairs')).toHaveText(['◆◆', '◆◆']);
+  await pair(0, 0);
+  await expect(battle.locator('#lane0 .accept')).toHaveText('追擊');
+  await pair(0);
+  await pair(1);
+  await expect(life).toHaveText('142 / 408');
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report')).toContainText('冰晶反擊 30 點');
+  await expect(battle.locator('#report')).toContainText('冰晶反擊 6 點');
+  await press(battle.locator('#guidebook button'));
+  await press(battle.locator('#advance'));
+  await press(battle.locator('#skipCast'));
+  await pair(0, 0);
+  await pair(0);
+  await pair(1);
+  await expect(life).toHaveText('6 / 408');
+  await expect(battle.locator('.hearts')).toHaveText(['♥ 9', '♥ 9']);
+  await press(battle.locator('#retry'));
+  await expect(life).toHaveText('142 / 408');
+  await expect(battle.locator('.hearts')).toHaveText(['♥ 12', '♥ 12']);
+  await press(shield);
+  await pair(0, 0);
+  await pair(0);
+  await pair(1);
+  await expect(life).toHaveText('0 / 408');
+  await expect(battle.locator('.hearts')).toHaveText(['♥ 12', '♥ 12']);
+  await expect(battle.locator('#advance')).toHaveText('回港結算');
 });

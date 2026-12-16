@@ -198,10 +198,8 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
 @media(orientation:landscape) and (max-width:610px){#tip{max-width:51%;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#energyFill{transition:none}}
 /* 只有防禦範圍改變，牌序及出招規則不變。 */
-.palm{--safe-width:45%}
 .palm:before{right:calc(100% - var(--safe-width))}
 .palm:after{left:calc(var(--safe-width) + .1%)}
-.palm.tight{--safe-width:30%}
 .palm .card.join{outline:2px solid var(--ink);filter:brightness(1.22);box-shadow:0 0 12px var(--edge);z-index:2}
 .palm .card.hit{box-shadow:0 0 15px 1px var(--edge);filter:brightness(1.5)}
 .palm .card.seed{transform-origin:50% 50%}
@@ -225,9 +223,8 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
 .palm:before{transition:right .34s ease-out}
 .palm:after{transition:left .34s ease-out}
 .palm.shielded:before{
- border-color:#b3fff5;background:linear-gradient(90deg,#1d9f9c20 66.25%,#c8fff5 66.5%,#27f7cb57 67%,#26b4c963);
+ border-color:#b3fff5;background:linear-gradient(90deg,#1d9f9c20,#26b4c963);
  box-shadow:0 0 15px #52ffe38c,inset 0 0 14px #6affdf76}
-.palm.shielded .card:nth-child(n+7):nth-child(-n+9){box-shadow:0 0 0 2px #a6fff6,0 0 16px #68ffed}
 #safeLabel.up{color:#bafff3;text-shadow:0 0 9px #31e6d7}
 #tide{position:absolute;z-index:1;left:30%;bottom:8%;height:59%;pointer-events:none;transform-origin:15% 60%}
 #tide svg{height:100%;width:auto;filter:drop-shadow(0 0 9px #47ffef80)}
@@ -287,8 +284,6 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
  footer{min-height:0;padding:4px 0}
 }
 @media(max-width:700px) and (orientation:portrait){
- .palm{--safe-width:90%}
- .palm.tight{--safe-width:60%}
 
 
  #trail{left:50%;bottom:3%;transform:translateX(-50%);width:max-content;max-width:94%;padding:.29em .58em}
@@ -471,8 +466,7 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
 #bossReport p{font-size:14px;margin:3px 0}
 #round{max-width:50%}
 #round span{font-size:clamp(11px,1vw,15px)}
-.palm{grid-template-columns:repeat(var(--n),minmax(0,1fr));--safe-width:calc(900% / var(--n))}
-.palm.tight{--safe-width:calc(600% / var(--n))}
+.palm{grid-template-columns:repeat(var(--n),minmax(0,1fr));--safe-width:calc(100% * var(--defense) / var(--n))}
 @media(orientation:landscape) and (min-width:570px){
  main{grid-template-rows:auto minmax(120px,1fr) auto auto}
  #board{padding-block:clamp(10px,2dvh,25px)}
@@ -526,8 +520,9 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
  #stage #callout small{font-size:11px}
  #stage.casting #callout{top:72%}
  #trail{font-size:10px}
- .palm{grid-template-columns:repeat(var(--half),minmax(0,1fr));--safe-width:calc(900% / var(--half))}
- .palm.tight{--safe-width:calc(600% / var(--half))}
+ .palm{grid-template-columns:repeat(var(--half),minmax(0,1fr));--safe-width:min(100%,calc(100% * var(--defense) / var(--half)))}
+ .palm.wrapped:after{display:block;inset:50% auto -1px -3px;width:calc(100% * (var(--defense) - var(--half)) / var(--half) + 3px);
+   border:2px solid #b3fff5;background:#26b4c948;box-shadow:inset 0 0 14px #6affdf76}
  .palm[data-size="22"] .card>svg{width:5.6vw}
  .palm.receiving{background-size:200% 100%}
 }

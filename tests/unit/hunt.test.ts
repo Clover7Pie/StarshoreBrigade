@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
 import { attackPath } from '../../src/hunt/attack-path';
-import { selectFlames, wantsFlames, handMove, activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
+import { defenseResult, iceShield, outside, selectFlames, wantsFlames, handMove, activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
 import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
@@ -207,5 +207,37 @@ describe('焰華・狂戰士', () => {
     expect(handMove('yukino', cards, steps).power).toBe(8);
     const mixed = handMove('homura', [0, 3], [[0, 1]]);
     expect(mixed.hits[0].damage).toEqual([2, 0, 0, 1, 0]);
+  });
+});
+
+describe('雪乃・守護騎士', () => {
+  const shield = iceShield([1, 1, 0, 1, 2, 1, 1, 4]);
+  const knight = (cards: number, defense = 6 + shield) =>
+    ({ hero: 'yukino' as const, row: Array(cards).fill(0), defense, health: 12 });
+
+  it('冰晶護盾只計施放當下手上的冰牌，護符另加三格', () => {
+    expect(shield).toBe(5);
+    expect(iceShield([0, 2, 3, 4])).toBe(0);
+    expect(outside(knight(15, 9 + shield))).toBe(1);
+    expect(outside(knight(15, 6))).toBe(9);
+  });
+
+  it.each([[4, 7, 0], [11, 0, 0], [12, 0, 1]])(
+    '總防禦 11 格，餘 %i 張時反擊 %i 點、扣 %i 血', (cards, counter, loss) => {
+      const player = knight(cards);
+      expect(outside(player)).toBe(loss);
+      expect(defenseResult([player], 10, 0)).toEqual({ counters: [counter], losses: [loss], roar: 0 });
+    });
+
+  it('首領剩 5 血，反擊 7 點救下剩 1 血、框外 3 張的隊友，咆哮也不發動', () => {
+    const ally = { ...knight(9, 6), hero: 'chidori' as const, health: 1 };
+    expect(defenseResult([knight(4), ally], 5, 3)).toEqual({ counters: [7, 0], losses: [0, 0], roar: 0 });
+  });
+
+  it('雪乃各自反擊，合力擊倒時不扣血，差一點才結算框外與咆哮，出招已擊倒就不反擊', () => {
+    const team = [knight(4), knight(4, 6), { ...knight(1), hero: 'homura' as const }, knight(13)];
+    expect(defenseResult(team, 9, 3)).toEqual({ counters: [7, 2, 0, 0], losses: [0, 0, 0, 0], roar: 0 });
+    expect(defenseResult(team, 10, 3)).toEqual({ counters: [7, 2, 0, 0], losses: [3, 3, 3, 5], roar: 3 });
+    expect(defenseResult(team, 0, 3)).toEqual({ counters: [0, 0, 0, 0], losses: [0, 0, 0, 0], roar: 0 });
   });
 });
