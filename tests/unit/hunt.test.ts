@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
-import { activeTarget, chargeAfter, partyFor } from '../../src/hunt/heroes';
+import { activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
 import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
@@ -115,4 +115,39 @@ describe('討伐編成和角色充能', () => {
       expect(activeTarget({ hero, row: [4, other], charge })).toBe(-1);
       expect(activeTarget({ hero, row: [other, color, 4], charge })).toBe(1);
     });
+});
+
+describe('千鳥・疾風劍士', () => {
+  it('迅雷斬在可接 2、4 連的雷牌間均分機會，排除不能連消的雷牌', () => {
+    const row = [2, 0, 1, 2, 1, 0, 3, 0, 1, 0, 3, 2, 3, 0, 1, 0];
+    expect([0, 3, 11].map(i => cascade(row, i).length - 1)).toEqual([0, 2, 4]);
+    expect(thunderTargets(row).canChain).toBe(true);
+    expect([0, .49, .5, .99].map(roll => selectThunder(row, () => roll))).toEqual([3, 3, 11, 11]);
+    expect(row).toHaveLength(16);
+  });
+
+  it('無連消時玩家仍可隨機斬雷，電腦保留充能，無雷就無目標', () => {
+    const row = [2, 1, 1, 2, 0, 4, 2];
+    expect(thunderTargets(row).canChain).toBe(false);
+    expect([0, .5, .99].map(roll => selectThunder(row, () => roll))).toEqual([0, 3, 6]);
+    expect(selectThunder([1, 1, 3, 4])).toBe(-1);
+  });
+
+  it('首刀只打 1 點，合攏消冰再消火，沿用該排的連數', () => {
+    const row = [0, 1, 2, 1, 0];
+    const move = resolveMove(row, cascade(row, selectThunder(row)), true, 2);
+    expect(move.hits.map(hit => hit.removed)).toEqual([[2], [1, 1], [0, 0]]);
+    expect(move.hits.map(hit => hit.points)).toEqual([1, 6, 8]);
+    expect(chargeAfter(0, move.hits.flatMap(hit => hit.removed), 'chidori')).toBe(1);
+  });
+
+  it('僅千鳥的第二對可引雷，任意配對後仍只在接縫消同色', () => {
+    const row = [1, 0, 2, 3, 1];
+    for (const hero of heroIds) {
+      for (const left of [2, 1, 0]) {
+        expect(validPair(row, 1, 2, surgeAllowed(hero, left))).toBe(hero === 'chidori' && left === 1);
+      }
+    }
+    expect(cascade(row, 1, 2)).toEqual([[1, 2]]);
+  });
 });

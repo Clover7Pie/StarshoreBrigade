@@ -1,4 +1,4 @@
-import { thunder } from './rules';
+import { cascade, thunder } from './rules';
 import { maxCharge } from './skills';
 
 export const heroes = {
@@ -14,8 +14,8 @@ export const heroes = {
   },
   chidori: {
     name: '千鳥', job: '疾風劍士', element: thunder,
-    active: '迅雷斬', activeEffect: '斬 1 張雷牌，優先接連消',
-    passive: '引雷', passiveEffect: '第二對可用雷牌配任意牌',
+    active: '迅雷斬', activeEffect: '隨機斬 1 張雷牌，優先接連消',
+    passive: '引雷', passiveEffect: '每波第二對可用雷牌配任意牌',
   },
   yozuki: {
     name: '夜月', job: '血月魔劍士', element: 3,
@@ -38,7 +38,21 @@ export function chargeAfter(charge: number, removed: readonly number[], hero: He
   return Math.min(maxCharge, charge + gain);
 }
 
-// 各角色的專屬效果接入前，共用單張斬擊。檢查可用性時不消耗亂數或充能。
+export const surgeAllowed = (hero: Hero, pairsLeft: number) => hero === 'chidori' && pairsLeft === 1;
+
+// 只取決於能否連消。連數較長不增加中選機率，電腦評估時也不抽籤。
+export function thunderTargets(row: readonly number[]) {
+  const all = row.flatMap((color, i) => color === thunder ? [i] : []);
+  const chains = all.filter(i => cascade(row, i).length > 1);
+  return chains.length ? { indices: chains, canChain: true } : { indices: all, canChain: false };
+}
+
+export function selectThunder(row: readonly number[], random = Math.random) {
+  const { indices } = thunderTargets(row);
+  return indices.length ? indices[Math.floor(random() * indices.length)] : -1;
+}
+
+// 先檢查可用性，不消耗亂數或充能。迅雷斬等到實際出招時才從候選中抽選。
 export function activeTarget({ hero, row, charge }: { hero: Hero; row: readonly number[]; charge: number }) {
   return charge === maxCharge ? row.indexOf(heroes[hero].element) : -1;
 }

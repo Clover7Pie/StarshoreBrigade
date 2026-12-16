@@ -361,6 +361,9 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 #profile small{margin-left:.6em;font:600 14px system-ui;letter-spacing:0;color:var(--aqua)}
 #profile p{font-size:clamp(13px,1.08vw,16px);line-height:1.65}
 #profile b{color:var(--aqua);margin-right:.3em}
+.skillSheet{display:flex;align-items:center;gap:6px}
+.skillSheet>div{flex:1}
+#profile .portrait{width:28%;height:auto;max-width:144px;filter:drop-shadow(0 3px 3px #0008);background:radial-gradient(ellipse at 50% 55%,#71c9e144,transparent 70%)}
 #profile .previewNote{border-top:1px solid #586476;padding-top:6px;margin-top:8px;font-size:13px;color:#ffdf9a}
 @media(max-width:1020px),(max-height:485px){
  #formation{left:12px;bottom:72px;width:calc(100% - 24px);padding:10px}

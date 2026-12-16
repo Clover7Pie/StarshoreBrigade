@@ -3,6 +3,7 @@ import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
 import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
 import { heroes, heroIds, partyFor } from './heroes';
+import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
@@ -88,6 +89,9 @@ function formation(){
  const options=heroIds.map(id=>'<button data-go="choose" data-hero="'+id+'" '+pressed(selected===id)+'>'+
    icon('ic'+heroes[id].element,'sigil')+heroes[id].name+'</button>');
  const player=(seat+1)+'P';
+ const art=portraits[selected];
+ const portrait=art?'<svg class="portrait" viewBox="'+portraitBox+'" role="img" aria-label="'+spec.name+'・'+spec.job+'">'+art+'</svg>':'';
+ const note=selected==='chidori'?'雷牌充能・滿 20 點施放':'技能預覽｜實戰斬 1 張'+suit+'牌，無被動';
  const manual=save.manual.includes(String(seat+1));
  const control=seat?'<button id="seatMode" data-go="driver" aria-label="'+
    (manual?'將 '+player+' 交給電腦':'手動接管 '+player)+'">'+(manual?'交給電腦':'手動接管')+'</button>':'';
@@ -95,9 +99,9 @@ function formation(){
    '<div class="roster" role="group" aria-label="替 '+(seat+1)+'P 選角">'+options.join('')+'</div>'+
    '<div id="profile" aria-live="polite"><div class="profileHead"><h2>'+player+' '+spec.name+'・'+spec.job+
    '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+control+'</div>'+
-   '<p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
+   '<div class="skillSheet"><div><p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
    '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
-   '<p class="previewNote">技能預覽｜實戰斬 1 張'+suit+'牌，'+(selected==='chidori'?'可引雷':'無被動')+'</p></div>';
+   '<p class="previewNote">'+note+'</p></div>'+portrait+'</div></div>';
 }
 function guild(){
  const k=save.target,task=data[k],r=save[k];

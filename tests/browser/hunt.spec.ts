@@ -245,6 +245,7 @@ for (const [dojo, hero, title, suit, element] of [
       }
       Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) =>
         bytes.length === 60 ? bytes.fill(color) : bytes.map((_, i) => i % 4) });
+      Math.random = () => 0;
     }, element);
     await page.goto('/');
     await press(page.locator('#school'));
@@ -280,7 +281,8 @@ for (const [dojo, hero, title, suit, element] of [
     await expect(skill).toContainText('20 / 20');
     await expect(battle.locator('#lane1 .active')).toContainText(element === 0 ? '20 / 20' : '12 / 20');
     const row = await colors(cards);
-    const steps = cascade(row, row.indexOf(element));
+    const chained = hero === 'chidori' ? row.findIndex((v, i) => v === element && cascade(row, i).length > 1) : -1;
+    const steps = cascade(row, chained >= 0 ? chained : row.indexOf(element));
     const move = resolveMove(row, steps, true);
     if (hero === 'chidori') await skill.press('Enter');
     else await press(skill);
@@ -311,6 +313,74 @@ for (const [dojo, hero, title, suit, element] of [
     await press(battle.locator('#leave'));
     await press(page.locator('[data-go="review"]'));
     await expect(page.locator('#handType')).toContainText('第 1 波');
+  });
+}
+
+for (const boss of ['crab', 'dragon'] as const) {
+  test('千鳥優先斬可連消雷牌，四連' + (boss === 'crab' ? '震碎巨蟹牌陣' : '合力破月'), async ({ page }, info) => {
+    const press = pressWith(info.project.use.hasTouch);
+    // 雙人前三波，前兩波全雷。按第三波牌路回推前兩波的補牌位置，
+    // 正數是第二波補牌，負數 -n 是第一波補牌的索引 n。
+    const slots = boss === 'crab'
+      ? [[20, 21, -18, 30, 31, 10, -63, 11, 40, 41, 0], [60, 61, -21, -65, 2, 49, -64, 52, -42, -43, 70]]
+      : [[-93, -94, -25, -95, -96, -101, -91, -102, -103, 0, 1], [16, 17, -30, 18, 19, 20, -92, 21, 22, 23, 24]];
+    const opening = [2, 0, 1, 0, 1, 2, 1, 0, 1, 0, 3];
+    await page.addInitScript(({ slots, opening }) => {
+      if (parent === window) return;
+      Math.random = () => 0;
+      Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+        bytes.fill(2);
+        for (const row of slots) row.forEach((slot, i) => {
+          if (bytes.length === (slot < 0 ? 18 : 22) ** 2 * 2) bytes[Math.abs(slot)] = opening[i];
+        });
+        return bytes;
+      } });
+    }, { slots, opening });
+    await page.goto('/');
+    await press(page.locator('.bossCard[data-kind="' + boss + '"]'));
+    await press(page.locator('[data-n="2"]'));
+    await press(seat(page, 1));
+    await press(choice(page, 'chidori'));
+    await expect(page.getByRole('img', { name: '千鳥・疾風劍士' })).toBeVisible();
+    await press(page.locator('#teamMode'));
+    await press(page.locator('[data-go="start"]'));
+    const battle = page.frameLocator('iframe');
+    const rows = [battle.locator('#lane0'), battle.locator('#lane1')];
+    const ready = async () => {
+      await press(battle.locator('#skipCast'));
+      await expect(battle.locator('#training')).toBeEnabled();
+    };
+    for (let i = 0; i < 2; i++) {
+      await ready();
+      for (const row of rows) {
+        await press(row.locator('.card').nth(1));
+        await press(row.locator('.card').nth(2));
+      }
+      await press(battle.locator('#advance'));
+    }
+    await ready();
+    const hand = rows[0].locator('.card');
+    await expect(rows[0]).toHaveAccessibleName(/1P 千鳥・疾風劍士（電／雷牌）/);
+    const before = await colors(hand);
+    expect(before.slice(0, opening.length)).toEqual(opening);
+    await press(rows[0].locator('.active'));
+    await expect(battle.locator('#training')).toBeEnabled();
+    expect(await colors(hand)).toEqual([2, ...before.slice(10)]);
+    await expect(rows[0].locator('.active')).toContainText('雷 1 / 20');
+    await expect(rows[0].locator('.pairs')).toHaveText('◆◆');
+    if (boss === 'dragon') {
+      await expect(battle.locator('#round')).toContainText('1P 裂月');
+      await press(rows[1].locator('.active'));
+      await expect(battle.locator('#round')).toContainText('合力破月');
+    }
+    await press(battle.locator('#book'));
+    await expect(battle.locator('#report')).toContainText('迅雷斬　1 張 → 2 張 → 2 張 → 2 張 → 2 張　21 點');
+    await expect(battle.locator('#report')).toContainText(boss === 'crab' ? '震碎 10 張' : '1P 4 連、2P 4 連');
+    await press(battle.locator('#guidebook button'));
+    await press(battle.locator('#retry'));
+    expect(await colors(hand)).toEqual(before);
+    await expect(rows[0].locator('.active')).toContainText('雷 20 / 20');
+    await expect(battle.locator('#round')).not.toContainText('合力破月');
   });
 }
 

@@ -1,7 +1,8 @@
 import './battle.css';
 import { thunder, partition, skillName, swords, validPair, cascade, resolveMove, deal } from './rules';
 import { maxCharge, skillOptions, validTarget } from './skills';
-import { activeTarget, chargeAfter, heroes, partyFor } from './heroes';
+import { activeTarget, chargeAfter, heroes, partyFor, selectThunder, surgeAllowed, thunderTargets } from './heroes';
+import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
@@ -43,7 +44,6 @@ const party=partyFor(settings.get('party')?.split(','));
 if(['crab','dragon'].includes(skin)){
   document.documentElement.dataset.skin=skin;
   $('lane0').dataset.skin=skin;
-  $('lane0').querySelector('.who').title=skin==='crab'?'赤潮劍':'月華劍';
 }
 $('cargoName').textContent=enemy.name;
 let paid=0,settled=false;
@@ -98,12 +98,15 @@ for(let i=0;i<4;i++){
 const players=Array.from({length:crew},(_,id)=>{
   const pane=$('lane'+id),get=cls=>pane.querySelector('.'+cls);
   const hero=party[id],spec=heroes[hero],name=(id+1)+'P';
-  pane.setAttribute('aria-label',name+' '+spec.name+' 手牌');
+  const profile=name+' '+spec.name+'・'+spec.job+'（'+(hero==='chidori'?'電／雷牌':symbols[spec.element])+'）';
+  if(portraits[hero])$('avatar'+id).firstElementChild.innerHTML=portraits[hero];
+  pane.setAttribute('aria-label',profile+' 手牌');
+  get('who').title=profile+'・'+(id?'切換手動或電腦':swords[skin].name);
   get('active').dataset.hero=hero;
-  get('active').title=spec.active+'・自動斬 1 張'+symbols[spec.element]+'牌（快捷鍵 '+(id+1)+'）';
+  get('active').title=spec.active+'・'+(hero==='chidori'?spec.activeEffect:'自動斬 1 張'+symbols[spec.element]+'牌')+'（快捷鍵 '+(id+1)+'）';
   get('passive').textContent=spec.passive+(hero==='chidori'?'':'・預覽');
   get('passive').title=spec.passiveEffect;
-  return {id,name,hero,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  return {id,name,hero,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -245,13 +248,13 @@ const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
 
 const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[c]+'"><use href="#ic'+c+'"/></svg>';
 
-const hasSurge=p=>p.hero==='chidori'&&p.left===1;
+const hasSurge=p=>surgeAllowed(p.hero,p.left);
 const openingSword=p=>p.id===0&&p.left===2?skin:'basic';
 const mayPair=(p,a,b)=>!p.aim&&validPair(p.row,a,b,hasSurge(p),openingSword(p));
 $('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技。';
 $('activeRule').textContent=players.map(p=>{
   const spec=heroes[p.hero];
-  return p.name+' '+spec.name+'・'+spec.active+'（'+symbols[spec.element]+'牌）・'+spec.passive;
+  return p.profile+'・'+spec.active+'・'+spec.passive;
 }).join('　／　');
 function choices(colors,surge=false,weapon='basic'){
   const options=[];
@@ -1163,6 +1166,7 @@ async function execute(p,kind,a,b){
   if(kind==='active'){
     a=castTarget(p);
     if(a<0)return;
+    if(p.hero==='chidori')a=selectThunder(p.row);
   }else if(helper){
     if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
   }else if(p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
@@ -1369,7 +1373,7 @@ function scheduleAI(){
     p.timer=setTimeout(()=>{
       p.timer=0;
       if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
-      if(canCast(p)){void execute(p,'active');return}
+      if(canCast(p)&&(p.hero!=='chidori'||thunderTargets(p.row).canChain)){void execute(p,'active');return}
       if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
         // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
