@@ -318,12 +318,11 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
 #chargeFX{scale:var(--orb-x,1) var(--orb-y,1)}
 #lunarOrbit .seal{fill:#3d1954;stroke:#fff0ae;stroke-width:2}
 #lunarOrbit .seal.lit{fill:#fffce8;stroke:#afffff;filter:drop-shadow(0 0 6px #fff)}
-#wingL,#wingR,#head,#jaw,#lunarOrbit,#galeFX,#frostFX,#chargeFX,#roarFX,#breakFX,#chargeFX>circle:first-child,#scarf{transform-box:view-box}
+#wingL,#wingR,#head,#jaw,#lunarOrbit,#galeFX,#frostFX,#chargeFX,#roarFX,#breakFX,#chargeFX>circle:first-child{transform-box:view-box}
 #wingL{transform-origin:745px 208px}
 #wingR{transform-origin:787px 208px}
 #head{transform-origin:683px 168px}
 #jaw{transform-origin:620px 198px}
-#scarf{transform-origin:255px 173px}
 #lunarOrbit,#frostFX,#chargeFX,#roarFX,#breakFX,#chargeFX>circle:first-child{transform-origin:563px 200px}
 #galeFX{transform-origin:740px 190px}
 .castFX{opacity:0;pointer-events:none}
@@ -340,10 +339,8 @@ footer{color:#a5c2d5;font-size:clamp(13px,1.08vw,16px);min-height:clamp(54px,8.5
 @keyframes orbit{to{transform:rotate(360deg)}}
 @keyframes luming{from{transform:scale(.82);opacity:.75}to{transform:scale(1.1);opacity:1}}
 @keyframes beatWing{to{transform:rotate(2.8deg)}}
-@keyframes ruffle{to{transform:rotate(4deg) scaleX(.97)}}
 @media(prefers-reduced-motion:no-preference){
  #stage:not(.casting) #wingR{animation:beatWing 2.7s ease-in-out infinite alternate}
- #scarf{animation:ruffle 1.5s ease-in-out infinite alternate}
 }
 @media(prefers-reduced-motion:reduce){#stage *{animation:none!important}}
 /* 保留完整牌色。冰層只限制第一對的選取。 */
@@ -1100,15 +1097,8 @@ html[data-boss="crab"] #rival{--shine:#ffd191}
 @media(max-width:420px){#cargoName{display:none}}
 #lane0[data-skin] .who{background:var(--silk);color:#09192e;border-color:white}
 #lane0[data-skin]{box-shadow:inset 3px 0 0 var(--silk);background:linear-gradient(110deg,color-mix(in srgb,var(--silk) 18%,transparent),transparent 56%)}
-html[data-skin="crab"]{--silk:#ffb271;--sash:#ff812d;--coat:#824059;--edgeFX:#ffc35a;--lightFX:#ff7255}
-html[data-skin="dragon"]{--silk:#b5afff;--sash:#b58bff;--coat:#43468e;--edgeFX:#96fffa;--lightFX:#ae79ff}
-html[data-skin] #avatar0 #scarf{fill:var(--sash)}
-html[data-skin] #avatar0 .jacket{fill:var(--coat)}
-html[data-skin] #avatar0 .dye{fill:var(--silk)}
-html[data-skin] #avatar0 .blade{fill:var(--edgeFX);filter:drop-shadow(0 0 5px var(--lightFX))}
-html[data-skin] #avatar0 .facet{fill:var(--lightFX)}
-#avatar0 .trim{display:none}
-html[data-skin="crab"] #avatar0 .reef,html[data-skin="dragon"] #avatar0 .luna{display:block}
+html[data-skin="crab"]{--silk:#ffb271}
+html[data-skin="dragon"]{--silk:#b5afff}
 
 /* 角色被動與首領屬性 */
 .card[data-c="4"]{--ink:#cdfff1;--edge:#78f0af;--dark:#075447;--accent:#1dbe85}
@@ -1163,9 +1153,13 @@ html[data-skin="crab"] #avatar0 .reef,html[data-skin="dragon"] #avatar0 .luna{di
 #duo .palm .card.swordLink:not(.target,.hit){border-color:#fffaaf;outline:2px solid var(--silk);z-index:2;box-shadow:0 0 10px var(--silk);filter:brightness(1.28)}
 #duo .lane[data-skin] .lanehead .message.weaponOn{color:var(--silk)}
 
-.lanehead .passive{color:var(--accent);font-size:.92em}
+.lanehead .passive{color:var(--accent);font-size:.92em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lanehead .active[data-hero=homura]{--lit:#ffab76;--low:#ff6c48;--base:#422334}
 .lanehead .active[data-hero=yukino]{--lit:#a2faff;--low:#43bbed;--base:#123353}
+.lane.enraged .lanehead .passive{color:#ffc6ef;text-shadow:0 0 6px #f93476}
+#duo .lane.enraged .palm .card[data-c="3"]:not(.pick,.guide,.target,.hit){
+  border-color:#ffc7e4;box-shadow:0 0 0 1px #ff5795,0 0 10px #f74489ad,inset 0 0 12px #ff5b98;
+}
 .lanehead .active[data-hero=yozuki]{--lit:#f5caff;--low:#ca8afa;--base:#391f56}
 .lanehead .active[data-hero=chidori]{--lit:#fff5b5;--low:#ffc456;--base:#302d37}
 .lanehead .active[data-hero]{color:var(--lit);background:var(--base);border-color:var(--low)}

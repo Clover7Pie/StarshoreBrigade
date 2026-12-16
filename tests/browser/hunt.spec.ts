@@ -190,7 +190,9 @@ test('新進度四人可同選夜月，手牌、生命、護符和充能按席�
     await press(choice(page, id));
     for (const label of [job, active, passive]) await expect(page.locator('#profile')).toContainText(label);
   }
-  await expect(page.locator('#profile')).toContainText('斬 1 張暗牌');
+  await expect(page.locator('#profile')).toContainText('暗牌充能');
+  await expect(page.locator('#profile')).toContainText('本波後續暗傷加倍');
+  await expect(page.getByRole('img', { name: '夜月・血月魔劍士' })).toBeVisible();
   await seat(page, 1).press('Enter');
   await choice(page, 'yozuki').press('Space');
   await press(seat(page, 2));
@@ -215,6 +217,8 @@ test('新進度四人可同選夜月，手牌、生命、護符和充能按席�
     await press(rows(id).nth(1));
     await press(rows(id).nth(2));
     await expect(rows(id)).toHaveCount(0);
+    // 空手仍能施放狂暴。這波先保留充能，直接追擊。
+    await press(battle.locator('#lane' + id + ' .accept'));
   }
   await expect(skills).toHaveText([/14 \/ 20/, /20 \/ 20/, /20 \/ 20/, /20 \/ 20/]);
   await press(rows(0).nth(0));
@@ -226,11 +230,21 @@ test('新進度四人可同選夜月，手牌、生命、護符和充能按席�
   await press(battle.locator('#skipCast'));
   await expect(battle.locator('#training')).toBeEnabled();
   await expect(skills).toHaveText([/16 \/ 20/, /20 \/ 20/, /20 \/ 20/, /20 \/ 20/]);
+  await expect(battle.locator('.passive')).toHaveText(['吸血×5 0/15', ...Array(3).fill('吸血×0 0/15')]);
   await press(skills.nth(3));
-  await expect(rows(3)).toHaveCount((await rows(2).count()) - 1);
-  await expect(skills).toHaveText([/16 \/ 20/, /20 \/ 20/, /20 \/ 20/, /暗 1 \/ 20/]);
+  await page.keyboard.press('Digit4');
+  await page.keyboard.press('Digit3');
+  await expect(rows(3)).toHaveCount(await rows(2).count());
+  await expect(skills).toHaveText([/16 \/ 20/, /20 \/ 20/, /暗×2 0 \/ 20/, /暗×2 0 \/ 20/]);
+  await expect(battle.locator('.hearts')).toHaveText(['♥ 7', '♥ 12', '♥ 10', '♥ 10']);
+  await expect(battle.locator('.passive')).toHaveText(['吸血×5 0/15', '吸血×0 0/15', '吸血×2 0/15', '吸血×2 0/15']);
+  await press(rows(3).nth(1));
+  await press(rows(3).nth(2));
+  await expect(battle.locator('.hearts')).toHaveText(['♥ 7', '♥ 12', '♥ 10', '♥ 12']);
+  await expect(battle.locator('#lane2 .passive')).toHaveText('吸血×2 0/15');
   await press(battle.locator('#retry'));
   await expect(skills.nth(3)).toContainText('20 / 20');
+  await expect(battle.locator('.passive')).toHaveText(['吸血×5 0/15', ...Array(3).fill('吸血×0 0/15')]);
 });
 
 for (const [dojo, hero, title, suit, element] of [
@@ -550,19 +564,102 @@ test('兩次配對後可一鍵施放並另外選牌援護，取消援護不消�
   await page.keyboard.press('Escape');
   await expect(active).toBeEnabled();
   await page.keyboard.press('Digit1');
-  await expect(cards).toHaveCount(7);
-  await expect(active).toContainText('暗 1 / 20');
+  await expect(cards).toHaveCount(8);
+  await expect(active).toContainText('暗×2 0 / 20');
   await expect(lane.locator('.pairs')).toHaveText('◇◇');
   await press(lane.locator('.help'));
-  await expect(cards).toHaveCount(7);
+  await expect(cards).toHaveCount(8);
   const before = await colors(cards);
-  await press(cards.last());
+  await press(lane.locator('.card[data-c="3"]'));
+  await expect(cards).toHaveCount(7);
+  await expect(lane.locator('.passive')).toHaveText('吸血×1 2/15');
+  await press(lane.locator('.accept'));
   await expect(battle.locator('#advance')).toBeVisible();
-  expect(await colors(cards)).toEqual(before.slice(0, -1));
-  await expect(active).toContainText('暗 1 / 20');
+  expect(await colors(cards)).toEqual(before.filter(c => c !== 3));
+  await expect(active).toContainText('1 / 20');
+  await expect(lane.locator('.passive')).toHaveText('吸血×2 2/15');
   await press(battle.locator('#book'));
-  await expect(battle.locator('#report')).toContainText('狂暴　1 張');
-  await expect(battle.locator('#report')).toContainText('2P 援護斬　1 張');
+  await expect(battle.locator('#report')).toContainText('狂暴　付 2 血');
+  await expect(battle.locator('#report')).toContainText('2P 援護斬　1 張　2 點');
+  await expect(battle.locator('#report')).toContainText('有效暗傷 2 點，回復 0 血');
+});
+
+test('夜月跨波累積 14 點後以赤潮劍補 1 點，重試開狂暴只加倍暗傷，回港重開歸零', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent === window) {
+      localStorage.setItem('starshore.hunt.port.21', JSON.stringify({
+        team: 2, manual: '2', party: ['yozuki', 'chidori'], crab: { owned: true }, wear: 'crab',
+      }));
+      return;
+    }
+    // 前兩波雙鉗各發給 1P 八暗，其餘全火。第三波漲潮浪湧以暗、火起手。
+    const dark = [[0, 10, 20, 30, 40, 50, 1, 11, 3, 25, 53], [6, 16, 26, 8, 36], [68]];
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      bytes.fill(0);
+      for (const i of dark.shift() ?? []) bytes[i] = 3;
+      return bytes;
+    } });
+  });
+  await page.goto('/');
+  const battle = page.frameLocator('iframe'), lane = battle.locator('#lane0');
+  const passive = lane.locator('.passive'), life = lane.locator('.hearts'), active = lane.locator('.active');
+  const start = async () => {
+    await press(battle.locator('#skipCast'));
+    await expect(battle.locator('#training')).toBeEnabled();
+  };
+  const pair = async (id: number, index: number) => {
+    const cards = battle.locator('#lane' + id + ' .card');
+    await press(cards.nth(index));
+    await press(cards.nth(index + 1));
+    await expect(battle.locator('#training')).toBeEnabled();
+  };
+  await press(page.locator('[data-go="start"]'));
+  await start();
+  for (const wave of [1, 2]) {
+    await pair(0, 1);
+    await expect(passive).toHaveText(wave === 1 ? '吸血×0 0/15' : '吸血×0 14/15');
+    await pair(0, 0);
+    await press(lane.locator('.accept'));
+    await pair(1, 1);
+    await press(battle.locator('#advance'));
+    await start();
+    await expect(passive).toHaveText(wave === 1 ? '吸血×2 0/15' : '吸血×4 14/15');
+  }
+  await expect(life).toHaveText('♥ 6');
+  await pair(0, 0);
+  await expect(battle.locator('#dh')).toHaveText('264 / 408');
+  await expect(life).toHaveText('♥ 7');
+  await expect(passive).toHaveText('吸血×3 0/15');
+  await press(battle.locator('#retry'));
+  await expect(life).toHaveText('♥ 6');
+  await expect(passive).toHaveText('吸血×4 14/15');
+  await press(active);
+  await page.keyboard.press('Digit1');
+  await expect(life).toHaveText('♥ 4');
+  await expect(passive).toHaveText('吸血×6 14/15');
+  await expect(active).toContainText('暗×2 0 / 20');
+  await pair(0, 0);
+  await expect(battle.locator('#dh')).toHaveText('263 / 408');
+  await expect(life).toHaveText('♥ 5');
+  await expect(passive).toHaveText('吸血×5 1/15');
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report')).toContainText('第 1 段 暗傷 2 點（有效，回復 1 血）');
+  await press(battle.locator('#guidebook button'));
+  await pair(0, 1);
+  await pair(1, 1);
+  await press(battle.locator('#advance'));
+  await start();
+  await expect(active).toContainText('暗 1 / 20');
+  await expect(passive).toHaveText('吸血×5 1/15');
+  await press(battle.locator('#training'));
+  await press(battle.locator('#leave'));
+  await press(page.locator('#quests'));
+  await press(page.locator('[data-go="start"]'));
+  await start();
+  await expect(life).toHaveText('♥ 12');
+  await expect(passive).toHaveText('吸血×0 0/15');
+  await expect(active).toContainText('暗 12 / 20');
 });
 
 test('滿充能無對應牌保留 20 點，電腦隊友有目標才會出招', async ({ page }, info) => {

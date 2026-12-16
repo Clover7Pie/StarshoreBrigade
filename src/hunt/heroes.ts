@@ -1,4 +1,4 @@
-import { cascade, resolveMove, thunder } from './rules';
+import { cascade, partition, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
 
 export const heroes = {
@@ -20,13 +20,12 @@ export const heroes = {
   yozuki: {
     name: '夜月', job: '血月魔劍士', element: 3,
     active: '狂暴', activeEffect: '花 2 血，本波後續暗傷加倍',
-    passive: '吸血', passiveEffect: '每失 1 血可累計一段暗傷，滿 15 回 1 血',
+    passive: '吸血', passiveEffect: '每失 1 血可計一段暗傷，每 15 點回 1 血',
   },
 } as const;
 
 export type Hero = keyof typeof heroes;
 export const heroIds = Object.keys(heroes) as Hero[];
-export const isPreview = (hero: Hero) => hero === 'yozuki';
 const defaultParty: Hero[] = ['chidori', 'homura', 'yukino', 'yozuki'];
 
 export function partyFor(choices?: unknown) {
@@ -53,10 +52,49 @@ export function selectThunder(row: readonly number[], random = Math.random) {
   return indices.length ? indices[Math.floor(random() * indices.length)] : -1;
 }
 
-// 先檢查可用性，不消耗亂數或充能。迅雷斬等到實際出招時才從候選中抽選。
-export function activeTarget({ hero, row, charge }: { hero: Hero; row: readonly number[]; charge: number }, rival: readonly number[] = []) {
+export const maxHealth = 12, rageCost = 2, drainThreshold = 15;
+const dark = heroes.yozuki.element;
+type Caster = { hero: Hero; row: readonly number[]; charge: number; health: number };
+
+// 先檢查可用性，不消耗亂數或充能。夜月手動施放不需手上有暗牌。
+export function activeReady({ hero, row, charge, health }: Caster, rival: readonly number[] = []) {
+  if (charge !== maxCharge) return false;
+  if (hero === 'yozuki') return health > rageCost;
   const cards = hero === 'homura' ? rival : row;
-  return charge === maxCharge ? cards.indexOf(heroes[hero].element) : -1;
+  return cards.includes(heroes[hero].element);
+}
+
+export function wantsRage({ health, row }: Pick<Caster, 'health' | 'row'>) {
+  return health >= 5 && row.includes(dark);
+}
+
+type Drain = { health: number; chances: number; progress: number };
+
+export function payHealth({ hero, health, chances }: Omit<Drain, 'progress'> & { hero: Hero }, loss: number) {
+  const paid = Math.min(health, loss);
+  return { health: health - paid, chances: hero === 'yozuki' ? chances + paid : chances };
+}
+
+// 每次只結算一段，已達血量上限仍扣掉整份的有效暗傷。
+export function absorbDark({ health, chances, progress }: Drain, damage: number) {
+  const effective = chances > 0 && damage > 0 ? damage : 0;
+  const accumulated = progress + effective;
+  const healed = Math.min(maxHealth - health, Math.floor(accumulated / drainThreshold));
+  return {
+    health: health + healed, chances: effective ? chances - 1 : chances,
+    progress: accumulated % drainThreshold, effective, healed,
+  };
+}
+
+function doubleDark(hit: { damage: number[]; points: number }) {
+  hit.points += hit.damage[dark];
+  hit.damage[dark] *= 2;
+}
+
+export function followUp(hero: Hero, removed: readonly number[], enraged: boolean) {
+  const hit = { removed, points: removed.length, depth: 7, damage: partition(removed, 1) };
+  if (hero === 'yozuki' && enraged) doubleDark(hit);
+  return hit;
 }
 
 const fire = heroes.homura.element;
@@ -83,7 +121,7 @@ export function selectFlames(cards: readonly number[], path: ReadonlySet<number>
 }
 
 // 只在手牌實際消除時附加燃燒。追擊和爆炎斬另計，不重算這些牌。
-export function handMove(hero: Hero, row: readonly number[], steps: number[][], cut = false, chain = 0) {
+export function handMove(hero: Hero, row: readonly number[], steps: number[][], cut = false, chain = 0, enraged = false) {
   const move = resolveMove(row, steps, cut, chain);
   let burn = 0;
   if (hero === 'homura') {
@@ -94,6 +132,9 @@ export function handMove(hero: Hero, row: readonly number[], steps: number[][], 
       burn += extra;
     }
     move.power += burn;
+  } else if (hero === 'yozuki' && enraged) {
+    for (const hit of move.hits) doubleDark(hit);
+    move.power = move.hits.reduce((sum, hit) => sum + hit.points, 0);
   }
   return { ...move, burn };
 }

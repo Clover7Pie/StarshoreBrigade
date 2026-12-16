@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
 import { attackPath } from '../../src/hunt/attack-path';
-import { defenseResult, iceShield, outside, selectFlames, wantsFlames, handMove, activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
+import { defenseResult, iceShield, outside, selectFlames, wantsFlames, handMove, activeReady, wantsRage, payHealth, absorbDark, followUp, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
 import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
@@ -99,7 +99,7 @@ describe('討伐編成和角色充能', () => {
   });
 
   it.each([['homura', 0], ['yukino', 1], ['chidori', 2], ['yozuki', 3]] as const)(
-    '%s 每張本屬性手牌加 1，包含連消，滿 20 點且有目標才能出招', (hero, color) => {
+    '%s 每張本屬性手牌加 1，包含連消，滿 20 點且符合施放條件才能出招', (hero, color) => {
       const other = (color + 1) % 4;
       const row = [color, other, other, ...Array(6).fill(color)];
       const { hits } = resolveMove(row, cascade(row, 1, 2));
@@ -107,19 +107,20 @@ describe('討伐編成和角色充能', () => {
       expect(charge).toBe(12);
       charge = chargeAfter(charge, hits[1].removed, hero);
       expect(charge).toBe(19);
-      expect(activeTarget({ hero, row, charge })).toBe(-1);
+      expect(activeReady({ hero, row, charge, health: 12 })).toBe(false);
       expect(chargeAfter(charge, [other, 4], hero)).toBe(19);
       charge = chargeAfter(charge, [color], hero);
       expect(charge).toBe(20);
       expect(chargeAfter(charge, [color, color], hero)).toBe(20);
-      expect(activeTarget({ hero, row: [], charge })).toBe(-1);
-      expect(activeTarget({ hero, row: [4, other], charge })).toBe(-1);
+      const player = { hero, charge, health: 12 };
+      expect(activeReady({ ...player, row: [] })).toBe(hero === 'yozuki');
+      expect(activeReady({ ...player, row: [4, other] })).toBe(hero === 'yozuki');
       const targets = [other, color, 4];
       if (hero === 'homura') {
-        expect(activeTarget({ hero, row: targets, charge }, [other, 4])).toBe(-1);
-        expect(activeTarget({ hero, row: [], charge }, targets)).toBe(1);
+        expect(activeReady({ ...player, row: targets }, [other, 4])).toBe(false);
+        expect(activeReady({ ...player, row: [] }, targets)).toBe(true);
       } else {
-        expect(activeTarget({ hero, row: targets, charge })).toBe(1);
+        expect(activeReady({ ...player, row: targets })).toBe(true);
       }
     });
 });
@@ -239,5 +240,72 @@ describe('雪乃・守護騎士', () => {
     expect(defenseResult(team, 9, 3)).toEqual({ counters: [7, 2, 0, 0], losses: [0, 0, 0, 0], roar: 0 });
     expect(defenseResult(team, 10, 3)).toEqual({ counters: [7, 2, 0, 0], losses: [3, 3, 3, 5], roar: 3 });
     expect(defenseResult(team, 0, 3)).toEqual({ counters: [0, 0, 0, 0], losses: [0, 0, 0, 0], roar: 0 });
+  });
+});
+
+describe('夜月・血月魔劍士', () => {
+  const hero = 'yozuki' as const;
+  const player = { hero, health: 10, chances: 0, progress: 0 };
+
+  it('滿充能手動只需 3 血，電腦等到 5 血且有暗牌', () => {
+    const charged = { hero, row: [1, 2], charge: 20 };
+    expect(activeReady({ ...charged, health: 2, row: [3] })).toBe(false);
+    expect(activeReady({ ...charged, health: 3 })).toBe(true);
+    expect(activeReady({ ...charged, health: 3, charge: 19 })).toBe(false);
+    expect(wantsRage({ health: 4, row: [3] })).toBe(false);
+    expect(wantsRage({ health: 5, row: [0, 3] })).toBe(true);
+    expect(wantsRage({ health: 5, row: [0, 2] })).toBe(false);
+  });
+
+  it('狂暴付 2 血。火、暗、暗、冰四段中兩段暗傷變 12、18，回 2 血後不再吸血', () => {
+    let state = { ...player, ...payHealth(player, 2) };
+    expect(state).toMatchObject({ health: 8, chances: 2 });
+    const row = [0, 0, 3, 3, 3, 3, 3, 3, 1, 1, 3, 3];
+    const steps = [[0, 1], [2, 3, 4], [5, 6, 7], [8, 9], [10, 11]];
+    const move = handMove(hero, row, steps, false, 0, true);
+    expect(move.hits.map(h => h.points)).toEqual([2, 12, 18, 8, 20]);
+    expect(move.power).toBe(60);
+    const result = move.hits.map(hit => {
+      const next = absorbDark(state, hit.damage[3]);
+      state = { ...state, ...next };
+      return [next.effective, next.healed, next.chances, next.progress];
+    });
+    expect(result).toEqual([[0, 0, 2, 0], [12, 0, 1, 12], [18, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    expect(state.health).toBe(10);
+    expect(player.chances).toBe(0);
+  });
+
+  it('混色配對、兩處接縫的連消與追擊只加倍夜月的暗傷，追擊只算一段', () => {
+    const row = [3, 0, 3, 1, 0, 1];
+    const steps = cascade(row, 1, 4);
+    const move = handMove(hero, row, steps, false, 0, true);
+    expect(move.hits[1].damage).toEqual([0, 4, 0, 8, 0]);
+    expect(handMove(hero, [3, 2], [[0, 1]], false, 0, true).hits[0].damage).toEqual([0, 0, 1, 2, 0]);
+    expect(handMove('chidori', row, steps).power).toBe(10);
+    const hit = followUp(hero, row, true);
+    expect(hit.damage).toEqual([2, 2, 0, 4, 0]);
+    expect(hit.points).toBe(8);
+    expect(absorbDark({ ...player, chances: 2 }, hit.damage[3])).toMatchObject({ chances: 1, progress: 4 });
+    expect(followUp(hero, row, false).points).toBe(6);
+  });
+
+  it('14 點用完機會，取得新機會後再打 1 點回 1 血。滿血仍換算並保留餘額', () => {
+    const first = absorbDark({ ...player, chances: 1 }, 14);
+    expect(first).toMatchObject({ health: 10, progress: 14, chances: 0 });
+    expect(absorbDark(first, 20)).toMatchObject({ health: 10, progress: 14, chances: 0 });
+    const hurt = payHealth({ ...first, hero }, 1);
+    expect(absorbDark({ ...first, ...hurt }, 1)).toMatchObject({ health: 10, progress: 0, healed: 1 });
+    expect(absorbDark({ ...player, chances: 1 }, 51)).toMatchObject({ health: 12, progress: 6, healed: 2 });
+    expect(absorbDark({ ...player, chances: 1, health: 12 }, 15)).toMatchObject({ health: 12, progress: 0, healed: 0 });
+  });
+
+  it('框外加咆哮只按實際損血給夜月機會，首領倒下時沒有損血', () => {
+    const lane = { ...player, row: Array(9).fill(1), defense: 6, health: 4 };
+    const normal = defenseResult([lane], 20, 0);
+    expect(payHealth(lane, normal.losses[0])).toEqual({ health: 1, chances: 3 });
+    const roar = defenseResult([lane], 20, 3);
+    expect(payHealth(lane, roar.losses[0])).toEqual({ health: 0, chances: 4 });
+    expect(payHealth({ ...lane, hero: 'yukino' }, roar.losses[0])).toEqual({ health: 0, chances: 0 });
+    expect(payHealth(lane, defenseResult([lane], 0, 3).losses[0])).toEqual({ health: 4, chances: 0 });
   });
 });
