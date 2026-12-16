@@ -15,9 +15,29 @@ const data={
 };
 const keys=['crab','dragon'],weapons=['basic',...keys];
 const chamber=()=>({ore:0,core:0,owned:false,wins:0,skips:0,best:0});
-let save={crab:chamber(),dragon:chamber(),wear:'basic',skill:'thunder',target:'crab',team:3,manual:'',sound:true},lasting=true;
+const save={crab:chamber(),dragon:chamber(),wear:'basic',skill:'thunder',target:'crab',
+ team:3,maxTeam:2,manual:'',party:partyFor(),sound:true};
+const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
+const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
+const validManual=value=>typeof value==='string'&&/^[234]*$/.test(value);
+// 只更新本次出戰的隊友，保留縮編前的其他席位。
+function setManual(manual){
+ save.maxTeam=Math.max(save.maxTeam,save.team);
+ save.manual=[...'234'].filter(d=>(+d<=save.team?manual:save.manual).includes(d)).join('');
+}
+function readSave(){
+ for(const key of [storageKey,'starshore.hunt.port.20']){
+   const raw=localStorage.getItem(key);
+   if(!raw)continue;
+   try{
+     const value=JSON.parse(raw);
+     if(value&&typeof value==='object'&&!Array.isArray(value))return value;
+   }catch{ /* 本代資料損毀時仍可讀取前一代。 */ }
+ }
+}
+let readable=false;
 try{
- const cached=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem('starshore.hunt.port.20')||'null');
+ const cached=readSave();
  if(cached){
    for(const id of keys){
      const r=cached[id];
@@ -28,25 +48,29 @@ try{
    save.skill=equippedSkill(cached.skill,mastery(save));
    if(keys.includes(cached.target))save.target=cached.target;
    if([2,3,4].includes(cached.team))save.team=cached.team;
-   if(typeof cached.manual==='string'&&/^[234]*$/.test(cached.manual))save.manual=cached.manual;
+   if(validManual(cached.manual))save.manual=[...'234'].filter(d=>cached.manual.includes(d)).join('');
+   // maxTeam 記錄已設定過的席位。新進度顯示三人，尚未調整的 3P 可跟著全員手動加入。
+   const configured=[2,3,4].includes(cached.maxTeam)?cached.maxTeam:save.team;
+   save.maxTeam=Math.max(configured,Number(save.manual.at(-1)||0));
+   save.party=partyFor(cached.party);
    save.sound=cached.sound!==false;
  }
-}catch(e){lasting=false}
+ readable=true;
+}catch{ /* 讀取遭拒時不覆寫原進度。 */ }
 function write(){
- try{localStorage.setItem(storageKey,JSON.stringify(save));lasting=true}catch(e){lasting=false}
+ let lasting=readable;
+ if(readable)try{localStorage.setItem(storageKey,JSON.stringify(save))}catch{lasting=false}
  $('saveState').innerText=lasting?'本機共用存檔':'無法存檔，僅本次有效';
  $('saveState').classList.toggle('error',!lasting);
 }
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let lesson=save.skill,fromReport=false;
-const party=partyFor();
 let seat=0;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
 const beast=id=>'<svg class="beast" aria-hidden="true" viewBox="'+(id==='crab'?'499 54 505 265':'525 9 477 336')+'"><use href="#beast'+id+'"/></svg>';
 const owned=id=>id==='basic'||save[id].owned;
 const craftable=id=>!owned(id)&&save[id].ore>=recipe.ore&&save[id].core>=recipe.core;
 const pressed=on=>'aria-pressed="'+(!!on)+'"';
-const teamDigits=()=> '234'.slice(0,save.team-1);
 const line=(id,num,label,amt,ok)=>'<div>'+icon(id)+'<span>'+label+'</span><b class="'+(ok?'ok':'')+'">'+num+amt+'</b></div>';
 const primary=(action,label,disabled=false)=>'<button class="primary" data-go="'+action+'" '+(disabled?'disabled':'')+'>'+icon('star')+label+'</button>';
 function tell(text){
@@ -56,24 +80,28 @@ function tell(text){
  timer=setTimeout(()=>$('notice').hidden=true,2000)
 }
 function formation(){
- const selected=party[seat],spec=heroes[selected],suit=symbols[spec.element];
- const seats=party.slice(0,save.team).map((id,i)=>{
+ const selected=save.party[seat],spec=heroes[selected],suit=symbols[spec.element];
+ const seats=save.party.slice(0,save.team).map((id,i)=>{
    const driver=i&&!save.manual.includes(String(i+1))?'電腦':'手動';
    return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driver+'</small>'+heroes[id].name+'</button>';
  });
  const options=heroIds.map(id=>'<button data-go="choose" data-hero="'+id+'" '+pressed(selected===id)+'>'+
    icon('ic'+heroes[id].element,'sigil')+heroes[id].name+'</button>');
+ const player=(seat+1)+'P';
+ const manual=save.manual.includes(String(seat+1));
+ const control=seat?'<button id="seatMode" data-go="driver" aria-label="'+
+   (manual?'將 '+player+' 交給電腦':'手動接管 '+player)+'">'+(manual?'交給電腦':'手動接管')+'</button>':'';
  return '<div class="seats" role="group" aria-label="選擇席位">'+seats.join('')+'</div>'+
    '<div class="roster" role="group" aria-label="替 '+(seat+1)+'P 選角">'+options.join('')+'</div>'+
-   '<div id="profile" aria-live="polite"><h2>'+(seat+1)+'P '+spec.name+'・'+spec.job+
-   '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+
+   '<div id="profile" aria-live="polite"><div class="profileHead"><h2>'+player+' '+spec.name+'・'+spec.job+
+   '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+control+'</div>'+
    '<p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
    '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
    '<p class="previewNote">技能預覽｜實戰斬 1 張'+suit+'牌，'+(selected==='chidori'?'可引雷':'無被動')+'</p></div>';
 }
 function guild(){
  const k=save.target,task=data[k],r=save[k];
- const manual=teamDigits().split('').filter(s=>save.manual.includes(s)).length;
+ const manual=activeManual().length;
  return '<div class="bosses" role="group" aria-label="選擇討伐委託">'+keys.map(id=>{
    let d=data[id],s=save[id];
    return '<button class="bossCard" data-kind="'+id+'" data-go="boss" '+pressed(id===k)+'>'+beast(id)+'<b>'+d.name+'</b><small>'+d.place+'</small></button>'
@@ -178,7 +206,7 @@ function enter(){
  const key=save.target;
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
- const params=new URLSearchParams({id,boss:key,crew:save.team,manual:save.manual,mute:save.sound?'0':'1',skin:save.wear,party:party.slice(0,save.team).join(',')});
+ const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',skin:save.wear,party:save.party.slice(0,save.team).join(',')});
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -188,7 +216,12 @@ function enter(){
 }
 window.addEventListener('message',e=>{
  const t=trip,m=e.data;
- if(!t||e.source!==t.frame.contentWindow||!m||m.id!==t.id||m.boss!==t.boss||!['progress','finish'].includes(m.event))return;
+ if(!t||e.source!==t.frame.contentWindow||!m||m.id!==t.id||m.boss!==t.boss)return;
+ // 離線檔的 srcdoc 傳訊來源為 null，仍須符合本次討伐的視窗與識別碼。
+ if(e.origin!==location.origin&&!(location.protocol==='file:'&&e.origin==='null'))return;
+ if(!validManual(m.manual))return;
+ if(m.event==='control'){setManual(m.manual);write();return}
+ if(!['progress','finish'].includes(m.event))return;
  const r=save[t.boss];
  if(!Number.isInteger(m.paid)||m.paid<0||m.paid>3)return;
  const reward=m.won?3:m.paid;
@@ -196,7 +229,7 @@ window.addEventListener('message',e=>{
  if(m.won&&!t.won){t.won=true;r.wins++;r.core++;t.skip=!!m.skip;if(t.skip)r.skips++}
  t.peak=Math.max(t.peak,m.peak);r.best=Math.max(r.best,t.peak);
  t.wave=m.wave;t.dead=m.dead;
- save.sound=!!m.sound;save.manual=m.manual;
+ save.sound=!!m.sound;setManual(m.manual);
  write();
  if(m.event==='finish'){
    t.opening=m.opening;
@@ -232,18 +265,31 @@ $('port').addEventListener('click',e=>{
   case 'preview':piece=btn.dataset.kind;render('[data-kind="'+piece+'"]');break;
   case 'boss':save.target=btn.dataset.kind;write();render('[data-kind="'+save.target+'"]');break;
   case 'team':{
-   const all=teamDigits()===save.manual;
-   save.team=+btn.dataset.n;save.manual=all?teamDigits():save.manual.split('').filter(d=>+d<=save.team).join('');
+   const size=+btn.dataset.n;
+   // 首次增加的席位沿用全員手動，曾經出戰的則沿用自己的設定。
+   if(size>save.maxTeam&&activeManual()===teamDigits())save.manual+=teamDigits(size).slice(save.maxTeam-1);
+   save.maxTeam=Math.max(save.maxTeam,size);
+   save.team=size;
    seat=Math.min(seat,save.team-1);
    write();render('[data-n="'+save.team+'"]');break;
   }
-  case 'partner':save.manual=save.manual===teamDigits()?'':teamDigits();write();render('#teamMode');break;
+  case 'partner':setManual(activeManual()===teamDigits()?'':teamDigits());write();render('#teamMode');break;
+  case 'driver':{
+   if(!seat)break;
+   const digit=String(seat+1);
+   setManual(save.manual.includes(digit)?save.manual.replace(digit,''):save.manual+digit);
+   write();render();$('seatMode').focus({preventScroll:true});break;
+  }
   case 'seat':
   case 'choose':{
    if(cmd==='seat')seat=Number(btn.dataset.seat);
-   else party[seat]=btn.dataset.hero;
+   else{
+    save.party[seat]=btn.dataset.hero;
+    save.maxTeam=Math.max(save.maxTeam,seat+1);
+    write();
+   }
    $('formation').innerHTML=formation();
-   const focus=cmd==='seat'?'[data-seat="'+seat+'"]':'[data-hero="'+party[seat]+'"]';
+   const focus=cmd==='seat'?'[data-seat="'+seat+'"]':'[data-hero="'+save.party[seat]+'"]';
    $('formation').querySelector(focus).focus({preventScroll:true});
    break;
   }

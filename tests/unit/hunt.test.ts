@@ -93,6 +93,8 @@ describe('討伐編成和角色充能', () => {
   it('按席位補齊編成，不限制隊友重複選角', () => {
     expect(partyFor()).toEqual(['chidori', 'homura', 'yukino', 'yozuki']);
     expect(partyFor(['yozuki', 'yozuki', 'toString', 'homura'])).toEqual(['yozuki', 'yozuki', 'yukino', 'homura']);
+    expect(partyFor(['homura', null, 'homura'])).toEqual(['homura', 'homura', 'homura', 'yozuki']);
+    expect(partyFor(null)).toEqual(partyFor());
   });
 
   it.each([['homura', 0], ['yukino', 1], ['chidori', 2], ['yozuki', 3]] as const)(

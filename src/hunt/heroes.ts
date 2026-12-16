@@ -28,7 +28,8 @@ export type Hero = keyof typeof heroes;
 export const heroIds = Object.keys(heroes) as Hero[];
 const defaultParty: Hero[] = ['chidori', 'homura', 'yukino', 'yozuki'];
 
-export function partyFor(choices: readonly unknown[] = []) {
+export function partyFor(choices?: unknown) {
+  if (!Array.isArray(choices)) return defaultParty.slice();
   return defaultParty.map((fallback, seat) => heroIds.find(id => id === choices[seat]) ?? fallback);
 }
 

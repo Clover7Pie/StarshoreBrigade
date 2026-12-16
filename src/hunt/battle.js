@@ -56,10 +56,12 @@ function notifyPort(event){
     if (event === 'finish') location.replace('./index.html');
     return;
   }
-  parent.postMessage({event,id:settings.get('id'),boss:enemyId,paid,won:settled,peak:best,wave,
+  const message={event,id:settings.get('id'),boss:enemyId,
+    manual:peers.filter(p=>!p.auto).map(p=>p.id+1).join('')};
+  if(event!=='control')Object.assign(message,{paid,won:settled,peak:best,wave,
     opening: event === 'finish' ? bestOpening : null,
-    skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0),
-    manual:peers.filter(p=>!p.auto).map(p=>p.id+1).join('')},'*');
+    skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0)});
+  parent.postMessage(message,'*');
 }
 stage.setAttribute('aria-label',enemy.name+'討伐戰');
 $('bossLife').setAttribute('aria-label',enemy.name+'生命');
@@ -1345,11 +1347,16 @@ function wire(p){
     resetCursor(p);p.hint=choices(p.row,hasSurge(p),openingSword(p))[0][0][0];mark(p);updatePlayer(p);
   };
 }
-function setDriver(p,useCPU){
-  if(!p.id||p.aim||p.gesture)return;
-  p.auto=useCPU;
-  clearTimeout(p.timer);p.timer=0;
-  resetCursor(p);mark(p);
+function setDrivers(targets,useCPU){
+  if(targets.some(p=>!p.id||p.aim||p.gesture))return;
+  unlock();
+  for(const p of targets){
+    if(p.auto===useCPU)continue;
+    p.auto=useCPU;
+    clearTimeout(p.timer);p.timer=0;
+    resetCursor(p);mark(p);
+  }
+  refresh();notifyPort('control');
 }
 function scheduleAI(){
   for(const p of peers){
@@ -1385,10 +1392,7 @@ function declineBots(){
 $('keepAid').onclick=declineBots;
 for(const p of players){
   wire(p);
-  if(p.id)p.get('who').onclick=()=>{
-    if(p.aim||p.gesture)return;
-    unlock();setDriver(p,!bot(p));refresh();
-  };
+  if(p.id)p.get('who').onclick=()=>setDrivers([p],!bot(p));
 }
 window.addEventListener('blur',()=>{for(const p of players)if(p.gesture)cancelInput(p)});
 window.addEventListener('keydown',e=>{
@@ -1414,12 +1418,7 @@ window.addEventListener('keydown',e=>{
   i=(i+step+p.row.length)%p.row.length;
   p.cursor=i;mark(p);
 });
-$('partner').onclick=()=>{
-  if(peers.some(p=>p.gesture||p.aim))return;
-  unlock();
-  const allBot=!peers.some(bot);
-  peers.forEach(p=>setDriver(p,allBot));refresh();
-};
+$('partner').onclick=()=>setDrivers(peers,!peers.some(bot));
 
 $('book').onclick=book;
 for(const id of ['guidebook','gridDialog','lab'])$(id).addEventListener('close',scheduleAI);

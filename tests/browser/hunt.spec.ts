@@ -402,3 +402,176 @@ test('滿充能無對應牌保留 20 點，電腦隊友有目標才會出招', a
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('冰晶護盾　1 張');
 });
+
+test('縮編後完成一波並回港，重開換委託仍保留四席的選角與操作方式', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent !== window) Object.defineProperty(crypto, 'getRandomValues', {
+      value: (bytes: Uint8Array) => bytes.fill(2),
+    });
+  });
+  await page.goto('/');
+  await press(page.locator('[data-n="2"]'));
+  await press(page.locator('#teamMode'));
+  await press(page.locator('[data-n="4"]'));
+  await expect(page.locator('#teamMode')).toHaveText('全員手動');
+  await expect(page.locator('#seatMode')).toHaveCount(0);
+  for (const [index, id] of ['yukino', 'chidori', 'yozuki', 'chidori'].entries()) {
+    await press(seat(page, index));
+    await press(choice(page, id));
+  }
+  const toggle = page.getByRole('button', { name: '將 4P 交給電腦' });
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  await press(toggle);
+  const seats = page.locator('[data-seat]');
+  const expected = [/1P 手動.*雪乃/, /2P 手動.*千鳥/, /3P 手動.*夜月/, /4P 電腦.*千鳥/];
+  await expect(seats).toHaveText(expected);
+  await expect(page.locator('#teamMode')).toHaveText('混合隊伍');
+  await press(page.locator('[data-n="2"]'));
+  await expect(page.locator('#teamMode')).toHaveText('全員手動');
+  await press(page.locator('[data-go="start"]'));
+  const battle = page.frameLocator('iframe');
+  await press(battle.locator('#skipCast'));
+  for (const id of [0, 1]) {
+    const cards = battle.locator('#lane' + id + ' .card');
+    await press(cards.nth(1));
+    await press(cards.nth(2));
+  }
+  await expect(battle.locator('#advance')).toBeVisible();
+  await press(battle.locator('#training'));
+  await press(battle.locator('#leave'));
+  await press(page.locator('#quests'));
+  await page.reload();
+  await expect(seats).toHaveText(expected.slice(0, 2));
+  await press(page.locator('[data-n="4"]'));
+  await press(page.locator('.bossCard[data-kind="dragon"]'));
+  await page.reload();
+  await expect(seats).toHaveText(expected);
+  await press(page.locator('[data-go="start"]'));
+  await expect(battle.locator('html')).toHaveAttribute('data-boss', 'dragon');
+  await expect(battle.locator('.who')).toHaveText([/1P 雪乃/, /2P 千鳥 手動/, /3P 夜月 手動/, /4P 千鳥 電腦/]);
+  await expect(battle.locator('.active')).toHaveText([/冰晶護盾.*12 \/ 20/, /迅雷斬.*12 \/ 20/, /狂暴.*12 \/ 20/, /迅雷斬/]);
+});
+
+for (const [version, wear, blade, span] of [
+  ['20', 'crab', '赤潮劍', 1], ['21', 'dragon', '月華劍', 2],
+] as const) {
+  test('第 ' + version + ' 版存檔保留熟練度、討伐紀錄與' + blade + '，只補缺漏或無效席位', async ({ page }, info) => {
+    const press = pressWith(info.project.use.hasTouch);
+    await page.addInitScript(({ version, wear }) => {
+      if (parent !== window) {
+        Object.defineProperty(crypto, 'getRandomValues', {
+          // 雙鉗自上往下夾入，前三張各異色，測試兩種劍技的距離。
+          value: (bytes: Uint8Array) => bytes.map((_, i) => Math.floor(i / 10) % 4),
+        });
+        return;
+      }
+      if (localStorage.getItem('starshore.hunt.port.21')) return;
+      localStorage.setItem('starshore.hunt.port.' + version, JSON.stringify({
+        crab: { ore: 5, core: 2, owned: true, wins: 3, skips: 1, best: 8 },
+        dragon: { owned: true }, team: 2, manual: '2', wear, skill: 'frost',
+        party: version === '21' ? ['yozuki', 'toString', 'yozuki'] : undefined,
+      }));
+    }, { version, wear });
+    await page.goto('/');
+    await press(page.locator('[data-n="4"]'));
+    await expect(page.locator('[data-seat]')).toHaveText(version === '21'
+      ? [/1P 手動.*夜月/, /2P 手動.*焰華/, /3P 手動.*夜月/, /4P 手動.*夜月/]
+      : [/1P 手動.*千鳥/, /2P 手動.*焰華/, /3P 手動.*雪乃/, /4P 手動.*夜月/]);
+    await choice(page, 'homura').press('Space');
+    await page.reload();
+    await expect(page.locator('#worn')).toContainText(blade);
+    await expect(page.locator('#currentSkill')).toContainText('霜月斬');
+    await expect(page.locator('.quest h2')).toContainText('討伐 3 次跳階 1 次');
+    await press(page.locator('#forge'));
+    await expect(page.locator('.recipe b')).toHaveText(['5', '2']);
+    await press(page.locator('#school'));
+    await expect(page.locator('.mastery b')).toHaveText('15 點');
+    await press(page.locator('#quests'));
+    await press(page.locator('[data-go="start"]'));
+    const battle = page.frameLocator('iframe');
+    await press(battle.locator('#skipCast'));
+    await expect(battle.locator('#lane0 .active')).toContainText('爆炎斬');
+    const cards = battle.locator('#lane0 .card');
+    await press(cards.first());
+    await expect(cards.nth(span)).toHaveClass(/swordLink/);
+    await expect(cards.nth(3 - span)).not.toHaveClass(/swordLink/);
+  });
+}
+
+test('無法寫入時提示僅本次有效，照常編成出發', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); };
+  });
+  await page.goto('/');
+  await press(choice(page, 'yozuki'));
+  await expect(page.locator('#saveState')).toContainText('僅本次有效');
+  await expect(page.locator('#saveState')).toBeInViewport();
+  await press(page.locator('[data-go="start"]'));
+  await expect(page.frameLocator('iframe').locator('#lane0 .active')).toContainText('狂暴');
+});
+
+test('同角接手不補出電腦動作，保留手牌、配對次數、血量、護符和充能，重開沿用操作方式', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent !== window) Object.defineProperty(crypto, 'getRandomValues', {
+      value: (bytes: Uint8Array) => bytes.fill(2),
+    });
+  });
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  await page.goto('/');
+  for (const index of [1, 2]) {
+    await press(seat(page, index));
+    await press(choice(page, 'chidori'));
+  }
+  await press(page.locator('#teamMode'));
+  await press(page.locator('[data-go="start"]'));
+  const battle = page.frameLocator('iframe');
+  const two = battle.locator('#lane1');
+  const cards = two.locator('.card');
+  await press(battle.locator('#skipCast'));
+  for (const index of [0, 2]) {
+    const row = battle.locator('#lane' + index + ' .card');
+    await press(row.nth(1));
+    await press(row.nth(2));
+  }
+  for (let i = 0; i < 2; i++) {
+    await press(cards.first());
+    await press(cards.nth(1));
+  }
+  await press(two.locator('.charm'));
+  await press(battle.locator('#advance'));
+  await press(battle.locator('#skipCast'));
+  await press(cards.first());
+  await press(cards.nth(1));
+  await expect(battle.locator('#training')).toBeEnabled();
+  const hand = await colors(cards);
+  const checkPlayer = async () => {
+    expect(await colors(cards)).toEqual(hand);
+    await expect(two.locator('.pairs')).toHaveText('◆◇');
+    await expect(two.locator('.hearts')).toHaveText('♥ 7');
+    await expect(two.locator('.active')).toContainText('雷 18 / 20');
+    await expect(two.locator('.charm')).toHaveText('已用');
+  };
+  await checkPlayer();
+  // 暫停遊戲時鐘，讓 2P 在電腦還沒出手前接手，3P 繼續由電腦操作。
+  await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+  await press(battle.locator('#partner'));
+  await press(two.locator('.who'));
+  await page.clock.runFor(5000);
+  await expect(battle.locator('#lane2 .pairs')).toHaveText('✓');
+  await checkPlayer();
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report p').filter({ hasText: '迅雷斬' })).toHaveCount(1);
+  await press(battle.locator('#guidebook button'));
+  await page.clock.resume();
+  await page.reload();
+  await expect(page.locator('[data-seat]')).toHaveText([/1P 手動.*千鳥/, /2P 手動.*千鳥/, /3P 電腦.*千鳥/]);
+  await press(page.locator('[data-go="start"]'));
+  await expect(battle.locator('#lane1 .hearts')).toHaveText('♥ 12');
+  await expect(two.locator('.pairs')).toHaveText('◆◆');
+  await expect(two.locator('.active')).toContainText('雷 12 / 20');
+  await expect(two.locator('.charm')).toHaveText('護符');
+});
