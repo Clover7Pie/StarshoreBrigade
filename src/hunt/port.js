@@ -2,7 +2,7 @@ import './port.css';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
 import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
-import { heroes, heroIds, partyFor } from './heroes';
+import { heroes, heroIds, isPreview, partyFor } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
@@ -91,7 +91,7 @@ function formation(){
  const player=(seat+1)+'P';
  const art=portraits[selected];
  const portrait=art?'<svg class="portrait" viewBox="'+portraitBox+'" role="img" aria-label="'+spec.name+'・'+spec.job+'">'+art+'</svg>':'';
- const note=selected==='chidori'?'雷牌充能・滿 20 點施放':'技能預覽｜實戰斬 1 張'+suit+'牌，無被動';
+ const note=isPreview(selected)?'技能預覽｜實戰斬 1 張'+suit+'牌，無被動':suit+'牌充能・滿 20 點施放';
  const manual=save.manual.includes(String(seat+1));
  const control=seat?'<button id="seatMode" data-go="driver" aria-label="'+
    (manual?'將 '+player+' 交給電腦':'手動接管 '+player)+'">'+(manual?'交給電腦':'手動接管')+'</button>':'';

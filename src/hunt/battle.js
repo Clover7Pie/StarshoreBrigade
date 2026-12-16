@@ -1,7 +1,8 @@
 import './battle.css';
-import { thunder, partition, skillName, swords, validPair, cascade, resolveMove, deal } from './rules';
+import { attackPath } from './attack-path';
+import { thunder, partition, skillName, swords, validPair, cascade, deal } from './rules';
 import { maxCharge, skillOptions, validTarget } from './skills';
-import { activeTarget, chargeAfter, heroes, partyFor, selectThunder, surgeAllowed, thunderTargets } from './heroes';
+import { activeTarget, chargeAfter, handMove, heroes, isPreview, partyFor, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames } from './heroes';
 import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
 
@@ -103,8 +104,8 @@ const players=Array.from({length:crew},(_,id)=>{
   pane.setAttribute('aria-label',profile+' 手牌');
   get('who').title=profile+'・'+(id?'切換手動或電腦':swords[skin].name);
   get('active').dataset.hero=hero;
-  get('active').title=spec.active+'・'+(hero==='chidori'?spec.activeEffect:'自動斬 1 張'+symbols[spec.element]+'牌')+'（快捷鍵 '+(id+1)+'）';
-  get('passive').textContent=spec.passive+(hero==='chidori'?'':'・預覽');
+  get('active').title=spec.active+'・'+(isPreview(hero)?'自動斬 1 張'+symbols[spec.element]+'牌':spec.activeEffect)+'（快捷鍵 '+(id+1)+'）';
+  get('passive').textContent=spec.passive+(isPreview(hero)?'・預覽':'');
   get('passive').title=spec.passiveEffect;
   return {id,name,hero,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
@@ -241,7 +242,7 @@ const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
 const pendingAid=()=>players.find(p=>p.aim==='aid');
 const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
 const canAid=p=>eligible(p)&&(!pendingAid()||p.aim==='aid');
-const castTarget=p=>unlocked(p)&&!p.gesture&&!p.aim?activeTarget(p):-1;
+const castTarget=p=>unlocked(p)&&!p.gesture&&!p.aim?activeTarget(p,dragonCards):-1;
 const canCast=p=>castTarget(p)>=0;
 const tiles=p=>Array.from(p.hand.querySelectorAll('.card'));
 const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
@@ -421,84 +422,12 @@ function planTurn(saved,base){
   const spell=empower(base,saved.length);
   const source=saved.slice(),need=spell.size*crew;
   if(source.length<need)source.push(...deal(need-source.length));
-  const used=new Set(),dest=players.map(()=>[]),batches=[],n=source.length,rows=Math.floor(n/10);
-  function pick(seat,y,x,batch,lo=0,hi=n){
-    let best=-1,distance=Infinity;
-    for(let i=lo;i<hi;i++){
-      if(used.has(i))continue;
-      const d=(Math.floor(i/10)-y)**2+(i%10-x)**2;
-      if(d<distance){best=i;distance=d}
-    }
-    if(best<0)throw Error('首領牌陣不足');
-    used.add(best);batch.push(best);dest[seat].push(best);
-  }
-  if(isCrab){
-    const side=spell.id==='pincer',split=side||spell.id==='breaker';
-    const size=spell.baseSize/(split?2:1),last=Math.ceil(n/10)-1;
-    for(let k=0;k<(split?2:1);k++){
-      const batch=[];
-      const priority=i=>{
-        const x=i%10,y=Math.floor(i/10);
-        if(side)return (k?9-x:x)*n+y;
-        if(spell.id==='breaker')return k?n-i:i;
-        if(spell.id==='surf')return -y*10+x;
-        return (x-4.5)**2+((y-last/2)*10/(last+1))**2;
-      };
-      const ordered=source.map((_,i)=>i).filter(i=>!used.has(i)).sort((a,b)=>priority(a)-priority(b));
-      for(let j=0;j<size*crew;j++){
-        const id=ordered[j];used.add(id);batch.push(id);dest[Math.floor(j/size)].push(id);
-      }
-      batches.push(batch);
-    }
-  }else if(spell.id==='wind'){
-    const half=Math.floor(n/2);
-    for(let k=0;k<2;k++){
-      const batch=[],top=Math.floor(rows*(k?.75:.25)-crew/2+.5);
-      for(const p of players)for(let i=0;i<9;i++)pick(p.id,top+p.id,i+k,batch,k?half:0,k?n:half);
-      batches.push(batch);
-    }
-  }else if(spell.id==='ice'){
-    const batch=[],startRow=Math.max(0,Math.floor((rows-crew*3)/2));
-    for(const p of players){
-      const single=crew===3&&p.id===2;
-      const widths=single?[3,7,10]:[1,2,3,4,5,5];
-      const top=startRow+Math.floor(p.id/2)*6;
-      widths.forEach((width,y)=>{
-        const x0=single?Math.floor((10-width)/2):p.id%2*5+Math.floor((5-width)/2);
-        for(let i=0;i<width;i++)pick(p.id,top+y,x0+i,batch);
-      });
-    }
-    batches.push(batch);
-  }else{
-    const batch=[],widths=spell.baseSize===24?{
-      2:[4,6,9,10,9,6,4],3:[4,6,8,8,10,10,8,8,6,4],4:[4,6,8,10,10,10,10,10,10,8,6,4]
-    }[crew]:{
-      2:[4,8,10,10,8,4],
-      3:[4,6,8,10,10,10,8,6,4],
-      4:[4,6,8,8,8,10,10,8,8,8,6,4]
-    }[crew];
-    const top=Math.floor((rows-widths.length)/2);
-    widths.forEach((w,y)=>{
-      for(let i=0;i<w;i++)pick(Math.floor(batch.length/spell.baseSize),top+y,(10-w)/2+i,batch);
-    });
-    batches.push(batch);
-  }
-  // 追加牌與一般牌採相同規則，動畫和結算共用首領牌陣的索引。
-  const bonusSlots=[6,14,2,11].slice(0,spell.bonus).sort((a,b)=>a-b);
-  if(spell.bonus){
-    const batch=[];
-    for(const p of players){
-      for(let j=0;j<spell.bonus;j++)pick(p.id,Math.floor(n/10*(j+1)/(spell.bonus+1)),p.id*2+1,batch);
-      const slots=dest[p.id],added=slots.splice(spell.baseSize);
-      bonusSlots.forEach((slot,i)=>slots.splice(slot,0,added[i]));
-    }
-    batches.push(batch);
-  }
+  const {used,dest,batches}=attackPath(spell,crew,source.length);
   // 出招時鎖定本波的屬性，連消跨過血線不會改變已發出的牌，也不影響未發出的存牌。
   if(usesFifth(spell))for(const id of used)if(Math.random()<.2)source[id]=4;
   const left=source.filter((_,i)=>!used.has(i));
   const hands=dest.map(ids=>ids.map(i=>source[i]));
-  return {source,spell,dest,hands,left,batches,topUp:n-saved.length};
+  return {source,spell,dest,hands,left,batches,topUp:source.length-saved.length};
 }
 
 function drawRival(colors,added=0){
@@ -533,10 +462,11 @@ function seaAttack(spell,part){
   const poses=spell.id==='eddy'?['scale(.15)','scale(.9) rotate(175deg)','scale(1.25) rotate(360deg)']:claw?['translateX(-95%)','translateX(0)','translateX(22%)']:both?['scaleY(2.7)','scaleY(1.25)','scaleY(.12)']:['translateY(82%)','translateY(0)','translateY(-92%)'];
   castTween(fx,poses.map((t,i)=>({transform:mirror+t,opacity:i===1?1:0})),655);
 }
-// 牌陣從前方掉牌，抽牌累計仍用原傷害索引，不能把已震掉的牌再抽一次。
-let scattered=0;
-const oldCount=()=>Math.max(0,dragonPlan.left.length-scattered);
-const liveDraws=()=>dragonCards.length-oldCount();
+// 舊牌在前、新牌在後。移除任意牌位只改留存張數，不倒退抽牌進度。
+let scattered=0,burnt=0,oldCount=0;
+const liveDraws=()=>dragonCards.length-oldCount;
+const rivalChanges=()=>'出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+
+  (scattered?'，震碎 '+scattered+' 張':'')+(burnt?'，燒掉 '+burnt+' 張':'');
 function scatterRow(p){
   const count=Math.min(10,dragonCards.length);
   if(!count)return;
@@ -548,7 +478,7 @@ function scatterRow(p){
     fx.append(shard);
     shard.animate([{transform:'scale(1.1)',opacity:1},{transform:'translate('+(i-4.5)*9+'px,'+(root.height*(.45+.22*(i%3)))+'px) rotate('+(i%2?170:-152)+'deg) scale(.25)',opacity:0}],{duration:450+i%3*40,easing:'ease-out'}).finished.then(()=>shard.remove());
   }
-  dragonCards.splice(0,count);scattered+=count;p.broken+=count;
+  dragonCards.splice(0,count);oldCount=Math.max(0,oldCount-count);scattered+=count;p.broken+=count;
   drawRival(dragonCards,liveDraws());rivalNote();
   const badge=document.createElement('b');
   fx.querySelector('b')?.remove();
@@ -560,20 +490,20 @@ function scatterRow(p){
 }
 function zoomGrid(fresh){
   const grid=$('zoomRack');
-  const list=fresh?dragonCards.slice(oldCount()):dragonCards;
+  const list=fresh?dragonCards.slice(oldCount):dragonCards;
   grid.replaceChildren(...list.map((c,i)=>{
     const tile=document.createElement('i');tile.dataset.suit=c;
-    const index=fresh?i+oldCount():i;
-    if(dragonDrawn)tile.className=index<oldCount()?'old':'new';
+    const index=fresh?i+oldCount:i;
+    if(dragonDrawn)tile.className=index<oldCount?'old':'new';
     tile.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[c]);
     tile.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><use href="#ic'+c+'"/></svg>';
     return tile;
   }));
   $('zoomAll').setAttribute('aria-pressed',String(!fresh));
   $('zoomNew').setAttribute('aria-pressed',String(fresh));
-  $('zoomText').textContent='出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+(scattered?'，震碎 '+scattered+' 張':'')+'。'+
+  $('zoomText').textContent=rivalChanges()+'。'+
     (fresh?'顯示本波新增且仍在牌陣中的 '+liveDraws()+' 張。':'金框是本波新增的牌，目前共 '+dragonCards.length+' 張。');
-  if(!fresh&&boss&&players.every(p=>p.health))$('zoomText').textContent+=' 以目前牌量，下一招'+(bonusAt(dragonCards.length)?'每人追加 '+bonusAt(dragonCards.length)+' 張。':'不追加牌。');
+  if(!fresh&&boss&&players.every(p=>p.health))$('zoomText').textContent+=' 以目前牌量，下一招'+forecast(nextSpell())+'。';
   $('zoomScroll').scrollTop=0;
 }
 function inspectGrid(){
@@ -600,14 +530,14 @@ function rivalNote(){
   paintCharge(dragonCards.length);
   for(const b of $('demos').querySelectorAll('button'))b.disabled=now()||players.some(p=>p.aim);
 }
-function takeCards(damage){
+function takeCards(count){
   const from=dragonCards.length;
-  dragonCards.push(...start.reserve.slice(dragonDrawn,dragonDrawn+damage));
-  dragonDrawn+=damage;
+  dragonCards.push(...start.reserve.slice(dragonDrawn,dragonDrawn+count));
+  dragonDrawn+=count;
   drawRival(dragonCards,liveDraws());rivalNote();
   for(let i=from;i<dragonCards.length;i++){
     const el=$('rivalCards').children[i];
-    castTween(el,[{transform:'translateY(-7px) scale(.25)',opacity:.12},{transform:'scale(1.08)',filter:'brightness(2.1)',offset:.62},{transform:'none'}],160,(i-from)*Math.min(13,125/damage));
+    castTween(el,[{transform:'translateY(-7px) scale(.25)',opacity:.12},{transform:'scale(1.08)',filter:'brightness(2.1)',offset:.62},{transform:'none'}],160,(i-from)*Math.min(13,125/count));
   }
   animate($('rivalCount'),[{transform:'scale(1.2)',color:'#ffed9e'},{transform:'none'}],250);
 }
@@ -1008,9 +938,10 @@ function updatePlayer(p){
   p.pane.classList.toggle('done',done);
   const skill=get('active'),charm=get('charm'),help=get('help'),accept=get('accept');
   const suit=symbols[spec.element],charge=p.charge+' / '+maxCharge;
-  const missing=p.charge===maxCharge&&activeTarget(p)<0;
-  skill.querySelector('span').textContent=spec.active+'　'+(missing?'無'+suit+'牌':suit)+' '+charge;
-  skill.setAttribute('aria-label',p.name+' '+spec.active+'，'+suit+'牌充能 '+charge+(missing?'，無目標':''));
+  const missing=p.charge===maxCharge&&activeTarget(p,dragonCards)<0;
+  const reason=p.hero==='homura'?'陣無火牌':'無'+suit+'牌';
+  skill.querySelector('span').textContent=spec.active+'　'+(missing?reason:suit)+' '+charge;
+  skill.setAttribute('aria-label',p.name+' '+spec.active+'，'+suit+'牌充能 '+charge+(missing?'，'+reason:''));
   skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
   skill.disabled=!active||!canCast(p);
   charm.disabled=!active||!wardOK(p)||!!p.aim;
@@ -1086,8 +1017,12 @@ function book(){
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?(p.loss?'已扣 '+p.loss+' 血':'無傷'):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
     const head='<div class="recap"><b>'+p.name+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
-    return head+p.moves.map(m=>'<p>'+m.name+'　'+m.hits.map(h=>h.count+' 張').join(' → ')+'　'+m.power+' 點'+(m.extra?'，追擊 '+m.extra+' 點':'')+'</p>').join('');
-  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+(scattered?'，震碎 '+scattered+' 張':'')+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
+    return head+p.moves.map(m=>{
+      const detail=m.blast?'燒掉 '+m.blast+' 張，首領抽回 '+m.draws+' 張':m.hits.map(h=>h.count+' 張').join(' → ');
+      return '<p>'+m.name+'　'+detail+'　'+m.power+' 點'+(m.burn?'（含燃燒 '+m.burn+' 點）':'')+
+        (m.extra?'，追擊 '+m.extra+' 點':'')+'</p>';
+    }).join('');
+  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
 }
 
@@ -1109,7 +1044,8 @@ async function prepare(retry=false){
   dragonPlan=start.plan;
   action=dragonPlan.spell;
   boss=start.boss;aid=start.aid;best=start.best;
-  dragonCards=dragonPlan.left.slice();dragonDrawn=0;scattered=0;$('scatterFx').replaceChildren();
+  dragonCards=dragonPlan.left.slice();oldCount=dragonCards.length;dragonDrawn=scattered=burnt=0;
+  $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging');
   stage.dataset.action=action.id;setForm(action.form);
   $('tide').hidden=true;
@@ -1144,8 +1080,8 @@ async function demo(spell){
 }
 function strikeBoss(p,hit,actor=p){
   total+=hit.points;p.power+=hit.points;boss=Math.max(0,boss-hit.points);
-  takeCards(hit.points);
-  strike(hit.cut?0:Math.min(10,Math.max(0,hit.depth-1)),glow[hit.removed[0]]||playerColors[actor.id],hit.points,hit.damage,actor.id);
+  takeCards(hit.draws??hit.points);
+  strike(hit.cut?0:Math.min(10,Math.max(0,hit.depth-1)),glow[hit.element??hit.removed[0]]||playerColors[actor.id],hit.points,hit.damage,actor.id);
   if(!boss)stage.classList.remove('charging');
 }
 function compact(p,indices,ids,duration){
@@ -1160,17 +1096,49 @@ function compact(p,indices,ids,duration){
   });
   return rest;
 }
+// 把命中的火牌留在原位做短特效，牌陣本身立即補位，隊友不會再選到同一張。
+async function castFlames(p){
+  const {used}=attackPath(nextSpell(),crew,dragonCards.length);
+  const {indices,points,draws}=selectFlames(dragonCards,used);
+  if(!indices.size)return;
+  const {active:name,element}=heroes[p.hero];
+  p.state='moving';p.charge-=maxCharge;
+  resetCursor(p);mark(p);
+  const ms=motion.matches?60:360,fx=$('magic'),root=fx.getBoundingClientRect();
+  const flames=[];
+  for(const i of indices){
+    const tile=$('rivalCards').children[i],r=tile.getBoundingClientRect();
+    const flame=tile.cloneNode(true);
+    flame.className='flameTile';
+    Object.assign(flame.style,{left:r.left-root.left+'px',top:r.top-root.top+'px',width:r.width+'px',height:r.height+'px'});
+    fx.append(flame);flames.push(flame);
+    animate(flame,[{transform:'scale(1)'},{transform:'scale(1.18)',filter:'brightness(1.6)',offset:.48},
+      {transform:'translateY(-50%) scale(.5)',opacity:0}],ms);
+  }
+  oldCount-=[...indices].filter(i=>i<oldCount).length;
+  burnt+=indices.size;
+  dragonCards=dragonCards.filter((_,i)=>!indices.has(i));
+  p.line=name+'・燒掉 '+indices.size+' 張';
+  p.moves.push({name,skill:true,hits:[],blast:indices.size,draws,power:points});
+  banner(p.name+' '+name,'燒掉 '+indices.size+' 張　首領抽回 '+draws+' 張',true);
+  strikeBoss(p,{element,points,draws,depth:5,damage:partition([element],points)});
+  refresh();
+  await wait(ms);
+  for(const el of flames)el.remove();
+  return finishAction(p);
+}
 async function execute(p,kind,a,b){
   if(!unlocked(p)||p.gesture)return;
   const helper=kind==='aid',cut=helper||kind==='active';
   if(kind==='active'){
     a=castTarget(p);
     if(a<0)return;
+    if(p.hero==='homura')return castFlames(p);
     if(p.hero==='chidori')a=selectThunder(p.row);
   }else if(helper){
     if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
   }else if(p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
-  const steps=cascade(p.row,a,b),move=resolveMove(p.row,steps,cut,p.chain);
+  const steps=cascade(p.row,a,b),move=handMove(p.hero,p.row,steps,cut,p.chain);
   const actor=helper?helperFor(p):p;
   const linked=!cut&&p.row[a]!==p.row[b];
   const weapon=openingSword(p),art=linked?(hasSurge(p)?'引雷':swords[weapon].art):'';
@@ -1224,6 +1192,9 @@ async function execute(p,kind,a,b){
     await wait(duration+(motion.matches?1:60));
   }
   p.moves.push(move);
+  return finishAction(p);
+}
+async function finishAction(p){
   if(!boss){p.state='ready';await checkEnd();return}
   if(p.left>0&&!safe(p)){p.state='free';refresh();return}
   p.state='offer';
@@ -1240,7 +1211,7 @@ async function lockIn(p,useWard=false){
     await wait(motion.matches?50:420);
   }
   if(p.left===1&&safe(p)&&boss>0){
-    const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
+    const move=p.moves.findLast(m=>m.hits.length),from=p.moves.findIndex(m=>!m.skill);
     const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
     move.extra=all.length;p.left=0;p.line='追擊 ＋'+move.extra;
     banner(p.name+' 追擊','再打 '+move.extra+' 點',true);
@@ -1362,6 +1333,12 @@ function setDrivers(targets,useCPU){
   }
   refresh();notifyPort('control');
 }
+function wantsActive(p){
+  if(!canCast(p))return false;
+  if(p.hero==='homura')return wantsFlames(dragonCards,boss);
+  if(p.hero==='chidori')return thunderTargets(p.row).canChain;
+  return true;
+}
 function scheduleAI(){
   for(const p of peers){
     if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused()){
@@ -1373,7 +1350,7 @@ function scheduleAI(){
     p.timer=setTimeout(()=>{
       p.timer=0;
       if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
-      if(canCast(p)&&(p.hero!=='chidori'||thunderTargets(p.row).canChain)){void execute(p,'active');return}
+      if(wantsActive(p)){void execute(p,'active');return}
       if(wardOK(p)&&(p.left===1||loss(p)>=2||loss(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
         // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。

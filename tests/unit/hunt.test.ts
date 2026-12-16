@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
-import { activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
+import { attackPath } from '../../src/hunt/attack-path';
+import { selectFlames, wantsFlames, handMove, activeTarget, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
 import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
@@ -98,7 +99,7 @@ describe('討伐編成和角色充能', () => {
   });
 
   it.each([['homura', 0], ['yukino', 1], ['chidori', 2], ['yozuki', 3]] as const)(
-    '%s 每張本屬性手牌加 1，包含連消，滿 20 點且有對應牌才能出招', (hero, color) => {
+    '%s 每張本屬性手牌加 1，包含連消，滿 20 點且有目標才能出招', (hero, color) => {
       const other = (color + 1) % 4;
       const row = [color, other, other, ...Array(6).fill(color)];
       const { hits } = resolveMove(row, cascade(row, 1, 2));
@@ -113,7 +114,13 @@ describe('討伐編成和角色充能', () => {
       expect(chargeAfter(charge, [color, color], hero)).toBe(20);
       expect(activeTarget({ hero, row: [], charge })).toBe(-1);
       expect(activeTarget({ hero, row: [4, other], charge })).toBe(-1);
-      expect(activeTarget({ hero, row: [other, color, 4], charge })).toBe(1);
+      const targets = [other, color, 4];
+      if (hero === 'homura') {
+        expect(activeTarget({ hero, row: targets, charge }, [other, 4])).toBe(-1);
+        expect(activeTarget({ hero, row: [], charge }, targets)).toBe(1);
+      } else {
+        expect(activeTarget({ hero, row: targets, charge })).toBe(1);
+      }
     });
 });
 
@@ -149,5 +156,56 @@ describe('千鳥・疾風劍士', () => {
       }
     }
     expect(cascade(row, 1, 2)).toEqual([[1, 2]]);
+  });
+});
+
+
+describe('焰華・狂戰士', () => {
+  it.each(['pincer', 'wind'])('%s 先燒路徑上 5 張，再隨機補 3 張。路徑上超過 8 張就只燒內側', id => {
+    const { used } = attackPath({ id, baseSize: 18, size: 18, bonus: 0 }, 2, 60);
+    const inside = [...used].slice(0, 10).sort((a, b) => a - b);
+    const cards = Array.from({ length: 60 }, (_, i) => 1 + i % 3);
+    const outside = cards.map((_, i) => i).filter(i => !used.has(i)).slice(0, 6);
+    const first = inside.slice(0, 5);
+    for (const i of [...first, ...outside]) cards[i] = 0;
+    const blast = selectFlames(cards, used, () => 0);
+    expect(blast.indices).toEqual(new Set([...first, ...outside.slice(0, 3)]));
+    expect([blast.points, blast.draws]).toEqual([16, 8]);
+    expect(selectFlames(cards, used, () => .99).indices).toEqual(new Set([...first, ...outside.slice(-3)]));
+    for (const i of inside) cards[i] = 0;
+    expect(selectFlames(cards, used, () => 0).indices).toEqual(new Set(inside.slice(0, 8)));
+    expect(selectFlames(cards, used, () => .99).indices).toEqual(new Set(inside.slice(-8)));
+  });
+
+  it('預判含追加牌，缺牌時只燒現有 3 張，不補牌也不改變原牌陣', () => {
+    const spell = { id: 'moon', baseSize: 24, size: 26, bonus: 2 };
+    const { used } = attackPath(spell, 2, 80);
+    expect(used.size).toBe(52);
+    const cards = [0, 1, 0, 2, 3, 4, 0];
+    const path = attackPath({ ...spell, size: 24, bonus: 0 }, 2, cards.length);
+    const blast = selectFlames(cards, path.used);
+    expect(blast.indices).toEqual(new Set([0, 2, 6]));
+    expect([blast.points, blast.draws]).toEqual([6, 3]);
+    expect(cards).toEqual([0, 1, 0, 2, 3, 4, 0]);
+    expect(selectFlames([1, 2, 3, 4], path.used).points).toBe(0);
+  });
+
+  it('電腦以現有火牌能否擊倒為準，滿八張就出手', () => {
+    const cards = [1, ...Array(7).fill(0), 4];
+    expect(wantsFlames(cards, 15)).toBe(false);
+    expect(wantsFlames(cards, 14)).toBe(true);
+    expect(wantsFlames([...cards, 0], 99)).toBe(true);
+    expect(wantsFlames([4], 1)).toBe(false);
+  });
+
+  it('焰華配掉 2 張火再連消 3 張，額外打 5 點，隊友照常結算', () => {
+    const cards = [0, 0, 0, 0, 0, 1];
+    const steps = cascade(cards, 1, 2);
+    const move = handMove('homura', cards, steps);
+    expect(move.hits.map(h => h.damage[0])).toEqual([4, 9]);
+    expect([move.power, move.burn]).toEqual([13, 5]);
+    expect(handMove('yukino', cards, steps).power).toBe(8);
+    const mixed = handMove('homura', [0, 3], [[0, 1]]);
+    expect(mixed.hits[0].damage).toEqual([2, 0, 0, 1, 0]);
   });
 });

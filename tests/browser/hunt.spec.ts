@@ -116,6 +116,9 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
   });
   await page.goto('/');
   await press(page.locator('[data-n="2"]'));
+  // 固定兩排為千鳥，保持四波依序換階的傷害。
+  await press(seat(page, 1));
+  await press(choice(page, 'chidori'));
   await press(page.locator('#teamMode'));
   await press(page.locator('[data-go="start"]'));
   const battle = page.frameLocator('iframe');
@@ -274,6 +277,7 @@ for (const [dojo, hero, title, suit, element] of [
       await press(row.nth(1));
       await press(row.nth(2));
       await expect(row).toHaveCount(0);
+      if (hero === 'homura') await press(battle.locator(player + ' .accept'));
     }
     await press(battle.locator('#advance'));
     await ready();
@@ -287,15 +291,16 @@ for (const [dojo, hero, title, suit, element] of [
     if (hero === 'chidori') await skill.press('Enter');
     else await press(skill);
     await page.keyboard.press('Digit1');
-    await expect(cards).toHaveCount(row.length - move.count);
+    await expect(cards).toHaveCount(hero === 'homura' ? row.length : row.length - move.count);
     await expect(battle.locator('#training')).toBeEnabled();
     await expect(lane.locator('.pairs')).toHaveText('◆◆');
-    const charge = steps.flat().filter(i => row[i] === element).length;
+    const charge = hero === 'homura' ? 0 : steps.flat().filter(i => row[i] === element).length;
     await expect(skill).toContainText(suit + ' ' + charge + ' / 20');
     await press(battle.locator('#book'));
     await expect(battle.locator('#activeRule')).toContainText(title);
     const counts = move.hits.map(hit => hit.count + ' 張').join(' → ');
-    await expect(battle.locator('#report')).toContainText(title + '　' + counts + '　' + move.power + ' 點');
+    await expect(battle.locator('#report')).toContainText(hero === 'homura'
+      ? '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點' : title + '　' + counts + '　' + move.power + ' 點');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
     await expect(skill).toContainText('20 / 20');
@@ -383,6 +388,130 @@ for (const boss of ['crab', 'dragon'] as const) {
     await expect(battle.locator('#round')).not.toContainText('合力破月');
   });
 }
+
+for (const boss of ['crab', 'dragon'] as const) {
+  test('雙焰華接招，' + (boss === 'crab' ? '漲潮浪湧' : '星霜吐息') + '路徑優先，補位後重查並可重試', async ({ page }, info) => {
+    const press = pressWith(info.project.use.hasTouch);
+    // 第一波兩排全火，存牌全冰。第二波出招後留 116 張，按下一招（含追加）安排路徑內 5 火、外 6 火。
+    const crab = boss === 'crab';
+    const inside = crab ? [31, 33, 61, 63, 70] : [27, 31, 32, 33, 36];
+    const outside = [24, 25, 26, 28, 29, 30];
+    const reserves = crab ? [8, 11, 41, 43, 50] : [3, 8, 10, 11, 14];
+    await page.addInitScript(({ crab, reserves }) => {
+      if (parent === window) return;
+      Math.random = () => 0;
+      Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+        if (bytes.length === 60) return bytes.map((_, i) => {
+          const dealt = crab ? i % 10 < 3 || i % 10 > 6 : i >= 10 && i < 30 && i % 10 < 9 || i >= 40 && i % 10 > 0;
+          return dealt ? 0 : 1;
+        });
+        const cards = bytes.map((_, i) => 1 + i % 3);
+        if (bytes.length === 18 ** 2 * 2) {
+          for (const slot of [...reserves, 0, 1, 2, 4, 5, 6]) cards[slot] = 0;
+        }
+        return cards;
+      } });
+    }, { crab, reserves });
+    await page.goto('/');
+    await press(page.locator('.bossCard[data-kind="' + boss + '"]'));
+    await press(page.locator('[data-n="2"]'));
+    await press(choice(page, 'homura'));
+    await expect(page.getByRole('img', { name: '焰華・狂戰士' })).toBeVisible();
+    await expect(page.locator('#profile')).toContainText('火牌充能');
+    await press(page.locator('#teamMode'));
+    await press(page.locator('[data-go="start"]'));
+    const battle = page.frameLocator('iframe');
+    const ready = async () => {
+      await press(battle.locator('#skipCast'));
+      await expect(battle.locator('#training')).toBeEnabled();
+    };
+    const rows = [battle.locator('#lane0'), battle.locator('#lane1')];
+    const skills = battle.locator('.active');
+    const deck = () => battle.locator('#rivalCards [data-suit]').evaluateAll(nodes =>
+      nodes.map(node => Number(node.getAttribute('data-suit'))));
+    await ready();
+    await expect(rows[0]).toHaveAccessibleName(/焰華・狂戰士（火）/);
+    await expect(battle.locator('.passive')).toHaveText(['燃燒', '燃燒']);
+    for (const lane of rows) {
+      await press(lane.locator('.card').nth(1));
+      await press(lane.locator('.card').nth(2));
+      await press(lane.locator('.accept'));
+    }
+    await expect(battle.locator('#advance')).toBeVisible();
+    await expect(battle.locator('#dh')).toHaveText('268 / 408');
+    await press(battle.locator('#book'));
+    await expect(battle.locator('#report')).toContainText('52 點（含燃燒 18 點），追擊 18 點');
+    await press(battle.locator('#guidebook button'));
+    await press(battle.locator('#advance'));
+    await ready();
+    const hand = rows[0].locator('.card'), before = await colors(hand);
+    const start = await deck();
+    expect(start).toHaveLength(116);
+    expect(start.flatMap((v, i) => v === 0 ? [i] : [])).toEqual([...outside, ...inside].sort((a, b) => a - b));
+    await press(skills.first());
+    await page.keyboard.press('Digit1');
+    await expect(skills).toHaveText([/火 0 \/ 20/, /火 20 \/ 20/]);
+    const burnt = [...inside, ...outside.slice(0, 3)];
+    const fresh = [1, 2, 3, 1, 2, 3, 1, 2];
+    expect(await deck()).toEqual([...start.filter((_, i) => !burnt.includes(i)), ...fresh]);
+    await expect(battle.locator('#dh')).toHaveText('252 / 408');
+    await page.keyboard.press('Digit2');
+    await expect(battle.locator('#training')).toBeEnabled();
+    await expect(battle.locator('#dh')).toHaveText('246 / 408');
+    await expect(skills).toHaveText([/火 0 \/ 20/, /火 0 \/ 20/]);
+    await expect(battle.locator('.pairs')).toHaveText(['◆◆', '◆◆']);
+    expect(await colors(hand)).toEqual(before);
+    expect(await deck()).toEqual([...start.filter(v => v !== 0), ...fresh, 3, 1, 2]);
+    await press(battle.locator('#field'));
+    await expect(battle.locator('#zoomNew')).toHaveText('新增留存 11 張');
+    await expect(battle.locator('#zoomText')).toContainText('本波新增 11 張，燒掉 11 張');
+    await expect(battle.locator('#zoomText')).toContainText((crab ? '漲潮浪湧' : '星霜吐息') + '　每人 22 張（含追加 2 張）');
+    await press(battle.locator('#gridDialog form button'));
+    await press(battle.locator('#book'));
+    await expect(battle.locator('#report')).toContainText('爆炎斬　燒掉 3 張，首領抽回 3 張　6 點');
+    await press(battle.locator('#guidebook button'));
+    await press(battle.locator('#retry'));
+    expect(await deck()).toEqual(start);
+    expect(await colors(hand)).toEqual(before);
+    await expect(skills).toHaveText([/火 20 \/ 20/, /火 20 \/ 20/]);
+    await expect(battle.locator('#dh')).toHaveText('268 / 408');
+    await press(rows[1].locator('.who'));
+    await expect(skills.nth(1)).toContainText('火 0 / 20');
+    // 電腦會接著配對，從明細核對第一招，避免讀到下一段傷害後的生命。
+    await press(rows[1].locator('.who'));
+    await press(battle.locator('#book'));
+    await expect(battle.locator('#report .recap + p')).toHaveText('爆炎斬　燒掉 8 張，首領抽回 8 張　16 點');
+  });
+}
+
+test('焰華手上仍有火，首領無火時按鍵不扣充能', async ({ page }, info) => {
+  const press = pressWith(info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent === window) return;
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      bytes.fill(1);
+      if (bytes.length === 60) for (const i of [0, 10, 20, 30, 40, 50, 1, 11, 28]) bytes[i] = 0;
+      return bytes;
+    } });
+  });
+  await page.goto('/');
+  await press(page.locator('[data-n="2"]'));
+  await press(choice(page, 'homura'));
+  await press(page.locator('#teamMode'));
+  await press(page.locator('[data-go="start"]'));
+  const battle = page.frameLocator('iframe');
+  await press(battle.locator('#skipCast'));
+  const lane = battle.locator('#lane0');
+  await press(lane.locator('.card').nth(1));
+  await press(lane.locator('.card').nth(2));
+  await expect(battle.locator('#training')).toBeEnabled();
+  await expect(lane.locator('.active')).toContainText('陣無火牌 20 / 20');
+  await expect(lane.locator('.active')).toBeDisabled();
+  await page.keyboard.press('Digit1');
+  await expect(lane.locator('.card[data-c="0"]')).toHaveCount(1);
+  await expect(lane.locator('.active')).toContainText('20 / 20');
+  await expect(battle.locator('#rivalCount')).toHaveText('46 張');
+});
 
 test('兩次配對後可一鍵施放並另外選牌援護，取消援護不消耗次數', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);

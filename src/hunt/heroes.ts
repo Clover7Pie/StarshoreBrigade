@@ -1,11 +1,11 @@
-import { cascade, thunder } from './rules';
+import { cascade, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
 
 export const heroes = {
   homura: {
     name: '焰華', job: '狂戰士', element: 0,
-    active: '爆炎斬', activeEffect: '燒掉首領最多 8 張火牌，每張打 2 點',
-    passive: '燃燒', passiveEffect: '每消 1 張火牌多打 1 點',
+    active: '爆炎斬', activeEffect: '優先燒首領下招的火牌，最多 8 張。每張打 2 點，首領抽 1 張',
+    passive: '燃燒', passiveEffect: '手上每消 1 張火牌多打 1 點',
   },
   yukino: {
     name: '雪乃', job: '守護騎士', element: 1,
@@ -26,6 +26,7 @@ export const heroes = {
 
 export type Hero = keyof typeof heroes;
 export const heroIds = Object.keys(heroes) as Hero[];
+export const isPreview = (hero: Hero) => hero === 'yukino' || hero === 'yozuki';
 const defaultParty: Hero[] = ['chidori', 'homura', 'yukino', 'yozuki'];
 
 export function partyFor(choices?: unknown) {
@@ -53,6 +54,46 @@ export function selectThunder(row: readonly number[], random = Math.random) {
 }
 
 // 先檢查可用性，不消耗亂數或充能。迅雷斬等到實際出招時才從候選中抽選。
-export function activeTarget({ hero, row, charge }: { hero: Hero; row: readonly number[]; charge: number }) {
-  return charge === maxCharge ? row.indexOf(heroes[hero].element) : -1;
+export function activeTarget({ hero, row, charge }: { hero: Hero; row: readonly number[]; charge: number }, rival: readonly number[] = []) {
+  const cards = hero === 'homura' ? rival : row;
+  return charge === maxCharge ? cards.indexOf(heroes[hero].element) : -1;
+}
+
+const fire = heroes.homura.element;
+const flameLimit = 8;
+
+export function wantsFlames(cards: readonly number[], life: number) {
+  const count = cards.filter(color => color === fire).length;
+  return count >= flameLimit || count > 0 && count * 2 >= life;
+}
+
+export function selectFlames(cards: readonly number[], path: ReadonlySet<number>, random = Math.random) {
+  const inside: number[] = [], outside: number[] = [];
+  cards.forEach((color, i) => {
+    if (color === fire) (path.has(i) ? inside : outside).push(i);
+  });
+  const indices = new Set<number>();
+  for (const pool of [inside, outside]) {
+    while (pool.length && indices.size < flameLimit) {
+      const [index] = pool.splice(Math.floor(random() * pool.length), 1);
+      indices.add(index);
+    }
+  }
+  return { indices, points: indices.size * 2, draws: indices.size };
+}
+
+// 只在手牌實際消除時附加燃燒。追擊和爆炎斬另計，不重算這些牌。
+export function handMove(hero: Hero, row: readonly number[], steps: number[][], cut = false, chain = 0) {
+  const move = resolveMove(row, steps, cut, chain);
+  let burn = 0;
+  if (hero === 'homura') {
+    for (const hit of move.hits) {
+      const extra = hit.removed.filter(color => color === fire).length;
+      hit.damage[fire] += extra;
+      hit.points += extra;
+      burn += extra;
+    }
+    move.power += burn;
+  }
+  return { ...move, burn };
 }
