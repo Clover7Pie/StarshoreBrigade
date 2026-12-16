@@ -366,6 +366,23 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 .skillSheet p{text-wrap:balance}
 #profile .portrait{width:28%;height:auto;max-width:144px;filter:drop-shadow(0 3px 3px #0008);background:radial-gradient(ellipse at 50% 55%,#71c9e144,transparent 70%)}
 #profile .previewNote{border-top:1px solid #586476;padding-top:6px;margin-top:8px;font-size:13px;color:#ffdf9a}
+.waveTitle{display:flex;align-items:baseline;justify-content:space-between;color:var(--gold);font-size:clamp(14px,3.4cqw,20px);margin-bottom:6px}
+.waveTitle span{font-size:.88em;color:var(--sub)}
+.waveRows{width:100%;border-collapse:collapse;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:clamp(13px,3.2cqw,18px)}
+.waveRows thead{color:var(--sub);font-size:.9em}
+.waveRows th:first-child{text-align:left}
+.waveRows tbody tr{border-top:1px solid #435e74}
+.waveRows th,.waveRows td{padding:4px 0}
+.waveRows th div{display:flex;gap:5px;align-items:center;line-height:1.25}
+.waveRows svg{width:clamp(34px,12cqw,80px)}
+.waveRows small{display:block;font-size:.85em;font-weight:500;color:var(--sub)}
+.waveRows td:nth-child(2){font-weight:700;color:var(--aqua)}
+.waveRows strong{color:#ffa69b}
+@container (max-width:325px) or (max-height:440px){
+ .waveRows svg{width:34px}
+ .waveRows th,.waveRows td{padding:3px 0}
+ .waveRows{font-size:12px}
+}
 @media(max-width:1020px),(max-height:485px){
  #formation{left:12px;bottom:72px;width:calc(100% - 24px);padding:10px}
  .seats button,.roster button{font-size:14px}

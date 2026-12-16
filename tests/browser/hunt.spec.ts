@@ -496,7 +496,10 @@ for (const boss of ['crab', 'dragon'] as const) {
     // 電腦會接著配對，從明細核對第一招，避免讀到下一段傷害後的生命。
     await press(rows[1].locator('.who'));
     await press(battle.locator('#book'));
-    await expect(battle.locator('#report .recap + p')).toHaveText('爆炎斬　燒掉 8 張，首領抽回 8 張　16 點');
+    await expect(battle.locator('#report .recap + p')).toHaveText([
+      '防禦 6 格，剩牌 24 張，框外 18 張。',
+      '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點',
+    ]);
   });
 }
 
@@ -997,6 +1000,9 @@ test('雙雪乃開盾入框仍可配對，全員收招才合計反擊，白龍�
   await pair(1);
   await expect(life).toHaveText('6 / 408');
   await expect(battle.locator('.hearts')).toHaveText(['♥ 9', '♥ 9']);
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report')).toContainText('咆哮每人承受 3 點');
+  await press(battle.locator('#guidebook button'));
   await press(battle.locator('#retry'));
   await expect(life).toHaveText('142 / 408');
   await expect(battle.locator('.hearts')).toHaveText(['♥ 12', '♥ 12']);

@@ -65,6 +65,12 @@ function notifyPort(event){
   if(event!=='control')Object.assign(message,{paid,won:settled,peak:best,wave,
     opening: event === 'finish' ? bestOpening : null,
     skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0)});
+  if(event==='finish'){
+    message.life=boss;
+    message.rows=players.map(p=>({
+      power:p.power,health:p.health,remaining:p.row.length,defense:p.defense,charge:p.charge,counter:p.counter
+    }));
+  }
   parent.postMessage(message,'*');
 }
 stage.setAttribute('aria-label',enemy.name+'討伐戰');
@@ -1049,12 +1055,16 @@ function describeMove(m,hero){
 }
 function book(){
   if(now())return;
+  const outcome=!boss?'討伐成功':players.some(p=>!p.health)?'隊員倒下':'下招 '+forecast(nextSpell());
   $('report').innerHTML='<h3>'+('第 '+wave+' 波')+'　隊伍威力 '+total+'</h3>'+
+    '<p class="boss-log">'+enemy.name+' 剩 '+boss+' 血　'+outcome+
+    (roarLoss?'。未能破月，咆哮每人承受 '+roarLoss+' 點':'')+'</p>'+
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?damageTaken(p):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
     const head='<div class="recap"><b>'+p.name+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
-    const guard=p.hero==='yukino'?'<p>防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張。'+
-      (p.counter!=null?'冰晶反擊 '+p.counter+' 點':phase==='end'?'出招中已擊倒首領，未反擊':'預計反擊 '+iceCounter(p)+' 點')+'</p>':'';
+    const counter=p.hero!=='yukino'?'':p.counter!=null?'冰晶反擊 '+p.counter+' 點':
+      phase==='end'?'出招中已擊倒首領，未反擊':'預計反擊 '+iceCounter(p)+' 點';
+    const guard='<p>防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張。'+counter+'</p>';
     const blood=p.hero==='yozuki'?'<p>本波有效暗傷 '+p.effective+' 點，回復 '+p.healed+' 血。'+
       (p.loss?'收招吸血 ＋'+p.loss+' 次。':'')+'吸血剩 '+p.chances+' 次，累積 '+p.progress+' / '+drainThreshold+' 點。</p>':'';
     return head+p.moves.map(m=>describeMove(m,p.hero)).join('')+guard+blood;
@@ -1075,11 +1085,11 @@ async function prepare(retry=false){
   phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
   if(!retry){
     const plan=planTurn(dragonCards,patterns[formAt(boss)]);
-    start={boss,aid,best,plan,roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
+    start={boss,aid,best,bestOpening,plan,roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
   }
   dragonPlan=start.plan;
   action=dragonPlan.spell;
-  boss=start.boss;aid=start.aid;best=start.best;
+  boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;
   dragonCards=dragonPlan.left.slice();oldCount=dragonCards.length;dragonDrawn=scattered=burnt=0;
   $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging');
@@ -1233,7 +1243,7 @@ async function execute(p,kind,a,b){
       (!bestOpening || steps.length > bestOpening.chain ||
         (steps.length === bestOpening.chain && move.power > bestOpening.power))) {
     bestOpening = {
-      wave, weapon, row: p.row.slice(), pair: steps[0],
+      wave, weapon, hero:p.hero, enraged:p.enraged, row: p.row.slice(), pair: steps[0],
       chain: steps.length, power: move.power,
     };
   }

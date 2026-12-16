@@ -1,0 +1,308 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './site';
+import { attackPath } from '../../src/hunt/attack-path';
+
+test.use({ reducedMotion: 'reduce' });
+
+const fill = (n: number, color: number) => Array<number>(n).fill(color);
+const values = (cards: Locator, attribute = 'data-c') =>
+  cards.evaluateAll((nodes, attr) => nodes.map(n => Number(n.getAttribute(attr))), attribute);
+
+// 僅固定測試頁的發牌和抽選。依首領取牌順序反推開局牌陣，操作與驗證都從玩家畫面進行。
+async function opening(page: Page, boss: 'crab' | 'dragon', hands: number[][], extra = 1, random = .82) {
+  const deck = fill(30 * hands.length, extra);
+  const id = boss === 'crab' ? 'pincer' : 'wind';
+  const { dest } = attackPath({ id, size: 18, baseSize: 18, bonus: 0 }, hands.length, deck.length);
+  dest.forEach((slots, i) => slots.forEach((slot, j) => deck[slot] = hands[i][j]));
+  await page.addInitScript(({ deck, extra, random }) => {
+    if (parent === window) return;
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      if (bytes.length === deck.length) bytes.set(deck);
+      else bytes.fill(extra);
+      return bytes;
+    } });
+    Math.random = () => random;
+  }, { deck, extra, random });
+  await page.goto('/');
+}
+
+function party(page: Page, touch = false) {
+  const press = (target: Locator) => touch ? target.tap() : target.click();
+  const port = (selector: string) => press(page.locator(selector));
+  const at = (selector: string) => page.frameLocator('iframe').locator(selector);
+  const play = (selector: string) => press(at(selector));
+  const cards = (seat: number) => at('#lane' + seat + ' .card');
+  const idle = () => expect(at('#training')).toBeEnabled();
+  const pair = async (seat: number, i: number) => {
+    await press(cards(seat).nth(i));
+    await press(cards(seat).nth(i + 1));
+    await idle();
+  };
+  const launch = async () => {
+    await port('[data-go="start"]');
+    await play('#skipCast');
+    await idle();
+  };
+  const leave = async () => {
+    await play('#training');
+    await play('#leave');
+    await expect(page.locator('.recap')).toBeVisible();
+  };
+  return { port, at, play, cards, idle, pair, launch, leave };
+}
+
+test('重試撤回舊起手，實戰試劍還原焰華的新第一對與燃燒傷害', async ({ page }, info) => {
+  const { port, play, pair, launch, leave } = party(page, info.project.use.hasTouch);
+  await opening(page, 'crab', [fill(18, 0), fill(18, 1)]);
+  await port('[data-n="2"]');
+  await port('#teamMode');
+  await page.locator('[data-hero="homura"]').press('Enter');
+  await launch();
+  await pair(0, 1); // 兩連清空，重試後不應再出現在試劍紀錄。
+  await play('#retry');
+  await pair(0, 0);
+  await leave();
+  await port('[data-go="review"]');
+  await expect(page.locator('#trialResult')).toContainText('1 連　4 點');
+  const first = page.locator('#practiceHand .suggest');
+  expect(await values(first, 'data-at')).toEqual([0, 1]);
+  for (const i of [0, 1]) await port('#practiceHand [data-at="' + i + '"]');
+  await expect(page.locator('[data-trial="basic"] small')).toHaveText('1 連　4 點');
+});
+
+for (const boss of ['crab', 'dragon'] as const) {
+  test(boss + ' 四職同場連按技能，核對本波明細、回港戰況及再次出發', async ({ page }, info) => {
+    // 巨蟹保留完整特效，特效結束可立即接續配對。
+    if (boss === 'crab') {
+      test.slow();
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+    const { port, at, play, cards, pair, idle, launch, leave } = party(page, info.project.use.hasTouch);
+    const tails = [
+      [3, 2, 0, 3, 0, 1, 2, 1, 0, 2], fill(10, 1),
+      [0, 3, 1, 1, 1, 1, 1, 0, 2, 3], [0, 3, 3, 1, 2, 2, 1, 3, 3, 0],
+    ];
+    const hands = tails.map((tail, i) => [...fill(8, [2, 0, 1, 3][i]), ...tail]);
+    await opening(page, boss, hands, 0);
+    await port('[data-n="4"]');
+    await port('.bossCard[data-kind="' + boss + '"]');
+    await port('#teamMode');
+    await launch();
+    const fresh = async () => {
+      await expect(at('#dh')).toHaveText('816 / 816');
+      await expect(at('.hearts')).toHaveText(Array(4).fill('♥ 12'));
+      await expect(at('.active')).toHaveText(Array(4).fill(/12 \/ 20/));
+      await expect(at('.charm')).toHaveText(Array(4).fill('護符'));
+      await expect(at('.passive')).toHaveText(['引雷', '燃燒', '冰晶反擊 0', '吸血×0 0/15']);
+      expect(await values(at('#rivalCards [data-suit]'), 'data-suit')).toEqual(fill(48, 0));
+      for (const i of hands.keys()) expect(await values(cards(i))).toEqual(hands[i]);
+    };
+    await fresh();
+    for (const i of hands.keys()) await pair(i, 1);
+    await expect(at('.active')).toHaveText(Array(4).fill(/20 \/ 20/));
+    await at('.active').evaluateAll(buttons => {
+      for (let k = 0; k < 2; k++) buttons.forEach(b => (b as HTMLButtonElement).click());
+    });
+    await idle();
+    await expect(at('#dh')).toHaveText('708 / 816');
+    await expect(at('.hearts')).toHaveText(['♥ 12', '♥ 12', '♥ 12', '♥ 10']);
+    for (const i of [1, 2, 3]) expect(await values(cards(i))).toEqual(tails[i]);
+    await pair(3, 4);
+    await pair(2, 3);
+    await pair(1, 1);
+    await expect(at('#advance')).toBeVisible();
+    await expect(at('#dh')).toHaveText('638 / 816');
+    await expect(at('.active')).toHaveText([/雷 1 \//, /火 0 \//, /冰 5 \//, /暗 4 \//]);
+    await play('#book');
+    const report = at('#report');
+    for (const text of ['隊伍威力 178', '迅雷斬', '爆炎斬', '冰晶護盾', '冰晶反擊 6', '狂暴', '有效暗傷 24']) {
+      await expect(report).toContainText(text);
+    }
+    await expect(report).toContainText(boss === 'crab' ? '下招 漲潮浪湧' : '下招 星霜吐息');
+    await expect(at('#report .recap')).toHaveText([/千鳥.*42 點/, /焰華.*56 點/, /雪乃.*28 點/, /夜月.*52 點/]);
+    await play('#guidebook button');
+    if (boss === 'crab') {
+      await play('#retry');
+      await fresh();
+    }
+    await leave();
+    const rows = page.locator('#formation tbody tr');
+    if (boss === 'dragon') {
+      await expect(rows).toHaveText([/1P.*千鳥.*42.*12/, /2P.*焰華.*56.*12/, /3P.*雪乃.*28.*12/, /4P.*夜月.*52.*11/]);
+      await expect(rows.nth(2)).toContainText('反擊 6');
+    } else {
+      await expect(page.locator('[data-go="review"]')).toHaveCount(0);
+      await expect(rows).toHaveCount(4);
+    }
+    await launch();
+    await fresh();
+  });
+}
+
+for (const boss of ['crab', 'dragon'] as const) {
+  test(boss + ' 三人混合隊伍中途接管九連，跨階擊殺後保留控制權與單份獎勵', async ({ page }, info) => {
+    const { port, at, play, pair, idle, launch } = party(page, info.project.use.hasTouch);
+    const half = [0, 1, 0, 1, 0, 1, 0, 1, 0];
+    const hand = [...half, ...half];
+    await opening(page, boss, [hand, hand, hand], 0);
+    await port('.bossCard[data-kind="' + boss + '"]');
+    for (const seat of [0, 2]) {
+      await port('[data-seat="' + seat + '"]');
+      await port('[data-hero="homura"]');
+    }
+    await port('#teamMode');
+    await launch();
+    // 只在看到電腦已經開始出招後才接管，保留尚未使用的第二對。
+    await play('#lane2 .who');
+    await expect(at('#lane2 .message.live')).toBeVisible();
+    await play('#lane2 .who');
+    await idle();
+    await expect(at('#lane2 .who')).toContainText('手動');
+    await expect(at('#lane2 .active')).toBeEnabled();
+    await expect(at('#lane2 .pairs')).toHaveText('◆◇');
+    await expect(at('#dh')).toHaveText('512 / 612'); // 90 + 燃燒 10，僅一次。
+    await play('#lane2 .who');
+    await expect(at('#lane2 .pairs')).toHaveText('✓');
+    await expect(at('#dh')).toHaveText('478 / 612'); // 電腦開爆炎斬後追擊。
+    for (const seat of [0, 1]) {
+      await pair(seat, 8);
+      await play('#lane' + seat + ' .accept');
+      await idle();
+    }
+    await expect(at('#dh')).toHaveText('242 / 612');
+    await expect(at('#cargo')).toContainText('2/3');
+    await expect(at('#round')).toContainText(boss === 'crab' ? '深海漩渦' : '滿月咆哮');
+    await play('#advance');
+    await play('#skipCast');
+    await expect(at('#lane2 .pairs')).toHaveText('✓');
+    await pair(0, 1);
+    await play('#lane0 .accept');
+    await idle();
+    await pair(1, 1);
+    await expect(at('#tip')).toContainText('跳過第四階');
+    await play('#advance');
+    await expect(page.locator('.recap')).toContainText('跨階擊殺');
+    await expect(page.locator('.recipe b')).toHaveText(['＋3', '＋1']);
+    await expect(page.locator('#formation tbody tr')).toHaveText([/1P.*手動/, /2P.*手動/, /3P.*電腦/]);
+    await port('#quests');
+    await expect(page.locator('#teamMode')).toHaveText('混合隊伍');
+    await expect(page.locator('.quest h2')).toContainText('跳階 1 次');
+  });
+}
+
+test('白龍終階星牌重試不重抽，兩人破月後回港保留月華核心', async ({ page }, info) => {
+  const { port, at, play, cards, pair, launch } = party(page, info.project.use.hasTouch);
+  await opening(page, 'dragon', [fill(18, 0), fill(18, 0)], 0, .1);
+  await port('.bossCard[data-kind="dragon"]');
+  await port('[data-n="2"]');
+  await port('[data-seat="1"]');
+  await port('[data-hero="chidori"]');
+  await port('#teamMode');
+  await launch();
+  for (const n of [18, 22, 26]) {
+    await expect(cards(0)).toHaveCount(n);
+    await pair(0, 1);
+    await pair(1, 1);
+    if (n === 26) {
+      await expect(at('#tip')).toContainText('「星」牌');
+      await play('#book');
+      await expect(at('#report')).toContainText('1P 追擊、2P 追擊');
+      await play('#guidebook button');
+    }
+    await play('#advance');
+    await play('#skipCast');
+  }
+  await expect(at('#dh')).toHaveText('24 / 408');
+  await expect(at('.card[data-c="4"]')).toHaveCount(56);
+  await pair(1, 0);
+  await play('#retry');
+  await expect(at('.card[data-c="4"]')).toHaveCount(56);
+  await pair(0, 1);
+  await play('#advance');
+  await expect(page.locator('.recap')).toContainText('成功取得月華核心');
+  await expect(page.locator('.recipe b')).toHaveText(['＋3', '＋1']);
+  await port('[data-go="review"]');
+  await expect(page.locator('#practiceHand .card[data-c="4"]')).toHaveCount(28);
+});
+
+test('兩位焰華同時開招只燒僅有三火，電腦保留充能仍能收招，隊友倒下不換階', async ({ page }, info) => {
+  const { port, at, play, cards, pair, launch } = party(page, info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent === window) return;
+    // 雙鉗取走兩側各三欄，中央只留下三火。後續補牌都是冰。
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      bytes.fill(1);
+      if (bytes.length === 60) bytes.forEach((_, i) => {
+        if (i % 10 < 3 || i % 10 > 6 || i < 6) bytes[i] = 0;
+      });
+      return bytes;
+    } });
+    Math.random = () => .5;
+  });
+  await page.goto('/');
+  await port('[data-n="2"]');
+  await port('[data-hero="homura"]');
+  await port('#teamMode');
+  await launch();
+  await pair(0, 1);
+  await pair(1, 1);
+  await expect(at('#rivalCards [data-suit="0"]')).toHaveCount(3);
+  await at('.active').evaluateAll(buttons => buttons.forEach(b => (b as HTMLButtonElement).click()));
+  await expect(at('.active')).toHaveText([/火 0 \/ 20/, /陣無火牌 20 \/ 20/]);
+  await play('#lane1 .who');
+  await expect(at('#advance')).toBeVisible();
+  await expect(at('#dh')).toHaveText('262 / 408');
+  await play('#advance');
+  await play('#skipCast');
+  await expect(at('#lane1 .pairs')).toHaveText('✓');
+  await expect(at('#lane1 .active')).toContainText('20 / 20');
+  await expect(cards(0)).toHaveCount(24);
+  await pair(0, 0);
+  await pair(0, 0);
+  await play('#lane0 .accept');
+  await expect(at('#advance')).toHaveText('回港結算');
+  await expect(at('#dh')).toHaveText('188 / 408');
+  await expect(at('#stage')).toHaveAttribute('data-form', '1');
+  await play('#book');
+  await expect(at('#report')).toContainText('隊員倒下');
+  await expect(at('#report')).toContainText('防禦 6 格，剩牌 20 張，框外 14 張');
+  await expect(at('#report')).not.toContainText('下招');
+  await play('#guidebook button');
+  await play('#advance');
+  await expect(page.locator('.recap h2')).toHaveText('討伐失敗');
+  await expect(page.locator('#formation tbody tr')).toHaveText([/1P.*倒下/, /2P.*電腦/]);
+  await launch();
+  await expect(at('#lane0 .hearts')).toHaveText('♥ 12');
+  await expect(at('#lane0 .active')).toContainText('12 / 20');
+});
+
+test('交給電腦後，有連消才用迅雷斬，保留充能的千鳥與開狂暴的夜月都會收招', async ({ page }, info) => {
+  const { port, at, play, pair, launch } = party(page, info.project.use.hasTouch);
+  await opening(page, 'crab', [
+    fill(18, 1),
+    [...fill(8, 2), 3, 2, 0, 3, 0, 1, 2, 1, 0, 2],
+    [...fill(8, 2), ...fill(9, 0), 2],
+    [...fill(8, 3), 0, 3, 3, 1, 2, 2, 1, 3, 3, 0],
+  ]);
+  await port('[data-n="4"]');
+  await port('#teamMode');
+  for (const i of [1, 2]) {
+    await port('[data-seat="' + i + '"]');
+    await port('[data-hero="chidori"]');
+  }
+  await launch();
+  for (const i of [0, 1, 2, 3]) await pair(i, 1);
+  await expect(at('.active')).toHaveText([/12 \//, /20 \//, /20 \//, /20 \//]);
+  await expect(at('#lane2 .active')).toBeEnabled();
+  await expect(at('#lane2 .card[data-c="2"]')).toHaveCount(1);
+  await play('#partner');
+  await expect(at('#advance')).toBeVisible();
+  // 3P 不花充能斬掉孤雷，改在第二對用引雷把它配掉。
+  await expect(at('.active')).toHaveText([/雷 12 \//, /雷 1 \//, /無雷牌 20 \//, /暗 4 \//]);
+  await expect(at('#lane3 .hearts')).toHaveText('♥ 11');
+  await play('#book');
+  await expect(at('#report p').filter({ hasText: '迅雷斬' })).toHaveCount(1);
+  await expect(at('#report')).toContainText('引雷・');
+  await expect(at('#report p').filter({ hasText: '狂暴' })).toHaveCount(1);
+  await expect(at('#report')).toContainText('有效暗傷 24 點，回復 1 血');
+});

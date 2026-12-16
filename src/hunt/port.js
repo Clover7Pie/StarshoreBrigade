@@ -2,7 +2,7 @@ import './port.css';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
 import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
-import { heroes, heroIds, partyFor } from './heroes';
+import { handMove, heroes, heroIds, partyFor } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
@@ -20,6 +20,7 @@ const save={crab:chamber(),dragon:chamber(),wear:'basic',skill:'thunder',target:
  team:3,maxTeam:2,manual:'',party:partyFor(),sound:true};
 const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
 const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
+const driverFor=i=>i&&!save.manual.includes(String(i+1))?'電腦':'手動';
 const validManual=value=>typeof value==='string'&&/^[234]*$/.test(value);
 // 只更新本次出戰的隊友，保留縮編前的其他席位。
 function setManual(manual){
@@ -83,8 +84,7 @@ function tell(text){
 function formation(){
  const selected=save.party[seat],spec=heroes[selected],suit=symbols[spec.element];
  const seats=save.party.slice(0,save.team).map((id,i)=>{
-   const driver=i&&!save.manual.includes(String(i+1))?'電腦':'手動';
-   return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driver+'</small>'+heroes[id].name+'</button>';
+   return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driverFor(i)+'</small>'+heroes[id].name+'</button>';
  });
  const options=heroIds.map(id=>'<button data-go="choose" data-hero="'+id+'" '+pressed(selected===id)+'>'+
    icon('ic'+heroes[id].element,'sigil')+heroes[id].name+'</button>');
@@ -160,6 +160,22 @@ function progress(t){
  return '<button class="studyLink" data-go="school" data-skill="'+(unlocked||next||save.skill)+'">'+
    icon('arts')+'劍術熟練度 ＋'+gain+'<span>'+label+' ›</span></button>';
 }
+// 只呈現本次回港的那一波。戰鬥數值不寫入編成或下一次討伐。
+function waveReport(){
+ const {wave,life,rows,boss}=lastHunt;
+ const total=rows.reduce((sum,r)=>sum+r.power,0);
+ return '<div class="waveTitle"><b>第 '+wave+' 波・合計 '+total+' 點</b><span>'+
+   (life?'首領剩 '+life+' 血':data[boss].name+'倒下')+'</span></div>'+
+   '<table class="waveRows"><thead><tr><th>隊員</th><th>威力</th><th>生命</th><th>剩牌／防禦</th><th>充能</th></tr></thead><tbody>'+
+   rows.map((r,i)=>{
+     const hero=save.party[i],spec=heroes[hero];
+     const counter=r.counter==null?'':'<small>反擊 '+r.counter+'</small>';
+     return '<tr><th scope="row"><div><svg viewBox="'+portraitBox+'" role="img" aria-label="'+spec.name+'・'+spec.job+'">'+portraits[hero]+
+       '</svg><span>'+(i+1)+'P '+spec.name+'<small>'+driverFor(i)+'</small></span></div></th>'+
+       '<td>'+r.power+counter+'</td><td>'+(r.health||'<strong>倒下</strong>')+'</td>'+
+       '<td>'+r.remaining+' / '+r.defense+'</td><td>'+r.charge+'</td></tr>';
+   }).join('')+'</tbody></table>';
+}
 function report(){
  const t=lastHunt,id=t.boss,d=data[id],r=save[id];
  const title=t.won?'討伐成功':t.dead?'討伐失敗':'已回港';
@@ -180,8 +196,10 @@ function render(focus=''){
  $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
  for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
  $('spark').hidden=!keys.some(craftable);
- $('formation').hidden=mode!=='quests';
- if(mode==='quests')$('formation').innerHTML=formation();
+ const panel=$('formation');
+ panel.hidden=mode!=='quests'&&mode!=='report';
+ panel.setAttribute('aria-label',mode==='report'?'回港戰況':'出戰編成');
+ if(!panel.hidden)panel.innerHTML=mode==='report'?waveReport():formation();
  $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():report();
  if(focus)$('content').querySelector(focus)?.focus({preventScroll:true});
 }
@@ -230,12 +248,13 @@ window.addEventListener('message',e=>{
  const reward=m.won?3:m.paid;
  if(reward>t.paid){r.ore+=reward-t.paid;t.paid=reward}
  if(m.won&&!t.won){t.won=true;r.wins++;r.core++;t.skip=!!m.skip;if(t.skip)r.skips++}
- t.peak=Math.max(t.peak,m.peak);r.best=Math.max(r.best,t.peak);
+ t.peak=m.peak;r.best=Math.max(r.best,t.peak);
  t.wave=m.wave;t.dead=m.dead;
  save.sound=!!m.sound;setManual(m.manual);
  write();
  if(m.event==='finish'){
    t.opening=m.opening;
+   t.rows=m.rows;t.life=m.life;
    lastHunt=t;trip=null;
    $('field').hidden=true;$('field').replaceChildren();t.frame=null;
    $('port').hidden=false;show('report');document.querySelector('#content .primary').focus({preventScroll:true});
@@ -356,10 +375,11 @@ function resetTrial(){
  roundID++;busy=false;done=false;chosen=-1;gesture=null;demoPair=[];
  const active=trainingSkill(),spec=active?skills[trialId]:swords[trialId];
  $('tech').textContent=active?spec.name:spec.art;
- $('instruction').textContent=spec.rule;
- $('clue').textContent=singleCut()?'提示一張':'提示一對';
  const replay=lastHunt?.opening;
  const reviewing=row===replay?.row;
+ const effect=!active&&reviewing?(replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':''):'';
+ $('instruction').textContent=spec.rule+(effect?'，含實戰'+effect+'效果':'');
+ $('clue').textContent=singleCut()?'提示一張':'提示一對';
  $('handType').textContent=reviewing?'1P 第 '+replay.wave+' 波':row===sampleHand?'示範牌':'隨機牌';
  $('lastHand').disabled=reviewing;
  $('firstHand').disabled=row===sampleHand;
@@ -399,7 +419,10 @@ function clue(){
 async function tryAction(a,b){
  if(busy||done||!legal(a,b))return;
  const token=++roundID,id=trialId,active=trainingSkill();
- const steps=cascade(row,a,b),move=resolveMove(row,steps,active);
+ const steps=cascade(row,a,b),replay=lastHunt?.opening;
+ const move=!active&&row===replay?.row
+   ?handMove(replay.hero,row,steps,false,0,replay.enraged)
+   :resolveMove(row,steps,active);
  const label=active?skills[id].name:row[a]===row[b]?'同色配對':swords[id].art;
  const result=$('trialResult');
  chosen=-1;demoPair=[];markTrial();busy=true;hand.inert=true;$('clue').disabled=true;
