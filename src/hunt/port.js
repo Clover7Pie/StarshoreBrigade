@@ -1,20 +1,18 @@
 import './port.css';
 import { openProgress } from './progress';
+import { bosses, elements } from './roster';
+import { commissions } from './commissions';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
-import { skillIds, skills, mastery, recipe, skillOptions, validTarget } from './skills';
+import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
 import { handMove, heroes, heroIds } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 $('town').src = town;
-const data={
- crab:{name:'潮甲巨蟹',place:'赤礁淺灘',blade:'赤潮劍',ore:'潮甲',core:'赤潮核心',hint:'單招達到 4 連就能震碎牌陣，削弱巨蟹的下一波攻勢。',look:'赤金劍刃、橘紅披巾與珊瑚護手'},
- dragon:{name:'月冠白龍',place:'月冠海崖',blade:'月華劍',ore:'月鱗',core:'月華核心',hint:'咆哮時，兩人各打出 4 連或追擊，就能合力破月。',look:'月白劍刃、紫色披巾與弦月護手'},
- basic:{blade:'星岸旅劍',look:'海藍劍身與紅色披巾'}
-};
-const keys=['crab','dragon'],weapons=['basic',...keys];
+const data={...bosses,basic:{blade:swords.basic.name}};
+const keys=commissions.ids,weapons=['basic',...keys];
 const {save,persist}=openProgress(keys);
 const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
 const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
@@ -34,7 +32,7 @@ let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let lesson=save.skill,fromReport=false;
 let seat=0;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
-const beast=id=>'<svg class="beast" aria-hidden="true" viewBox="'+(id==='crab'?'499 54 505 265':'525 9 477 336')+'"><use href="#beast'+id+'"/></svg>';
+const beast=id=>commissions.get(id).portrait;
 const owned=id=>id==='basic'||save[id].owned;
 const craftable=id=>!owned(id)&&save[id].ore>=recipe.ore&&save[id].core>=recipe.core;
 const pressed=on=>'aria-pressed="'+(!!on)+'"';
@@ -74,7 +72,7 @@ function guild(){
    let d=data[id],s=save[id];
    return '<button class="bossCard" data-kind="'+id+'" data-go="boss" '+pressed(id===k)+'>'+beast(id)+'<b>'+d.name+'</b><small>'+d.place+'</small></button>'
  }).join('')+'</div>'+
- '<div class="quest" data-kind="'+k+'"><h2>'+task.name+'<span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>'+task.hint+'</p>'+
+ '<div class="quest" data-kind="'+k+'"><h2>'+task.name+'<span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>弱點 '+elements[task.weak]+'　抗性 '+elements[task.resist]+'　'+task.hint+'</p>'+
  '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3</span><span>'+icon('gem')+task.core+' ×1</span><span class="source">'+task.blade+' ›</span></button></div>'+
  '<div class="crew"><label>隊伍人數</label><div class="controls" role="group" aria-label="隊伍人數">'+[2,3,4].map(n=>'<button data-go="team" data-n="'+n+'" '+pressed(n===save.team)+'>'+n+' 人</button>').join('')+'</div>'+
  '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button></div>'+
@@ -190,6 +188,7 @@ function enter(){
  const id=crypto.getRandomValues(new Uint32Array(2)).join('-');
  const frame=document.createElement('iframe');
  const key=save.target;
+ if(!commissions.get(key))return tell('這份委託尚未開放');
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
  const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',skin:save.wear,party:save.party.slice(0,save.team).join(',')});
@@ -284,7 +283,7 @@ $('port').addEventListener('click',e=>{
  }
 });
 
-const symbols=['火','冰','雷','暗'];
+const symbols=[...elements];
 const dojo=$('dojo'),hand=$('practiceHand'),rack=$('trialRack');
 const sampleHand=[0,3,1,2,0,3,2,1,3,0,2,0,3,3,3,2,2,0,3,2];
 let row=sampleHand,trialId='basic',bestOnHand={},roundID=0,chosen=-1,gesture=null,demoPair=[],busy=false,done=false;
@@ -312,7 +311,7 @@ function openDojo(id, initial=sampleHand){
    ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
    :'自由試用三把劍。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  $('lastHand').hidden=!lastHunt?.opening;
- symbols[4]=lastHunt?.boss==='crab'?'潮':'星';
+ symbols[4]=data[lastHunt?.boss??save.target].fifth;
  rack.innerHTML=(active?skillIds:weapons).map(k=>
    '<button '+(active?'data-skill':'data-kind')+'="'+k+'" data-trial="'+k+'">'+
    (active?skillIcon(k):icon('sword','icon'))+'<span>'+(active?skills[k].name:data[k].blade)+'<small></small></span></button>'

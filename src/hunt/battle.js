@@ -1,4 +1,6 @@
 import './battle.css';
+import { elements } from './roster';
+import { commissions } from './commissions';
 import { attackPath } from './attack-path';
 import { thunder, partition, skillName, swords, validPair, cascade, deal } from './rules';
 import { maxCharge, skillOptions, validTarget } from './skills';
@@ -10,7 +12,7 @@ import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
-const symbols=['火','冰','雷','暗'], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
+const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 
 const openingCharge=12;
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
@@ -19,24 +21,13 @@ const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('c
 const dragonHP=204*crew,baseDefense=6,wardBonus=3;
 const roarDamage=3,breakChain=4;
 const stage=$('stage'),call=$('callout');
-const enemies={
-  crab:{name:'潮甲巨蟹',short:'巨蟹',forms:['淺灘','漲潮','巨浪','怒海'],
-    moves:[
-     {id:'pincer',short:'雙鉗',title:'雙鉗交擊',line:'雙鉗從左右夾入'},
-     {id:'surf',short:'潮湧',title:'漲潮浪湧',line:'潮浪由下向上湧起'},
-     {id:'eddy',short:'漩渦',title:'深海漩渦',line:'漩渦捲起中央的牌'},
-     {id:'breaker',short:'怒潮',title:'怒潮崩岸',line:'兩道巨浪相撞'}
-    ]},
-  dragon:{name:'月冠白龍',short:'白龍',forms:['初月','霜月','滿月','月蝕'],
-    moves:[
-     {id:'wind',short:'翼掃',title:'翼掃',line:'上、下兩道風刃'},
-     {id:'ice',short:'吐息',title:'星霜吐息',line:'寒霜沿錐形擴散'},
-     {id:'moon',short:'咆哮',title:'滿月咆哮',line:'月輪即將墜落'},
-     {id:'moon',short:'月蝕',title:'月蝕咆哮',line:'蝕月即將墜落'}
-    ]}
-};
-const enemyId=settings.get('boss')==='dragon'?'dragon':'crab',enemy=enemies[enemyId],isCrab=enemyId==='crab';
-symbols.push(isCrab?'潮':'星');glow.push('#60ffd4');
+const enemy=commissions.get(settings.get('boss')??'crab');
+if(!enemy){
+  document.body.textContent='這份委託尚未開放，請回港重新選擇。';
+  throw Error('找不到對應的討伐委託');
+}
+const enemyId=enemy.id,isCrab=enemyId==='crab';
+symbols.push(enemy.fifth);glow.push('#60ffd4');
 $('ic4').querySelector(isCrab?'.dragonMark':'.crabMark').remove();
 const fifthName='「'+symbols[4]+'」';
 const lastForm=enemy.forms.length-1;
@@ -52,7 +43,7 @@ if(['crab','dragon'].includes(skin)){
 $('cargoName').textContent=enemy.name;
 let paid=0,settled=false;
 let bestOpening = null;
-const material=isCrab?'潮甲':'月鱗';
+const material=enemy.ore;
 const renderCargo=()=>{$('cargo').textContent=material+' '+paid+'/3'+(settled?' ＋核心':'')};
 renderCargo();
 function notifyPort(event){

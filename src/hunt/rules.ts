@@ -1,10 +1,12 @@
+import { bosses } from './roster';
+
 // 火、冰、雷、暗為一般牌，第五格留給各首領的終階屬性。
 export const thunder = 2;
 const normalColors = 4;
 export const swords = {
   basic: { name: '星岸旅劍', art: '同色配對', span: 0, rule: '第一對選任意兩張同色牌', color: '#8ef5e6' },
-  crab: { name: '赤潮劍', art: '並斬', span: 1, rule: '第一對也能配相鄰的兩張異色牌', color: '#ffb575' },
-  dragon: { name: '月華劍', art: '穿月', span: 2, rule: '第一對也能配隔一張的兩張異色牌', color: '#d1b8ff' },
+  crab: { name: bosses.crab.blade, art: bosses.crab.art, span: 1, rule: '第一對也能配相鄰的兩張異色牌', color: '#ffb575' },
+  dragon: { name: bosses.dragon.blade, art: bosses.dragon.art, span: 2, rule: '第一對也能配隔一張的兩張異色牌', color: '#d1b8ff' },
 } as const;
 export type Weapon = keyof typeof swords;
 type Row = readonly number[];

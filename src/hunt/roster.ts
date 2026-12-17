@@ -1,0 +1,95 @@
+// 委託、戰場、工坊及圖鑑共用的固定資料。牌色沿用手牌上的數字。
+export const elements = ['火', '冰', '雷', '暗'] as const;
+const [fire, ice, thunder, dark] = [0, 1, 2, 3] as const;
+type Element = typeof fire | typeof ice | typeof thunder | typeof dark;
+type Four<T> = readonly [T, T, T, T];
+type Move = { id: string; title: string; short: string; line: string };
+type Boss = {
+  name: string; short: string; place: string; weak: Element; resist: Element; fifth: string;
+  blade: string; art: string; passive: string; ore: string; core: string; hint: string;
+  forms: Four<string>; moves: Four<Move>;
+};
+
+// 尚未接上演出的首領先以招式名稱作預告。
+function stages(id: string, forms: Four<string>, titles: Four<string>) {
+  const move = (i: number) => ({ id: id + (i + 1), title: titles[i], short: forms[i], line: titles[i] });
+  return { forms, moves: [move(0), move(1), move(2), move(3)] as const };
+}
+
+export const bosses = {
+  crab: {
+    name: '潮甲巨蟹', short: '巨蟹', place: '赤礁淺灘', weak: thunder, resist: fire, fifth: '潮',
+    blade: '赤潮劍', art: '並斬', passive: '堅硬甲殼', ore: '潮甲', core: '赤潮核心',
+    hint: '單招達到 4 連就能震碎牌陣，削弱巨蟹的下一波攻勢。',
+    forms: ['淺灘', '漲潮', '巨浪', '怒海'],
+    moves: [
+      { id: 'pincer', short: '雙鉗', title: '雙鉗交擊', line: '雙鉗從左右夾入' },
+      { id: 'surf', short: '潮湧', title: '漲潮浪湧', line: '潮浪由下向上湧起' },
+      { id: 'eddy', short: '漩渦', title: '深海漩渦', line: '漩渦捲起中央的牌' },
+      { id: 'breaker', short: '怒潮', title: '怒潮崩岸', line: '兩道巨浪相撞' },
+    ],
+  },
+  dragon: {
+    name: '月冠白龍', short: '白龍', place: '月冠海崖', weak: fire, resist: thunder, fifth: '星',
+    blade: '月華劍', art: '穿月', passive: '月光追擊', ore: '月鱗', core: '月華核心',
+    hint: '咆哮時，兩人各打出 4 連或追擊，就能合力破月。',
+    forms: ['初月', '霜月', '滿月', '月蝕'],
+    moves: [
+      { id: 'wind', short: '翼掃', title: '翼掃', line: '上、下兩道風刃' },
+      { id: 'ice', short: '吐息', title: '星霜吐息', line: '寒霜沿錐形擴散' },
+      { id: 'moon', short: '咆哮', title: '滿月咆哮', line: '月輪即將墜落' },
+      { id: 'moon', short: '月蝕', title: '月蝕咆哮', line: '蝕月即將墜落' },
+    ],
+  },
+  lava: {
+    name: '熔獄炎蜥', short: '炎蜥', place: '熔岩火山', weak: ice, resist: fire, fifth: '熔',
+    blade: '煉獄劍', art: '獄炎', passive: '熔岩之心', ore: '熔晶', core: '煉獄核心',
+    hint: '先消掉炸彈。收招時每顆扣 1 血，每波最多扣 2 血。',
+    ...stages('lava', ['火星', '熔岩', '噴發', '煉獄'], ['火星飛濺', '熔岩吐息', '火山噴發', '煉獄大爆發']),
+  },
+  frost: {
+    name: '霜鏡九尾狐', short: '九尾狐', place: '永凍雪原', weak: fire, resist: ice, fifth: '鏡',
+    blade: '霜鏡劍', art: '鏡花', passive: '寒霜結界', ore: '冰尾', core: '霜鏡核心',
+    hint: '冰封牌不能直接配對。用連消或援護斬破冰。',
+    ...stages('frost', ['霜牙', '冰鏡', '吹雪', '零度'], ['霜牙', '冰鏡幻術', '九尾吹雪', '絕對零度']),
+  },
+  forest: {
+    name: '森冠巨鹿', short: '巨鹿', place: '遠古森林', weak: dark, resist: thunder, fifth: '芽',
+    blade: '翠森劍', art: '森羅', passive: '生命祝福', ore: '森角', core: '翠森核心',
+    hint: '每消掉一顆種子，巨鹿回復 2 血。留到收招就會枯萎。',
+    ...stages('forest', ['萌芽', '蔓生', '甦醒', '復甦'], ['萌芽', '蔓生', '古樹甦醒', '萬物復甦']),
+  },
+  thunder: {
+    name: '雷鳴天鵬', short: '天鵬', place: '暴風山巔', weak: ice, resist: thunder, fifth: '羽',
+    blade: '天雷劍', art: '雷火', passive: '雷霆充能', ore: '雷羽', core: '天雷核心',
+    hint: '全隊合力消齊指定顏色，讓天鵬墜落，收招時追加合擊。',
+    ...stages('thunder', ['雷羽', '雷雲', '萬雷', '天罰'], ['雷羽', '雷雲風暴', '萬雷轟頂', '天罰神雷']),
+  },
+  sand: {
+    name: '金沙帝蠍', short: '帝蠍', place: '流沙遺跡', weak: dark, resist: fire, fifth: '砂',
+    blade: '金沙劍', art: '破砂', passive: '沙漠獵手', ore: '金螯', core: '金沙核心',
+    hint: '第一對連消結束，流沙範圍內的牌會循箭頭移動一格。',
+    ...stages('sand', ['沙塵', '流沙', '沙暴', '沙海'], ['沙塵', '流沙漩渦', '黃金沙暴', '沙海大葬']),
+  },
+  silk: {
+    name: '幽絲蛛后', short: '蛛后', place: '地底洞窟', weak: fire, resist: dark, fifth: '絲',
+    blade: '幽蛛劍', art: '影縛', passive: '命運共鳴', ore: '幽絲', core: '幽蛛核心',
+    hint: '消掉蛛絲一端，隊友的同號牌也會消除，幫對方接出連消。',
+    ...stages('silk', ['牽絲', '蛛網', '纏繞', '千絲'], ['牽絲', '捕獵蛛網', '命運纏繞', '千絲萬劫']),
+  },
+  stone: {
+    name: '蒼岩玄龜', short: '玄龜', place: '浮空岩島', weak: thunder, resist: ice, fifth: '岩',
+    blade: '玄武劍', art: '震嶽', passive: '不動如山', ore: '岩甲', core: '玄武核心',
+    hint: '第一對破甲時傷害較低。把強攻留給第二對或追擊。',
+    ...stages('stone', ['岩甲', '山盾', '大地', '神山'], ['岩甲', '山岳之盾', '大地守護', '不動神山']),
+  },
+  eclipse: {
+    name: '蝕日魔狼', short: '魔狼', place: '黯月荒原', weak: thunder, resist: dark, fifth: '蝕',
+    blade: '蝕日劍', art: '日月', passive: '孤狼之魂', ore: '黑鬃', core: '蝕日核心',
+    hint: '天象每波交替。日蝕強化火、雷，月蝕強化冰、暗。',
+    ...stages('eclipse', ['暮色', '血月', '黑日', '日蝕'], ['暮色降臨', '血月狼嚎', '黑日降臨', '永恆日蝕']),
+  },
+} as const satisfies Record<string, Boss>;
+
+export type BossId = keyof typeof bosses;
+export const bossIds = Object.keys(bosses) as BossId[];
