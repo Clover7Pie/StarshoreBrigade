@@ -9,20 +9,21 @@ const values = (cards: Locator, attribute = 'data-c') =>
   cards.evaluateAll((nodes, attr) => nodes.map(n => Number(n.getAttribute(attr))), attribute);
 
 // 僅固定測試頁的發牌和抽選。依首領取牌順序反推開局牌陣，操作與驗證都從玩家畫面進行。
-async function opening(page: Page, boss: 'crab' | 'dragon', hands: number[][], extra = 1, random = .82) {
-  const deck = fill(30 * hands.length, extra);
+async function opening(page: Page, boss: 'crab' | 'dragon', hands: number[][], extra: number | number[] = 1, random = .82) {
+  const pattern = Array.isArray(extra) ? extra : [extra];
+  const deck = Array.from({ length: 30 * hands.length }, (_, i) => pattern[i % pattern.length]);
   const id = boss === 'crab' ? 'pincer' : 'wind';
   const { dest } = attackPath({ id, size: 18, baseSize: 18, bonus: 0 }, hands.length, deck.length);
   dest.forEach((slots, i) => slots.forEach((slot, j) => deck[slot] = hands[i][j]));
-  await page.addInitScript(({ deck, extra, random }) => {
+  await page.addInitScript(({ deck, pattern, random }) => {
     if (parent === window) return;
     Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
       if (bytes.length === deck.length) bytes.set(deck);
-      else bytes.fill(extra);
+      else bytes.forEach((_, i) => bytes[i] = pattern[i % pattern.length]);
       return bytes;
     } });
     Math.random = () => random;
-  }, { deck, extra, random });
+  }, { deck, pattern, random });
   await page.goto('/');
 }
 
@@ -50,6 +51,61 @@ function party(page: Page, touch = false) {
   };
   return { port, at, play, cards, idle, pair, launch, leave };
 }
+
+test('同波重試保留迅雷斬的抽選，改變配法後按現有雷牌判定', async ({ page }, info) => {
+  const { port, at, play, cards, pair, idle, launch } = party(page, info.project.use.hasTouch);
+  const tail = [0, 2, 0, 3, 1, 2, 1, 0, 1, 0];
+  await opening(page, 'crab', [[...fill(8, 2), ...tail], fill(18, 1)], 1, 0);
+  await port('[data-n="2"]');
+  await port('#teamMode');
+  await launch();
+  const cast = async () => {
+    await play('#lane0 .active');
+    await idle();
+    return values(cards(0));
+  };
+  await pair(0, 1);
+  const remaining = await cast();
+  expect(remaining).toEqual([3, 1, 2, 1, 0, 1, 0]);
+  const life = await at('#dh').textContent();
+  // 將下一次新抽選指向最後一張，重試這波仍要重現第一張。
+  await at('#stage').evaluate(() => { Math.random = () => .99; });
+  await play('#retry');
+  await pair(0, 1);
+  expect(await cast()).toEqual(remaining);
+  await expect(at('#dh')).toHaveText(life!);
+
+  // 改用引雷消除第一個雷牌組合，只剩第二張可接出連消。
+  await play('#retry');
+  await pair(0, 1);
+  await pair(0, 0);
+  expect(await cast()).toEqual([0, 3, 0, 1, 0]);
+});
+
+test('同波重試重現爆炎斬的八張目標與補牌次序', async ({ page }, info) => {
+  const { port, at, play, pair, idle, launch } = party(page, info.project.use.hasTouch);
+  // 火冰交錯使不同火牌被移除後的牌陣可辨認。
+  await opening(page, 'crab', [[...fill(8, 0), ...fill(10, 1)], fill(18, 1)], [0, 1], 0);
+  await port('[data-n="2"]');
+  await port('#teamMode');
+  await port('[data-hero="homura"]');
+  await launch();
+  const cast = async () => {
+    await pair(0, 1);
+    await play('#lane0 .active');
+    await idle();
+    return values(at('#rivalCards [data-suit]'), 'data-suit');
+  };
+  const first = await cast();
+  const life = await at('#dh').textContent();
+  await play('#book');
+  await expect(at('#report')).toContainText('燒掉 8 張');
+  await play('#guidebook button');
+  await at('#stage').evaluate(() => { Math.random = () => .99; });
+  await play('#retry');
+  expect(await cast()).toEqual(first);
+  await expect(at('#dh')).toHaveText(life!);
+});
 
 test('重試撤回舊起手，實戰試劍還原焰華的新第一對與燃燒傷害', async ({ page }, info) => {
   const { port, play, pair, launch, leave } = party(page, info.project.use.hasTouch);

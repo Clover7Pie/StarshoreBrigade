@@ -1080,13 +1080,19 @@ function setWidth(hand,size){
   hand.style.setProperty('--half',Math.ceil(size/2));
   hand.dataset.size=size;
 }
+// 只重播本波的技能亂數，讓改變出招後的選擇仍以當前候選牌判定。
+let rollIndex=0;
+function skillRoll(){
+  return start.rolls[rollIndex++]??=Math.random();
+}
 async function prepare(retry=false){
   for(const p of peers){clearTimeout(p.timer);p.timer=0}
   phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
   if(!retry){
     const plan=planTurn(dragonCards,patterns[formAt(boss)]);
-    start={boss,aid,best,bestOpening,plan,roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
+    start={boss,aid,best,bestOpening,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
   }
+  rollIndex=0;
   dragonPlan=start.plan;
   action=dragonPlan.spell;
   boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;
@@ -1157,7 +1163,7 @@ function compact(p,indices,ids,duration){
 // 把命中的火牌留在原位做短特效，牌陣本身立即補位，隊友不會再選到同一張。
 async function castFlames(p){
   const {used}=attackPath(nextSpell(),crew,dragonCards.length);
-  const {indices,points,draws}=selectFlames(dragonCards,used);
+  const {indices,points,draws}=selectFlames(dragonCards,used,skillRoll);
   if(!indices.size)return;
   const {active:name,element}=heroes[p.hero];
   p.state='moving';p.charge-=maxCharge;
@@ -1230,7 +1236,7 @@ async function execute(p,kind,a,b){
     if(p.hero==='homura')return castFlames(p);
     if(p.hero==='yukino')return castShield(p);
     if(p.hero==='yozuki')return castRage(p);
-    a=selectThunder(p.row);
+    a=selectThunder(p.row,skillRoll);
   }else if(helper){
     if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
   }else if(p.state!=='free'||p.left<1||!mayPair(p,a,b))return;
