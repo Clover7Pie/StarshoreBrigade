@@ -64,6 +64,7 @@ export type BossBattle = {
   score?(ctx: Encounter, seat: number, steps: readonly (readonly number[])[], field?: TacticField): number;
   followScore?(ctx: Encounter, seat: number, field?: TacticField): number;
   danger?(remaining: readonly HandCard[]): number;
+  stageState?(ctx: Encounter): string;
   hint?(ctx: Encounter): string;
   lane?(ctx: Encounter, seat: number): string;
   finish?(ctx: Encounter): { roar?: number; teamHit?: number; losses?: readonly number[] };

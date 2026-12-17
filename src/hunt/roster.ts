@@ -69,7 +69,13 @@ export const bosses = {
     name: '雷鳴天鵬', short: '天鵬', place: '暴風山巔', weak: ice, resist: thunder, fifth: '羽',
     blade: '天雷劍', art: '雷火', passive: '雷霆充能', ore: '雷羽', core: '天雷核心',
     hint: '全隊合力消齊指定顏色，讓天鵬墜落，收招時追加合擊。',
-    ...stages('thunder', ['雷羽', '雷雲', '萬雷', '天罰'], ['雷羽', '雷雲風暴', '萬雷轟頂', '天罰神雷']),
+    forms: ['雷羽', '雷雲', '萬雷', '天罰'],
+    moves: [
+      { id: 'thunder1', short: '雷羽', title: '雷羽', line: '金翅捲風，指定 2 色各 1 張' },
+      { id: 'thunder2', short: '雷雲', title: '雷雲風暴', line: '雙翼引來雷雲，指定 3 色各 1 張' },
+      { id: 'thunder3', short: '萬雷', title: '萬雷轟頂', line: '雷光交錯落地，指定 3 色各 2 張' },
+      { id: 'thunder4', short: '天罰', title: '天罰神雷', line: '雷環覆蓋山巔，指定 4 色各 2 張並加入羽牌' },
+    ],
   },
   sand: {
     name: '金沙帝蠍', short: '帝蠍', place: '流沙遺跡', weak: dark, resist: fire, fifth: '砂',

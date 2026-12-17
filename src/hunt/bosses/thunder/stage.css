@@ -1,0 +1,25 @@
+html[data-boss="thunder"] #round { --intent: #fff2a8; }
+html[data-boss="thunder"] #rival { --shine: #ffe58c; }
+html[data-boss="thunder"] #tip { color: #fff1ba; }
+
+#stage[data-condition="grounded"] .thunderBird {
+  transform: translateY(34px) rotate(-8deg);
+  transform-origin: 735px 155px;
+}
+#stage[data-condition="grounded"] .thunderRune { opacity: 0; }
+
+html[data-effects="full"] #stage .thunderCloud { animation: thunderClouds 5s ease-in-out infinite alternate; }
+html[data-effects="full"] #stage .thunderWind { animation: thunderWind 2.3s ease-in-out infinite alternate; }
+html:not([data-effects="simple"]) #stage .thunderBird { transition: transform .46s cubic-bezier(.45,.1,.95,.4); }
+html:not([data-effects="simple"]) #stage.casting:not(.aiming) .thunderLightning {
+  animation: thunderFlash .85s ease-out both;
+}
+html[data-effects="fast"] #stage .thunderBird { transition-duration: .17s; }
+html[data-effects="fast"] #stage.casting:not(.aiming) .thunderLightning { animation-duration: .38s; }
+
+@keyframes thunderClouds { to { transform: translateX(12px); opacity: .74; } }
+@keyframes thunderWind { to { transform: translate(-24px, 6px); opacity: .24; } }
+@keyframes thunderFlash {
+  0%, 45%, 100% { opacity: .3; }
+  30%, 62% { opacity: 1; }
+}

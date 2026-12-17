@@ -57,7 +57,7 @@ const drivers=seatCpuStyles(configuredStyles);
 if(simulation?.autoLead)drivers[0]=cpuStyleFor(configuredStyles?.[0]);
 const party=partyFor(settings.get('party')?.split(','));
 $('cargoName').textContent=enemy.name;
-let paid=0,settled=false,flawless=true;
+let paid=0,settled=false,flawless=true,teamHit=0;
 let bestOpening = null;
 const material=enemy.ore;
 const renderCargo=()=>{$('cargo').textContent=material+' '+paid+'/3'+(settled?' ＋核心':'')};
@@ -1090,6 +1090,7 @@ function tipText(){
   return peers.every(bot)?'你操作 1P，點隊友編號可換手':'點隊友編號可切換電腦和手動';
 }
 function refreshView(){
+  if(battle.stageState)stage.dataset.condition=battle.stageState(encounter);
   $('bossLife').classList.toggle('clutch',canFinishEarly());
   $('dh').textContent=boss+' / '+dragonHP;
   $('dragon').style.width=(100*boss/dragonHP)+'%';
@@ -1160,6 +1161,7 @@ function book(){
     '<p class="boss-log">'+enemy.name+' 剩 '+boss+' 血　'+outcome+
     (roarLoss?'。未能破月，咆哮每人承受 '+roarLoss+' 點':'')+'</p>'+
     (battle.hint?'<p>'+battle.hint(encounter)+'</p>':'')+
+    (teamHit?'<p>全隊合擊 '+teamHit+' 點</p>':'')+
     '<p>'+affinityText(enemy)+'。分色顯示燃燒、狂暴後的傷害 → 實際威力。每排各色的小數留到本波下一次命中。</p>'+
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?damageTaken(p):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
@@ -1199,7 +1201,7 @@ function skillRoll(){
 }
 async function prepare(retry=false){
   for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
-  phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
+  phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();
   if(!retry){
     const plan=planTurn(enemyId,formAt(boss,crew),crew,dragonCards);
     const board=beginEncounter(battle,plan.spell.form,wave,plan.hands);
@@ -1561,10 +1563,11 @@ async function checkEnd(){
     }
   }
   if(result.teamHit){
-    boss=Math.max(0,boss-result.teamHit);
-    total+=result.teamHit;
-    takeCards(result.teamHit);
-    banner('全隊合擊',result.teamHit+' 點',true);
+    teamHit=result.teamHit;
+    boss=Math.max(0,boss-teamHit);
+    total+=teamHit;
+    takeCards(teamHit);
+    banner('全隊合擊',teamHit+' 點',true);
     refresh();
     await wait(motion.matches?60:360);
   }
