@@ -14,7 +14,7 @@ import { skillFlash, swordFlash } from './sword-flash';
 const $=id=>document.getElementById(id);
 $('town').src = town;
 const data={...bosses,basic:{blade:swords.basic.name}};
-const keys=commissions.ids,weapons=['basic',...keys];
+const keys=commissions.ids,weapons=Object.keys(swords);
 const {save,persist}=openProgress(keys);
 const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
 const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
@@ -93,16 +93,16 @@ function guild(){
 }
 function smith(){
  const k=piece,d=data[k],r=save[k],have=owned(k),worn=seatWeapon(seat);
- return '<div class="shelf" role="group" aria-label="選擇武器">'+weapons.map(id=>{
+ return '<div class="shelf armory" role="group" aria-label="選擇武器">'+weapons.map(id=>{
    const mark=id===worn?'裝備中':owned(id)?'已持有':craftable(id)?'可鍛造':'未製作';
    return '<button class="item" data-kind="'+id+'" data-go="preview" '+pressed(id===k)+'>'+icon('sword','icon')+'<b>'+data[id].blade+'</b><small>'+mark+'</small></button>'
  }).join('')+'</div>'+
  '<div class="craft"><div class="preview" data-kind="'+k+'">'+icon('duelist','icon')+'<div><h2>'+d.blade+'</h2><p class="technique">'+swords[k].art+'　·　'+(seat+1)+'P '+heroes[save.party[seat]].name+'</p><p>'+swords[k].rule+'。</p></div></div>'+
  (k==='basic'?'<p>初始配備。選一把首領武器，查看需要的素材和討伐地點。</p>':
- '<p>'+(have?'已完成鍛造・剩餘素材':'鍛造需求・討伐'+d.name+'一次可集齊')+'</p><div class="recipe" data-kind="'+k+'">'+
+ '<p>'+d.place+'・'+d.name+'　／　'+(have?'鍛造後餘額':'鍛造需求')+'</p><div class="recipe" data-kind="'+k+'">'+
  line('scale',r.ore,d.ore,have?'':' / '+recipe.ore,r.ore>=recipe.ore)+line('gem',r.core,d.core,have?'':' / '+recipe.core,r.core>=recipe.core)+'</div>')+
  '</div><div class="tryTools"><button class="secondary" data-go="trial">同牌試劍</button>'+
- (have?primary(k===worn?'quests':'wear',k===worn?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source','前往'+d.name+'委託'))+'</div>'
+ (have?primary(k===worn?'quests':'wear',k===worn?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source',keys.includes(k)?'前往'+d.name+'委託':'委託尚未開放',!keys.includes(k)))+'</div>'
 }
 const skillIcon=id=>icon('ic'+skills[id].element,'sigil');
 function school(){
@@ -177,7 +177,7 @@ function render(focus=''){
  $('currentSkill').dataset.skill=save.skill;
  $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
  for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
- $('spark').hidden=!keys.some(craftable);
+ $('spark').hidden=!weapons.some(craftable);
  const panel=$('formation');
  panel.hidden=mode!=='quests'&&mode!=='report';
  panel.setAttribute('aria-label',mode==='report'?'回港戰況':'出戰編成');
@@ -257,10 +257,10 @@ $('port').addEventListener('click',e=>{
    if(equippedSkill(lesson,mastery(save))!==lesson)return;
    save.skill=lesson;write();render('.primary');tell('道場已裝備'+skills[lesson].name);break;
   case 'report':show('report');break;
-  case 'forge':forge(keys.find(craftable)||save.target);break;
+  case 'forge':forge(weapons.find(craftable)||save.target);break;
   case 'showWorn':forge(seatWeapon(seat));break;
   case 'recipe':forge(save.target);break;
-  case 'source':save.target=piece;write();show('quests');break;
+  case 'source':if(keys.includes(piece)){save.target=piece;write();show('quests')}break;
   case 'make':equip(true);break;
   case 'trial':openDojo(piece);break;
   case 'review':openDojo(lastHunt.opening.weapon, lastHunt.opening.row);break;
@@ -315,7 +315,7 @@ function showScores(){
   const id=btn.dataset.trial;
   btn.setAttribute('aria-pressed',String(id===trialId));
   const score=bestOnHand[id];
-  btn.querySelector('small').textContent=score?score.chain+' 連　'+score.power+' 點':'尚未出招';
+  btn.querySelector('small').textContent=score?score.chain+' 連　'+score.power+' 點':trainingSkill()?'尚未出招':swords[id].art;
  }
 }
 function openDojo(id, initial=sampleHand){
@@ -359,7 +359,7 @@ function resetTrial(){
  symbols[4]=target.fifth;
  dojo.querySelector('.dojoNote').textContent=active
    ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
-   :target.name+'・'+affinityText(target)+'。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
+   :target.name+'・'+affinityText(target)+'。所有劍都可試用。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  const effect=!active&&reviewing?(replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':''):'';
  $('instruction').textContent=spec.rule+(effect?'，含實戰'+effect+'效果':'');
  $('clue').textContent=singleCut()?'提示一張':'提示一對';

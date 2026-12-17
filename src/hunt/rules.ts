@@ -1,15 +1,38 @@
-import { bosses } from './roster';
+import { bosses, elements, type BossId } from './roster';
 
 // 火、冰、雷、暗為一般牌，第五格留給各首領的終階屬性。
 export const thunder = 2;
 const normalColors = 4;
-export const swords = {
-  basic: { name: '星岸旅劍', art: '同色配對', span: 0, rule: '第一對選任意兩張同色牌', color: '#8ef5e6' },
-  crab: { name: bosses.crab.blade, art: bosses.crab.art, span: 1, rule: '第一對也能配相鄰的兩張異色牌', color: '#ffb575' },
-  dragon: { name: bosses.dragon.blade, art: bosses.dragon.art, span: 2, rule: '第一對也能配隔一張的兩張異色牌', color: '#d1b8ff' },
-} as const;
-export type Weapon = keyof typeof swords;
 type Row = readonly number[];
+type Pair = (row: Row, a: number, b: number) => boolean;
+type Sword = { name: string; art: string; color: string; rule: string; pair: Pair };
+const distance = (span: number): Pair => (_, a, b) => Math.abs(a - b) === span;
+
+function sword(source: BossId, color: string, rule: string, pair: Pair) {
+  const { blade: name, art } = bosses[source];
+  return { name, art, color, rule: '第一對也能配' + rule, pair };
+}
+
+const fire = 0, ice = 1, dark = 3;
+function elementalSword(source: BossId, color: string, first: number, second: number) {
+  return sword(source, color, elements[first] + '＋' + elements[second], (row, a, b) =>
+    (row[a] === first && row[b] === second) || (row[b] === first && row[a] === second));
+}
+
+export const swords = {
+  basic: { name: '星岸旅劍', art: '同色配對', rule: '第一對選任意兩張同色牌', color: '#8ef5e6', pair: () => false },
+  crab: sword('crab', '#ffb575', '相鄰的兩張異色牌', distance(1)),
+  dragon: sword('dragon', '#d1b8ff', '隔一張的兩張異色牌', distance(2)),
+  lava: elementalSword('lava', '#ff9475', fire, dark),
+  frost: sword('frost', '#97deff', '從兩端數起位置相同的異色牌', (row, a, b) => a + b === row.length - 1),
+  forest: elementalSword('forest', '#a1f0a8', ice, dark),
+  thunder: elementalSword('thunder', '#ffe467', fire, thunder),
+  sand: sword('sand', '#ffdb88', '隔兩張的兩張異色牌', distance(3)),
+  silk: elementalSword('silk', '#e8a4ff', thunder, dark),
+  stone: elementalSword('stone', '#8edcd9', ice, thunder),
+  eclipse: elementalSword('eclipse', '#ff9aba', fire, ice),
+} satisfies Record<BossId | 'basic', Sword>;
+export type Weapon = keyof typeof swords;
 
 export function deal(size: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(size)), value => value % normalColors);
@@ -21,7 +44,7 @@ export function validPair(row: Row, a: number, b: number, surge = false, weapon:
       a < 0 || b < 0 || a >= row.length || b >= row.length) return false;
   if (row[a] === row[b]) return true;
   if (surge) return row[a] === thunder || row[b] === thunder;
-  return Math.abs(a - b) === swords[weapon].span;
+  return swords[weapon].pair(row, a, b);
 }
 
 // 每步保留原手牌的索引，讓動畫、傷害、充能都能讀到同一張牌。
