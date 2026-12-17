@@ -9,6 +9,6 @@ for (const id of bossIds) {
   if (id === 'crab' || id === 'dragon') continue;
   const portrait = playable.bossPortrait(id) ||
     `<svg class="beast" viewBox="0 0 90 60" aria-hidden="true"><text x="45" y="42" text-anchor="middle" fill="currentColor" font-size="24">${bosses[id].short}</text></svg>`;
-  samples.push({ id, story: '選單測試', portrait, battle: {} });
+  samples.push({ id, story: bosses[id].name + '的圖鑑測試故事', portrait, battle: {} });
 }
 export const commissions = createCommissions(samples);

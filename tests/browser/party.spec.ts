@@ -256,6 +256,13 @@ for (const boss of ['crab', 'dragon'] as const) {
     await port('#quests');
     await expect(page.locator('#teamMode')).toHaveText('混合隊伍');
     await expect(page.locator('.quest h2')).toContainText('跳階 1 次');
+    await port('#codex');
+    const entry = page.locator('.codexDetail');
+    await expect(entry.locator('header span')).toHaveText('完整圖鑑');
+    await expect(entry.locator('.codexRecords dd')).toHaveText(['1 次', '2 波', '9 連', '1 次', '1 次']);
+    await port('[data-go="codexForm"][data-form="3"]');
+    await expect(entry.locator('.codexStage figcaption b')).toHaveText(crab ? '怒潮崩岸' : '月蝕咆哮');
+    await expect(entry.locator('.codexStage .beast')).toBeVisible();
   });
 }
 

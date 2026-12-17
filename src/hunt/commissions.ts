@@ -22,9 +22,11 @@ export type BossPackage = {
   battle: BossBattle;
 };
 
-const originals: Array<{ id: 'crab' | 'dragon'; stage: BossStage; battle: BossBattle; portrait?: never }> = [
-  { id: 'crab', stage: crabStage, battle: crabBattle },
-  { id: 'dragon', stage: dragonStage, battle: dragonBattle },
+const originals: Array<{ id: 'crab' | 'dragon'; stage: BossStage; battle: BossBattle; story: string; portrait?: never }> = [
+  { id: 'crab', stage: crabStage, battle: crabBattle,
+    story: '赤礁淺灘退潮時，漁人把牠露出海面的甲殼認成礁石。漲潮後，巨蟹踏著湧浪離開礁穴，雙鉗能改變水流，將小船困在淺灘。牠的甲殼吸足海水後泛起赤光，撞出的兩道巨浪會在礁群中央合攏。' },
+  { id: 'dragon', stage: dragonStage, battle: dragonBattle,
+    story: '月冠白龍棲息在月冠海崖的洞穴。牠沿崖壁巡飛，翅尖捲起的氣流年復一年刻出岩上的霜痕。滿月時，額上的月冠能凝成一輪懸在海上的寒光。待月蝕降臨，光輪墜向崖下，海霧也會結成冰晶。' },
 ] as const;
 
 function portrait(id: BossId, stage: BossStage, form: number) {

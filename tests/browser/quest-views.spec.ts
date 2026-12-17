@@ -48,7 +48,7 @@ test('看板與世界地圖共用目標，重開可直接出發或回編成', as
   await expect(target('潮甲巨蟹')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('十份委託在看板及地圖中皆可點選並核對詳情', async ({ page }, info) => {
+test('十份委託在看板、地圖與圖鑑中皆可點選並核對詳情', async ({ page }, info) => {
   // 單獨建置選單測試頁，資料與產物都不進入發布目錄。
   const outDir = info.outputPath('ten');
   await build({
@@ -79,6 +79,44 @@ test('十份委託在看板及地圖中皆可點選並核對詳情', async ({ pa
         await expect(page.getByRole('button', { name: '出發討伐' })).toBeInViewport({ ratio: .95 });
       }
     }
+    const records = Object.fromEntries(bossIds.map((id, i) => [id,
+      i % 3 === 0 ? {} : i % 3 === 1 ? { seen: true } :
+        { wins: i, fastest: 2 + i, best: 6 + i, flawless: 0, skips: 1 },
+    ]));
+    const save = JSON.stringify({ ...records, target: 'dragon' });
+    await page.evaluate(raw => localStorage.setItem('starshore.hunt.port.25', raw), save);
+    await page.reload();
+    await expect(page.locator('.quest h2')).toContainText('月冠白龍');
+    const stored = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
+    const before = await stored();
+    await pick(page.getByRole('button', { name: '魔獸圖鑑', exact: true }));
+    const codex = page.getByRole('region', { name: '魔獸圖鑑' });
+    const detail = codex.locator('.codexDetail');
+    for (const [i, id] of bossIds.entries()) {
+      const boss = bosses[id];
+      await pick(codex.getByRole('button', { name: new RegExp(boss.name) }));
+      await expect(detail.getByRole('heading', { name: boss.name })).toBeVisible();
+      await expect(detail.locator('header span')).toHaveText(['尚未遭遇', '基本圖鑑', '完整圖鑑'][i % 3]);
+      if (i % 3 > 0) {
+        for (const label of [boss.place, boss.blade, boss.passive, '弱點 ' + elements[boss.weak], '抗性 ' + elements[boss.resist]]) {
+          await expect(detail).toContainText(label);
+        }
+      }
+      const final = detail.getByRole('button', { name: /第 4 階/ });
+      if (i % 3 === 2) {
+        await expect(detail).toContainText(boss.name + '的圖鑑測試故事');
+        await expect(detail.locator('.codexRecords dd')).toHaveText([i + ' 次', (2 + i) + ' 波', (6 + i) + ' 連', '0 次', '1 次']);
+        await pick(final);
+        await expect(detail.locator('.codexStage figcaption b')).toHaveText(boss.moves[3].title);
+        await expect(detail.locator('.codexStage .beast')).toBeVisible();
+      } else {
+        await expect(final).toHaveCount(0);
+        await expect(detail.locator('.codexStory')).toHaveCount(0);
+      }
+    }
+    await pick(page.getByRole('button', { name: '討伐委託', exact: true }));
+    await expect(page.locator('.quest h2')).toContainText('月冠白龍');
+    expect(await stored()).toBe(before);
   } finally {
     await server.close();
   }

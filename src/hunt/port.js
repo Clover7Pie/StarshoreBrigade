@@ -3,6 +3,7 @@ import { choosePassive, passiveSlot } from './passive-picker';
 import './quest-views.css';
 import { boardCards, drawMap, questViews } from './quest-views';
 import { cpuStyleFor, cpuStyles } from './cpu-styles';
+import { beastCodex } from './beast-codex';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { huntAccess, recordHunt, startHunt } from './records';
@@ -35,6 +36,7 @@ function write(){
  $('saveState').classList.toggle('error',!lasting);
 }
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
+let codexBoss=save.target,codexForm=0;
 let lesson=save.skill,fromReport=false;
 let seat=0;
 const loadout=i=>save.loadouts[i][save.party[i]];
@@ -181,16 +183,17 @@ function render(focus=''){
  renderWeapon();
  $('currentSkill').dataset.skill=save.skill;
  $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
- for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
+ for(const tab of ['quests','forge','school','codex'])$(tab).setAttribute('aria-pressed',mode===tab);
  $('spark').hidden=!weapons.some(craftable);
  const atlas=$('atlas');
- $('scene').hidden=onMap();
+ $('scene').hidden=onMap()||mode==='codex';
  drawMap(atlas,onMap()?save.target:null);
  const panel=$('formation');
  panel.hidden=mode!=='quests'&&mode!=='report';
  panel.setAttribute('aria-label',mode==='report'?'回港戰況':'出戰編成');
  if(!panel.hidden)panel.innerHTML=mode==='report'?waveReport():formation();
- $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():report();
+ $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():
+   mode==='codex'?beastCodex(save,codexBoss,codexForm):report();
  if(focus)($('content').querySelector(focus)||atlas.querySelector(focus))?.focus({preventScroll:true});
 }
 function show(tab){
@@ -261,6 +264,15 @@ $('port').addEventListener('click',e=>{
  const cmd=btn.dataset.go;
  switch(cmd){
   case 'quests':show('quests');break;
+  case 'codex':
+   if(mode!=='codex'){codexBoss=save.target;codexForm=0}
+   show('codex');break;
+  case 'codexBoss':
+   codexBoss=btn.dataset.kind;codexForm=0;
+   render('[data-go="codexBoss"][data-kind="'+codexBoss+'"]');break;
+  case 'codexForm':
+   codexForm=Number(btn.dataset.form);
+   render('[data-go="codexForm"][data-form="'+codexForm+'"]');break;
   case 'school':
    if(mode!=='school')fromReport=mode==='report';
    lesson=btn.dataset.skill||save.skill;
