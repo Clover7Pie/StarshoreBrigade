@@ -1,0 +1,30 @@
+html[data-boss="sand"] #round { --intent: #ffe5aa; }
+html[data-boss="sand"] #rival { --shine: #eac685; }
+html[data-boss="sand"] #duo .palm .card[data-mark] {
+  box-shadow: inset 0 -2px #f6cf87, inset 0 0 0 1px #f6cf87bb;
+}
+html[data-boss="sand"] #duo .palm .card[data-mark]::after {
+  color: #fff1c3;
+  background: #593958;
+  border: 1px solid #efbf7b;
+  font-weight: 900;
+}
+html[data-effects="full"] #stage:not(.casting,.defeated) #beastBody .sandTail {
+  animation-delay: var(--tail-delay, 0s);
+}
+html[data-effects="full"] #stage .sandDrift {
+  animation: sandDrift 7s ease-in-out infinite alternate;
+}
+html:not([data-effects="simple"]) #stage .sandRush {
+  animation: sandDrift 5.5s linear infinite alternate;
+}
+html:not([data-effects="simple"]) #stage.casting:not(.aiming) .sandRush {
+  animation: sandGust .8s ease-out both;
+}
+html[data-effects="fast"] #stage.casting:not(.aiming) .sandRush { animation-duration: .32s; }
+@keyframes sandDrift { to { transform: translateX(-21px) translateY(3px); } }
+@keyframes sandGust {
+  from { transform: translateX(130px) translateY(-25px); opacity: .35; }
+  38% { opacity: 1; }
+  to { transform: translateX(-115px); opacity: .5; }
+}

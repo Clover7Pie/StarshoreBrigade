@@ -81,7 +81,13 @@ export const bosses = {
     name: '金沙帝蠍', short: '帝蠍', place: '流沙遺跡', weak: dark, resist: fire, fifth: '砂',
     blade: '金沙劍', art: '破砂', passive: '沙漠獵手', ore: '金螯', core: '金沙核心',
     hint: '第一對連消結束，流沙範圍內的牌會循箭頭移動一格。',
-    ...stages('sand', ['沙塵', '流沙', '沙暴', '沙海'], ['沙塵', '流沙漩渦', '黃金沙暴', '沙海大葬']),
+    forms: ['沙塵', '流沙', '沙暴', '沙海'],
+    moves: [
+      { id: 'sand1', short: '沙塵', title: '沙塵', line: '尾刺挑動沙層，每排標記 4 張' },
+      { id: 'sand2', short: '流沙', title: '流沙漩渦', line: '流沙沒過石磚，每排標記 6 張' },
+      { id: 'sand3', short: '沙暴', title: '黃金沙暴', line: '三尾揚起金砂，每排標記 8 張' },
+      { id: 'sand4', short: '沙海', title: '沙海大葬', line: '沙海吞沒遺跡，每排標記 10 張並加入砂牌' },
+    ],
   },
   silk: {
     name: '幽絲蛛后', short: '蛛后', place: '地底洞窟', weak: fire, resist: dark, fifth: '絲',
