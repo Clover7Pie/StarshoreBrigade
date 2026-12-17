@@ -22,6 +22,9 @@ import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
 import { isHuntEffects, storedBattlePreferences, storeBattlePreferences } from './progress-settings';
 
+// 首領專屬演出樣式只送給戰鬥頁，和各自的場景一起獨立維護。
+import.meta.glob('./bosses/*/stage.css', { eager: true });
+
 const $=id=>document.getElementById(id);
 const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 

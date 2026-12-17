@@ -51,7 +51,13 @@ export const bosses = {
     name: '霜鏡九尾狐', short: '九尾狐', place: '永凍雪原', weak: fire, resist: ice, fifth: '鏡',
     blade: '霜鏡劍', art: '鏡花', passive: '寒霜結界', ore: '冰尾', core: '霜鏡核心',
     hint: '冰封牌不能直接配對。用連消或援護斬破冰。',
-    ...stages('frost', ['霜牙', '冰鏡', '吹雪', '零度'], ['霜牙', '冰鏡幻術', '九尾吹雪', '絕對零度']),
+    forms: ['霜牙', '冰鏡', '吹雪', '零度'],
+    moves: [
+      { id: 'frost1', short: '霜牙', title: '霜牙', line: '撕開寒霧，每排凍結 1 張牌' },
+      { id: 'frost2', short: '冰鏡', title: '冰鏡幻術', line: '冰鏡交錯，每排凍結 2 張牌' },
+      { id: 'frost3', short: '吹雪', title: '九尾吹雪', line: '九尾掀起雪浪，每排凍結 3 張牌' },
+      { id: 'frost4', short: '零度', title: '絕對零度', line: '極光折入冰鏡，每排凍結 4 張牌並加入鏡牌' },
+    ],
   },
   forest: {
     name: '森冠巨鹿', short: '巨鹿', place: '遠古森林', weak: dark, resist: thunder, fifth: '芽',

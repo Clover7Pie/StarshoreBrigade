@@ -1,0 +1,36 @@
+html[data-boss="frost"] #round { --intent: #d3f5ff; }
+html[data-boss="frost"] #rival { --shine: #a9e9ff; }
+html[data-boss="frost"] #rivalCards > i.lit:is(.frost1, .frost2, .frost3, .frost4) {
+  outline-color: #c8f7ff;
+  box-shadow: inset 0 0 9px #c8f7ff, 0 0 5px #85d7f8;
+}
+html[data-boss="frost"] #duo .palm .card[data-mark]::after {
+  background: #15395c;
+  border-radius: 2px;
+  clip-path: polygon(13% 0, 85% 0, 100% 28%, 100% 72%, 85% 100%, 13% 100%, 0 72%, 0 28%);
+  box-shadow: inset 0 0 5px #baf6ff;
+}
+html[data-boss="frost"] #duo .palm .card[data-mark] {
+  box-shadow: inset 0 0 0 1px #9fe9ff, inset 0 0 6px #95e8fc94;
+}
+
+html[data-effects="full"] .frostMirror {
+  animation: frostFloat 2.8s ease-in-out var(--mirror-delay, 0s) infinite alternate;
+}
+html[data-effects="full"] #stage:not(.casting,.defeated) #beastBody .frostTail {
+  animation-delay: var(--tail-delay, 0s);
+}
+html[data-effects="full"] .frostRibbon { animation: frostPolar 5s ease-in-out infinite alternate; }
+html:not([data-effects="simple"]) #stage.casting:not(.aiming) .frostFlurry {
+  animation: frostRush .9s ease-out both;
+}
+html[data-effects="fast"] #stage.casting:not(.aiming) .frostFlurry { animation-duration: .38s; }
+#stage.defeated .frostMirror { opacity: .24; }
+
+@keyframes frostFloat { to { transform: translateY(-8px); filter: drop-shadow(0 0 4px #97ddff); } }
+@keyframes frostPolar { to { transform: translate(13px, 9px); opacity: .68; } }
+@keyframes frostRush {
+  0% { opacity: 0; transform: translate(110px, -34px) scale(.8); }
+  35% { opacity: .8; }
+  100% { opacity: 0; transform: translate(-105px, 15px) scale(1.08); }
+}
