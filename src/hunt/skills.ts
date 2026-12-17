@@ -1,4 +1,5 @@
 import { cascade, thunder } from './rules';
+import { bossIds, type BossId } from './roster';
 
 export const maxCharge = 20;
 export const skills = {
@@ -13,9 +14,11 @@ export const recipe = { ore: 3, core: 1 };
 type Materials = { ore: number; core: number; owned: boolean };
 
 // 每把首領武器只能鍛造一次。加回用掉的素材，舊存檔與重試都沿用原本的領獎紀錄。
-export function mastery(save: { crab: Materials; dragon: Materials }) {
-  return [save.crab, save.dragon].reduce((sum, item) =>
-    sum + item.ore + item.core + (item.owned ? recipe.ore + recipe.core : 0), 0);
+export function mastery(save: Partial<Record<BossId, Materials>>) {
+  return bossIds.reduce((sum, id) => {
+    const item = save[id];
+    return item ? sum + item.ore + item.core + (item.owned ? recipe.ore + recipe.core : 0) : sum;
+  }, 0);
 }
 
 export function equippedSkill(id: unknown, points: number): Skill {

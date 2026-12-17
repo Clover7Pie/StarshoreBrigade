@@ -37,7 +37,7 @@ document.documentElement.dataset.boss=enemyId;
 const weapons=settings.get('weapons')?.split(',')??[];
 const party=partyFor(settings.get('party')?.split(','));
 $('cargoName').textContent=enemy.name;
-let paid=0,settled=false;
+let paid=0,settled=false,flawless=true;
 let bestOpening = null;
 const material=enemy.ore;
 const renderCargo=()=>{$('cargo').textContent=material+' '+paid+'/3'+(settled?' ＋核心':'')};
@@ -49,7 +49,7 @@ function notifyPort(event){
   }
   const message={event,id:settings.get('id'),boss:enemyId,
     manual:peers.filter(p=>!p.auto).map(p=>p.id+1).join('')};
-  if(event!=='control')Object.assign(message,{paid,won:settled,peak:best,wave,
+  if(event!=='control')Object.assign(message,{paid,won:settled,peak:best,wave,flawless,
     opening: event === 'finish' ? bestOpening : null,
     skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0)});
   if(event==='finish'){
@@ -1098,12 +1098,12 @@ async function prepare(retry=false){
   phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
   if(!retry){
     const plan=planTurn(dragonCards,patterns[formAt(boss)]);
-    start={boss,aid,best,bestOpening,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
+    start={boss,aid,best,bestOpening,flawless,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
   }
   rollIndex=0;
   dragonPlan=start.plan;
   action=dragonPlan.spell;
-  boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;
+  boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;flawless=start.flawless;
   dragonCards=dragonPlan.left.slice();oldCount=dragonCards.length;dragonDrawn=scattered=burnt=0;
   $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging');
@@ -1121,7 +1121,7 @@ async function prepare(retry=false){
   banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();
 }
 function restart(form=0,reserve=30,life=formHP(form),charge=openingCharge){
-  wave=1;boss=life;best=0;aid=true;dragonCards=deal(reserve*crew);
+  wave=1;boss=life;best=0;aid=true;flawless=true;dragonCards=deal(reserve*crew);
   players.forEach(p=>Object.assign(p,{health:hp,charge,ward:true,chances:0,progress:0}));
   return prepare();
 }
@@ -1369,6 +1369,8 @@ async function checkEnd(){
     Object.assign(p,payHealth(p,p.loss));
     if(p.loss)animate(p.hand,[{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],260);
   }
+  // 夜月付血也算失血，吸回血量並不撤銷；重試才還原波初紀錄。
+  if(players.some(p=>p.loss||p.enraged))flawless=false;
   const dead=players.some(p=>!p.health);
   if(players.some(p=>p.loss))note(150,.43,.09,0,'triangle',40);
   else [523,659,784,1047].forEach((f,i)=>note(f,.32,.047,i*.075));

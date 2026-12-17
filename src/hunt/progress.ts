@@ -1,3 +1,5 @@
+import { bossIds, type BossId } from './roster';
+import { huntAccess } from './records';
 import { heroIds, partyFor } from './heroes';
 import { equippedSkill, mastery } from './skills';
 
@@ -14,15 +16,18 @@ const size = (n: unknown, fallback: number) => n === 2 || n === 3 || n === 4 ? n
 
 function recordFor(value: unknown) {
   const entry = data(value);
+  const ore = count(entry.ore), core = count(entry.core), owned = entry.owned === true;
+  const wins = count(entry.wins), skips = count(entry.skips), best = count(entry.best);
   return {
-    ore: count(entry.ore), core: count(entry.core), owned: entry.owned === true,
-    wins: count(entry.wins), skips: count(entry.skips), best: count(entry.best),
+    ore, core, owned, wins, skips, best,
+    seen: entry.seen === true || owned || ore + core + wins + skips + best > 0,
     fastest: count(entry.fastest) || null,
     flawless: entry.flawless == null ? null : count(entry.flawless),
   };
 }
 
-type Records = Record<string, ReturnType<typeof recordFor>>;
+export type HuntRecord = ReturnType<typeof recordFor>;
+type Records = Record<string, HuntRecord>;
 const weapon = (value: unknown, records: Records) =>
   typeof value === 'string' && Object.hasOwn(records, value) && records[value].owned ? value : 'basic';
 
@@ -38,7 +43,8 @@ function formation(value: Data, records: Records) {
     return Object.fromEntries(heroIds.map(id => {
       const item = data(choices[id]);
       const equipped = item.weapon ?? (seat === 0 && hero === id ? value.wear : null);
-      const passive = typeof item.passive === 'string' && records[item.passive]?.wins >= 3 ? item.passive : null;
+      const passive = typeof item.passive === 'string' && Object.hasOwn(records, item.passive)
+        && huntAccess(records[item.passive]).passive ? item.passive : null;
       return [id, { weapon: weapon(equipped, records), passive }];
     }));
   });
@@ -47,10 +53,9 @@ function formation(value: Data, records: Records) {
 
 // 局部缺漏只補該欄。最初的編成另存一份，之後的選角不會改到已存預設。
 export function restoreProgress(value: Data, bosses: readonly string[]) {
-  const records: Records & { crab: ReturnType<typeof recordFor>; dragon: ReturnType<typeof recordFor> } = {
-    crab: recordFor(value.crab), dragon: recordFor(value.dragon),
-  };
-  for (const id of bosses) records[id] ??= recordFor(value[id]);
+  // 完整名冊保留每份進度，可出發的委託另由 bosses 篩選。
+  const records = Object.fromEntries(bossIds.map(id => [id, recordFor(value[id])])) as
+    Record<BossId, HuntRecord>;
   const active = formation(value, records);
   const presets = Array.from({ length: 5 }, (_, index) => {
     const entry = list(value.presets)[index];

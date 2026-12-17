@@ -1,5 +1,6 @@
 import './port.css';
 import { openProgress } from './progress';
+import { huntAccess, recordHunt, startHunt } from './records';
 import { bosses, elements } from './roster';
 import { commissions } from './commissions';
 import town from '../../docs/art/lobby.png';
@@ -67,6 +68,14 @@ function formation(){
    '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
    '<p class="previewNote">'+note+'</p></div>'+portrait+'</div></div>';
 }
+function huntSummary(id){
+ const r=save[id],access=huntAccess(r);
+ const codex={unknown:'尚未遭遇',basic:'基本圖鑑',complete:'完整圖鑑'}[access.codex];
+ const passive=access.passive?'已解鎖':'再勝 '+(3-r.wins)+' 次解鎖';
+ const fastest=r.fastest===null?'尚無紀錄':r.fastest+' 波';
+ const flawless=r.flawless===null?'尚無紀錄':r.flawless+' 次';
+ return '<p>'+codex+'　・　'+data[id].passive+' '+passive+'<br>最快 '+fastest+'　無傷 '+flawless+'</p>';
+}
 function guild(){
  const k=save.target,task=data[k],r=save[k];
  const manual=activeManual().length;
@@ -75,7 +84,8 @@ function guild(){
    return '<button class="bossCard" data-kind="'+id+'" data-go="boss" '+pressed(id===k)+'>'+beast(id)+'<b>'+d.name+'</b><small>'+d.place+'</small></button>'
  }).join('')+'</div>'+
  '<div class="quest" data-kind="'+k+'"><h2>'+task.name+'<span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>弱點 '+elements[task.weak]+'　抗性 '+elements[task.resist]+'　'+task.hint+'</p>'+
- '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3</span><span>'+icon('gem')+task.core+' ×1</span><span class="source">'+task.blade+' ›</span></button></div>'+
+ huntSummary(k)+
+ '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3（持有 '+r.ore+'）</span><span>'+icon('gem')+task.core+' ×1（持有 '+r.core+'）</span><span class="source">'+task.blade+(r.owned?' 已持有':'')+' ›</span></button></div>'+
  '<div class="crew"><label>隊伍人數</label><div class="controls" role="group" aria-label="隊伍人數">'+[2,3,4].map(n=>'<button data-go="team" data-n="'+n+'" '+pressed(n===save.team)+'>'+n+' 人</button>').join('')+'</div>'+
  '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button></div>'+
  primary('start','出發討伐')
@@ -103,7 +113,7 @@ function school(){
  const canEquip=!locked&&lesson!==save.skill;
  const back=fromReport?primary('report','回到結算'):primary('quests','返回委託');
  const returnButton=fromReport&&canEquip?'<button class="secondary" data-go="report">回結算</button>':'';
- return '<div class="mastery"><h2>劍術熟練度 <b>'+points+' 點</b></h2><p>三把劍共用，每份素材、每顆核心各加 1 點</p>'+
+ return '<div class="mastery"><h2>劍術熟練度 <b>'+points+' 點</b></h2><p>所有武器共用，每份素材、每顆核心各加 1 點</p>'+
  '<div class="marks" aria-hidden="true">'+marks+'</div></div>'+
  '<div class="shelf lessons" role="group" aria-label="選擇主動技">'+skillIds.map(id=>{
    const s=skills[id],state=id===save.skill?'裝備中':points>=s.unlock?'可裝備':s.unlock+' 點解鎖';
@@ -146,7 +156,8 @@ function report(){
  const title=t.won?'討伐成功':t.dead?'討伐失敗':'已回港';
  const desc=t.won?(t.skip?'跨階擊殺，三份素材全數入袋！':'成功取得'+d.core+'！'):(t.paid?'已取得的素材都會保留。':'這場沒有取得素材。');
  return '<div class="recap"><h2>'+title+'</h2><p>'+d.name+'　／　第 '+t.wave+' 波</p>'+
- '<div class="summary">'+[[t.peak,'本場最高連消'],[r.best,'歷來最高連消'],[r.wins,'累計討伐成功']].map(([n,label])=>'<div class="stat"><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
+ '<div class="summary">'+[[t.peak,'本場最高連消'],[r.best||'—','歷來最高連消'],[r.wins,'累計討伐成功']].map(([n,label])=>'<div class="stat"><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
+ huntSummary(id)+
  '<div class="recipe" data-kind="'+id+'">'+line('scale','＋'+t.paid,d.ore,'',t.paid>0)+line('gem','＋'+Number(t.won),d.core,'',t.won)+'</div>'+
  '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p>'+progress(t)+'</div>'+
   (t.opening?'<div class="tryTools"><button class="secondary" data-go="review">實戰試劍</button>':'')+
@@ -197,7 +208,8 @@ function enter(){
  const key=save.target;
  if(!commissions.get(key))return tell('這份委託尚未開放');
  frame.title=data[key].name+'討伐戰';
- trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
+ trip={id,frame,boss:key,...startHunt(save[key])};
+ write();
  const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',weapons:save.party.slice(0,save.team).map((_,i)=>seatWeapon(i)).join(','),party:save.party.slice(0,save.team).join(',')});
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
@@ -216,11 +228,8 @@ window.addEventListener('message',e=>{
  if(!['progress','finish'].includes(m.event))return;
  const r=save[t.boss];
  if(!Number.isInteger(m.paid)||m.paid<0||m.paid>3)return;
- const reward=m.won?3:m.paid;
- if(reward>t.paid){r.ore+=reward-t.paid;t.paid=reward}
- if(m.won&&!t.won){t.won=true;r.wins++;r.core++;t.skip=!!m.skip;if(t.skip)r.skips++}
- t.peak=m.peak;r.best=Math.max(r.best,t.peak);
- t.wave=m.wave;t.dead=m.dead;
+ recordHunt(r,t,m);
+ t.peak=m.peak;t.wave=m.wave;t.dead=m.dead;
  save.sound=!!m.sound;setManual(m.manual);
  write();
  if(m.event==='finish'){
