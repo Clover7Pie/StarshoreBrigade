@@ -1,0 +1,46 @@
+html[data-boss="silk"] #round { --intent: #f5bbff; }
+html[data-boss="silk"] #rival { --shine: #e5a6ff; }
+
+#silkThreads {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+#silkThreads path {
+  fill: none;
+  stroke: var(--web-line, #fedbff);
+  stroke-width: 1.5;
+  opacity: .83;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 1px #1e142b);
+}
+#duo .palm .card[data-link] {
+  outline: 1px solid var(--web-line, #fedbff);
+  outline-offset: -1px;
+}
+#duo .palm .card[data-link]::after {
+  background: #231337;
+  color: var(--web-line, #fedbff);
+}
+#silkThreads path[data-link="2"], #duo .card[data-link="2"] { --web-line: #a5f6ff; }
+#silkThreads path[data-link="3"], #duo .card[data-link="3"] { --web-line: #ffd5a6; }
+#silkThreads path[data-link="4"], #duo .card[data-link="4"] { --web-line: #d2f8ae; }
+#silkThreads path[data-link="2"] { stroke-dasharray: 6 3; }
+#silkThreads path[data-link="3"] { stroke-dasharray: 2 3; }
+#silkThreads path[data-link="4"] { stroke-dasharray: 6 2 2 2; }
+
+html[data-effects="full"] .silkMist { animation: silkDrift 5.8s ease-in-out infinite alternate; }
+html[data-effects="full"] .silkPupil { animation: silkEye 2.7s ease-in-out infinite alternate; }
+html:not([data-effects="simple"]) #stage.casting:not(.aiming) .silkEye { animation: silkGlow .73s ease-out both; }
+html[data-effects="fast"] #stage.casting:not(.aiming) .silkEye { animation-duration: .32s; }
+
+@keyframes silkDrift { to { transform: translate(-21px, 7px); opacity: .58; } }
+@keyframes silkEye { to { opacity: .63; } }
+@keyframes silkGlow {
+  0%, 100% { fill: #421648; }
+  38% { fill: #dc84ec; }
+}

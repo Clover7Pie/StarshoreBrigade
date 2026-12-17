@@ -93,7 +93,13 @@ export const bosses = {
     name: '幽絲蛛后', short: '蛛后', place: '地底洞窟', weak: fire, resist: dark, fifth: '絲',
     blade: '幽蛛劍', art: '影縛', passive: '命運共鳴', ore: '幽絲', core: '幽蛛核心',
     hint: '消掉蛛絲一端，隊友的同號牌也會消除，幫對方接出連消。',
-    ...stages('silk', ['牽絲', '蛛網', '纏繞', '千絲'], ['牽絲', '捕獵蛛網', '命運纏繞', '千絲萬劫']),
+    forms: ['牽絲', '蛛網', '纏繞', '千絲'],
+    moves: [
+      { id: 'silk1', short: '牽絲', title: '牽絲', line: '一條蛛絲拉住兩排手牌' },
+      { id: 'silk2', short: '蛛網', title: '捕獵蛛網', line: '蛛后布下兩條跨排蛛絲' },
+      { id: 'silk3', short: '纏繞', title: '命運纏繞', line: '魔眼鎖定獵物，牽起三條跨排蛛絲' },
+      { id: 'silk4', short: '千絲', title: '千絲萬劫', line: '洞窟結滿蛛網，四條蛛絲與絲牌一同落下' },
+    ],
   },
   stone: {
     name: '蒼岩玄龜', short: '玄龜', place: '浮空岩島', weak: thunder, resist: ice, fifth: '岩',

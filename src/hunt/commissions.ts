@@ -12,6 +12,7 @@ export type BossStage = {
   background: (form: number, wave: number) => string;
   color: string;
   viewBox?: string;
+  mount?: (board: HTMLElement) => void;
 };
 
 export type BossPackage = {

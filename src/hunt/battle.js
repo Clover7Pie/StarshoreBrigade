@@ -1855,4 +1855,5 @@ if(simulation)simulation.attach({
     return true;
   },
 });
+if(!simulation?.headless)enemy.stage?.mount?.($('duo'));
 void restart();
