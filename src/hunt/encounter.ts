@@ -108,7 +108,7 @@ export function beginEncounter(battle: BossBattle, form: number, wave: number,
 
 export const handColors = (ctx: Encounter, seat: number) => ctx.rows[seat].map(card => card.color);
 
-// life 為本段傷害已扣完的生命。追擊沒有再次消牌，不重複計色和觸發標記。
+// life 為本段傷害已扣完的生命。回復量留到整次行動和固定追加都完成後使用。
 export function applyHit(battle: BossBattle, ctx: Encounter, event: HitEvent, life: number) {
   const { seat, ids, kind } = event;
   const row = ctx.rows[seat];
@@ -122,8 +122,11 @@ export function applyHit(battle: BossBattle, ctx: Encounter, event: HitEvent, li
   else queueWebTargets(ctx, cards);
   const effects = life > 0 && (cards.length || follow)
     ? battle.hit?.(ctx, { ...event, cards, follow }) : undefined;
-  const heal = Math.min(effects?.heal ?? 0, Math.max(0, formHP(0, ctx.rows.length) - life));
-  return { heal, scatter: effects?.scatter ?? 0, crack: !!effects?.crack };
+  return { heal: effects?.heal ?? 0, scatter: effects?.scatter ?? 0, crack: !!effects?.crack };
+}
+
+export function bossHealing(ctx: Encounter, life: number, requested: number) {
+  return life > 0 ? Math.min(requested, Math.max(0, formHP(0, ctx.rows.length) - life)) : 0;
 }
 
 // 只有一整對（含該次合攏）結束才計次和移位，主動技、援護及追擊都不經此處。

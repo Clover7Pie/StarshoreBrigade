@@ -8,7 +8,7 @@ import { allyChargeGain, attackPercent, handAttackBonus } from './attack-passive
 import { elements } from './roster';
 import { commissions } from './commissions';
 import {
-  applyHit, attackDamage, beginEncounter, bonusAt, canPair, completePair, counterSeat, formAt, formHP,
+  applyHit, attackDamage, beginEncounter, bonusAt, bossHealing, canPair, completePair, counterSeat, formAt, formHP,
   handColors, pairChoices, planTurn, selectable, settleEncounter, spellAt, takePending
 } from './encounter';
 import { attackPath } from './attack-path';
@@ -1124,6 +1124,7 @@ function describeMove(m,hero,passive){
   if(m.followUp)line+='，追擊 '+m.followUp.points+' 點';
   if(m.followUp?.fixed)line+='（含'+passiveName(passive)+' ＋'+m.followUp.fixed+' 點）';
   if(m.fixed)line+='（含'+passiveName(passive)+' ＋'+m.fixed+' 點）';
+  if(m.bossHeal)line+='，'+enemy.short+'回復 '+m.bossHeal+' 血';
   if(m.hits.length)line+='<br>分色　'+damageDetail(m.hits);
   if(m.followUp)line+='<br>追擊分色　'+damageDetail([m.followUp]);
   if(hero==='yozuki'){
@@ -1405,7 +1406,7 @@ async function execute(p,kind,a,b){
   }
   const cardIds=encounter.rows[p.id].map(card=>card.id);
   const rawHits=move.hits;
-  let ids=p.row.map((_,i)=>i),count=0;
+  let ids=p.row.map((_,i)=>i),count=0,pendingHeal=0;
   move.power=0;move.hits=[];
   for(const [k,indices] of steps.entries()){
     if(!boss)break;
@@ -1428,10 +1429,7 @@ async function execute(p,kind,a,b){
       seat:p.id,kind:attack,depth:hit.depth,cut:hit.cut,ids:indices.map(i=>cardIds[i]),
     },boss);
     if(effect.scatter)scatterRow(p,effect.scatter);
-    if(effect.heal){
-      boss+=effect.heal;
-      p.line+='　'+enemy.short+'回復 '+effect.heal+' 血';
-    }
+    pendingHeal+=effect.heal;
     if(!hit.cut&&(!p.auto||!players.some(q=>!q.auto&&q.state==='moving')))banner(p.name+'・'+p.chain+' 連',skillName(p.chain)+'　'+hit.points+' 點',p.chain>=5);
     ids=compact(p,indices,ids,duration);
     if(boss)for(const id of steps[k+1]||[])p.hand.children[ids.indexOf(id)].classList.add('join');
@@ -1447,6 +1445,12 @@ async function execute(p,kind,a,b){
     move.fixed=bonus.fixed;move.power+=bonus.fixed;
     p.line+= '　'+passiveName(p.passive)+' ＋'+bonus.fixed+' 點';
     strikeBoss(p,{points:bonus.fixed,fixed:bonus.fixed,depth:1,removed:[],damage:partition([],0)});
+  }
+  const restored=bossHealing(encounter,boss,pendingHeal);
+  if(restored){
+    boss+=restored;move.bossHeal=restored;
+    p.line+='　'+enemy.short+'回復 '+restored+' 血';
+    banner(enemy.short+'回復 '+restored+' 血');refresh();
   }
   // 第一對既保留起手牌序，也保留命中時實際結算出的傷害。
   if(opening&&move.hits.length&&(!bestOpening||move.hits.length>bestOpening.chain||
@@ -1566,7 +1570,10 @@ async function checkEnd(){
   else [523,659,784,1047].forEach((f,i)=>note(f,.32,.047,i*.075));
   phase='end';ending=false;
   stage.classList.toggle('defeated',!boss);
-  for(const p of players)$('avatar'+p.id).classList.toggle('fallen',!p.health);
+  for(const p of players){
+    $('avatar'+p.id).classList.toggle('fallen',!p.health);
+    mark(p);
+  }
   banner(!boss?'討伐成功':dead?'再戰一次':players.some(p=>p.loss)?'合計 '+total+' 點':'全隊無傷',
     '隊伍威力 '+total+'　最高 '+Math.max(...players.map(p=>p.peak))+' 連',!boss);
   // 同一場只結算每個門檻一次。重試可以重打傷害，不能重抽報酬。
