@@ -47,4 +47,20 @@ describe('十獸名冊', () => {
     expect(board.get('frost')).toBeUndefined();
     expect(board.get('silk')).toBeUndefined();
   });
+
+  it('有分階戰場的委託直接提供港口縮圖及各階圖鑑，不必另做立繪', () => {
+    const board = createCommissions([{
+      id: 'lava', story: '結晶在背上燃燒。', battle: { mark: 'bomb' },
+      stage: {
+        body: form => `<circle cx="700" cy="150" r="${[20, 40, 60, 80][form]}"/>`,
+        background: () => '<rect width="1000" height="350"/>', color: '#ff7530',
+      },
+    }]);
+    expect(board.ids).toContain('lava');
+    expect(board.get('lava')?.portrait).toBe(board.bossPortrait('lava', 0));
+    expect(board.bossPortrait('lava', 3)).toContain('r="80"');
+    for (const id of board.ids) {
+      expect(new Set([0, 1, 2, 3].map(i => board.bossPortrait(id, i))).size).toBe(4);
+    }
+  });
 });

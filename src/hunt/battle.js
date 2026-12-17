@@ -27,13 +27,16 @@ if(!enemy){
   document.body.textContent='這份委託尚未開放，請回港重新選擇。';
   throw Error('找不到對應的討伐委託');
 }
-const enemyId=enemy.id,isCrab=enemyId==='crab';
+const enemyId=enemy.id,isCrab=enemyId==='crab',isDragon=enemyId==='dragon';
 symbols.push(enemy.fifth);glow.push('#60ffd4');
-$('ic4').querySelector(isCrab?'.dragonMark':'.crabMark').remove();
+if(isCrab||isDragon)$('ic4').querySelector(isCrab?'.dragonMark':'.crabMark').remove();
+else $('ic4').innerHTML='<text fill="currentColor" text-anchor="middle" x="20" y="36" font-size="37" font-weight="900">'+enemy.fifth+'</text>';
 const fifthName='「'+symbols[4]+'」';
 const lastForm=enemy.forms.length-1;
 const usesFifth=spell=>spell.form===lastForm;
-const avatar=stage.querySelector(isCrab?'#tideBeast':'.dragon');
+const avatar=$('beastBody');
+const limb=()=>isCrab?$('crabRight'):isDragon?$('wingR'):avatar.querySelector('.limb')||avatar;
+stage.style.setProperty('--aura',enemy.stage?.color??'#9ff');
 document.documentElement.dataset.boss=enemyId;
 const weapons=settings.get('weapons')?.split(',')??[];
 const party=partyFor(settings.get('party')?.split(','));
@@ -151,6 +154,9 @@ const bonusText=s=>s.bonus?'（含追加 '+s.bonus+' 張）':'';
 const forecast=s=>s.title+'　每人 '+s.size+' 張'+bonusText(s);
 function setForm(i){
   stage.dataset.form=i;
+  $('scene').setAttribute('aria-label',enemy.place+'・'+enemy.name+'・'+roman[i]+' '+forms[i]+'・'+enemy.moves[i].title+'・全隊');
+  $('habitat').innerHTML=enemy.stage?.background(i,wave)??'';
+  avatar.innerHTML=enemy.stage?.body(i)??enemy.portrait;
   $('formName').textContent=roman[i]+' '+forms[i];
   $('bossLife').title=enemy.name+'　'+forms[i]+'　'+(i===lastForm?'終階加入'+fifthName+'牌':'波末剩 '+formHP(i+1)+' 血以下時換階');
 }
@@ -172,7 +178,7 @@ function evolve(){
   const dragon=avatar;
   animate(dragon,[{filter:'brightness(1.07)'},{filter:'brightness(2.3) drop-shadow(0 0 16px #ffefbe)',offset:.37},{filter:'brightness(1)'}],705);
   castTween($('ascendFX'),[{transform:'scale(.15)',opacity:0},{opacity:.9,offset:.24},{transform:'scale(1.35)',opacity:0}],790);
-  castTween(isCrab?$('crabRight'):$('wingR'),[{transform:'rotate(10deg)'},{transform:'rotate(-22deg)',offset:.42},{transform:'none'}],670);
+  castTween(limb(),[{transform:'rotate(10deg)'},{transform:'rotate(-22deg)',offset:.42},{transform:'none'}],670);
   const box=stage.getBoundingClientRect();
   sparks(box.x+box.width*.74,box.y+box.height*.59,['#8affdc','#83ebff','#db98ff','#ffac57'][next.form],22);
   [165,247,330,494].forEach((f,j)=>note(f,.36,.045,j*.068,'triangle',f*1.15));
@@ -285,8 +291,23 @@ new ResizeObserver(()=>{
   stage.style.setProperty('--orb-x',Math.min(scale,1.24));
   stage.style.setProperty('--orb-y',Math.min(1,1.24/scale));
 }).observe(stage);
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const effects=$('effects'),effectsKey='starshore.hunt.effects';
+effects.value=matchMedia('(prefers-reduced-motion: reduce)').matches?'simple':'full';
+try{
+  const saved=localStorage.getItem(effectsKey);
+  if(['full','fast','simple'].includes(saved))effects.value=saved;
+}catch{ /* 僅使用裝置偏好 */ }
+document.documentElement.dataset.effects=effects.value;
+effects.onchange=()=>{
+  document.documentElement.dataset.effects=effects.value;
+  try{localStorage.setItem(effectsKey,effects.value)}
+  catch{$('effectNote').textContent='無法儲存，僅本場有效'}
+};
+const motion={
+  get matches(){return effects.value==='simple'},
+  get rate(){return effects.value==='fast'?.42:1}
+};
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms*motion.rate));
 
 function lightning(el){
   const r=el.getBoundingClientRect();
@@ -329,7 +350,7 @@ function hitSound(step){
   if(step>2) note(hz*2,.28,.02,.075);
 }
 function animate(node,frames,duration){
-  if(!motion.matches) node.animate(frames,{duration,easing:'ease-out'});
+  if(!motion.matches) node.animate(frames,{duration:duration*motion.rate,easing:'ease-out'});
 }
 function sparks(x,y,color,n=9){
   if(motion.matches) return;
@@ -338,7 +359,7 @@ function sparks(x,y,color,n=9){
     dot.className='spark';
     dot.style.cssText='left:'+x+'px;top:'+y+'px;color:'+color;
     document.body.append(dot);
-    const r=Math.random()*.7+0.3, a=i*2*Math.PI/n, dx=70*r*Math.cos(a), dy=65*r*Math.sin(a);
+    const r=.3+.7*((i*37+n*13)%101)/100, a=i*2*Math.PI/n, dx=70*r*Math.cos(a), dy=65*r*Math.sin(a);
     dot.animate([{transform:'scale(1.4) rotate(45deg)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.1) rotate(165deg)',opacity:0}],
       {duration:260+150*r,easing:'ease-out'}).finished.then(()=>dot.remove());
   }
@@ -350,7 +371,7 @@ function strike(k,color,points,parts=null,seat=0){
     surge.innerHTML='<i></i><i></i><i></i>';
     stage.append(surge);
     animate(surge,[{transform:'translateX(-20%) scale(.72)',opacity:.3},{opacity:1,offset:.4},{transform:'translateX(9%) scale(1.15)',opacity:0}],330);
-    setTimeout(()=>surge.remove(),330);
+    setTimeout(()=>surge.remove(),330*motion.rate);
   }
   const heavy=k>=3, sign=k%2?1:-1;
   const streak=document.createElement('div');
@@ -363,7 +384,7 @@ function strike(k,color,points,parts=null,seat=0){
   }
   stage.append(streak);
   animate(streak,[{transform:'translateX(-16%)',opacity:.3},{opacity:1,offset:.36},{transform:'translateX(6%)',opacity:0}],230);
-  setTimeout(()=>streak.remove(),230);
+  setTimeout(()=>streak.remove(),230*motion.rate);
   const pop=document.createElement('b');
   pop.className=seat?'number partner':'number';
   if(seat){pop.style.setProperty('--left',['','76%','64%','84%'][seat]);pop.style.setProperty('--top',['','71%','56%','44%'][seat])}
@@ -374,7 +395,7 @@ function strike(k,color,points,parts=null,seat=0){
   }else pop.textContent='−'+points;
   stage.append(pop);
   animate(pop,[{transform:'translateY(0) scale(1.15)'},{transform:'translateY(-96%) scale(.87)',opacity:0}],365);
-  setTimeout(()=>pop.remove(),365);
+  setTimeout(()=>pop.remove(),365*motion.rate);
   animate(avatar,[{transform:'translate(0)'},{transform:'translate('+(heavy?24:12)+'px,-3px)',filter:'brightness(1.8)'},{transform:'translate(0)'}],245);
   animate(stage.querySelector(seat?'#hero'+(seat+1):'.hero'),[{transform:'translate(0)'},{transform:'translate('+(heavy?114:72)+'px,0)'},{transform:'translate(0)'}],220);
   if(heavy&&!players[seat].auto) animate(stage,[{transform:'translateX(-3px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],165);
@@ -418,7 +439,7 @@ async function collapse(els,hit){
         {transform:'scale(1)',opacity:1},
         {transform:'translateY(-4px) scale(1.05)',offset:.35},
         {transform:'translateX('+(x-card.x)+'px) scale(.34)',opacity:.2}
-      ],{duration:ms,easing:'cubic-bezier(.5,0,.86,.48)',fill:'forwards'});
+      ],{duration:ms*motion.rate,easing:'cubic-bezier(.5,0,.86,.48)',fill:'forwards'});
     }
   }
   await wait(ms);
@@ -556,11 +577,13 @@ function takeCards(count){
   }
   animate($('rivalCount'),[{transform:'scale(1.2)',color:'#ffed9e'},{transform:'none'}],250);
 }
+// 最終招式分兩道浪或一次月落，將蓄力、命中與發牌壓在約兩秒。
+let castRate=1;
 function pauseBeat(ms){
   if(skipTurn)return Promise.resolve();
   return new Promise(resolve=>{
     function done(){clearTimeout(timer);stopBeat=null;resolve()}
-    const timer=setTimeout(done,ms);
+    const timer=setTimeout(done,ms*castRate);
     stopBeat=done;
   });
 }
@@ -581,7 +604,12 @@ function castSound(type){
   const length=type==='break'?.3:type==='roar'?.76:.63;
   const buf=audio.createBuffer(1,Math.ceil(audio.sampleRate*length),audio.sampleRate);
   const samples=buf.getChannelData(0);
-  for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+  // 音效、飛濺粒子不消耗抽牌與技能亂數。
+  let noise=17;
+  for(let i=0;i<samples.length;i++){
+    noise=Math.imul(noise,1664525)+1013904223|0;
+    samples[i]=noise/2147483648;
+  }
   const breath=audio.createBufferSource(),tone=audio.createBiquadFilter(),vol=audio.createGain(),t=audio.currentTime;
   breath.buffer=buf;tone.type='bandpass';
   tone.frequency.value=type==='ice'?5400:type==='break'?3000:type==='roar'?650:1200;
@@ -591,7 +619,7 @@ function castSound(type){
   breath.connect(tone).connect(vol).connect(audio.destination);breath.start();
 }
 function castTween(node,frames,ms,delay=0){
-  if(!motion.matches)node.animate(frames,{duration:ms,delay,easing:'cubic-bezier(.3,.08,.18,1)'});
+  if(!motion.matches)node.animate(frames,{duration:ms*castRate,delay:delay*castRate,easing:'cubic-bezier(.3,.08,.18,1)'});
 }
 function jaws(ms,extent=22){
   castTween($('jaw'),[{transform:'rotate(0)'},{transform:'rotate(-'+extent+'deg)',offset:.25},{transform:'rotate(-'+extent+'deg)',offset:.72},{transform:'rotate(0)'}],ms);
@@ -667,7 +695,7 @@ async function moonfall(tiles){
     moon.animate([{transform:'translate(-18%,-140%) scale(.46)',opacity:.3},
       {transform:'translate(-8%,-55%) scale(.87)',opacity:1,offset:.46},
       {transform:'translate(-7%,-50%) scale(.93)',opacity:1,offset:.69},
-      {transform:'scale(1.08,.94)',opacity:1}],{duration:750,easing:'ease-in',fill:'forwards'});
+      {transform:'scale(1.08,.94)',opacity:1}],{duration:750*castRate,easing:'ease-in',fill:'forwards'});
   }
   await pauseBeat(740);
   if(skipTurn)return;
@@ -699,7 +727,7 @@ function toss(src,dst,kind,i,n,seat){
     {transform:'translate(0,0) scale(1)',opacity:1},
     {transform:'translate('+(dx*.22+dir*69)+'px,'+(dy*.1-high)+'px) rotate('+(dir*45)+'deg) scale(1.16)',offset:.32},
     {transform:'translate('+dx+'px,'+dy+'px) scale('+(b.width/a.width)+','+(b.height/a.height)+')',opacity:1}
-  ],{delay,duration,easing:'cubic-bezier(.32,.06,.24,1)',fill:'forwards'});
+  ],{delay:delay*castRate,duration:duration*castRate,easing:'cubic-bezier(.32,.06,.24,1)',fill:'forwards'});
   src.classList.add('sent');src.classList.remove('lit');
   animation.finished.then(()=>{
     el.remove();dst.classList.add('landed');
@@ -710,6 +738,8 @@ async function playRival(plan,preview=false){
   const {source,spell,batches}=plan;
   const panel=$('rival'),kind=spell.id;
   watching=true;skipTurn=false;
+  const finalRate=kind==='breaker'?.5:kind==='moon'?.72:1;
+  castRate=(usesFifth(spell)?finalRate:1)*(motion.matches?.32:motion.rate);
   stage.classList.add('casting');stage.classList.remove('charging');
   stage.dataset.action=kind;
   panel.dataset.cast=kind;panel.classList.add('running');
@@ -724,28 +754,40 @@ async function playRival(plan,preview=false){
   $('rivalNote').textContent=plan.topUp?'補抽 '+plan.topUp+' 張':'準備出招';
   $('castStep').textContent=enemy.short+'瞄準牌陣';
   $('tip').textContent=preview?'試招結束後會回到原本的牌局':'全隊同時接招，每人一份手牌';
-  banner(spell.title,spell.line);
+  banner((usesFifth(spell)?'必殺・':'')+spell.title,'全隊每人 '+spell.size+' 張',usesFifth(spell));
+  stage.classList.add('aiming');
   await pauseBeat(320);
   let dealt=0;
   for(const [k,ids] of batches.entries()){
     if(skipTurn)break;
     const tiles=ids.map(i=>rack[i]);
+    stage.classList.remove('aiming');
+    for(const tile of tiles)tile.classList.add('targeted');
     rack.forEach(tile=>{if(!tile.classList.contains('sent'))tile.classList.add('shaded')});
     const extra=spell.bonus>0&&k===batches.length-1;
-    $('rivalNote').textContent=extra?'追加出招':isCrab?spell.short:kind==='wind'?(k?'下半陣':'上半陣'):kind==='ice'?'冰霜擴散':'月輪降下';
-    $('castStep').textContent=extra?enemy.short+'蓄力釋放':isCrab?spell.line:kind==='wind'?(k?'第二道風':'第一道風'):kind==='ice'?'冰封範圍':'月輪衝擊';
-    castSound(extra?'wind':isCrab?'roar':kind);
+    $('rivalNote').textContent=extra?'追加出招':!isDragon?spell.short:kind==='wind'?(k?'下半陣':'上半陣'):kind==='ice'?'冰霜擴散':'月輪降下';
+    $('castStep').textContent=extra?enemy.short+'蓄力釋放':!isDragon?spell.line:kind==='wind'?(k?'第二道風':'第一道風'):kind==='ice'?'冰封範圍':'月輪衝擊';
+    castSound(extra?'wind':!isDragon?'roar':kind);
     if(extra){
-      banner(isCrab?'浪花追擊':'龍翼追擊','每人追加 '+spell.bonus+' 張',true);
+      banner(isCrab?'浪花追擊':isDragon?'龍翼追擊':enemy.short+'追擊','每人追加 '+spell.bonus+' 張',true);
       const r=stage.getBoundingClientRect();
       sparks(r.left+r.width*.73,r.top+r.height*.45,'#92edff',18);
-      castTween(isCrab?$('crabRight'):$('wingR'),[{transform:'rotate(-8deg)'},{transform:'rotate(28deg)'},{transform:'none'}],560);
+      castTween(limb(),[{transform:'rotate(-8deg)'},{transform:'rotate(28deg)'},{transform:'none'}],560);
       if(!skipTurn)await pauseBeat(125);
       if(skipTurn)break;
     }else if(isCrab){
       seaAttack(spell,k);
       if(kind==='pincer'||kind==='breaker')banner(spell.title,kind==='pincer'?(k?'右鉗夾擊':'左鉗夾擊'):(k?'下方浪潮':'上方浪潮'));
       await pauseBeat(210);
+      if(skipTurn)break;
+    }else if(!isDragon){
+      for(const [index,part] of avatar.querySelectorAll('.limb').entries()){
+        const angle=(index%2?-1:1)*(16+spell.form*6);
+        castTween(part,[{rotate:'0deg'},{rotate:-angle+'deg',offset:.3},{rotate:angle+'deg',offset:.55},{rotate:'0deg'}],730);
+      }
+      castTween(avatar,[{transform:'none'},{transform:'translate(15px,-11px)',offset:.29},{transform:'translate(-58px,5px)',offset:.52},{transform:'none'}],730);
+      castTween($('impact'),[{transform:'scale(.08)',opacity:0},{transform:'scale(1)',opacity:1,offset:.56},{transform:'scale(1.22)',opacity:0}],560,240);
+      await pauseBeat(350);
       if(skipTurn)break;
     }else if(kind==='wind'){
       banner('翼掃',k?'下半陣　·　第二道風':'上半陣　·　第一道風');
@@ -765,9 +807,9 @@ async function playRival(plan,preview=false){
       if(skipTurn)break;
       stage.classList.remove('charging');
     }
-    $('tip').textContent=extra?'每人追加 '+spell.bonus+' 張，照常配對':isCrab?'單招第 4 連起，每一連都能震碎一排牌':kind==='wind'?'兩道風各送 9 張給每個人':kind==='ice'?'冰霜落到手上就會化開，所有牌都能配對':moonHint();
+    $('tip').textContent=extra?'每人追加 '+spell.bonus+' 張，照常配對':isCrab?'單招第 4 連起，每一連都能震碎一排牌':!isDragon?enemy.hint:kind==='wind'?'兩道風各送 9 張給每個人':kind==='ice'?'冰霜落到手上就會化開，所有牌都能配對':moonHint();
     tiles.forEach((tile,i)=>{
-      tile.classList.remove('shaded');tile.classList.add('lit',extra?'bonus':kind);
+      tile.classList.remove('shaded','targeted');tile.classList.add('lit',extra?'bonus':kind);
       const owner=Math.floor(i/(tiles.length/crew));
       if(owner)tile.classList.add(['first','second','third','fourth'][owner]);
       if(!extra&&kind==='ice'&&i%5===0)tile.classList.add('sealed');
@@ -801,9 +843,9 @@ async function playRival(plan,preview=false){
   document.querySelectorAll('.voyage').forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.remove()});
   if(skipTurn)for(const el of stage.querySelectorAll('svg *'))for(const animation of el.getAnimations())if(animation instanceof Animation&&!(animation instanceof CSSAnimation))animation.cancel();
   $('magic').replaceChildren();
-  watching=false;stopBeat=null;
+  watching=false;stopBeat=null;castRate=motion.rate;
   for(const p of players)p.hand.classList.remove('receiving');
-  stage.classList.remove('casting','charging');
+  stage.classList.remove('casting','charging','aiming');
   panel.classList.remove('running');panel.removeAttribute('data-cast');
   $('skipTools').hidden=true;$('demos').hidden=false;
   drawRival(dragonCards,liveDraws());rivalNote();
@@ -1118,10 +1160,12 @@ async function prepare(retry=false){
   boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;flawless=start.flawless;
   dragonCards=dragonPlan.left.slice();oldCount=dragonCards.length;dragonDrawn=scattered=burnt=0;
   $('scatterFx').replaceChildren();
-  stage.classList.remove('casting','charging');
+  stage.classList.remove('casting','charging','aiming');
   stage.dataset.action=action.id;setForm(action.form);
   $('tide').hidden=true;
+  stage.classList.remove('defeated');
   for(const p of players){
+    $('avatar'+p.id).classList.remove('fallen');
     Object.assign(p,start.roster[p.id],{damageWave:waveDamage(enemy),defense:baseDefense,counter:null,enraged:false,effective:0,healed:0,row:dragonPlan.hands[p.id].slice(),
       state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
     resetCursor(p);draw(p);
@@ -1285,7 +1329,7 @@ async function execute(p,kind,a,b){
   p.line=cut?move.name+'・接續連消':linked?art+'・跨色配對':'兩張配對';refresh();
   if(linked){
     if(!bot(p))banner(p.name+' '+art,symbols[p.row[a]]+' ＋ '+symbols[p.row[b]],false,420);
-    if(weapon!=='basic')swordFlash(weapon,[p.hand.children[a],p.hand.children[b]]);
+    if(!motion.matches&&weapon!=='basic')swordFlash(weapon,[p.hand.children[a],p.hand.children[b]]);
     for(const i of [a,b]){
       const el=p.hand.children[i],r=el.getBoundingClientRect();
       popRing(r.left+r.width/2,r.top+r.height/2,weapon==='basic'?'#ffe88f':swords[weapon].color,Math.max(20,r.width));
@@ -1382,6 +1426,7 @@ async function checkEnd(){
   for(const p of players){
     p.loss=result.losses[p.id];
     Object.assign(p,payHealth(p,p.loss));
+    if(p.loss)animate($('avatar'+p.id),[{filter:'brightness(2.1)'},{transform:'translateX(-15px)'},{filter:'none'}],300);
     if(p.loss)animate(p.hand,[{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],260);
   }
   // 夜月付血也算失血，吸回血量並不撤銷；重試才還原波初紀錄。
@@ -1390,6 +1435,8 @@ async function checkEnd(){
   if(players.some(p=>p.loss))note(150,.43,.09,0,'triangle',40);
   else [523,659,784,1047].forEach((f,i)=>note(f,.32,.047,i*.075));
   phase='end';ending=false;
+  stage.classList.toggle('defeated',!boss);
+  for(const p of players)$('avatar'+p.id).classList.toggle('fallen',!p.health);
   banner(!boss?'討伐成功':dead?'再戰一次':players.some(p=>p.loss)?'合計 '+total+' 點':'全隊無傷',
     '隊伍威力 '+total+'　最高 '+Math.max(...players.map(p=>p.peak))+' 連',!boss);
   // 同一場只結算每個門檻一次。重試可以重打傷害，不能重抽報酬。
