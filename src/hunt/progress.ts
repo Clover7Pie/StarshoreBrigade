@@ -52,13 +52,16 @@ function formation(value: Data, records: Records) {
   return { team, maxTeam, manual, party, loadouts, cpuStyles: seatCpuStyles(value.cpuStyles) };
 }
 
+export type HuntFormation = ReturnType<typeof formation>;
+export type TeamPreset = HuntFormation & { name: string };
+
 // 局部缺漏只補該欄。最初的編成另存一份，之後的選角不會改到已存預設。
 export function restoreProgress(value: Data, bosses: readonly string[]) {
   // 完整名冊保留每份進度，可出發的委託另由 bosses 篩選。
   const records = Object.fromEntries(bossIds.map(id => [id, recordFor(value[id])])) as
     Record<BossId, HuntRecord>;
   const active = formation(value, records);
-  const presets = Array.from({ length: 5 }, (_, index) => {
+  const presets = Array.from({ length: 5 }, (_, index): TeamPreset | null => {
     const entry = list(value.presets)[index];
     if (isData(entry)) return { name: typeof entry.name === 'string' ? entry.name : '', ...formation(entry, records) };
     return index === 0 && !Array.isArray(value.presets)

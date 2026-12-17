@@ -6,6 +6,7 @@ import { cpuStyleFor, cpuStyles } from './cpu-styles';
 import { beastCodex } from './beast-codex';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
+import { openTeamPresets } from './team-presets';
 import { huntAccess, recordHunt, startHunt } from './records';
 import { bosses, elements } from './roster';
 import { commissions } from './commissions';
@@ -34,6 +35,7 @@ function write(){
  const lasting=persist();
  $('saveState').innerText=lasting?'本機共用存檔':'無法存檔，僅本次有效';
  $('saveState').classList.toggle('error',!lasting);
+ return lasting;
 }
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let codexBoss=save.target,codexForm=0;
@@ -95,7 +97,8 @@ function guild(){
  huntSummary(k)+
  '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3（持有 '+r.ore+'）</span><span>'+icon('gem')+task.core+' ×1（持有 '+r.core+'）</span><span class="source">'+task.blade+(r.owned?' 已持有':craftable(k)?' 可鍛造':' 未製作')+' ›</span></button></div>'+
  '<div class="crew"><label>隊伍人數</label><div class="controls" role="group" aria-label="隊伍人數">'+[2,3,4].map(n=>'<button data-go="team" data-n="'+n+'" '+pressed(n===save.team)+'>'+n+' 人</button>').join('')+'</div>'+
- '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button></div>'+
+ '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button>'+
+ '<button class="secondary" id="teamPresets" data-go="presets" aria-haspopup="dialog">編成預設</button></div>'+
  (onMap()?'<div class="mapActions"><button class="secondary" data-go="arrange">調整編成</button>'+primary('start','出發討伐')+'</div>':primary('start','出發討伐'))
 }
 function smith(){
@@ -319,6 +322,12 @@ $('port').addEventListener('click',e=>{
    write();render('[data-n="'+save.team+'"]');break;
   }
   case 'partner':setManual(activeManual()===teamDigits()?'':teamDigits());write();render('#teamMode');break;
+  case 'presets':
+   openTeamPresets(save,write,name=>{
+    seat=Math.min(seat,save.team-1);
+    render('#teamPresets');tell('已套用「'+name+'」');
+   });
+   break;
   case 'driver':{
    if(!seat)break;
    const digit=String(seat+1);
