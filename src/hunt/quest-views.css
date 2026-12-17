@@ -1,0 +1,59 @@
+.bosses.fullBoard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.bosses.fullBoard .bossCard{display:flex;gap:2px;padding:4px 2px 7px}
+.bosses.fullBoard .beast{height:clamp(45px,8.3dvh,100px);width:100%}
+.bosses.fullBoard .bossCard b{font-size:clamp(13px,1.1vw,17px);margin:0;letter-spacing:.02em}
+.bosses.fullBoard .bossCard small{font-size:clamp(11px,.92vw,14px);margin:0}
+.bosses.fullBoard .bossCard[aria-pressed=true]:after{width:16px;line-height:15px;font-size:11px;border-radius:0 0 0 5px}
+#content:has(.questViews){gap:clamp(8px,1.55dvh,19px)}
+.bosses.fullBoard .bossCard b{align-self:center}
+#desk:has(.bosses.fullBoard){padding-block:clamp(6px,1.7dvh,22px)}
+.inside:has(.bosses.fullBoard){gap:clamp(5px,1.45dvh,18px)}
+.bosses.fullBoard + .quest p br{display:none}
+.bosses.fullBoard + .quest p span{display:inline-block;margin-left:1.2em}
+.questViews,.mapActions{display:flex;gap:8px}
+.questViews button,.mapActions .primary{flex:1}
+.questViews button{display:flex;align-items:center;justify-content:center;gap:.6em;border:1px solid #4c657a;color:#c2d4e0;background:#10293f;min-height:38px;font-size:15px;letter-spacing:.08em}
+.questViews button[aria-pressed=true]{background:linear-gradient(155deg,#175362,#103b48);color:#befff8;border-color:#62cfc3;box-shadow:inset 0 0 15px #61ffed14}
+.questViews button svg{width:1.12em;height:1.12em}
+.quest h2 small{color:var(--tone);font:600 .62em system-ui;letter-spacing:.08em}
+#atlas{position:sticky;top:0;height:100dvh;isolation:isolate;container-type:size;background:#134963}
+.seaChart{position:absolute;width:100%;height:100%;inset:0}
+#sea-course{filter:drop-shadow(0 1px 2px #472519)}
+.mapPin{position:absolute;translate:-50% -50%;width:clamp(77px,19cqw,155px);display:grid;justify-items:center;line-height:1.2}
+.mapPin .beast{width:96%;height:clamp(28px,9cqh,92px);filter:drop-shadow(0 2px 1px #10213a) drop-shadow(0 0 4px #11274d)}
+.mapPin{border-radius:10px;background:linear-gradient(transparent,#0c213c75 48%,#0a1c34);box-shadow:0 4px 6px #0315324d}
+.mapPin[aria-pressed=true]{background:linear-gradient(#ffe8ab38,#e1a84785 45%,#382923);box-shadow:0 1px 12px #ffcf73}
+.mapPin[aria-pressed=true] b{color:#ffe8ac}
+.mapPin:focus-visible{outline:3px solid white;outline-offset:4px}
+.mapPin b,.mapPin small{background:#071b31ee;text-shadow:0 1px 3px #04122f;width:100%}
+.mapPin b{font-size:clamp(12px,2.35cqw,20px);padding:4px 0 1px;border-radius:6px 6px 0 0}
+.mapPin small{color:var(--tone);font-size:clamp(11px,1.9cqw,16px);padding:0 0 4px;border-radius:0 0 6px 6px}
+.mapPin[aria-pressed=true]:not(:focus-visible){outline:2px solid #ffdf95;outline-offset:1px}
+.mapPin[aria-pressed=true]:after{content:"✓";position:absolute;right:0;top:0;color:#182a40;background:var(--gold);width:1.2em;border-radius:50%}
+@media(orientation:landscape) and (min-width:621px){
+ #port:has(#atlas:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(340px,42vw,720px)}
+ #atlas:not([hidden]) + #desk{padding-inline:clamp(16px,2vw,42px)}
+}
+@media(orientation:portrait),(max-width:620px){
+ #atlas{position:relative;height:max(365px,89vw)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #content:has(.questViews),.inside:has(.questViews){gap:5px}
+ .bosses.fullBoard{gap:4px}
+ .bosses.fullBoard .bossCard{gap:0;padding:2px}
+ .bosses.fullBoard .beast{height:8.4dvh}
+ .bosses.fullBoard .bossCard b{font-size:12px}
+ .bosses.fullBoard .bossCard small{position:absolute;clip-path:inset(50%)}
+ .questViews button{min-height:32px;font-size:13px}
+ .quest h2 span{padding:1px 5px;font-size:11px}
+ .quest{gap:2px}
+ .quest .loot{gap:3px 6px}
+ .bosses + .quest p br{display:none}
+ .bosses + .quest p span{margin-left:1.2em}
+ .bosses.fullBoard + .quest .loot em{display:none}
+ .bosses.fullBoard + .quest .loot .source{font-size:12px}
+ .bosses.fullBoard + .quest .loot svg{width:18px}
+ #content:has(.bosses.fullBoard) .crew{padding-top:4px}
+ #atlas:not([hidden]) + #desk .controls button{padding:5px 6px}
+ #atlas:not([hidden]) + #desk #teamMode{padding:5px 6px}
+}

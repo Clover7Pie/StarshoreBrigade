@@ -1,0 +1,188 @@
+<svg class="seaChart" aria-hidden="true" viewBox="0 0 900 750" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <radialGradient id="sea-blue" r=".71">
+   <stop stop-color="#238e9e"/><stop offset=".57" stop-color="#166183"/><stop offset="1" stop-color="#0d2849"/>
+  </radialGradient>
+  <linearGradient id="sea-land" x2=".2" y2="1"><stop stop-color="#99bd84"/><stop offset=".4" stop-color="#7ca670"/><stop offset=".8" stop-color="#497e62"/><stop offset="1" stop-color="#367069"/></linearGradient>
+  <linearGradient id="sea-waste" x2=".3" y2="1"><stop stop-color="#9a6550"/><stop offset=".55" stop-color="#ecaa66"/><stop offset="1" stop-color="#e3cc83"/></linearGradient>
+  <linearGradient id="sea-night" x2="1" y2="1"><stop stop-color="#533953"/><stop offset=".65" stop-color="#7f5364"/><stop offset="1" stop-color="#293850"/></linearGradient>
+  <linearGradient id="sea-snow" x2=".3" y2="1"><stop stop-color="#e4fffe"/><stop offset="1" stop-color="#7bbaca"/></linearGradient>
+  <pattern id="sea-grid" width="75" height="75" patternUnits="userSpaceOnUse">
+   <path d="M0 75V0H75" fill="none" stroke="#cae9dc" opacity=".18"/>
+   <path d="M0 39H4M39 0V4" stroke="#e8eaba" opacity=".22"/>
+  </pattern>
+  <pattern id="sea-swell" width="183" height="107" patternUnits="userSpaceOnUse" stroke-linecap="round">
+   <path d="M15 37q7 5 14-1 6 6 13 1m-21 6h13m88 45q5 4 10 0 4 4 10 0m-15 5h7M88 13h14" fill="none" stroke="#81e4e0" stroke-width="2" opacity=".44"/>
+   <path d="M51 87h17m87-41h6m-93 36h12m-8-34h5" fill="none" stroke="#e1ffe5" opacity=".42"/>
+  </pattern>
+  <!-- 峽灣輪廓。水線、浪花與岩岸共用同一條線。 -->
+  <g id="sea-shores">
+   <path d="M110 128 134 88 154 80 141 62 191 42 218 55 239 36 273 58 296 82 333 86 321 106 349 126 368 105 358 85 407 65 446 74 463 45 512 42 539 64 575 68 588 105 616 131 597 166 619 177 606 206 646 208 680 234 686 262 720 283 689 311 694 346 651 355 634 394 607 380 577 389 550 372 535 401 494 397 484 416 494 440 473 466 451 459 435 438 406 447 387 425 347 422 330 396 298 393 306 370 279 376 249 351 261 327 232 307 252 287 243 264 266 243 247 220 213 228 184 209 147 212 152 188 114 182 126 149Z"/>
+   <path d="M24 300 44 271 79 263 94 240 130 253 148 241 179 262 173 287 208 316 195 343 212 376 180 392 143 389 126 406 87 397 60 381 32 385 42 356 22 336Z"/>
+   <path d="M71 508 108 498 110 466 144 448 193 470 209 443 240 430 279 444 307 479 336 492 330 516 351 534 330 562 321 602 274 619 260 640 217 628 199 657 165 644 135 662 139 627 113 610 121 581 78 567Z"/>
+   <path d="M706 365 737 346 767 358 788 336 814 373 857 364 874 408 858 443 880 468 855 488 854 524 813 530 796 552 744 536 719 545 692 522 658 524 643 499 662 469 649 439 682 417Z"/>
+   <path d="M377 549 414 559 427 533 459 524 468 556 511 548 524 576 499 605 520 640 484 677 452 665 413 688 399 663 367 655 374 623 350 603 367 585Z"/>
+   <path d="M567 648 581 604 612 590 627 555 667 552 691 566 714 562 748 581 777 576 795 618 763 635 773 670 735 682 721 705 693 687 658 708 624 688 591 690Z"/>
+  </g>
+  <g id="sea-peak" stroke="#314368" stroke-width="2.5" stroke-linejoin="round">
+   <path fill="#4b7190" d="M-53 20-32 -7-22 -12-3 -59 11 -42 25 -13 34 -10 57 24 13 30-11 23-31 28Z"/>
+   <path fill="#a4cdd4" d="M-52 19-33 -6-23 -11-3 -59 11 -42 2 -19-2 -24-22 12-19 -1-38 17Z" stroke="none"/>
+   <path fill="#fff4cf" d="M-26 -9-3 -59 11 -42 23 -17 8 -26 2 -16-4 -34-14 -15-15 -23Z" stroke="none"/>
+   <path d="M-12 17 2 -7M-1 17 9 0M23 13 29 18M-29 16-22 9" fill="none" opacity=".72"/>
+  </g>
+  <g id="sea-fir" stroke="#224958" stroke-width="1.6" stroke-linejoin="round">
+   <path d="M0 -2V6" stroke-width="3"/>
+   <path d="M0 -26-7 -13-4 -13-11 0 1 3 11 -1 4 -13 8 -12Z" fill="#17585a"/>
+   <path d="M0 -25-7 -13-3 -13-10 -1 1 -6-3 -7 0 -14-2 -15Z" fill="#94cd74" stroke="none"/>
+  </g>
+  <g id="sea-grove">
+   <use href="#sea-fir" x="4" y="-9"/><use href="#sea-fir" x="-14"/><use href="#sea-fir" x="22" y="2"/><use href="#sea-fir" y="9"/>
+  </g>
+  <g id="sea-rock" stroke="#183b57" stroke-width="2" stroke-linejoin="round">
+   <path d="M-19 6-10 -5-3 -10 10 -5 16 6-4 10Z" fill="#4f7582"/>
+   <path d="M-18 6-3 -10 10 -5-1 -1-4 6Z" fill="#c4c6a1" stroke="none"/>
+   <path d="M-24 7Q-7 14 20 9" fill="none" stroke="#8bf4dc"/>
+  </g>
+  <g id="sea-coral" stroke-linecap="round" fill="none">
+   <path d="M1 7-2 -12 2 -25M-1 -6-10 -12-12 -20M-1 1 11 -9 10 -18M10 -7 18 -13" stroke="#743947" stroke-width="8"/>
+   <path d="M0 7-3 -12 1 -25M-2 -6-11 -12-13 -20M-2 1 10 -9 9 -18M9 -7 17 -13" stroke="#ff855f" stroke-width="5"/>
+  </g>
+  <g id="sea-hut" stroke="#254261" stroke-linejoin="round" stroke-width="1.7">
+   <path fill="#fce8b4" d="M-11 0 0 -9 11 0V16H-11Z"/>
+   <path fill="#ca5547" d="M-16 3 0 -15 15 3 0 -3Z"/>
+   <path fill="#5c5470" d="M-2 15V6H3V15Z"/>
+  </g>
+  <g id="sea-spire" stroke="#60485f" stroke-linejoin="round" stroke-width="2">
+   <path fill="#d9b882" d="M-9 1-5 -43H6L9 3Z"/>
+   <path d="M-6 -40 1 -58 7 -40Z" fill="#ffde88"/>
+   <path d="M1 -37V0L9 2 6 -38Z" fill="#9b655e" stroke="none"/>
+   <path d="M-7 -32H7M-8 -22H7" fill="none"/>
+  </g>
+  <g id="sea-sail" stroke-width="2" stroke="#1c4056" stroke-linejoin="round">
+   <path d="M-21 0 23 0 13 9H-9Z" fill="#bb6240"/>
+   <path d="M-2 -3V-39M-17 -4Q-7 -19-4 -31V-4Z" fill="#ffde89"/>
+   <path d="M0 -31Q14 -18 16 -5H1Z" fill="#ffedc8"/>
+   <path d="M-2 -39 12 -36-2 -32Z" fill="#ff8155"/>
+   <path d="M-31 12H19M-18 16H8" stroke="#9de6de"/>
+  </g>
+ </defs>
+ <rect width="900" height="750" fill="url(#sea-blue)"/>
+ <rect width="900" height="750" fill="url(#sea-grid)"/>
+ <rect width="900" height="750" fill="url(#sea-swell)"/>
+ <g fill="none" stroke-linejoin="round">
+  <use href="#sea-shores" stroke="#6be6d7" stroke-width="40" opacity=".15"/>
+  <use href="#sea-shores" stroke="#a1ece0" stroke-width="19" opacity=".43"/>
+  <use href="#sea-shores" stroke="#ccfff0" stroke-width="9" opacity=".88"/>
+  <use href="#sea-shores" stroke="#173654" stroke-width="5" fill="#35495a"/>
+  <use href="#sea-shores" y="-6" stroke="#d3c979" stroke-width="4" fill="url(#sea-land)"/>
+ </g>
+
+ <!-- 雪嶺、暴風山與瀑布浮島 -->
+ <path d="M110 121 155 75 143 58 190 39 218 51 240 32 275 53 294 75 333 81 321 101 347 130 319 157 303 198 261 188 232 216 183 203 149 207 152 182 116 175 127 145Z" fill="url(#sea-snow)"/>
+ <use href="#sea-peak" transform="translate(156 100) scale(.84)"/>
+ <use href="#sea-peak" transform="translate(276 103) scale(1.25)"/>
+ <use href="#sea-peak" transform="translate(317 122) scale(.7)"/>
+ <path d="M144 187 185 177 182 193 213 188 180 202 151 203ZM235 200 277 159 260 183 300 173 271 194Z" fill="#e3faff"/>
+ <use href="#sea-peak" transform="translate(411 140) scale(1.28)"/>
+ <use href="#sea-peak" transform="translate(553 114) scale(1.42)"/>
+ <use href="#sea-peak" transform="translate(579 153) scale(.9)"/>
+ <path d="M504 38Q505 13 535 19Q555 0 569 24Q613 17 616 43L600 52H501L476 41Z" fill="#646997" stroke="#293e6e" stroke-width="3"/>
+ <path d="M548 38 522 69 545 65 518 105 578 50 554 54 570 35Z" fill="#ffed8d" stroke="#f9bc4a" stroke-width="2"/>
+ <path d="M338 119Q372 177 469 151M421 165Q509 190 580 142M356 87Q343 54 414 41" fill="none" stroke="#bcfaff" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+ <g stroke="#31395b" stroke-width="3" stroke-linejoin="round">
+  <ellipse cx="765" cy="252" rx="85" ry="19" fill="#102e53" opacity=".35" stroke="none"/>
+  <path d="M654 113 674 162 702 174 718 202 732 201 745 235 765 220 775 194 806 187 811 167 835 161 853 110Z" fill="#384d70"/>
+  <path d="M654 113 698 131 718 201 703 176 675 162ZM776 143 797 130 776 194 751 225ZM831 128 842 114 835 161 815 167Z" fill="#8399aa" stroke="none"/>
+  <path d="M654 113 672 86 711 82 731 67 767 76 797 69 837 81 853 109 819 129 764 144 709 140 672 131Z" fill="#77b98b" stroke="#e0d699"/>
+  <path d="M682 121 693 125 691 237 684 214ZM795 125 810 122 810 219 799 244Z" fill="#88e4e4" stroke="none"/>
+  <path d="M685 124V186M803 126V217M783 134V192" stroke="#daffff"/>
+ </g>
+ <g transform="translate(799 91)">
+  <path d="M-34 0H36L33 -9H-32ZM-25 -12V-43H-16V-12M-5 -12V-43H4V-12M16 -12V-43H25V-12M-36 -44 0 -61 36 -44Z" fill="#eddbab" stroke="#3b586a" stroke-width="3"/>
+ </g>
+ <!-- 中央河谷與螢光洞窟 -->
+ <path d="M431 157Q371 168 383 211T315 271T337 344Q348 382 390 393L395 378Q339 360 349 327Q312 304 334 277Q411 255 401 205Q389 188 431 157Z" fill="#5bc9c9" stroke="#ace2cb" stroke-width="2"/>
+ <path d="M248 269 327 231 373 246 420 226 448 272 427 327 445 345 394 380 356 361 311 365 277 340Z" fill="#3a7356" opacity=".75"/>
+ <use href="#sea-grove" x="273" y="265"/><use href="#sea-grove" x="316" y="233"/>
+ <use href="#sea-grove" transform="translate(426 227) scale(1.3)"/><use href="#sea-grove" x="470" y="251"/>
+ <use href="#sea-grove" x="287" y="312"/><use href="#sea-grove" x="374" y="255"/>
+ <use href="#sea-grove" transform="translate(428 300) scale(1.38)"/><use href="#sea-grove" x="393" y="330"/>
+ <use href="#sea-grove" x="277" y="336"/><use href="#sea-grove" x="320" y="376"/>
+ <use href="#sea-grove" x="338" y="398"/><use href="#sea-grove" x="389" y="415"/>
+ <path d="M492 292 514 238 539 230 557 179 596 202 615 185 652 222 687 242 704 277 676 307 617 322 533 308Z" fill="#614c84" stroke="#342e55" stroke-width="3"/>
+ <path d="M491 298 526 237 542 243 560 180 585 215 554 209 540 272 522 264 514 296ZM591 233 614 185 651 224 611 211Z" fill="#bba0c5"/>
+ <path d="M502 294Q529 209 553 296Z" fill="#222444" stroke="#372d54" stroke-width="5"/>
+ <g stroke="#c798f7" stroke-width="4" fill="#bd72e0">
+  <path d="M518 304V284M514 284Q515 274 525 283ZM541 297V274M533 273Q542 258 551 274ZM678 322V301M668 302Q677 284 688 303Z"/>
+ </g>
+ <!-- 火山、砂丘和遺跡 -->
+ <path d="M27 295 49 267 80 259 95 237 133 251 150 237 180 260 174 280 205 311 192 334 210 371 179 384 142 381 127 399 88 391 61 375 35 377 43 349 26 335Z" fill="#934739"/>
+ <path d="M78 325Q141 282 139 216L174 211Q173 242 214 288L228 321 193 313 181 344Z" fill="#4c3b51" stroke="#4e3744" stroke-width="3"/>
+ <path d="M143 222Q107 191 117 174T94 147Q75 146 62 174L91 187 125 211Z" fill="#b29391" opacity=".7"/>
+ <path d="M139 215 172 210 172 228 183 236 173 235 201 283 172 253 174 280 148 234 127 271 138 238 123 242Z" fill="#ff7142"/>
+ <path d="M136 212 155 201 174 212 154 224ZM170 229 204 300 180 268Z" fill="#ffda79"/>
+ <use href="#sea-rock" x="67" y="250"/><use href="#sea-rock" x="218" y="355"/>
+ <path d="M73 505 108 493 110 463 144 443 194 465 210 439 240 426 278 439 306 473 334 487 329 511 350 528 328 559 320 596 275 610 261 634 217 621 198 651 165 637 137 653 141 621 116 604 122 576 80 562Z" fill="url(#sea-waste)"/>
+ <path d="M85 536Q124 494 176 507L123 519ZM224 503 275 458 287 483 314 499 271 480ZM209 610 265 562 313 584 273 579ZM134 600 146 579 172 609ZM156 628 176 604 198 632Z" fill="#bd714e"/>
+ <path d="M89 537 165 512M208 608 264 562 311 583M140 615 177 604 203 636" fill="none" stroke="#ffe19c" stroke-width="4"/>
+ <use href="#sea-spire" x="260" y="520"/><use href="#sea-spire" transform="translate(299 538) scale(1.4)"/>
+ <path d="M254 548V510H307V548H293V523H267V548Z" fill="#f0c481" stroke="#865348" stroke-width="3"/>
+ <!-- 日蝕荒原、月冠海崖和赤礁 -->
+ <path d="M707 361 737 341 766 353 788 332 813 369 855 360 873 403 857 440 878 462 854 485 851 518 812 525 795 546 745 529 717 539 694 516 657 519 645 494 663 462 653 433 683 411Z" fill="url(#sea-night)"/>
+ <circle cx="780" cy="364" r="47" fill="#ff904c" opacity=".4"/>
+ <circle cx="780" cy="364" r="34" fill="#352443" stroke="#ffd276" stroke-width="5"/>
+ <path d="M685 470 670 438 688 445 692 403 718 437 725 388 744 453 786 460 808 423 827 429 854 396 839 477 796 504Z" fill="#302945"/>
+ <path d="M656 475 683 462 699 476 690 483 710 495M812 519 837 489 830 477 855 460M748 511 735 480" fill="none" stroke="#ed8871" stroke-width="4"/>
+ <path d="M568 642 580 601 614 584 627 550 666 547 692 560 716 557 748 575 775 571 793 612 762 629 770 663 733 677 721 699 692 680 657 701 623 682 593 684Z" fill="#62658a"/>
+ <use href="#sea-peak" transform="translate(734 596) scale(1.28)"/>
+ <use href="#sea-peak" transform="translate(594 621) scale(.87)"/>
+ <path d="M606 530A45 45 0 1 0 666 572Q608 594 606 530" fill="#fff1af"/>
+ <path d="M380 542 411 553 427 529 457 520 465 557 511 542 523 571 494 600 517 636 486 672 452 659 411 681 398 657 371 649 377 617 352 598 367 581Z" fill="#b2634a"/>
+ <path d="M376 624 392 575 412 589 434 551 462 598 483 584 494 632 459 627 436 654 411 637Z" fill="#e4aa6b"/>
+ <use href="#sea-coral" x="405" y="558"/><use href="#sea-coral" x="369" y="619"/>
+ <use href="#sea-coral" transform="translate(500 557) scale(1.5)"/><use href="#sea-coral" x="474" y="672"/>
+ <use href="#sea-rock" x="504" y="681"/><use href="#sea-rock" x="552" y="633"/>
+ <use href="#sea-rock" x="316" y="647"/><use href="#sea-rock" x="125" y="689"/>
+ <use href="#sea-rock" x="217" y="420"/><use href="#sea-rock" x="598" y="420"/>
+
+ <!-- 星岸港向外的山路與航線 -->
+ <g id="sea-routes" stroke-linecap="round" fill="none" stroke="#ffecd0" stroke-dasharray="3 9" stroke-width="3.5" opacity=".82">
+  <path id="route-crab" d="M458 424Q523 500 430 603"/>
+  <path id="route-dragon" d="M458 424Q582 445 604 534T666 626"/>
+  <path id="route-lava" d="M458 424Q303 479 204 365T117 322"/>
+  <path id="route-frost" d="M458 424Q429 228 340 216T198 120"/>
+  <path id="route-forest" d="M458 424Q463 356 360 300"/>
+  <path id="route-thunder" d="M458 424Q516 336 480 238T477 105"/>
+  <path id="route-sand" d="M458 424Q400 491 330 517T198 525"/>
+  <path id="route-silk" d="M458 424Q545 291 612 293"/>
+  <path id="route-stone" d="M458 424Q644 419 698 268T747 142"/>
+  <path id="route-eclipse" d="M458 424Q524 444 607 465T774 450"/>
+ </g>
+ <use id="sea-course" href="#route-crab" fill="none" stroke="#ffdf77" stroke-dasharray="12 8" stroke-width="6" stroke-linecap="round"/>
+ <use href="#sea-sail" transform="translate(526 493) rotate(12)"/>
+ <use href="#sea-sail" transform="translate(65 445) scale(.7)"/>
+ <use href="#sea-sail" transform="translate(842 660) scale(-.9 .9)"/>
+ <use href="#sea-sail" transform="translate(822 676) scale(-.53 .53)"/>
+ <g transform="translate(458 426)">
+  <ellipse cy="11" rx="42" ry="12" fill="#182946" opacity=".6"/>
+  <path d="M-17 7H-40V-6H20V-42H35V4H17V16H-22Z" fill="#f4cc92" stroke="#2f414f" stroke-width="2"/>
+  <path d="M14 -44 27 -66 41 -44Z" fill="#f99a46" stroke="#2f414f" stroke-width="2"/>
+  <use href="#sea-hut" x="-25" y="-18"/><use href="#sea-hut" x="8" y="-14"/>
+  <use href="#sea-hut" transform="translate(-7 -9) scale(1.3)"/>
+  <path d="M-3 -72V-25M-4 -70 20 -64-4 -54Z" fill="#f59c43" stroke="#28374a" stroke-width="2"/>
+  <path d="M-56 17-38 21H38L56 17 46 36 56 56 38 54H-38L-56 56-46 36Z" fill="#163452" stroke="#fed587" stroke-width="2"/>
+  <text y="46" text-anchor="middle" fill="#ffeaad" font-size="24" font-weight="bold">星岸港</text>
+ </g>
+ <g transform="translate(66 81)" fill="none" stroke="#ffe5a6">
+  <circle r="35" stroke-width="2"/><circle r="29" stroke-dasharray="2 5"/>
+  <path d="M0 -45 7 -7 42 0 7 7 0 43-7 7-42 0-7 -7Z" fill="#22446a" stroke-width="2"/>
+  <path d="M0 0V-45L7 -7ZM0 0H42L7 7ZM0 0V43L-7 7ZM0 0H-42L-7 -7Z" fill="#ffe5a6"/>
+  <circle r="5" fill="#f4ad5d"/>
+  <text y="-50" text-anchor="middle" font-family="Georgia,serif" fill="#ffedbc" font-size="20">N</text>
+ </g>
+ <g fill="none" stroke="#f1ca85" opacity=".86">
+  <path d="M13 26 26 13H874L887 26V724L874 737H26L13 724Z" stroke-width="2"/>
+  <path d="M6 60V6H60M840 6H894V60M894 690V744H840M60 744H6V690" stroke-width="4"/>
+  <path d="M27 32V27H32M868 27H873V32M873 718V723H868M32 723H27V718" stroke-width="3"/>
+ </g>
+</svg>

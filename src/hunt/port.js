@@ -1,5 +1,7 @@
 import './port.css';
 import { choosePassive, passiveSlot } from './passive-picker';
+import './quest-views.css';
+import { boardCards, drawMap, questViews } from './quest-views';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { huntAccess, recordHunt, startHunt } from './records';
@@ -37,7 +39,7 @@ let seat=0;
 const loadout=i=>save.loadouts[i][save.party[i]];
 const seatWeapon=i=>loadout(i).weapon;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
-const beast=id=>commissions.get(id).portrait;
+const onMap=()=>mode==='quests'&&save.preferences.questView==='map';
 const owned=id=>id==='basic'||save[id].owned;
 const craftable=id=>!owned(id)&&save[id].ore>=recipe.ore&&save[id].core>=recipe.core;
 const pressed=on=>'aria-pressed="'+(!!on)+'"';
@@ -77,21 +79,18 @@ function huntSummary(id){
  const passive=access.passive?'已解鎖':'再勝 '+(3-r.wins)+' 次解鎖';
  const fastest=r.fastest===null?'尚無紀錄':r.fastest+' 波';
  const flawless=r.flawless===null?'尚無紀錄':r.flawless+' 次';
- return '<p>'+codex+'　・　'+data[id].passive+' '+passive+'<br>最快 '+fastest+'　無傷 '+flawless+'</p>';
+ return '<p>'+codex+'　・　'+data[id].passive+' '+passive+'<br><span>最快 '+fastest+'　無傷 '+flawless+'</span></p>';
 }
 function guild(){
  const k=save.target,task=data[k],r=save[k];
  const manual=activeManual().length;
- return '<div class="bosses" role="group" aria-label="選擇討伐委託">'+keys.map(id=>{
-   let d=data[id],s=save[id];
-   return '<button class="bossCard" data-kind="'+id+'" data-go="boss" '+pressed(id===k)+'>'+beast(id)+'<b>'+d.name+'</b><small>'+d.place+'</small></button>'
- }).join('')+'</div>'+
- '<div class="quest" data-kind="'+k+'"><h2>'+task.name+'<span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>弱點 '+elements[task.weak]+'　抗性 '+elements[task.resist]+'　'+task.hint+'</p>'+
+ return questViews(onMap())+(onMap()?'':boardCards(k))+
+ '<div class="quest" aria-live="polite" data-kind="'+k+'"><h2>'+task.name+'<small>'+task.place+'</small><span>'+(r.wins?'討伐 '+r.wins+' 次':'尚未討伐')+'</span>'+(r.skips?'<span>跳階 '+r.skips+' 次</span>':'')+'</h2><p>弱點 '+elements[task.weak]+'　抗性 '+elements[task.resist]+'　'+task.hint+'</p>'+
  huntSummary(k)+
- '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3（持有 '+r.ore+'）</span><span>'+icon('gem')+task.core+' ×1（持有 '+r.core+'）</span><span class="source">'+task.blade+(r.owned?' 已持有':'')+' ›</span></button></div>'+
+ '<button class="loot" data-go="recipe" title="前往武器工坊"><em>討伐報酬</em><span>'+icon('scale')+task.ore+' ×3（持有 '+r.ore+'）</span><span>'+icon('gem')+task.core+' ×1（持有 '+r.core+'）</span><span class="source">'+task.blade+(r.owned?' 已持有':craftable(k)?' 可鍛造':' 未製作')+' ›</span></button></div>'+
  '<div class="crew"><label>隊伍人數</label><div class="controls" role="group" aria-label="隊伍人數">'+[2,3,4].map(n=>'<button data-go="team" data-n="'+n+'" '+pressed(n===save.team)+'>'+n+' 人</button>').join('')+'</div>'+
  '<button id="teamMode" title="切換全員手動或電腦隊友" '+pressed(manual<save.team-1)+' data-go="partner">'+(manual===0?'電腦隊友':manual===save.team-1?'全員手動':'混合隊伍')+'</button></div>'+
- primary('start','出發討伐')
+ (onMap()?'<div class="mapActions"><button class="secondary" data-go="arrange">調整編成</button>'+primary('start','出發討伐')+'</div>':primary('start','出發討伐'))
 }
 function smith(){
  const k=piece,d=data[k],r=save[k],have=owned(k),worn=seatWeapon(seat);
@@ -180,12 +179,15 @@ function render(focus=''){
  $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
  for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
  $('spark').hidden=!weapons.some(craftable);
+ const atlas=$('atlas');
+ $('scene').hidden=onMap();
+ drawMap(atlas,onMap()?save.target:null);
  const panel=$('formation');
  panel.hidden=mode!=='quests'&&mode!=='report';
  panel.setAttribute('aria-label',mode==='report'?'回港戰況':'出戰編成');
  if(!panel.hidden)panel.innerHTML=mode==='report'?waveReport():formation();
  $('content').innerHTML=mode==='quests'?guild():mode==='forge'?smith():mode==='school'?school():report();
- if(focus)$('content').querySelector(focus)?.focus({preventScroll:true});
+ if(focus)($('content').querySelector(focus)||atlas.querySelector(focus))?.focus({preventScroll:true});
 }
 function show(tab){
  mode=tab;render();window.scrollTo(0,0);
@@ -278,7 +280,14 @@ $('port').addEventListener('click',e=>{
   case 'review':openDojo(lastHunt.opening.weapon, lastHunt.opening.row);break;
   case 'wear':equip(false);break;
   case 'preview':piece=btn.dataset.kind;render('[data-kind="'+piece+'"]');break;
-  case 'boss':save.target=btn.dataset.kind;write();render('[data-kind="'+save.target+'"]');break;
+  case 'board':
+  case 'map':
+  case 'arrange':
+   save.preferences.questView=cmd==='map'?'map':'board';
+   write();render('[data-go="'+cmd+'"]');
+   if(cmd==='arrange')$('formation').querySelector('[data-go="seat"][aria-pressed=true]').focus();
+   break;
+  case 'boss':save.target=btn.dataset.kind;write();render('[data-go="boss"][data-kind="'+save.target+'"]');break;
   case 'team':{
    const size=+btn.dataset.n;
    // 首次增加的席位沿用全員手動，曾經出戰的則沿用自己的設定。
