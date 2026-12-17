@@ -1,4 +1,6 @@
 import './port.css';
+import './save-transfer.css';
+import { setupSaveTransfer } from './save-transfer-view';
 import { choosePassive, passiveSlot } from './passive-picker';
 import './quest-views.css';
 import { boardCards, drawMap, questViews } from './quest-views';
@@ -21,7 +23,7 @@ const $=id=>document.getElementById(id);
 $('town').src = town;
 const data={...bosses,basic:{blade:swords.basic.name}};
 const keys=commissions.ids,weapons=Object.keys(swords);
-const {save,persist}=openProgress(keys);
+const {save,persist,snapshot,replaceProgress}=openProgress(keys);
 const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
 const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
 const driverFor=i=>i&&!save.manual.includes(String(i+1))?'電腦':'手動';
@@ -31,12 +33,12 @@ function setManual(manual){
  save.maxTeam=Math.max(save.maxTeam,save.team);
  save.manual=[...'234'].filter(d=>(+d<=save.team?manual:save.manual).includes(d)).join('');
 }
-function write(){
- const lasting=persist();
+function showSaveState(lasting){
  $('saveState').innerText=lasting?'本機共用存檔':'無法存檔，僅本次有效';
  $('saveState').classList.toggle('error',!lasting);
  return lasting;
 }
+function write(){return showSaveState(persist())}
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let codexBoss=save.target,codexForm=0;
 let lesson=save.skill,fromReport=false;
@@ -531,4 +533,11 @@ $('firstHand').onclick=()=>switchHand(sampleHand);
 $('lastHand').onclick=()=>switchHand(lastHunt.opening.row);
 $('back').onclick=()=>dojo.close();
 dojo.addEventListener('close',()=>{roundID++;gesture=null;hand.replaceChildren()});
+setupSaveTransfer({
+ snapshot,replaceProgress,available:keys,
+ accepted(){
+  seat=0;piece=save.target;lesson=save.skill;lastHunt=null;fromReport=false;
+  showSaveState(true);show('quests');tell('進度已匯入');
+ }
+});
 write();render();

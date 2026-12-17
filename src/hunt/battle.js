@@ -20,6 +20,7 @@ import {
 } from './heroes';
 import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
+import { isHuntEffects, storedBattlePreferences, storeBattlePreferences } from './progress-settings';
 
 const $=id=>document.getElementById(id);
 const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
@@ -246,11 +247,11 @@ async function tryBreak(p,reason){
 $('sound').textContent=sound?'音效 開':'音效 關';
 $('sound').setAttribute('aria-pressed',String(sound));
 const autoFollow=$('autoFollow');
-const followKey='starshore.hunt.autoFollow';
-try { autoFollow.checked=localStorage.getItem(followKey)!=='false'; } catch { /* 僅用本場設定 */ }
+const battlePreferences=storedBattlePreferences();
+autoFollow.checked=battlePreferences.autoFollow;
 autoFollow.onchange=()=>{
-  try { localStorage.setItem(followKey,String(autoFollow.checked)); }
-  catch { autoFollow.parentElement.querySelector('small').textContent='無法儲存，僅本場有效'; }
+  if(!storeBattlePreferences({autoFollow:autoFollow.checked}))
+    autoFollow.parentElement.querySelector('small').textContent='無法儲存，僅本場有效';
 };
 const acting=()=>players.some(p=>p.state==='moving');
 const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
@@ -296,17 +297,13 @@ new ResizeObserver(()=>{
   stage.style.setProperty('--orb-x',Math.min(scale,1.24));
   stage.style.setProperty('--orb-y',Math.min(1,1.24/scale));
 }).observe(stage);
-const effects=$('effects'),effectsKey='starshore.hunt.effects';
-effects.value=matchMedia('(prefers-reduced-motion: reduce)').matches?'simple':'full';
-try{
-  const saved=localStorage.getItem(effectsKey);
-  if(['full','fast','simple'].includes(saved))effects.value=saved;
-}catch{ /* 僅使用裝置偏好 */ }
+const effects=$('effects');
+effects.value=battlePreferences.effects??(matchMedia('(prefers-reduced-motion: reduce)').matches?'simple':'full');
 document.documentElement.dataset.effects=effects.value;
 effects.onchange=()=>{
   document.documentElement.dataset.effects=effects.value;
-  try{localStorage.setItem(effectsKey,effects.value)}
-  catch{$('effectNote').textContent='無法儲存，僅本場有效'}
+  if(isHuntEffects(effects.value)&&!storeBattlePreferences({effects:effects.value}))
+    $('effectNote').textContent='無法儲存，僅本場有效';
 };
 const motion={
   get matches(){return effects.value==='simple'},

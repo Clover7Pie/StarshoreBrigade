@@ -77,7 +77,10 @@
  <section id="atlas" aria-label="世界地圖" hidden></section>
  <section id="desk">
   <div class="inside">
-   <div class="place"><svg aria-hidden="true"><use href="#star"/></svg>星岸港<span></span><small id="saveState"></small></div>
+   <div class="portSave">
+    <div class="place"><svg aria-hidden="true"><use href="#star"/></svg>星岸港<span></span><small id="saveState"></small></div>
+    <button id="saveTransfer" type="button" aria-haspopup="dialog">進度轉移</button>
+   </div>
    <nav aria-label="港口公會">
     <button id="quests" data-go="quests"><svg><use href="#paper"/></svg>討伐委託</button>
     <button id="forge" data-go="forge"><svg><use href="#hammer"/></svg>武器工坊<i id="spark" hidden></i></button>
@@ -90,6 +93,23 @@
 </main>
 <div id="notice" role="status" hidden></div>
 <div id="field" hidden></div>
+<dialog id="transferDialog" aria-labelledby="transferTitle">
+ <h2 id="transferTitle">進度轉移</h2>
+ <div class="transferTools">
+  <button id="transferExport" class="secondary" type="button">匯出進度</button>
+  <button id="transferChoose" class="secondary" type="button" autofocus>選擇存檔</button>
+  <input type="file" accept=".json,application/json" hidden>
+ </div>
+ <p id="transferStatus" role="status"></p>
+ <section id="transferPreview" aria-label="匯入預覽" hidden>
+  <p id="transferParty"></p>
+  <table aria-label="討伐紀錄與戰利品"><tbody></tbody></table>
+ </section>
+ <div class="transferFooter">
+  <button id="transferCancel" class="secondary" type="button">取消</button>
+  <button id="transferConfirm" type="button" hidden>確認覆蓋</button>
+ </div>
+</dialog>
 <dialog id="dojo" aria-labelledby="dojoTitle">
  <div class="dojoTop">
   <h2 id="dojoTitle"><svg aria-hidden="true"><use href="#star"/></svg><span>同牌試劍</span></h2>

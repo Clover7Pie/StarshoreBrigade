@@ -1,0 +1,59 @@
+.portSave { display: flex; align-items: center; gap: 8px; }
+.portSave .place { flex: 1; }
+
+#saveTransfer {
+  border-color: #476782;
+  background: #102d46;
+  color: var(--light);
+  padding-inline: 10px;
+  min-height: 36px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (min-width: 621px) and (max-height: 485px) and (orientation: landscape) {
+  .portSave:not(:has(.error)) { position: absolute; top: 8px; right: calc(100% + 8px); z-index: 2; }
+  #port:has(.beastCodex) .portSave:not(:has(.error)) { position: static; justify-content: end; }
+  #saveTransfer { min-height: 32px; }
+}
+
+#transferDialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  border: 1px solid #68849a;
+  border-radius: 12px;
+  padding: 16px;
+  background: #102a42;
+  color: var(--light);
+  box-shadow: 0 12px 50px #041523aa;
+}
+
+#transferDialog[open] {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+#transferDialog::backdrop { background: #041322b8; }
+#transferDialog h2 { font-size: 22px; color: var(--gold); }
+.transferTools, .transferFooter { display: flex; flex-wrap: wrap; gap: 8px; }
+.transferFooter { justify-content: end; }
+.transferTools button, .transferFooter button {
+  min-height: 40px;
+  padding: 5px 14px;
+  font-size: 14px;
+}
+
+#transferConfirm {
+  border-color: #ebc776;
+  color: #442d17;
+  background: #ffe1a0;
+}
+
+#transferStatus { font-size: 14px; color: var(--sub); }
+#transferStatus.error { color: #ffbe8a; }
+#transferPreview { min-height: 0; overflow: auto; }
+#transferParty { margin-bottom: 6px; }
+#transferPreview table { border-collapse: collapse; width: 100%; font-size: 14px; }
+#transferPreview th, #transferPreview td { text-align: start; padding: 6px 4px; border-top: 1px solid var(--line); }
+#transferPreview th { color: var(--gold); font-weight: 700; }

@@ -3,13 +3,13 @@ import { huntAccess } from './records';
 import { heroIds, partyFor } from './heroes';
 import { seatCpuStyles } from './cpu-styles';
 import { equippedSkill, mastery } from './skills';
+import { isSaveObject as isData, parseSaveObject, progressKey, storedBattlePreferences } from './progress-settings';
 
-export const progressKey = 'starshore.hunt.port.25';
+export { progressKey } from './progress-settings';
 const backupKey = progressKey + '.backup';
 const legacyKeys = ['starshore.hunt.port.21', 'starshore.hunt.port.20'];
 
 type Data = Record<string, unknown>;
-const isData = (value: unknown): value is Data => !!value && typeof value === 'object' && !Array.isArray(value);
 const data = (value: unknown): Data => isData(value) ? value : {};
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const count = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -75,12 +75,7 @@ export function restoreProgress(value: Data, bosses: readonly string[]) {
   };
 }
 
-function parse(raw: string) {
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (isData(value)) return value;
-  } catch { /* 仍可嘗試前一版進度。 */ }
-}
+export type Progress = ReturnType<typeof restoreProgress>;
 
 export function openProgress(bosses: readonly string[]) {
   let source: Data = { maxTeam: 2 };
@@ -90,7 +85,7 @@ export function openProgress(bosses: readonly string[]) {
     for (const key of [progressKey, ...legacyKeys]) {
       const raw = localStorage.getItem(key);
       if (raw === null) continue;
-      const value = parse(raw);
+      const value = parseSaveObject(raw);
       if (!value) {
         if (key === progressKey) damagedCurrent = true;
         continue;
@@ -105,14 +100,36 @@ export function openProgress(bosses: readonly string[]) {
     writable = !damagedCurrent;
   } catch { /* 備份或讀取遭拒時仍可使用已取得的進度。 */ }
   const save = restoreProgress(source, bosses);
+  Object.assign(save.preferences, storedBattlePreferences(save.preferences));
+  function snapshot() {
+    let latest = save.preferences;
+    try {
+      const stored = parseSaveObject(localStorage.getItem(progressKey))?.preferences;
+      if (isData(stored)) latest = stored;
+    } catch { /* 仍可匯出本次有效的進度。 */ }
+    return { ...save, preferences: { ...save.preferences, ...storedBattlePreferences(latest) } };
+  }
   function persist() {
     if (!writable) return false;
     try {
-      localStorage.setItem(progressKey, JSON.stringify(save));
+      const latest = snapshot();
+      localStorage.setItem(progressKey, JSON.stringify(latest));
+      save.preferences = latest.preferences;
       return true;
     } catch {
       return false;
     }
   }
-  return { save, persist };
+  function replaceProgress(incoming: Progress) {
+    try {
+      // 記錄、配裝與偏好一同寫入。寫入完成前保留本機使用中的進度。
+      localStorage.setItem(progressKey, JSON.stringify(incoming));
+    } catch {
+      return false;
+    }
+    Object.assign(save, incoming);
+    writable = true;
+    return true;
+  }
+  return { save, persist, snapshot, replaceProgress };
 }
