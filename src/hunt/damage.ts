@@ -29,7 +29,8 @@ export function elementHit<T extends { damage: number[] }>(wave: WaveDamage, hit
     wave.carry[color] = total % 100;
     return Math.floor(total / 100);
   });
-  return { ...hit, damage, raw: hit.damage, points: damage.reduce((sum, n) => sum + n, bonus.fixed ?? 0) };
+  const fixed = bonus.fixed ?? 0;
+  return { ...hit, damage, raw: hit.damage, fixed, points: damage.reduce((sum, n) => sum + n, fixed) };
 }
 
 export function elementMove<T extends { hits: { damage: number[] }[] }>(wave: WaveDamage, move: T, bonus: Omit<DamageBonus, 'fixed'> = {}) {

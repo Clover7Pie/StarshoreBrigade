@@ -1,6 +1,7 @@
 import { cascade, partition, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
 import { previewElement, type WaveDamage } from './damage';
+import { passiveFor } from './passives';
 
 export const heroes = {
   homura: {
@@ -142,10 +143,18 @@ export function handMove(hero: Hero, row: readonly number[], steps: number[][], 
   return { ...move, burn };
 }
 
-type Defender = { damageWave?: WaveDamage; hero: Hero; row: readonly number[]; defense: number; health: number };
+type Defender = {
+  damageWave?: WaveDamage; hero: Hero; row: readonly number[]; defense: number; health: number;
+  passive?: string | null; shellUsed?: boolean;
+};
 
 export const iceShield = (row: readonly number[]) => row.filter(c => c === heroes.yukino.element).length;
 export const outside = (p: Defender) => Math.max(0, p.row.length - p.defense);
+// 甲殼只減輕承傷，不會增加防禦格、反擊或提前開放追擊。
+export function outsideDamage(p: Defender) {
+  const reduction = p.shellUsed ? 0 : passiveFor(p.passive)?.firstOutside ?? 0;
+  return Math.max(0, outside(p) - reduction);
+}
 export function iceCounter(p: Defender) {
   if (p.hero !== 'yukino') return 0;
   const base = Math.max(0, p.defense - p.row.length);
@@ -157,6 +166,6 @@ export function defenseResult(players: readonly Defender[], boss: number, pendin
   const counters = players.map(p => boss > 0 ? iceCounter(p) : 0);
   const defeated = boss <= counters.reduce((sum, points) => sum + points, 0);
   const roar = defeated ? 0 : pendingRoar;
-  const losses = players.map(p => defeated ? 0 : Math.min(outside(p) + roar, p.health));
+  const losses = players.map(p => defeated ? 0 : Math.min(outsideDamage(p) + roar, p.health));
   return { counters, losses, roar };
 }

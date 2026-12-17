@@ -1,0 +1,26 @@
+.passiveSlotRow{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #586476;padding-top:7px;margin-top:8px;flex-wrap:wrap}
+#profile .passiveSlotRow .previewNote{padding:0;margin:0;border:0}
+#passiveSlot,#passivePicker button{border:1px solid #47928e;background:#103f4b;color:var(--aqua);padding:6px 12px;min-height:38px;font-size:14px}
+#passiveSlot{display:flex;gap:.6em;align-items:center}
+#profile #passiveSlot b{margin:0;color:var(--gold)}
+#passiveSlot span{font:600 1.35em/1 system-ui}
+#passivePicker{width:min(670px,94vw);max-height:93dvh;border-radius:14px;border:1px solid #ceaf73;background:linear-gradient(135deg,#123954,#071528 82%);color:var(--light);padding:clamp(14px,3dvh,24px)}
+#passivePicker::backdrop{background:#020c1dcc;backdrop-filter:blur(3px)}
+#passivePicker form{display:grid;gap:12px}
+#passivePicker header,#passivePicker span{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#passivePicker h2{font:700 clamp(17px,3vw,23px) var(--type);color:var(--gold)}
+#passivePicker p,#passivePicker span{color:var(--sub);font-size:13px;line-height:1.5}
+#passivePicker div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+#passivePicker div button{display:flex;flex-direction:column;gap:5px;padding:12px 14px;text-align:left;background:#0c263d;color:var(--light);line-height:1.55;font-weight:500}
+#passivePicker span{width:100%}
+#passivePicker b{color:var(--gold);font-size:18px}
+#passivePicker strong{color:var(--aqua)}
+#passivePicker button[aria-pressed=true],#passivePicker button:enabled:hover,#passiveSlot:hover{border-color:var(--gold);background:#15505a}
+#passivePicker button[disabled]{border-color:#455f72;background:#112537;color:var(--sub)}
+#passivePicker :disabled strong,#passivePicker :disabled b{color:var(--sub)}
+@media(max-height:485px),(max-width:900px){
+ .passiveSlotRow{padding-top:4px;margin-top:4px}
+ #passiveSlot{padding:4px 7px;font-size:12px;gap:5px;min-height:33px}
+ #passivePicker form{gap:8px}
+ #passivePicker div button{padding:8px 11px;font-size:13px}
+}

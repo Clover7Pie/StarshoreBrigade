@@ -1,4 +1,5 @@
 import './port.css';
+import { choosePassive, passiveSlot } from './passive-picker';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { huntAccess, recordHunt, startHunt } from './records';
@@ -67,7 +68,8 @@ function formation(){
    '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+control+'</div>'+
    '<div class="skillSheet"><div><p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
    '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
-   '<p class="previewNote">'+note+'</p></div>'+portrait+'</div></div>';
+   '</div>'+portrait+'</div>'+
+   '<div class="passiveSlotRow"><p class="previewNote">'+note+'</p>'+passiveSlot(loadout(seat).passive)+'</div></div>';
 }
 function huntSummary(id){
  const r=save[id],access=huntAccess(r);
@@ -212,6 +214,7 @@ function enter(){
  trip={id,frame,boss:key,...startHunt(save[key])};
  write();
  const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',weapons:save.party.slice(0,save.team).map((_,i)=>seatWeapon(i)).join(','),party:save.party.slice(0,save.team).join(',')});
+ params.set('passives',save.party.slice(0,save.team).map((_,i)=>loadout(i).passive).join(','));
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -259,6 +262,15 @@ $('port').addEventListener('click',e=>{
   case 'report':show('report');break;
   case 'forge':forge(weapons.find(craftable)||save.target);break;
   case 'showWorn':forge(seatWeapon(seat));break;
+  case 'passive':{
+   const gear=loadout(seat);
+   choosePassive((seat+1)+'P '+heroes[save.party[seat]].name,gear.passive,save,id=>{
+    gear.passive=id;write();
+    $('formation').innerHTML=formation();
+    $('passiveSlot').focus({preventScroll:true});
+   });
+   break;
+  }
   case 'recipe':forge(save.target);break;
   case 'source':if(keys.includes(piece)){save.target=piece;write();show('quests')}break;
   case 'make':equip(true);break;

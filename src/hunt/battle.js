@@ -1,4 +1,5 @@
 import './battle.css';
+import { passiveFor, passiveName } from './passives';
 import { affinityText, waveDamage, elementHit, elementMove } from './damage';
 import { elements } from './roster';
 import { commissions } from './commissions';
@@ -7,7 +8,7 @@ import { thunder, partition, skillName, swords, validPair, cascade, deal } from 
 import { maxCharge, skillOptions, validTarget } from './skills';
 import {
   absorbDark, activeReady, chargeAfter, defenseResult, drainThreshold, followUp, handMove, heroes, iceCounter, iceShield,
-  maxHealth as hp, outside, partyFor, payHealth, rageCost, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames, wantsRage
+  maxHealth as hp, outside, outsideDamage, partyFor, payHealth, rageCost, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames, wantsRage
 } from './heroes';
 import { portraits } from './portraits';
 import { swordFlash } from './sword-flash';
@@ -39,6 +40,7 @@ const limb=()=>isCrab?$('crabRight'):isDragon?$('wingR'):avatar.querySelector('.
 stage.style.setProperty('--aura',enemy.stage?.color??'#9ff');
 document.documentElement.dataset.boss=enemyId;
 const weapons=settings.get('weapons')?.split(',')??[];
+const passives=settings.get('passives')?.split(',')??[];
 const party=partyFor(settings.get('party')?.split(','));
 $('cargoName').textContent=enemy.name;
 let paid=0,settled=false,flawless=true;
@@ -114,7 +116,8 @@ const players=Array.from({length:crew},(_,id)=>{
   get('active').title=spec.active+'・'+spec.activeEffect+'（快捷鍵 '+(id+1)+'）';
   get('passive').textContent=spec.passive;
   get('passive').title=spec.passiveEffect;
-  return {id,name,hero,weapon,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  const passive=passiveFor(passives[id])?.id??null;
+  return {id,name,hero,weapon,passive,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -276,7 +279,8 @@ $('weaponRule').textContent=players.map(p=>{
 }).join(' ');
 $('activeRule').textContent=players.map(p=>{
   const spec=heroes[p.hero];
-  return p.profile+'・'+spec.active+'・'+spec.passive;
+  const gear=passiveFor(p.passive);
+  return p.profile+'・'+spec.active+'・'+spec.passive+(gear?'　'+passiveName(p.passive)+'・'+gear.effect:'');
 }).join('　／　');
 function choices(colors,surge=false,weapon='basic'){
   const options=[];
@@ -364,7 +368,7 @@ function sparks(x,y,color,n=9){
       {duration:260+150*r,easing:'ease-out'}).finished.then(()=>dot.remove());
   }
 }
-function strike(k,color,points,parts=null,seat=0){
+function strike(k,color,points,parts=null,seat=0,fixed=0){
   if(k===4){
     const surge=document.createElement('div');
     surge.className='slash surge';
@@ -390,6 +394,7 @@ function strike(k,color,points,parts=null,seat=0){
   if(seat){pop.style.setProperty('--left',['','76%','64%','84%'][seat]);pop.style.setProperty('--top',['','71%','56%','44%'][seat])}
   if(parts){
     const entries=parts.map((value,i)=>value?'<span>'+badge(i)+'−'+value+'</span>':'').filter(Boolean);
+    if(fixed)entries.push('<span>固定−'+fixed+'</span>');
     pop.classList.toggle('mixed',entries.length>1);
     pop.innerHTML=entries.join('');
   }else pop.textContent='−'+points;
@@ -965,7 +970,7 @@ function status(p){
   if(p.state==='offer'){
     if(safe(p))return canCast(p)?'可接技或保留充能':'已守住';
     if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
-    return (p.ward?'護符擋 '+Math.min(wardBonus,outside(p))+' 血　':'')+'收招扣 '+outside(p)+' 血';
+    return (p.ward?'護符擋 '+Math.min(wardBonus,outsideDamage(p))+' 血　':'')+'收招扣 '+outsideDamage(p)+' 血';
   }
   if(canFinish(p))return '已守住，可追擊或再配一對';
   if(wardOK(p)&&p.left===1&&!autoFollow.checked)return '護符可擴框，仍能選擇第二對';
@@ -1022,8 +1027,8 @@ function updatePlayer(p){
   help.setAttribute('aria-pressed',String(p.aim==='aid'));
   accept.hidden=!open||!canFinish(p)||!!p.aim||thinking&&!canAid(p);
   get('continue').hidden=accept.hidden||p.state!=='free'||!canPursue(p);
-  accept.textContent=canPursue(p)?(autoFollow.checked?'追擊':'立即追擊'):safeNow?'收招':'承受 '+outside(p);
-  accept.classList.toggle('hurt',!safeNow);
+  accept.textContent=canPursue(p)?(autoFollow.checked?'追擊':'立即追擊'):safeNow?'收招':'承受 '+outsideDamage(p);
+  accept.classList.toggle('hurt',outsideDamage(p)>0);
   get('hint').hidden=!active||p.state!=='free'||!accept.hidden||!!p.aim;
   const canPick=open&&(!!p.aim||!thinking&&p.state==='free');
   p.hand.inert=!canPick;
@@ -1092,7 +1097,7 @@ function damageDetail(hits){
     return [name+' '+raw+'→'+final];
   }).join('、');
 }
-function describeMove(m,hero){
+function describeMove(m,hero,passive){
   let line;
   if(m.shield)line=m.shield+' 張冰牌，防禦 ＋'+m.shield+' 格';
   else if(m.cost)line='付 '+m.cost+' 血，吸血 ＋'+m.cost+' 次，本波後續暗傷加倍';
@@ -1101,6 +1106,7 @@ function describeMove(m,hero){
     line=detail+'　'+m.power+' 點'+(m.burn?'（倍率前燃燒 ＋'+m.burn+' 點）':'');
   }
   if(m.followUp)line+='，追擊 '+m.followUp.points+' 點';
+  if(m.followUp?.fixed)line+='（含'+passiveName(passive)+' ＋'+m.followUp.fixed+' 點）';
   if(m.hits.length)line+='<br>分色　'+damageDetail(m.hits);
   if(m.followUp)line+='<br>追擊分色　'+damageDetail([m.followUp]);
   if(hero==='yozuki'){
@@ -1129,7 +1135,9 @@ function book(){
     const guard='<p>防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張。'+counter+'</p>';
     const blood=p.hero==='yozuki'?'<p>本波有效暗傷 '+p.effective+' 點，回復 '+p.healed+' 血。'+
       (p.loss?'收招吸血 ＋'+p.loss+' 次。':'')+'吸血剩 '+p.chances+' 次，累積 '+p.progress+' / '+drainThreshold+' 點。</p>':'';
-    return head+p.moves.map(m=>describeMove(m,p.hero)).join('')+guard+blood;
+    const stateText=p.blocked?'抵擋 '+p.blocked+' 點':p.shellUsed?'已使用':passiveFor(p.passive)?.firstOutside?'可用':'';
+    const gear=p.passive?'<p>討伐被動　'+passiveName(p.passive)+stateText+'</p>':'';
+    return head+p.moves.map(m=>describeMove(m,p.hero,p.passive)).join('')+guard+gear+blood;
   }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
 }
@@ -1152,7 +1160,7 @@ async function prepare(retry=false){
   phase='busy';ending=false;total=0;roarLoss=0;brokenBy='';resetMoon();
   if(!retry){
     const plan=planTurn(dragonCards,patterns[formAt(boss)]);
-    start={boss,aid,best,bestOpening,flawless,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress})=>({health,charge,ward,chances,progress})),reserve:deal(plan.spell.size**2*crew)};
+    start={boss,aid,best,bestOpening,flawless,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress,shellUsed})=>({health,charge,ward,chances,progress,shellUsed})),reserve:deal(plan.spell.size**2*crew)};
   }
   rollIndex=0;
   dragonPlan=start.plan;
@@ -1167,7 +1175,7 @@ async function prepare(retry=false){
   for(const p of players){
     $('avatar'+p.id).classList.remove('fallen');
     Object.assign(p,start.roster[p.id],{damageWave:waveDamage(enemy),defense:baseDefense,counter:null,enraged:false,effective:0,healed:0,row:dragonPlan.hands[p.id].slice(),
-      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
+      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,blocked:0,broken:0,moves:[]});
     resetCursor(p);draw(p);
   }
   drawRival(dragonCards);refresh();
@@ -1178,7 +1186,7 @@ async function prepare(retry=false){
 }
 function restart(form=0,reserve=30,life=formHP(form),charge=openingCharge){
   wave=1;boss=life;best=0;aid=true;flawless=true;dragonCards=deal(reserve*crew);
-  players.forEach(p=>Object.assign(p,{health:hp,charge,ward:true,chances:0,progress:0}));
+  players.forEach(p=>Object.assign(p,{health:hp,charge,ward:true,chances:0,progress:0,shellUsed:false}));
   return prepare();
 }
 async function demo(spell){
@@ -1209,7 +1217,7 @@ function strikeBoss(p,hit,actor=p){
     }
   }
   takeCards(hit.draws??hit.points);
-  strike(hit.cut?0:Math.min(10,Math.max(0,hit.depth-1)),glow[hit.element??hit.removed[0]]||playerColors[actor.id],hit.points,hit.damage,actor.id);
+  strike(hit.cut?0:Math.min(10,Math.max(0,hit.depth-1)),glow[hit.element??hit.removed[0]]||playerColors[actor.id],hit.points,hit.damage,actor.id,hit.fixed);
   if(!boss)stage.classList.remove('charging');
 }
 function compact(p,indices,ids,duration){
@@ -1390,7 +1398,8 @@ async function lockIn(p,useWard=false){
   if(canPursue(p)&&boss>0){
     const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
     const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
-    const hit=elementHit(p.damageWave,followUp(p.hero,all,p.enraged));
+    const fixed=passiveFor(p.passive)?.followUp??0;
+    const hit=elementHit(p.damageWave,followUp(p.hero,all,p.enraged),{fixed});
     move.followUp=hit;p.left=0;p.line='追擊 ＋'+hit.points;
     banner(p.name+' 追擊','再打 '+hit.points+' 點',true);
     strikeBoss(p,hit);
@@ -1424,6 +1433,8 @@ async function checkEnd(){
   if(result.roar){await fireRoar();roarLoss=result.roar}
   stage.classList.remove('charging');
   for(const p of players){
+    p.blocked=boss?outside(p)-outsideDamage(p):0;
+    if(p.blocked)p.shellUsed=true;
     p.loss=result.losses[p.id];
     Object.assign(p,payHealth(p,p.loss));
     if(p.loss)animate($('avatar'+p.id),[{filter:'brightness(2.1)'},{transform:'translateX(-15px)'},{filter:'none'}],300);
