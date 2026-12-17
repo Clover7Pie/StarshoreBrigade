@@ -9,6 +9,7 @@ import { beastCodex } from './beast-codex';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { openTeamPresets } from './team-presets';
+import { passiveName } from './passives';
 import { huntAccess, recordHunt, startHunt } from './records';
 import { bosses, elements } from './roster';
 import { commissions } from './commissions';
@@ -150,18 +151,21 @@ function progress(t){
 }
 // 只呈現本次回港的那一波。戰鬥數值不寫入編成或下一次討伐。
 function waveReport(){
- const {wave,life,rows,boss}=lastHunt;
- const total=rows.reduce((sum,r)=>sum+r.power,0);
+ const {wave,life,rows,boss,total,teamHit}=lastHunt;
+ const sub=text=>text?'<small>'+text+'</small>':'';
  return '<div class="waveTitle"><b>第 '+wave+' 波・合計 '+total+' 點</b><span>'+
    (life?'首領剩 '+life+' 血':data[boss].name+'倒下')+'</span></div>'+
+   (teamHit?'<p class="waveAssist">全隊合擊 '+teamHit+' 點</p>':'')+
    '<table class="waveRows"><thead><tr><th>隊員</th><th>威力</th><th>生命</th><th>剩牌／防禦</th><th>充能</th></tr></thead><tbody>'+
    rows.map((r,i)=>{
-     const hero=save.party[i],spec=heroes[hero];
-     const counter=r.counter==null?'':'<small>反擊 '+r.counter+'</small>';
-     return '<tr><th scope="row"><div><svg viewBox="'+portraitBox+'" role="img" aria-label="'+spec.name+'・'+spec.job+'">'+portraits[hero]+
-       '</svg><span>'+(i+1)+'P '+spec.name+'<small>'+driverFor(i)+'</small></span></div></th>'+
-       '<td>'+r.power+counter+'</td><td>'+(r.health||'<strong>倒下</strong>')+'</td>'+
-       '<td>'+r.remaining+' / '+r.defense+'</td><td>'+r.charge+'</td></tr>';
+     const spec=heroes[r.hero];
+     const driver=r.auto?'電腦・'+cpuStyles[r.cpuStyle]:'手動';
+     const taken=r.loss?'扣 '+r.loss+' 血':'';
+     return '<tr><th scope="row"><div><svg viewBox="'+portraitBox+'" role="img" aria-label="'+spec.name+'・'+spec.job+'">'+portraits[r.hero]+
+       '</svg><span>'+(i+1)+'P '+spec.name+sub(driver)+sub(swords[r.weapon].name)+sub(r.passive&&passiveName(r.passive))+'</span></div></th>'+
+       '<td>'+r.power+sub(r.counter!=null?'反擊 '+r.counter:'')+sub(r.pursuit?'追擊 '+r.pursuit:'')+sub(r.fixed?'追加 '+r.fixed:'')+'</td>'+
+       '<td>'+(r.health||'<strong>倒下</strong>')+sub(taken)+sub(r.specialLoss?'額外 '+r.specialLoss:'')+sub(r.roar?'咆哮 '+r.roar:'')+'</td>'+
+       '<td>'+r.remaining+' / '+r.defense+sub(r.encounter)+'</td><td>'+r.charge+'</td></tr>';
    }).join('')+'</tbody></table>';
 }
 function report(){
@@ -253,7 +257,7 @@ window.addEventListener('message',e=>{
  write();
  if(m.event==='finish'){
    t.opening=m.opening;
-   t.rows=m.rows;t.life=m.life;
+   t.rows=m.rows;t.life=m.life;t.total=m.total;t.teamHit=m.teamHit;
    lastHunt=t;trip=null;
    $('field').hidden=true;$('field').replaceChildren();t.frame=null;
    $('port').hidden=false;show('report');document.querySelector('#content .primary').focus({preventScroll:true});
@@ -360,7 +364,10 @@ const sampleHand=[0,3,1,2,0,3,2,1,3,0,2,0,3,3,3,2,2,0,3,2];
 let row=sampleHand,trialId='basic',bestOnHand={},roundID=0,chosen=-1,gesture=null,demoPair=[],busy=false,done=false;
 const trainingSkill=()=>mode==='school';
 const singleCut=()=>trainingSkill()&&!skills[trialId].span;
-const legal=(a,b)=>trainingSkill()?validTarget(row.length,trialId,a,b):validPair(row,a,b,false,trialId);
+const reviewedOpening=()=>row===lastHunt?.opening?.row?lastHunt.opening:null;
+const frozen=i=>!trainingSkill()&&reviewedOpening()?.locked.includes(i);
+const legal=(a,b)=>trainingSkill()?validTarget(row.length,trialId,a,b):
+ !frozen(a)&&!frozen(b)&&validPair(row,a,b,false,trialId);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 function showScores(){
@@ -396,8 +403,9 @@ function markTrial(hover=-1){
   el.classList.toggle('alt',alt);
   el.classList.toggle('aim',i===hover&&legal(chosen,i));
   el.classList.toggle('suggest',demoPair.includes(i));
+   el.classList.toggle('trialFrozen',!!frozen(i));
   el.setAttribute('aria-pressed',String(chosen===i));
-  el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[row[i]]+(alt?'，可用'+(trainingSkill()?skills[trialId].name:swords[trialId].art):demoPair.includes(i)?(original?'，實戰起手':'，提示牌'):''))
+   el.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[row[i]]+(frozen(i)?'，冰封':alt?'，可用'+(trainingSkill()?skills[trialId].name:swords[trialId].art):demoPair.includes(i)?(original?'，實戰起手':'，提示牌'):''))
  }
  $('trialHint').textContent=singleCut()?(demoPair.length?'試著點金框牌':'點一張牌出招'):
    has?'再選一張亮牌配對':original?'金框是你當時選的兩張牌':demoPair.length?'試著配對兩張金框牌':'點選兩張牌，或拖曳配對';
@@ -413,8 +421,13 @@ function resetTrial(){
  dojo.querySelector('.dojoNote').textContent=active
    ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
    :target.name+'・'+affinityText(target)+'。所有劍都可試用。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
- const effect=!active&&reviewing?(replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':''):'';
- $('instruction').textContent=spec.rule+(effect?'，含實戰'+effect+'效果':'');
+ const effects=!active&&reviewing?[replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':'',
+   replay.passive?passiveName(replay.passive):''].filter(Boolean):[];
+ const baseRates=waveDamage(target).rates;
+ const rates=!active&&reviewing?replay.damageWave.rates.flatMap((rate,i)=>
+   rate===baseRates[i]?[]:[symbols[i]+' '+rate+'%']):[];
+ $('instruction').textContent=spec.rule+(effects.length?'・本場 '+effects.join('、'):'')+
+   (rates.length?'・起手倍率 '+rates.join('、'):'');
  $('clue').textContent=singleCut()?'提示一張':'提示一對';
  $('handType').textContent=reviewing?'1P 第 '+replay.wave+' 波':row===sampleHand?'示範牌':'隨機牌';
  $('lastHand').disabled=reviewing;
@@ -422,12 +435,16 @@ function resetTrial(){
  $('clue').disabled=active&&row.length<=spec.span;hand.inert=false;
  $('trialResult').textContent=active?'充能已滿，試著讓手牌合攏連消':reviewing
    ?'實戰起手　'+swords[replay.weapon].name+'　'+replay.chain+' 連　'+replay.power+' 點'
+      +(replay.pursuit?'　追擊另計 '+replay.pursuit+' 點':'')
+      +(replay.bossHeal?'　首領回復 '+replay.bossHeal+' 血':'')
    :'找出能引發長連消的第一對';
  if(!active&&reviewing&&trialId===replay.weapon)demoPair=replay.pair;
  hand.style.setProperty('--cards',Math.max(18,row.length));
  hand.style.setProperty('--half',Math.max(9,Math.ceil(row.length/2)));
- const fifth=lastHunt?.boss==='crab'?'tideCard':'starCard';
- hand.innerHTML=row.map((c,i)=>'<button class="card" data-c="'+c+'" data-at="'+i+'">'+icon(c===4?fifth:'ic'+c)+'</button>').join('');
+ const targetId=reviewing?lastHunt.boss:save.target;
+ const fifth=targetId==='crab'?'tideCard':targetId==='dragon'?'starCard':null;
+ hand.innerHTML=row.map((c,i)=>'<button class="card" data-c="'+c+'" data-at="'+i+'">'+
+   (c===4?(fifth?icon(fifth):'<span>'+target.fifth+'</span>'):icon('ic'+c))+'</button>').join('');
  showScores();markTrial()
 }
 function switchHand(next){
@@ -450,13 +467,16 @@ function clue(){
  }
  // 優先示範劍技，若同色起手能連得更長，仍會提示最長解。
  possible.sort((a,b)=>b.length-a.length||Number(special.includes(b))-Number(special.includes(a))||b.flat().length-a.flat().length);
- demoPair=possible[0][0];chosen=-1;markTrial();
+ demoPair=possible[0]?.[0]??[];chosen=-1;markTrial();
 }
 async function tryAction(a,b){
  if(busy||done||!legal(a,b))return;
  const token=++roundID,id=trialId,active=trainingSkill();
- const steps=cascade(row,a,b),replay=lastHunt?.opening;
- const move=active?resolveMove(row,steps,true):row===replay?.row
+ const replay=reviewedOpening();
+ const exact=!active&&replay&&id===replay.weapon&&replay.pair.includes(a)&&replay.pair.includes(b);
+ const allSteps=cascade(row,a,b);
+ const steps=exact?allSteps.slice(0,replay.hits.length):allSteps;
+ const move=exact?replay:active?resolveMove(row,steps,true):replay
    ?replayOpening(replay,row,steps)
    :elementMove(waveDamage(data[save.target]),resolveMove(row,steps));
  const label=active?skills[id].name:row[a]===row[b]?'同色配對':swords[id].art;
@@ -494,7 +514,7 @@ async function tryAction(a,b){
  $('resetHand').focus({preventScroll:true});
 }
 function tapCard(i){
- if(busy||done)return;
+ if(busy||done||frozen(i))return;
  if(singleCut()){void tryAction(i);return}
  if(legal(chosen,i)){void tryAction(chosen,i);return}
  chosen=i===chosen?-1:i;demoPair=[];markTrial()
@@ -505,7 +525,7 @@ function atTrial(e){
 }
 hand.addEventListener('pointerdown',e=>{
  if(busy||done||gesture||e.button!==0)return;
- const i=atTrial(e);if(i<0)return;
+ const i=atTrial(e);if(i<0||frozen(i))return;
  gesture={id:e.pointerId,from:i,old:chosen,x:e.clientX,y:e.clientY,drag:false};hand.setPointerCapture(e.pointerId)
 });
 hand.addEventListener('pointermove',e=>{

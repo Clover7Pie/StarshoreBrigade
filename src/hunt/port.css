@@ -211,6 +211,8 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 #practiceHand .card.selected{translate:0 -6px;outline:2px solid white;z-index:3;filter:brightness(1.2)}
 #practiceHand .card.alt{outline:2px solid #ffe28d;filter:brightness(1.23);box-shadow:0 0 13px #ffcd63a1;z-index:2}
 #practiceHand .card.faded{opacity:.42;filter:saturate(.59)}
+#practiceHand .card.trialFrozen{outline:1px dashed #cce8ff}
+#practiceHand .card.trialFrozen::after{content:"🔒";position:absolute;right:1px;top:1px;font-size:.62em;pointer-events:none}
 #practiceHand .card.suggest{box-shadow:0 0 0 2px #ffda80,0 0 16px #ffd068;translate:0 -5px}
 #practiceHand .card.aim{outline:2px solid white;translate:0 -6px}
 #trialResult{display:flex;align-items:center;justify-content:center;gap:12px;min-height:32px;font-weight:600;color:#f2f6ff}
@@ -425,6 +427,8 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 .waveRows th div{display:flex;gap:5px;align-items:center;line-height:1.25}
 .waveRows svg{width:clamp(34px,12cqw,80px)}
 .waveRows small{display:block;font-size:.85em;font-weight:500;color:var(--sub)}
+.waveRows td small{white-space:normal}
+.waveAssist{margin:0 0 4px;color:var(--aqua);font-size:.85em}
 .waveRows td:nth-child(2){font-weight:700;color:var(--aqua)}
 .waveRows strong{color:#ffa69b}
 @container (max-width:325px) or (max-height:440px){

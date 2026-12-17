@@ -73,9 +73,14 @@ function notifyPort(event){
     opening: event === 'finish' ? bestOpening : null,
     skip:skippedFinal(),sound,dead:players.some(p=>p.health<=0)});
   if(event==='finish'){
-    message.life=boss;
+    message.life=boss;message.total=total;message.teamHit=teamHit;
     message.rows=players.map(p=>({
-      power:p.power,health:p.health,remaining:p.row.length,defense:p.defense,charge:p.charge,counter:p.counter
+      hero:p.hero,weapon:p.weapon,passive:p.passive,auto:p.auto,cpuStyle:p.cpuStyle,
+      power:p.power,health:p.health,remaining:p.row.length,defense:p.defense,charge:p.charge,counter:p.counter,
+      pursuit:p.moves.reduce((points,move)=>points+(move.followUp?.points??0),0),
+      fixed:p.moves.reduce((points,move)=>points+(move.fixed??0)+(move.followUp?.fixed??0),0),
+      loss:p.loss,specialLoss:p.extraLoss,roar:roarLoss,
+      encounter:battle.lane?.(encounter,p.id),
     }));
   }
   parent.postMessage(message,'*');
@@ -1397,6 +1402,7 @@ async function execute(p,kind,a,b){
   const opening=p.id===0&&!cut&&p.left===2?{
     wave,weapon:p.weapon,hero:p.hero,enraged:p.enraged,passive:p.passive,health:p.health,chances:p.chances,
     progress:p.progress,fireRemoved:p.fireRemoved,bossLife:boss,damageWave:structuredClone(damage),row:p.row.slice(),
+    locked:encounter.rows[p.id].flatMap((card,i)=>card.mark?.locked?[i]:[]),
     pair:steps[0],
   }:null;
   const actor=helper?helperFor(p):p;
@@ -1477,7 +1483,8 @@ async function execute(p,kind,a,b){
   // 第一對既保留起手牌序，也保留命中時實際結算出的傷害。
   if(opening&&move.hits.length&&(!bestOpening||move.hits.length>bestOpening.chain||
       move.hits.length===bestOpening.chain&&move.power>bestOpening.power)){
-    bestOpening={...opening,chain:move.hits.length,power:move.power,fixed:move.fixed??0};
+    bestOpening={...opening,chain:move.hits.length,power:move.power,fixed:move.fixed??0,
+      hits:structuredClone(move.hits),bossHeal:move.bossHeal??0};
   }
   if(move.hits.length)p.moves.push(move);
   if(crossed&&wasReady){
@@ -1531,6 +1538,7 @@ async function lockIn(p,useWard=false){
     const fixed=passiveFor(p.passive)?.followUp??0;
     const hit=elementHit(damageFor(p,'follow'),followUp(p.hero,all,p.enraged),{fixed,percent:attackPercent(p)});
     move.followUp=hit;p.left=0;p.line='追擊 ＋'+hit.points;
+    if(p.id===0&&bestOpening?.wave===wave)bestOpening={...bestOpening,pursuit:hit.points};
     banner(p.name+' 追擊','再打 '+hit.points+' 點',true);
     strikeBoss(p,hit);
     refresh();

@@ -126,6 +126,37 @@ test('重試撤回舊起手，實戰試劍還原焰華的新第一對與燃燒�
   await expect(page.locator('[data-trial="basic"] small')).toHaveText('1 連　3 點');
 });
 
+test('回港戰況顯示實戰配裝，實戰試劍只重播起手與固定追加，追擊另列', async ({ page }, info) => {
+  const { port, at, play, pair, launch, leave } = party(page, info.project.use.hasTouch);
+  await page.addInitScript(() => {
+    if (parent === window && !localStorage.getItem('starshore.hunt.port.25')) {
+      localStorage.setItem('starshore.hunt.port.25', JSON.stringify({
+        team: 2, manual: '2', party: ['homura', 'yukino'], crab: { owned: true, wins: 1 },
+        lava: { wins: 3 }, loadouts: [{ homura: { weapon: 'crab', passive: 'lava' } }],
+      }));
+    }
+  });
+  await opening(page, 'crab', [fill(18, 0), fill(18, 1)]);
+  await launch();
+  await pair(0, 1);
+  await expect(at('#lane0 .pairs')).toHaveText('✓');
+  await leave();
+  const first = page.locator('.waveRows tbody tr').first();
+  await expect(first).toContainText('焰華');
+  await expect(first).toContainText('赤潮劍');
+  await expect(first).toContainText('熔岩之心');
+  await expect(first).toContainText('追擊');
+  await expect(first).toContainText('追加 4');
+  await expect(page.locator('.waveRows tbody tr').nth(1)).toContainText('星岸旅劍');
+  const saved = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
+  const before = await saved();
+  await port('[data-go="review"]');
+  await expect(page.locator('#trialResult')).toContainText(/赤潮劍.*2 連.*43 點.*追擊另計/);
+  for (const i of [2, 1]) await port('#practiceHand [data-at="' + i + '"]');
+  await expect(page.locator('[data-trial="crab"] small')).toHaveText('2 連　43 點');
+  expect(await saved()).toBe(before);
+});
+
 for (const boss of ['crab', 'dragon'] as const) {
   test(boss + ' 四職同場連按技能，核對本波明細、回港戰況及再次出發', async ({ page }, info) => {
     // 巨蟹保留完整特效，特效結束可立即接續配對。
