@@ -318,6 +318,7 @@
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
    <button class="help" hidden>援護斬</button>
+   <button class="continue" hidden>繼續配對</button>
    <button class="accept" hidden>收招</button>
    <b class="danger"></b>
   </div>
@@ -333,6 +334,7 @@
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
    <button class="help" hidden>援護斬</button>
+   <button class="continue" hidden>繼續配對</button>
    <button class="accept" hidden>收招</button>
    <b class="danger"></b>
   </div>
@@ -348,6 +350,7 @@
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
    <button class="help" hidden>援護斬</button>
+   <button class="continue" hidden>繼續配對</button>
    <button class="accept" hidden>收招</button>
    <b class="danger"></b>
   </div>
@@ -363,6 +366,7 @@
    <span class="message" aria-live="polite"></span>
    <button class="hint" title="提示一張起手牌">提示</button>
    <button class="help" hidden>援護斬</button>
+   <button class="continue" hidden>繼續配對</button>
    <button class="accept" hidden>收招</button>
    <b class="danger"></b>
   </div>
@@ -387,6 +391,7 @@
 </dialog>
 <dialog id="guidebook" aria-labelledby="bookTitle">
  <div class="bookTitle"><h2 id="bookTitle">月冠白龍・共鬥規則</h2><form method="dialog"><button>回到戰鬥</button></form></div>
+ <label class="followOption"><input type="checkbox" id="autoFollow" checked> 自動追擊 <small>關閉後可保留第二對</small></label>
  <h3>跨階擊殺</h3>
  <p id="ruleIntro"></p>
  <h3>焰華・狂戰士（火）</h3>
@@ -435,7 +440,7 @@
  <p>任一位隊員守在框內並收招，其他配對次數用完仍有牌在框外的人，就能求援。在要幫忙的那排按「援護斬」，點掉一張牌，接續這排的連消。可以先取消再換人，選定要斬的牌才消耗次數。</p>
  <p>電腦優先處理自己的牌。若有幾人同時需要援護，由你選一人。只剩電腦隊友等求援時，也能按「保留援護」一次收招。重試這波會還原全隊血量、牌、充能和技能次數。</p>
  <h3>連消與技能</h3>
- <p>第幾連消掉的牌，每張就打幾點。第一對就守住會追擊，追加這招消掉的張數。雪乃開盾後還能配對時，可選追擊或再配一對。每人各有一枚護符，本波基礎防禦從 6 格擴至 9 格，另加冰晶護盾。第一對後框外 1～3 張可用護符追擊，第二對後可擋最多 3 點。</p>
+ <p>第幾連消掉的牌，每張就打幾點。第一對就守住時，追擊會追加這招消掉的張數。關閉自動追擊可選立即追擊或繼續配對。雪乃開盾後仍可選擇。每人各有一枚護符，本波基礎防禦從 6 格擴至 9 格，另加冰晶護盾。第一對後框外 1～3 張可用護符追擊，第二對後可擋最多 3 點。</p>
 </dialog>
 <svg id="link" aria-hidden="true"><path/><path/><path/><path/></svg>
 <script type="module">import '../src/hunt/battle.js';</script>

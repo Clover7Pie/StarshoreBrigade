@@ -68,6 +68,7 @@ stage.setAttribute('aria-label',enemy.name+'討伐戰');
 $('bossLife').setAttribute('aria-label',enemy.name+'生命');
 $('rival').setAttribute('aria-label',enemy.name+'牌陣');
 $('bookTitle').textContent=enemy.name+'・共鬥規則';
+$('book').title='共鬥規則與設定・可關閉自動追擊';
 $('gridTitle').textContent=enemy.name+'牌陣';
 $('foeTag').textContent=enemy.short+'牌陣';
 const narrowMode=matchMedia('(max-width:600px)');
@@ -230,6 +231,13 @@ async function tryBreak(p,reason){
 }
 $('sound').textContent=sound?'音效 開':'音效 關';
 $('sound').setAttribute('aria-pressed',String(sound));
+const autoFollow=$('autoFollow');
+const followKey='starshore.hunt.autoFollow';
+try { autoFollow.checked=localStorage.getItem(followKey)!=='false'; } catch { /* 僅用本場設定 */ }
+autoFollow.onchange=()=>{
+  try { localStorage.setItem(followKey,String(autoFollow.checked)); }
+  catch { autoFollow.parentElement.querySelector('small').textContent='無法儲存，僅本場有效'; }
+};
 const acting=()=>players.some(p=>p.state==='moving');
 const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
@@ -237,10 +245,12 @@ const bot=p=>p.auto;
 const raging=()=>action.id==='moon'&&!brokenBy&&boss>0;
 const safe=p=>outside(p)===0;
 const wardOK=p=>p.ward&&!safe(p)&&(p.left===0||p.left===1&&outside(p)<=wardBonus);
-const canFinish=p=>p.state==='offer'||p.state==='free'&&p.left===1&&safe(p);
+const canPursue=p=>p.left===1&&!p.continuing&&safe(p);
+const canFinish=p=>p.state==='offer'||p.state==='free'&&canPursue(p);
 const helperFor=p=>players.find(q=>q!==p&&q.state==='ready'&&safe(q));
 const pendingAid=()=>players.find(p=>p.aim==='aid');
-const eligible=p=>aid&&p.state==='offer'&&!p.left&&!safe(p)&&!!helperFor(p);
+// 手上無合法對子時也會進入待收招，仍可求援，避免電腦等待一個不能用的援護。
+const eligible=p=>aid&&p.state==='offer'&&!safe(p)&&!!helperFor(p);
 const canAid=p=>eligible(p)&&(!pendingAid()||p.aim==='aid');
 const canCast=p=>unlocked(p)&&!p.gesture&&!p.aim&&activeReady(p,dragonCards);
 const tiles=p=>Array.from(p.hand.querySelectorAll('.card'));
@@ -890,6 +900,7 @@ function status(p){
   if(phase==='end')return '威力 '+p.power+'　'+damageTaken(p)+(p.peak?'　最高 '+p.peak+' 連':'')+(p.broken?'　震碎 '+p.broken+' 張':'');
   if(p.state==='moving')return p.line;
   if(phase==='busy')return p.state==='ready'?'已收招':'等待'+enemy.short+'出招';
+  if(p.state==='ready'&&autoFollow.checked&&!bot(p)&&p.moves.at(-1)?.followUp)return '已追擊・可在共鬥規則關閉自動追擊';
   if(p.state==='ready')return (safe(p)?'已守住':'已收招')+'　威力 '+p.power+'　'+p.peak+' 連';
   if(p.aim)return '援護斬・點一張牌，金框可接連消';
   const link=hasSurge(p)&&p.row.includes(thunder),weapon=openingSword(p);
@@ -908,7 +919,8 @@ function status(p){
     if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
     return (p.ward?'護符擋 '+Math.min(wardBonus,outside(p))+' 血　':'')+'收招扣 '+outside(p)+' 血';
   }
-  if(canFinish(p))return '可追擊，或再配一對增加反擊';
+  if(canFinish(p))return '已守住，可追擊或再配一對';
+  if(wardOK(p)&&p.left===1&&!autoFollow.checked)return '護符可擴框，仍能選擇第二對';
   if(link)return wardOK(p)?'雷可配任意牌，或護符追擊':'引雷・雷可配任意牌';
   if(wardOK(p)&&p.left===1)return '可用護符追擊，或再配一對';
 
@@ -957,12 +969,13 @@ function updatePlayer(p){
   skill.querySelector('i').style.width=(100*p.charge/maxCharge)+'%';
   skill.disabled=!active||!canCast(p);
   charm.disabled=!active||!wardOK(p)||!!p.aim;
-  charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?'護符追擊':'護符'):'已用';
+  charm.textContent=p.ward?(wardOK(p)&&active&&p.left===1?(autoFollow.checked?'護符追擊':'護符擴框'):'護符'):'已用';
   help.hidden=!open||!canAid(p);
   help.textContent=p.aim==='aid'?'取消':'援護斬';
   help.setAttribute('aria-pressed',String(p.aim==='aid'));
   accept.hidden=!open||!canFinish(p)||!!p.aim||thinking&&!canAid(p);
-  accept.textContent=p.left===1&&safeNow?'追擊':safeNow?'收招':'承受 '+outside(p);
+  get('continue').hidden=accept.hidden||p.state!=='free'||!canPursue(p);
+  accept.textContent=canPursue(p)?(autoFollow.checked?'追擊':'立即追擊'):safeNow?'收招':'承受 '+outside(p);
   accept.classList.toggle('hurt',!safeNow);
   get('hint').hidden=!active||p.state!=='free'||!accept.hidden||!!p.aim;
   const canPick=open&&(!!p.aim||!thinking&&p.state==='free');
@@ -1094,7 +1107,7 @@ async function prepare(retry=false){
   $('tide').hidden=true;
   for(const p of players){
     Object.assign(p,start.roster[p.id],{defense:baseDefense,counter:null,enraged:false,effective:0,healed:0,row:dragonPlan.hands[p.id].slice(),
-      state:'waiting',aim:'',line:'',left:2,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
+      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,broken:0,moves:[]});
     resetCursor(p);draw(p);
   }
   drawRival(dragonCards);refresh();
@@ -1287,11 +1300,14 @@ async function execute(p,kind,a,b){
   p.moves.push(move);
   return finishAction(p);
 }
+function hasPair(p){
+  return p.row.some((_,i)=>p.row.some((_,j)=>j>i&&mayPair(p,i,j)));
+}
 async function finishAction(p){
   if(!boss){p.state='ready';await checkEnd();return}
-  // 開盾入框也能繼續配對。第一對後仍可選擇追擊，手上已無對子時沿用自動收招。
-  const keepPairing=p.hero==='yukino'&&p.defense>baseDefense&&p.left>0&&safe(p)&&choices(p.row).length;
-  if(p.left>0&&(!safe(p)||keepPairing)){p.state='free';refresh();return}
+  // 開盾可在第一次配對前就守住。等待玩家決定時仍可直接選牌。
+  const choose=p.continuing||(!bot(p)&&!autoFollow.checked)||p.hero==='yukino'&&p.defense>baseDefense;
+  if(p.left>0&&(p.left===2||!safe(p)||choose)&&hasPair(p)){p.state='free';refresh();return}
   p.state='offer';
   if(canCast(p)||!safe(p)){refresh();return}
   await lockIn(p);
@@ -1306,8 +1322,9 @@ async function lockIn(p,useWard=false){
     banner('潮汐護符',p.name+'　'+from+' 格 → '+p.defense+' 格');note(523,.32);note(784,.38,.045,.1);
     refresh();animate(p.hand,[{filter:'brightness(1.45)'},{filter:'none'}],400);
     await wait(motion.matches?50:420);
+    if(p.left===1&&!bot(p)&&!autoFollow.checked)return finishAction(p);
   }
-  if(p.left===1&&safe(p)&&boss>0){
+  if(canPursue(p)&&boss>0){
     const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
     const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
     const hit=followUp(p.hero,all,p.enraged);
@@ -1427,10 +1444,17 @@ function wire(p){
   });
   p.get('active').onclick=()=>{unlock();void execute(p,'active')};
   p.get('help').onclick=()=>{unlock();aimAid(p)};
+  p.get('continue').onclick=()=>{
+    if(!canInput(p)||p.gesture||!canPursue(p))return;
+    p.continuing=true;
+    resetCursor(p);mark(p);refresh();
+    hand.focus({preventScroll:true});
+  };
   p.get('accept').onclick=()=>{if(unlocked(p)&&canFinish(p)&&!p.gesture)void lockIn(p)};
   p.get('charm').onclick=()=>{if(unlocked(p)&&wardOK(p)&&!p.gesture)void lockIn(p,true)};
   p.get('hint').onclick=()=>{
     if(!canInput(p)||p.gesture||p.aim)return;
+    if(!hasPair(p))return void finishAction(p);
     resetCursor(p);p.hint=choices(p.row,hasSurge(p),openingSword(p))[0][0][0];mark(p);updatePlayer(p);
   };
 }
@@ -1474,6 +1498,7 @@ function scheduleAI(){
         if(!safe(p)&&aid&&possible)return;
         void lockIn(p);return;
       }
+      if(!hasPair(p))return void finishAction(p);
       const best=choices(p.row,hasSurge(p))[0];
       void execute(p,'pair',...best[0]);
     },motion.matches?110+45*p.id:tempo);
