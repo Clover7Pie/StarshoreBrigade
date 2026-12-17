@@ -63,6 +63,7 @@ export type BossBattle = {
   bonus?(ctx: Encounter, seat: number, kind: AttackKind): Omit<DamageBonus, 'fixed'>;
   score?(ctx: Encounter, seat: number, steps: readonly (readonly number[])[], field?: TacticField): number;
   followScore?(ctx: Encounter, seat: number, field?: TacticField): number;
+  danger?(remaining: readonly HandCard[]): number;
   hint?(ctx: Encounter): string;
   lane?(ctx: Encounter, seat: number): string;
   finish?(ctx: Encounter): { roar?: number; teamHit?: number; losses?: readonly number[] };
@@ -147,8 +148,9 @@ export function settleEncounter(battle: BossBattle, ctx: Encounter,
   const remaining = life - result.counters.reduce((n, hit) => n + hit, 0);
   const teamHit = remaining > 0 ? effects?.teamHit ?? 0 : 0;
   const won = remaining <= teamHit;
-  const extra = players.map((_, i) => won ? 0 : effects?.losses?.[i] ?? 0);
-  const losses = result.losses.map((loss, i) => won ? 0 : Math.min(players[i].health, loss + extra[i]));
+  // 額外承傷接在原本的框外與咆哮之後，只顯示實際扣掉的血量。
+  const extra = players.map((p, i) => won ? 0 : Math.min(p.health - result.losses[i], effects?.losses?.[i] ?? 0));
+  const losses = result.losses.map((loss, i) => won ? 0 : loss + extra[i]);
   const dead = players.some((p, i) => p.health <= losses[i]);
   return { counters: result.counters, teamHit, roar: won ? 0 : result.roar, extra, losses, won, dead };
 }

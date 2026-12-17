@@ -81,6 +81,8 @@ $('bookTitle').textContent=enemy.name+'・共鬥規則';
 $('book').title='共鬥規則與設定・可關閉自動追擊';
 $('gridTitle').textContent=enemy.name+'牌陣';
 $('foeTag').textContent=enemy.short+'牌陣';
+$('expandGrid').title='放大'+enemy.short+'牌陣';
+$('expandGrid').setAttribute('aria-label',$('expandGrid').title);
 const narrowMode=matchMedia('(max-width:600px)');
 function updateButtons(){
   for(const [id,full,small] of [['book','共鬥規則','規則'],['retry','重試這波','重試']]){
@@ -1465,11 +1467,13 @@ async function execute(p,kind,a,b){
 function hasPair(p){
   return p.row.some((_,i)=>p.row.some((_,j)=>j>i&&mayPair(p,i,j)));
 }
+const cpuConsidersPair=p=>bot(p)&&(p.cpuStyle!=='balanced'||
+  (battle.danger?.(encounter.rows[p.id])??0)>=p.health);
 async function finishAction(p){
   if(!boss){p.state='ready';await checkEnd();return}
   // 開盾可在第一次配對前就守住。等待玩家決定時仍可直接選牌。
   const choose=p.continuing||(!bot(p)&&!autoFollow.checked)||p.hero==='yukino'&&p.defense>baseDefense||
-    bot(p)&&p.cpuStyle!=='balanced';
+    cpuConsidersPair(p);
   if(p.left>0&&(p.left===2||!safe(p)||choose)&&hasPair(p)){p.state='free';refresh();return}
   p.state='offer';
   if(canCast(p)||!safe(p)){refresh();return}
@@ -1489,7 +1493,7 @@ async function lockIn(p,useWard=false){
     banner('潮汐護符',p.name+'　'+from+' 格 → '+p.defense+' 格');note(523,.32);note(784,.38,.045,.1);
     refresh();animate(p.hand,[{filter:'brightness(1.45)'},{filter:'none'}],400);
     await wait(motion.matches?50:420);
-    if(p.left===1&&(!bot(p)&&!autoFollow.checked||bot(p)&&p.cpuStyle!=='balanced'&&hasPair(p)))return finishAction(p);
+    if(p.left===1&&(!bot(p)&&!autoFollow.checked||cpuConsidersPair(p)&&hasPair(p)))return finishAction(p);
   }
   if(canPursue(p)&&boss>0){
     const moves=pursuitMoves(p),move=moves.at(-1);
