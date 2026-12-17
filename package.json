@@ -11,6 +11,7 @@
     "test:reference": "node docs/checks/check_openings.mjs && node docs/checks/build_book.mjs --check",
     "test:simulated": "node scripts/check-interactions.mjs",
     "test:browser": "playwright test",
+    "test:hunt-sim": "node scripts/hunt-simulation.mjs",
     "test": "npm run test:reference && npm run test:unit",
     "test:all": "npm test && npm run build && npm run test:browser",
     "build:site": "vite build",

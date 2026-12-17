@@ -1,6 +1,7 @@
 node_modules/
 test-results/
 reports/m0/
+reports/hunt-sim/
 dist/
 .preview/
 .publish/
