@@ -38,8 +38,8 @@ export function elementMove<T extends { hits: { damage: number[] }[] }>(wave: Wa
   return { ...move, hits, power: hits.reduce((sum, hit) => sum + hit.points, 0) };
 }
 
-export function previewElement(wave: WaveDamage, color: number, points: number) {
+export function previewElement(wave: WaveDamage, color: number, points: number, percent = 0) {
   const damage = [0, 0, 0, 0, 0];
   damage[color] = points;
-  return elementHit({ ...wave, carry: wave.carry.slice() }, { damage }).points;
+  return elementHit({ ...wave, carry: wave.carry.slice() }, { damage }, { percent }).points;
 }

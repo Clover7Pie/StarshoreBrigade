@@ -10,7 +10,7 @@ import { commissions } from './commissions';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
 import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
-import { handMove, heroes, heroIds } from './heroes';
+import { heroes, heroIds, replayOpening } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
@@ -425,7 +425,7 @@ async function tryAction(a,b){
  const token=++roundID,id=trialId,active=trainingSkill();
  const steps=cascade(row,a,b),replay=lastHunt?.opening;
  const move=active?resolveMove(row,steps,true):row===replay?.row
-   ?elementMove(structuredClone(replay.damageWave),handMove(replay.hero,row,steps,false,0,replay.enraged))
+   ?replayOpening(replay,row,steps)
    :elementMove(waveDamage(data[save.target]),resolveMove(row,steps));
  const label=active?skills[id].name:row[a]===row[b]?'同色配對':swords[id].art;
  const result=$('trialResult');
@@ -436,6 +436,7 @@ async function tryAction(a,b){
  let dmg=0,removed=0;
  for(const [k,batch] of steps.entries()){
   const hit=move.hits[k];dmg+=hit.points;removed+=hit.count;
+  if(k===steps.length-1)dmg+=move.fixed??0;
   const tiles=batch.map(i=>hand.querySelector('[data-at="'+i+'"]'));
   const ms=reduce.matches?35:Math.max(135,240-15*k);
   if(!reduce.matches)for(const tile of tiles){

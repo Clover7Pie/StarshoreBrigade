@@ -1,7 +1,8 @@
 import './battle.css';
 import { passiveFor, passiveName } from './passives';
 import { blessingAfter, frostAfter, healthLimit, openingCharge } from './guard-passives';
-import { affinityText, waveDamage, elementHit, elementMove } from './damage';
+import { affinityText, waveDamage, elementHit } from './damage';
+import { allyChargeGain, attackPercent, handAttackBonus } from './attack-passives';
 import { elements } from './roster';
 import { commissions } from './commissions';
 import {
@@ -1114,6 +1115,7 @@ function describeMove(m,hero,passive){
   }
   if(m.followUp)line+='，追擊 '+m.followUp.points+' 點';
   if(m.followUp?.fixed)line+='（含'+passiveName(passive)+' ＋'+m.followUp.fixed+' 點）';
+  if(m.fixed)line+='（含'+passiveName(passive)+' ＋'+m.fixed+' 點）';
   if(m.hits.length)line+='<br>分色　'+damageDetail(m.hits);
   if(m.followUp)line+='<br>追擊分色　'+damageDetail([m.followUp]);
   if(hero==='yozuki'){
@@ -1149,6 +1151,9 @@ function book(){
     if(p.passive==='forest')stateText=p.blessingHealed?'　回復 1 血':'　連續無傷 '+p.blessingStreak+' / 2 波';
     if(p.passive==='thunder')stateText='　開場 16 充能';
     if(p.passive==='stone')stateText='　生命 '+p.health+' / '+healthLimit(p.passive);
+    if(p.resonanceGain!==null)stateText='　充能 ＋'+p.resonanceGain;
+    const extraPercent=attackPercent(p);
+    if(extraPercent)stateText='　傷害 ＋'+extraPercent+'%';
     const gear=p.passive?'<p>討伐被動　'+passiveName(p.passive)+stateText+'</p>':'';
     return head+(effect?'<p>'+effect+'</p>':'')+p.moves.map(m=>describeMove(m,p.hero,p.passive)).join('')+guard+gear+blood;
   }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
@@ -1190,7 +1195,8 @@ async function prepare(retry=false){
   for(const p of players){
     $('avatar'+p.id).classList.remove('fallen');
     Object.assign(p,start.roster[p.id],{damageWave:waveDamage(enemy),defense:baseDefense,frostIce:0,blessingHealed:0,counter:null,enraged:false,effective:0,healed:0,row:handColors(encounter,p.id),
-      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,extraLoss:0,blocked:0,broken:0,moves:[]});
+      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,extraLoss:0,blocked:0,broken:0,moves:[],
+      fireRemoved:0,resonanceGain:null});
     resetCursor(p);draw(p);
   }
   drawRival(dragonCards);refresh();
@@ -1252,13 +1258,22 @@ function compact(p,indices,ids,duration){
   });
   return rest;
 }
+function spendCharge(p){
+  p.charge-=maxCharge;
+  for(const q of players){
+    const gain=allyChargeGain(q,p.id);
+    if(gain===null)continue;
+    q.resonanceGain=gain;
+    q.charge+=gain;
+  }
+}
 // 把命中的火牌留在原位做短特效，牌陣本身立即補位，隊友不會再選到同一張。
 async function castFlames(p){
   const {used}=attackPath(nextSpell(),crew,dragonCards.length);
   const {indices,points,draws}=selectFlames(dragonCards,used,skillRoll);
   if(!indices.size)return;
   const {active:name,element}=heroes[p.hero];
-  p.state='moving';p.charge-=maxCharge;
+  p.state='moving';spendCharge(p);
   resetCursor(p);mark(p);
   const ms=motion.matches?60:360,fx=$('magic'),root=fx.getBoundingClientRect();
   const flames=[];
@@ -1275,7 +1290,7 @@ async function castFlames(p){
   burnt+=indices.size;
   dragonCards=dragonCards.filter((_,i)=>!indices.has(i));
   p.line=name+'・燒掉 '+indices.size+' 張';
-  const hit=elementHit(damageFor(p,'skill'),{element,points,draws,depth:5,damage:partition([element],points)});
+  const hit=elementHit(damageFor(p,'skill'),{element,points,draws,depth:5,damage:partition([element],points)},{percent:attackPercent(p)});
   p.moves.push({name,skill:true,hits:[],blast:indices.size,draws,power:hit.points});
   banner(p.name+' '+name,'燒掉 '+indices.size+' 張　首領抽回 '+draws+' 張',true);
   strikeBoss(p,hit);
@@ -1287,7 +1302,7 @@ async function castFlames(p){
 async function castShield(p){
   const {active:name,element}=heroes.yukino;
   const shield=iceShield(p.row),from=p.defense;
-  p.state='moving';p.charge-=maxCharge;p.defense+=shield;
+  p.state='moving';spendCharge(p);p.defense+=shield;
   p.line=name+'・防禦 ＋'+shield+' 格';
   p.moves.push({name,skill:true,hits:[],shield});
   resetCursor(p);draw(p);refresh();
@@ -1311,7 +1326,7 @@ function bloodFX(p,healing){
 }
 async function castRage(p){
   const {active:name}=heroes.yozuki;
-  p.state='moving';p.charge-=maxCharge;p.enraged=true;
+  p.state='moving';spendCharge(p);p.enraged=true;
   Object.assign(p,payHealth(p,rageCost));
   p.line=name+'・付 '+rageCost+' 血，暗傷加倍';
   p.moves.push({name,skill:true,hits:[],cost:rageCost});
@@ -1346,26 +1361,22 @@ async function execute(p,kind,a,b){
   const steps=cascade(p.row,a,b);
   const attack=cut?'skill':p.left===2?'first':'second';
   const damage=damageFor(p,attack);
-  const before=p.id===0&&!cut&&p.left===2?structuredClone(damage):null;
-  const move=elementMove(damage,handMove(p.hero,p.row,steps,cut,p.chain,p.enraged));
+  const move=handMove(p.hero,p.row,steps,cut,p.chain,p.enraged);
+  const secondPair=!cut&&p.left===1;
+  const opening=p.id===0&&!cut&&p.left===2?{
+    wave,weapon:p.weapon,hero:p.hero,enraged:p.enraged,passive:p.passive,health:p.health,chances:p.chances,
+    progress:p.progress,fireRemoved:p.fireRemoved,bossLife:boss,damageWave:structuredClone(damage),row:p.row.slice(),
+    pair:steps[0],chain:steps.length,
+  }:null;
   const actor=helper?helperFor(p):p;
   const linked=!cut&&p.row[a]!==p.row[b];
   const weapon=openingSword(p),art=linked?(hasSurge(p)?'引雷':swords[weapon].art):'';
-  // 保留 1P 實際配第一對時的牌序。若先放了技能，只記技能結束後的手牌。
-  if (p.id === 0 && !cut && p.left === 2 &&
-      (!bestOpening || steps.length > bestOpening.chain ||
-        (steps.length === bestOpening.chain && move.power > bestOpening.power))) {
-    bestOpening = {
-      wave, weapon, hero:p.hero, enraged:p.enraged, damageWave:before, row: p.row.slice(), pair: steps[0],
-      chain: steps.length, power: move.power,
-    };
-  }
   if(linked)move.name=art+'・'+move.name;
   if(kind==='active')move.name=heroes[p.hero].active;
   if(crossed)move.name='跨排連動';
   if(helper){move.name=actor.name+' 援護斬';aid=false}
   p.state='moving';p.aim='';resetCursor(p);mark(p);
-  if(kind==='active')p.charge-=maxCharge;
+  if(kind==='active')spendCharge(p);
   if(!cut){p.left--;p.chain=0}
   p.line=cut?move.name+'・接續連消':linked?art+'・跨色配對':'兩張配對';refresh();
   if(linked){
@@ -1386,10 +1397,13 @@ async function execute(p,kind,a,b){
   }
   const cardIds=encounter.rows[p.id].map(card=>card.id);
   let ids=p.row.map((_,i)=>i),count=0;
+  move.power=0;
   for(const [k,indices] of steps.entries()){
-    const els=indices.map(id=>p.hand.children[ids.indexOf(id)]),hit=move.hits[k];
-    const duration=motion.matches?48:Math.max(98,190-hit.depth*12);
-    await collapse(els,hit);
+    const els=indices.map(id=>p.hand.children[ids.indexOf(id)]),raw=move.hits[k];
+    const duration=motion.matches?48:Math.max(98,190-raw.depth*12);
+    await collapse(els,raw);
+    const hit=elementHit(damage,raw,{percent:attackPercent(p)});
+    move.hits[k]=hit;move.power+=hit.points;
     count+=hit.count;p.chain=hit.depth;p.peak=Math.max(p.peak,p.chain);best=Math.max(best,p.peak);
     p.charge=chargeAfter(p.charge,hit.removed,p.hero);
     p.line=(hit.cut?move.name:(helper?'援護・':'')+p.chain+' 連')+'　消掉 '+count+' 張';
@@ -1413,6 +1427,18 @@ async function execute(p,kind,a,b){
     refresh();
     if(effect.crack)await tryBreak(p,p.chain+' 連');
     await wait(duration+(motion.matches?1:60));
+  }
+  const bonus=handAttackBonus(p.passive,p.fireRemoved,move.hits.flatMap(hit=>hit.removed),secondPair);
+  p.fireRemoved=bonus.fireRemoved;
+  if(boss&&bonus.fixed){
+    move.fixed=bonus.fixed;move.power+=bonus.fixed;
+    p.line+= '　'+passiveName(p.passive)+' ＋'+bonus.fixed+' 點';
+    strikeBoss(p,{points:bonus.fixed,fixed:bonus.fixed,depth:1,removed:[],damage:partition([],0)});
+  }
+  // 第一對既保留起手牌序，也保留命中時實際結算出的傷害。
+  if(opening&&(!bestOpening||opening.chain>bestOpening.chain||
+      opening.chain===bestOpening.chain&&move.power>bestOpening.power)){
+    bestOpening={...opening,power:move.power};
   }
   p.moves.push(move);
   if(crossed&&wasReady){
@@ -1456,7 +1482,7 @@ async function lockIn(p,useWard=false){
     const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
     const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
     const fixed=passiveFor(p.passive)?.followUp??0;
-    const hit=elementHit(damageFor(p,'follow'),followUp(p.hero,all,p.enraged),{fixed});
+    const hit=elementHit(damageFor(p,'follow'),followUp(p.hero,all,p.enraged),{fixed,percent:attackPercent(p)});
     move.followUp=hit;p.left=0;p.line='追擊 ＋'+hit.points;
     banner(p.name+' 追擊','再打 '+hit.points+' 點',true);
     strikeBoss(p,hit);
@@ -1624,7 +1650,7 @@ function setDrivers(targets,useCPU){
 }
 function wantsActive(p){
   if(!canCast(p))return false;
-  if(p.hero==='homura')return wantsFlames(dragonCards,boss,damageFor(p,'skill'));
+  if(p.hero==='homura')return wantsFlames(dragonCards,boss,damageFor(p,'skill'),attackPercent(p));
   if(p.hero==='chidori')return thunderTargets(p.row,allowed(p)).canChain;
   if(p.hero==='yukino')return p.left===2;
   return wantsRage(p);

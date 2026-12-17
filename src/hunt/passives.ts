@@ -5,6 +5,10 @@ export type HuntPassive = {
   effect: string;
   firstOutside?: number;
   followUp?: number;
+  fireThreshold?: { cards: number; fixed: number };
+  secondPair?: number;
+  allyCharge?: number;
+  lowHealth?: { atMost: number; percent: number };
 };
 
 // 每項討伐被動獨立發行，名稱與排列沿用名冊。戰鬥中的次數只屬於各排。

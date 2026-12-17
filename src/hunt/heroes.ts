@@ -1,8 +1,9 @@
 import { cascade, partition, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
-import { previewElement, type WaveDamage } from './damage';
+import { elementHit, previewElement, type WaveDamage } from './damage';
 import { passiveFor } from './passives';
 import { healthLimit } from './guard-passives';
+import { attackPercent, handAttackBonus } from './attack-passives';
 
 export const heroes = {
   homura: {
@@ -106,10 +107,10 @@ export function followUp(hero: Hero, removed: readonly number[], enraged: boolea
 const fire = heroes.homura.element;
 const flameLimit = 8;
 
-export function wantsFlames(cards: readonly number[], life: number, wave?: WaveDamage) {
+export function wantsFlames(cards: readonly number[], life: number, wave?: WaveDamage, percent = 0) {
   const count = cards.filter(color => color === fire).length;
   if (count >= flameLimit) return true;
-  const points = wave ? previewElement(wave, fire, count * 2) : count * 2;
+  const points = wave ? previewElement(wave, fire, count * 2, percent) : count * 2;
   return count > 0 && points >= life;
 }
 
@@ -147,6 +148,26 @@ export function handMove(hero: Hero, row: readonly number[], steps: number[][], 
   return { ...move, burn };
 }
 
+type Opening = Drain & {
+  hero: Hero; enraged: boolean; passive?: string | null; fireRemoved: number; bossLife: number; damageWave: WaveDamage;
+};
+
+export function replayOpening(opening: Opening, row: readonly number[], steps: number[][]) {
+  const move = handMove(opening.hero, row, steps, false, 0, opening.enraged);
+  const wave = { ...opening.damageWave, carry: opening.damageWave.carry.slice() };
+  const { passive } = opening;
+  let drain = { health: opening.health, chances: opening.chances, progress: opening.progress };
+  const hits = move.hits.map(raw => {
+    const hit = elementHit(wave, raw, { percent: attackPercent({ passive, health: drain.health }) });
+    if (opening.hero === 'yozuki' && hit.damage[dark]) drain = absorbDark({ ...drain, passive }, hit.damage[dark]);
+    return hit;
+  });
+  const power = hits.reduce((sum, hit) => sum + hit.points, 0);
+  const fixed = power < opening.bossLife
+    ? handAttackBonus(opening.passive, opening.fireRemoved, hits.flatMap(hit => hit.removed), false).fixed : 0;
+  return { ...move, hits, fixed, power: power + fixed };
+}
+
 type Defender = {
   damageWave?: WaveDamage; hero: Hero; row: readonly number[]; defense: number; health: number;
   passive?: string | null; shellUsed?: boolean;
@@ -162,7 +183,9 @@ export function outsideDamage(p: Defender) {
 export function iceCounter(p: Defender) {
   if (p.hero !== 'yukino') return 0;
   const base = Math.max(0, p.defense - p.row.length);
-  return p.damageWave ? previewElement(p.damageWave, heroes.yukino.element, base) : base;
+  const percent = attackPercent(p);
+  return p.damageWave ? previewElement(p.damageWave, heroes.yukino.element, base, percent)
+    : Math.floor(base * (100 + percent) / 100);
 }
 
 // 以全員收招那刻的牌面一起算。出招中已勝利就不反擊，合力擊倒也免除框外與咆哮傷害。
