@@ -1,23 +1,21 @@
 import './port.css';
+import { openProgress } from './progress';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
-import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
-import { handMove, heroes, heroIds, partyFor } from './heroes';
+import { skillIds, skills, mastery, recipe, skillOptions, validTarget } from './skills';
+import { handMove, heroes, heroIds } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 $('town').src = town;
-const storageKey='starshore.hunt.port.21';
 const data={
  crab:{name:'潮甲巨蟹',place:'赤礁淺灘',blade:'赤潮劍',ore:'潮甲',core:'赤潮核心',hint:'單招達到 4 連就能震碎牌陣，削弱巨蟹的下一波攻勢。',look:'赤金劍刃、橘紅披巾與珊瑚護手'},
  dragon:{name:'月冠白龍',place:'月冠海崖',blade:'月華劍',ore:'月鱗',core:'月華核心',hint:'咆哮時，兩人各打出 4 連或追擊，就能合力破月。',look:'月白劍刃、紫色披巾與弦月護手'},
  basic:{blade:'星岸旅劍',look:'海藍劍身與紅色披巾'}
 };
 const keys=['crab','dragon'],weapons=['basic',...keys];
-const chamber=()=>({ore:0,core:0,owned:false,wins:0,skips:0,best:0});
-const save={crab:chamber(),dragon:chamber(),wear:'basic',skill:'thunder',target:'crab',
- team:3,maxTeam:2,manual:'',party:partyFor(),sound:true};
+const {save,persist}=openProgress(keys);
 const teamDigits=(size=save.team)=>'234'.slice(0,size-1);
 const activeManual=()=>save.manual.split('').filter(d=>+d<=save.team).join('');
 const driverFor=i=>i&&!save.manual.includes(String(i+1))?'電腦':'手動';
@@ -27,41 +25,8 @@ function setManual(manual){
  save.maxTeam=Math.max(save.maxTeam,save.team);
  save.manual=[...'234'].filter(d=>(+d<=save.team?manual:save.manual).includes(d)).join('');
 }
-function readSave(){
- for(const key of [storageKey,'starshore.hunt.port.20']){
-   const raw=localStorage.getItem(key);
-   if(!raw)continue;
-   try{
-     const value=JSON.parse(raw);
-     if(value&&typeof value==='object'&&!Array.isArray(value))return value;
-   }catch{ /* 本代資料損毀時仍可讀取前一代。 */ }
- }
-}
-let readable=false;
-try{
- const cached=readSave();
- if(cached){
-   for(const id of keys){
-     const r=cached[id];
-     for(const k of ['ore','core','wins','skips','best'])if(Number.isSafeInteger(r?.[k])&&r[k]>=0)save[id][k]=r[k];
-     save[id].owned=r?.owned===true;
-   }
-   if(keys.includes(cached.wear)&&save[cached.wear].owned)save.wear=cached.wear;
-   save.skill=equippedSkill(cached.skill,mastery(save));
-   if(keys.includes(cached.target))save.target=cached.target;
-   if([2,3,4].includes(cached.team))save.team=cached.team;
-   if(validManual(cached.manual))save.manual=[...'234'].filter(d=>cached.manual.includes(d)).join('');
-   // maxTeam 記錄已設定過的席位。新進度顯示三人，尚未調整的 3P 可跟著全員手動加入。
-   const configured=[2,3,4].includes(cached.maxTeam)?cached.maxTeam:save.team;
-   save.maxTeam=Math.max(configured,Number(save.manual.at(-1)||0));
-   save.party=partyFor(cached.party);
-   save.sound=cached.sound!==false;
- }
- readable=true;
-}catch{ /* 讀取遭拒時不覆寫原進度。 */ }
 function write(){
- let lasting=readable;
- if(readable)try{localStorage.setItem(storageKey,JSON.stringify(save))}catch{lasting=false}
+ const lasting=persist();
  $('saveState').innerText=lasting?'本機共用存檔':'無法存檔，僅本次有效';
  $('saveState').classList.toggle('error',!lasting);
 }

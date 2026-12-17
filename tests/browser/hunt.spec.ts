@@ -12,7 +12,7 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   await page.goto('/');
   await expect(page.locator('[data-n="3"]')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.locator('#town').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  const before = await page.evaluate(() => localStorage.getItem('starshore.hunt.port.21'));
+  const before = await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
   await press(page.locator('#forge'));
   await press(page.locator('[data-go="trial"]'));
   const cards = page.locator('#practiceHand .card');
@@ -33,13 +33,13 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
     await expect(sword.locator('small')).toHaveText(chain + ' 連　' + power + ' 點');
   }
   await press(page.locator('#back'));
-  expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.port.21'))).toBe(before);
+  expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'))).toBe(before);
 });
 
 test('同牌試招可比較三招，未解鎖仍能試用且不寫入進度', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);
   await page.goto('/');
-  const saved = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.21'));
+  const saved = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
   const before = await saved();
   await press(page.locator('#school'));
   await expect(page.locator('.mastery b')).toHaveText('0 點');
@@ -768,7 +768,7 @@ for (const [version, wear, blade, span] of [
         });
         return;
       }
-      if (localStorage.getItem('starshore.hunt.port.21')) return;
+      if (localStorage.getItem('starshore.hunt.port.25')) return;
       localStorage.setItem('starshore.hunt.port.' + version, JSON.stringify({
         crab: { ore: 5, core: 2, owned: true, wins: 3, skips: 1, best: 8 },
         dragon: { owned: true }, team: 2, manual: '2', wear, skill: 'frost',
