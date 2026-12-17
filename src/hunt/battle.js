@@ -1341,7 +1341,7 @@ async function castRage(p){
 }
 // 先完成當下的指標事件。就緒排可被牽動，不能因此再取得行動權。
 function resolvePending(){
-  if(phase!=='play'||!boss||!encounter.pending.length)return;
+  if(phase!=='play'||!boss||paused()||!encounter.pending.length)return;
   const target=takePending(encounter,seat=>{
     const p=players[seat];
     return p.state==='moving'||!!p.gesture||p.selected>=0||!!p.aim;
@@ -1364,19 +1364,19 @@ async function execute(p,kind,a,b){
   const steps=cascade(p.row,a,b);
   const attack=cut?'skill':p.left===2?'first':'second';
   const damage=damageFor(p,attack);
-  const move=handMove(p.hero,p.row,steps,cut,p.chain,p.enraged);
+  const move=handMove(p.hero,p.row,steps,cut,crossed?1:p.chain,p.enraged);
   const secondPair=!cut&&p.left===1;
   const opening=p.id===0&&!cut&&p.left===2?{
     wave,weapon:p.weapon,hero:p.hero,enraged:p.enraged,passive:p.passive,health:p.health,chances:p.chances,
     progress:p.progress,fireRemoved:p.fireRemoved,bossLife:boss,damageWave:structuredClone(damage),row:p.row.slice(),
-    pair:steps[0],chain:steps.length,
+    pair:steps[0],
   }:null;
   const actor=helper?helperFor(p):p;
   const linked=!cut&&p.row[a]!==p.row[b];
   const weapon=openingSword(p),art=linked?(hasSurge(p)?'引雷':swords[weapon].art):'';
   if(linked)move.name=art+'・'+move.name;
   if(kind==='active')move.name=heroes[p.hero].active;
-  if(crossed)move.name='跨排連動';
+  if(crossed){move.name='跨排連動';move.crossed=true}
   if(helper){move.name=actor.name+' 援護斬';aid=false}
   p.state='moving';p.aim='';resetCursor(p);mark(p);
   if(kind==='active')spendCharge(p);
@@ -1399,14 +1399,17 @@ async function execute(p,kind,a,b){
     await wait(motion.matches?40:225);
   }
   const cardIds=encounter.rows[p.id].map(card=>card.id);
+  const rawHits=move.hits;
   let ids=p.row.map((_,i)=>i),count=0;
-  move.power=0;
+  move.power=0;move.hits=[];
   for(const [k,indices] of steps.entries()){
-    const els=indices.map(id=>p.hand.children[ids.indexOf(id)]),raw=move.hits[k];
+    if(!boss)break;
+    const els=indices.map(id=>p.hand.children[ids.indexOf(id)]),raw=rawHits[k];
     const duration=motion.matches?48:Math.max(98,190-raw.depth*12);
     await collapse(els,raw);
+    if(!boss){draw(p);break}
     const hit=elementHit(damage,raw,{percent:attackPercent(p)});
-    move.hits[k]=hit;move.power+=hit.points;
+    move.hits.push(hit);move.power+=hit.points;
     count+=hit.count;p.chain=hit.depth;p.peak=Math.max(p.peak,p.chain);best=Math.max(best,p.peak);
     p.charge=chargeAfter(p.charge,hit.removed,p.hero);
     p.line=(hit.cut?move.name:(helper?'援護・':'')+p.chain+' 連')+'　消掉 '+count+' 張';
@@ -1426,12 +1429,14 @@ async function execute(p,kind,a,b){
     }
     if(!hit.cut&&(!p.auto||!players.some(q=>!q.auto&&q.state==='moving')))banner(p.name+'・'+p.chain+' 連',skillName(p.chain)+'　'+hit.points+' 點',p.chain>=5);
     ids=compact(p,indices,ids,duration);
-    for(const id of steps[k+1]||[])p.hand.children[ids.indexOf(id)].classList.add('join');
+    if(boss)for(const id of steps[k+1]||[])p.hand.children[ids.indexOf(id)].classList.add('join');
     refresh();
     if(effect.crack)await tryBreak(p,p.chain+' 連');
     await wait(duration+(motion.matches?1:60));
   }
-  const bonus=handAttackBonus(p.passive,p.fireRemoved,move.hits.flatMap(hit=>hit.removed),secondPair);
+  const removed=move.hits.flatMap(hit=>hit.removed);
+  if(p.hero==='homura')move.burn=removed.filter(c=>c===heroes.homura.element).length;
+  const bonus=handAttackBonus(p.passive,p.fireRemoved,removed,secondPair);
   p.fireRemoved=bonus.fireRemoved;
   if(boss&&bonus.fixed){
     move.fixed=bonus.fixed;move.power+=bonus.fixed;
@@ -1439,16 +1444,16 @@ async function execute(p,kind,a,b){
     strikeBoss(p,{points:bonus.fixed,fixed:bonus.fixed,depth:1,removed:[],damage:partition([],0)});
   }
   // 第一對既保留起手牌序，也保留命中時實際結算出的傷害。
-  if(opening&&(!bestOpening||opening.chain>bestOpening.chain||
-      opening.chain===bestOpening.chain&&move.power>bestOpening.power)){
-    bestOpening={...opening,power:move.power};
+  if(opening&&move.hits.length&&(!bestOpening||move.hits.length>bestOpening.chain||
+      move.hits.length===bestOpening.chain&&move.power>bestOpening.power)){
+    bestOpening={...opening,chain:move.hits.length,power:move.power,fixed:move.fixed??0};
   }
-  p.moves.push(move);
+  if(move.hits.length)p.moves.push(move);
   if(crossed&&wasReady){
     p.state='ready';refresh();
     return checkEnd();
   }
-  if(!cut){
+  if(!cut&&boss){
     completePair(battle,encounter,p.id);
     if(battle.afterPair){
       p.row=handColors(encounter,p.id);
@@ -1470,6 +1475,10 @@ async function finishAction(p){
   if(canCast(p)||!safe(p)){refresh();return}
   await lockIn(p);
 }
+function pursuitMoves(p){
+  const start=p.moves.findIndex(move=>!move.skill);
+  return p.moves.slice(start).filter(move=>!move.crossed);
+}
 async function lockIn(p,useWard=false){
   if(phase!=='play'||p.aim||p.state==='ready'||(useWard&&!wardOK(p)))return;
   resetCursor(p);p.state='moving';p.line='收招';
@@ -1483,8 +1492,8 @@ async function lockIn(p,useWard=false){
     if(p.left===1&&(!bot(p)&&!autoFollow.checked||bot(p)&&p.cpuStyle!=='balanced'&&hasPair(p)))return finishAction(p);
   }
   if(canPursue(p)&&boss>0){
-    const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
-    const all=p.moves.slice(from).flatMap(m=>m.hits.flatMap(h=>h.removed));
+    const moves=pursuitMoves(p),move=moves.at(-1);
+    const all=moves.flatMap(m=>m.hits.flatMap(h=>h.removed));
     const fixed=passiveFor(p.passive)?.followUp??0;
     const hit=elementHit(damageFor(p,'follow'),followUp(p.hero,all,p.enraged),{fixed,percent:attackPercent(p)});
     move.followUp=hit;p.left=0;p.line='追擊 ＋'+hit.points;
@@ -1500,7 +1509,7 @@ async function lockIn(p,useWard=false){
 async function checkEnd(){
   if(ending||phase!=='play')return;
   if(boss>0&&encounter.pending.length)resolvePending();
-  if(boss>0&&!players.every(p=>p.state==='ready'))return;
+  if(boss>0&&(encounter.pending.length||!players.every(p=>p.state==='ready')))return;
   if(acting())return;
   ending=true;phase='busy';
   for(const p of players){p.state='ready';p.aim='';resetCursor(p);mark(p)}
@@ -1639,6 +1648,7 @@ function wire(p){
     if(!canInput(p)||p.gesture||p.aim)return;
     if(!hasPair(p))return void finishAction(p);
     resetCursor(p);p.hint=choices(p)[0][0][0];mark(p);updatePlayer(p);
+    resolvePending();
   };
 }
 function setDrivers(targets,useCPU){
@@ -1678,7 +1688,7 @@ function requestCpuAid(p){
 
 function cpuChoice(p){
   const pursuit=canPursue(p)?{
-    removed:p.moves.slice(p.moves.findIndex(m=>!m.skill)).flatMap(m=>m.hits.flatMap(h=>h.removed)),
+    removed:pursuitMoves(p).flatMap(m=>m.hits.flatMap(h=>h.removed)),
     fixed:passiveFor(p.passive)?.followUp,
   }:undefined;
   return chooseCpuMove(p.cpuStyle,battle,encounter,p.id,
@@ -1752,7 +1762,10 @@ window.addEventListener('keydown',e=>{
 $('partner').onclick=()=>setDrivers(peers,!peers.some(bot));
 
 $('book').onclick=book;
-for(const id of ['guidebook','gridDialog','lab'])$(id).addEventListener('close',scheduleAI);
+for(const id of ['guidebook','gridDialog','lab'])$(id).addEventListener('close',()=>{
+  scheduleAI();
+  if(phase==='play'&&encounter.pending.length)void checkEnd();
+});
 $('sound').onclick=()=>{
   sound=!sound;$('sound').textContent=sound?'音效 開':'音效 關';
   $('sound').setAttribute('aria-pressed',String(sound));

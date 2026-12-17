@@ -3,6 +3,7 @@ import { bosses, type BossId } from './roster';
 import type { DamageBonus, WaveDamage } from './damage';
 import { defenseResult } from './heroes';
 import { cascade, deal, validPair, type Weapon } from './rules';
+import { queueWebTargets } from './web-links';
 
 export const formHP = (form: number, crew: number) => [204, 162, 114, 60, 0][form] * crew;
 export const formAt = (life: number, crew: number) =>
@@ -117,6 +118,7 @@ export function applyHit(battle: BossBattle, ctx: Encounter, event: HitEvent, li
     for (const card of cards) ctx.counts[card.color]++;
   }
   if (life <= 0) ctx.pending.length = 0;
+  else queueWebTargets(ctx, cards);
   const effects = life > 0 && (cards.length || follow)
     ? battle.hit?.(ctx, { ...event, cards, follow }) : undefined;
   const heal = Math.min(effects?.heal ?? 0, Math.max(0, formHP(0, ctx.rows.length) - life));
