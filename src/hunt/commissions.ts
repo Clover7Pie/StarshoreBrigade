@@ -1,5 +1,8 @@
 import { bosses, bossIds, type BossId } from './roster';
+import type { BossBattle } from './encounter';
+import { crabBattle } from './bosses/crab/battle';
 import { crabStage } from './bosses/crab/stage';
+import { dragonBattle } from './bosses/dragon/battle';
 import { dragonStage } from './bosses/dragon/stage';
 
 // 回傳 SVG 片段。場景為 0 0 1000 350，本體在右半部 (510,20) 至 (985,325)。
@@ -16,12 +19,12 @@ export type BossPackage = {
   story: string;
   stage?: BossStage;
   portrait?: string;
-  battle: object;
+  battle: BossBattle;
 };
 
-const originals: Array<{ id: 'crab' | 'dragon'; stage: BossStage; portrait?: never }> = [
-  { id: 'crab', stage: crabStage },
-  { id: 'dragon', stage: dragonStage },
+const originals: Array<{ id: 'crab' | 'dragon'; stage: BossStage; battle: BossBattle; portrait?: never }> = [
+  { id: 'crab', stage: crabStage, battle: crabBattle },
+  { id: 'dragon', stage: dragonStage, battle: dragonBattle },
 ] as const;
 
 function portrait(id: BossId, stage: BossStage, form: number) {

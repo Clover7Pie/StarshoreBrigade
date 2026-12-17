@@ -1192,3 +1192,12 @@ html[data-boss="crab"] #rival{--shine:#ffd191}
  #duo .lanehead .message{grid-column:3/7}
  #duo .lanehead .active{font-size:10px}
 }
+
+/* 標記與原屬性並列，窄牌也能辨認圖案，點擊仍由整張牌接收。 */
+#duo .palm .card[data-mark]>svg{width:56%;margin-right:32%}
+#duo .palm .card[data-mark]::after{
+ content:attr(data-mark);display:grid;place-items:center;position:absolute;pointer-events:none;
+ top:1px;right:0;left:auto;bottom:auto;transform:none;background:#071831e8;color:#fff6ac;
+ border-radius:4px;font:800 clamp(10px,1vw,15px)/1 system-ui;width:auto;min-width:1em;height:1.15em
+}
+#duo .palm .card[aria-disabled="true"]{outline:1px dashed #bafaff;outline-offset:-2px;cursor:not-allowed}

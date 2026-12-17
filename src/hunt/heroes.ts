@@ -43,14 +43,14 @@ export function chargeAfter(charge: number, removed: readonly number[], hero: He
 export const surgeAllowed = (hero: Hero, pairsLeft: number) => hero === 'chidori' && pairsLeft === 1;
 
 // 只取決於能否連消。連數較長不增加中選機率，電腦評估時也不抽籤。
-export function thunderTargets(row: readonly number[]) {
-  const all = row.flatMap((color, i) => color === thunder ? [i] : []);
+export function thunderTargets(row: readonly number[], canPick?: (index: number) => boolean) {
+  const all = row.flatMap((color, i) => color === thunder && (!canPick || canPick(i)) ? [i] : []);
   const chains = all.filter(i => cascade(row, i).length > 1);
   return chains.length ? { indices: chains, canChain: true } : { indices: all, canChain: false };
 }
 
-export function selectThunder(row: readonly number[], random = Math.random) {
-  const { indices } = thunderTargets(row);
+export function selectThunder(row: readonly number[], random = Math.random, canPick?: (index: number) => boolean) {
+  const { indices } = thunderTargets(row, canPick);
   return indices.length ? indices[Math.floor(random() * indices.length)] : -1;
 }
 
@@ -59,9 +59,11 @@ const dark = heroes.yozuki.element;
 type Caster = { hero: Hero; row: readonly number[]; charge: number; health: number };
 
 // 先檢查可用性，不消耗亂數或充能。夜月手動施放不需手上有暗牌。
-export function activeReady({ hero, row, charge, health }: Caster, rival: readonly number[] = []) {
+export function activeReady({ hero, row, charge, health }: Caster, rival: readonly number[] = [],
+    canPick?: (index: number) => boolean) {
   if (charge !== maxCharge) return false;
   if (hero === 'yozuki') return health > rageCost;
+  if (hero === 'chidori') return row.some((color, index) => color === thunder && (!canPick || canPick(index)));
   const cards = hero === 'homura' ? rival : row;
   return cards.includes(heroes[hero].element);
 }

@@ -426,6 +426,7 @@ for (const boss of ['crab', 'dragon'] as const) {
     await press(battle.locator('#book'));
     await expect(battle.locator('#report')).toContainText('迅雷斬　1 張 → 2 張 → 2 張 → 2 張 → 2 張　' + (boss === 'crab' ? 18 : 23) + ' 點');
     await expect(battle.locator('#report')).toContainText(boss === 'crab' ? '震碎 10 張' : '1P 4 連、2P 4 連');
+    if (boss === 'crab') await expect(battle.locator('#report')).toContainText(/下招追加(減少|不變)/);
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
     expect(await colors(hand)).toEqual(before);

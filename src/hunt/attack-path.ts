@@ -51,7 +51,7 @@ export function attackPath(spell: Spell, crew: number, available: number) {
       });
     }
     batches.push(batch);
-  }else{
+  }else if(spell.id==='moon'){
     const batch:number[]=[];
     const widths=spell.baseSize===24?{
       2:[4,6,9,10,9,6,4],3:[4,6,8,8,10,10,8,8,6,4],4:[4,6,8,10,10,10,10,10,10,8,6,4]
@@ -63,6 +63,15 @@ export function attackPath(spell: Spell, crew: number, available: number) {
     const top=Math.floor((rows-widths.length)/2);
     widths.forEach((w,y)=>{
       for(let i=0;i<w;i++)pick(Math.floor(batch.length/spell.baseSize),top+y,(10-w)/2+i,batch);
+    });
+    batches.push(batch);
+  }else{
+    // 其餘招式取牌陣中央的連續區段，保留兩側供蓄力追加。
+    const count=spell.baseSize*crew, start=Math.floor((n-count)/2);
+    const batch=Array.from({length:count},(_,i)=>start+i);
+    batch.forEach((id,i)=>{
+      used.add(id);
+      dest[Math.floor(i/spell.baseSize)].push(id);
     });
     batches.push(batch);
   }
