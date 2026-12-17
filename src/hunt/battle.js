@@ -34,12 +34,8 @@ const lastForm=enemy.forms.length-1;
 const usesFifth=spell=>spell.form===lastForm;
 const avatar=stage.querySelector(isCrab?'#tideBeast':'.dragon');
 document.documentElement.dataset.boss=enemyId;
-const skin = ['crab','dragon'].includes(settings.get('skin')) ? settings.get('skin') : 'basic';
+const weapons=settings.get('weapons')?.split(',')??[];
 const party=partyFor(settings.get('party')?.split(','));
-if(['crab','dragon'].includes(skin)){
-  document.documentElement.dataset.skin=skin;
-  $('lane0').dataset.skin=skin;
-}
 $('cargoName').textContent=enemy.name;
 let paid=0,settled=false;
 let bestOpening = null;
@@ -103,12 +99,18 @@ const players=Array.from({length:crew},(_,id)=>{
   const profile=name+' '+spec.name+'・'+spec.job+'（'+(hero==='chidori'?'電／雷牌':symbols[spec.element])+'）';
   $('avatar'+id).firstElementChild.innerHTML=portraits[hero];
   pane.setAttribute('aria-label',profile+' 手牌');
-  get('who').title=profile+'・'+(id?'切換手動或電腦':swords[skin].name);
+  const weapon=Object.hasOwn(swords,weapons[id])?weapons[id]:'basic';
+  if(weapon!=='basic'){
+    pane.dataset.skin=weapon;
+    pane.style.setProperty('--silk',swords[weapon].color);
+    if(id===0)document.documentElement.dataset.skin=weapon;
+  }
+  get('who').title=profile+'・'+swords[weapon].name+'・'+swords[weapon].rule+(id?'・切換手動或電腦':'');
   get('active').dataset.hero=hero;
   get('active').title=spec.active+'・'+spec.activeEffect+'（快捷鍵 '+(id+1)+'）';
   get('passive').textContent=spec.passive;
   get('passive').title=spec.passiveEffect;
-  return {id,name,hero,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  return {id,name,hero,weapon,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:hp,charge:openingCharge,ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -259,9 +261,12 @@ const now=()=>phase==='busy'||acting()||players.some(p=>p.gesture);
 const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[c]+'"><use href="#ic'+c+'"/></svg>';
 
 const hasSurge=p=>surgeAllowed(p.hero,p.left);
-const openingSword=p=>p.id===0&&p.left===2?skin:'basic';
+const openingSword=p=>p.left===2?p.weapon:'basic';
 const mayPair=(p,a,b)=>!p.aim&&validPair(p.row,a,b,hasSurge(p),openingSword(p));
-$('weaponRule').textContent='目前裝備'+swords[skin].name+'。'+swords[skin].rule+'。每波只有第一對能使用劍技。';
+$('weaponRule').textContent=players.map(p=>{
+  const blade=swords[p.weapon];
+  return p.name+' '+blade.name+'・'+blade.rule+'。';
+}).join(' ');
 $('activeRule').textContent=players.map(p=>{
   const spec=heroes[p.hero];
   return p.profile+'・'+spec.active+'・'+spec.passive;
@@ -890,7 +895,7 @@ function mark(p,hover=-1){
     el.classList.toggle('dim',chosen>=0&&chosen!==i&&!match);
     el.classList.toggle('swordLink',swordLink);
     el.setAttribute('aria-pressed',String(chosen===i));
-    const hint=swordLink?'，可用'+swords[skin].art:bridge?'，可接連消':
+    const hint=swordLink?'，可用'+swords[p.weapon].art:bridge?'，可接連消':
       c===thunder&&hasSurge(p)&&!p.aim&&p.state==='free'?'，引雷可配任意牌':'';
     el.setAttribute('aria-label',p.name+' 第 '+(i+1)+' 張 '+symbols[c]+hint);
   }
@@ -913,7 +918,7 @@ function status(p){
   if(p.hint>=0&&weapon!=='basic')return '從亮牌起手，可以用同色或'+swords[weapon].art;
   if(p.hint>=0)return link?'從亮牌起手，同色或搭雷牌':'從亮牌起手，找另一張同色牌';
   if(canAid(p))return '可請 '+helperFor(p).name+' 幫你斬一張';
-  if(bot(p)&&p.state!=='offer')return '電腦隊友正在選牌';
+  if(bot(p)&&p.state!=='offer')return swords[p.weapon].name+'・電腦隊友正在選牌';
   if(p.state==='offer'){
     if(safe(p))return canCast(p)?'可接技或保留充能':'已守住';
     if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
@@ -924,8 +929,7 @@ function status(p){
   if(link)return wardOK(p)?'雷可配任意牌，或護符追擊':'引雷・雷可配任意牌';
   if(wardOK(p)&&p.left===1)return '可用護符追擊，或再配一對';
 
-  if(weapon!=='basic')return weapon==='crab'?'赤潮劍・相鄰兩張可跨色':'月華劍・隔一張可跨色';
-  if(p.left===2&&p.hero==='chidori')return '首對選同色，第二對雷可配任意牌';
+  if(p.left===2)return swords[weapon].name+'・'+swords[weapon].rule;
   if(p.left===1)return p.chain+' 連　威力 '+p.power+'　再配一對';
   return '選兩張同色牌，讓缺口合攏';
 }
@@ -1433,7 +1437,7 @@ function wire(p){
     if(!canInput(p))return;
     if(!g.drag&&dest===g.from)pick(p,dest);
     else if(g.drag&&mayPair(p,g.from,dest))void execute(p,'pair',g.from,dest);
-    else if(g.drag)p.get('message').textContent=p.aim?status(p):openingSword(p)!=='basic'?swords[skin].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
+    else if(g.drag)p.get('message').textContent=p.aim?status(p):openingSword(p)!=='basic'?swords[p.weapon].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
   });
   for(const event of ['pointercancel','lostpointercapture'])hand.addEventListener(event,e=>{
     if(p.gesture?.id===e.pointerId)cancelInput(p);
@@ -1499,7 +1503,7 @@ function scheduleAI(){
         void lockIn(p);return;
       }
       if(!hasPair(p))return void finishAction(p);
-      const best=choices(p.row,hasSurge(p))[0];
+      const best=choices(p.row,hasSurge(p),openingSword(p))[0];
       void execute(p,'pair',...best[0]);
     },motion.matches?110+45*p.id:tempo);
   }

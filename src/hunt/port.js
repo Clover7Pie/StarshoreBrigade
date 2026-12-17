@@ -31,6 +31,8 @@ function write(){
 let mode='quests',piece=save.target,trip=null,lastHunt=null,timer=0;
 let lesson=save.skill,fromReport=false;
 let seat=0;
+const loadout=i=>save.loadouts[i][save.party[i]];
+const seatWeapon=i=>loadout(i).weapon;
 const icon=(key,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#'+key+'"/></svg>';
 const beast=id=>commissions.get(id).portrait;
 const owned=id=>id==='basic'||save[id].owned;
@@ -47,7 +49,7 @@ function tell(text){
 function formation(){
  const selected=save.party[seat],spec=heroes[selected],suit=symbols[spec.element];
  const seats=save.party.slice(0,save.team).map((id,i)=>{
-   return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driverFor(i)+'</small>'+heroes[id].name+'</button>';
+   return '<button data-go="seat" data-seat="'+i+'" '+pressed(i===seat)+'><small>'+(i+1)+'P '+driverFor(i)+'</small>'+heroes[id].name+'<small>'+swords[seatWeapon(i)].name+'</small></button>';
  });
  const options=heroIds.map(id=>'<button data-go="choose" data-hero="'+id+'" '+pressed(selected===id)+'>'+
    icon('ic'+heroes[id].element,'sigil')+heroes[id].name+'</button>');
@@ -79,17 +81,17 @@ function guild(){
  primary('start','出發討伐')
 }
 function smith(){
- const k=piece,d=data[k],r=save[k],have=owned(k);
+ const k=piece,d=data[k],r=save[k],have=owned(k),worn=seatWeapon(seat);
  return '<div class="shelf" role="group" aria-label="選擇武器">'+weapons.map(id=>{
-   const mark=id===save.wear?'裝備中':owned(id)?'已持有':craftable(id)?'可鍛造':'未製作';
+   const mark=id===worn?'裝備中':owned(id)?'已持有':craftable(id)?'可鍛造':'未製作';
    return '<button class="item" data-kind="'+id+'" data-go="preview" '+pressed(id===k)+'>'+icon('sword','icon')+'<b>'+data[id].blade+'</b><small>'+mark+'</small></button>'
  }).join('')+'</div>'+
- '<div class="craft"><div class="preview" data-kind="'+k+'">'+icon('duelist','icon')+'<div><h2>'+d.blade+'</h2><p class="technique">'+swords[k].art+'　·　1P</p><p>'+swords[k].rule+'。</p></div></div>'+
+ '<div class="craft"><div class="preview" data-kind="'+k+'">'+icon('duelist','icon')+'<div><h2>'+d.blade+'</h2><p class="technique">'+swords[k].art+'　·　'+(seat+1)+'P '+heroes[save.party[seat]].name+'</p><p>'+swords[k].rule+'。</p></div></div>'+
  (k==='basic'?'<p>初始配備。選一把首領武器，查看需要的素材和討伐地點。</p>':
  '<p>'+(have?'已完成鍛造・剩餘素材':'鍛造需求・討伐'+d.name+'一次可集齊')+'</p><div class="recipe" data-kind="'+k+'">'+
  line('scale',r.ore,d.ore,have?'':' / '+recipe.ore,r.ore>=recipe.ore)+line('gem',r.core,d.core,have?'':' / '+recipe.core,r.core>=recipe.core)+'</div>')+
  '</div><div class="tryTools"><button class="secondary" data-go="trial">同牌試劍</button>'+
- (have?primary(k===save.wear?'quests':'wear',k===save.wear?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source','前往'+d.name+'委託'))+'</div>'
+ (have?primary(k===worn?'quests':'wear',k===worn?'返回委託':'裝備武器'):craftable(k)?primary('make','鍛造並裝備'):primary('source','前往'+d.name+'委託'))+'</div>'
 }
 const skillIcon=id=>icon('ic'+skills[id].element,'sigil');
 function school(){
@@ -152,9 +154,14 @@ function report(){
   (t.opening?'</div>':'')+
  '<div class="twins"><button class="secondary" data-go="quests">返回委託</button><button class="secondary" data-go="'+(craftable(id)?'start':'recipe')+'">'+(craftable(id)?'再次討伐':'前往工坊')+'</button></div>'
 }
+function renderWeapon(){
+ const id=seatWeapon(seat);
+ $('worn').dataset.kind=id;
+ $('worn').title=(seat+1)+'P '+heroes[save.party[seat]].name+'・'+swords[id].rule;
+ $('worn').innerHTML=icon('sword','icon')+'<span><em>'+(seat+1)+'P　更換武器</em><b>'+swords[id].name+'</b></span><span>›</span>';
+}
 function render(focus=''){
- $('worn').dataset.kind=save.wear;
- $('worn').innerHTML=icon('sword','icon')+'<span><em>1P　裝備中</em><b>'+data[save.wear].blade+'</b></span><span>›</span>';
+ renderWeapon();
  $('currentSkill').dataset.skill=save.skill;
  $('currentSkill').innerHTML=skillIcon(save.skill)+'<span><em>道場　試招</em><b>'+skills[save.skill].name+'</b></span><span>›</span>';
  for(const tab of ['quests','forge','school'])$(tab).setAttribute('aria-pressed',mode===tab);
@@ -178,7 +185,7 @@ function equip(make){
   const r=save[piece];
   r.ore-=recipe.ore;r.core-=recipe.core;r.owned=true;
  }else if(!owned(piece))return;
- save.wear=piece;write();render();
+ loadout(seat).weapon=piece;write();render();
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
    document.querySelector('.preview svg').animate([{opacity:.5,filter:'brightness(3)',transform:'scale(.8)'},{opacity:1,filter:'brightness(1)',transform:'scale(1)'}],{duration:430,easing:'ease-out'});
  tell((make?'鍛造完成，已裝備':'已裝備')+data[piece].blade);
@@ -191,7 +198,7 @@ function enter(){
  if(!commissions.get(key))return tell('這份委託尚未開放');
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,paid:0,won:false,peak:0,wave:1,skip:false,dead:false};
- const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',skin:save.wear,party:save.party.slice(0,save.team).join(',')});
+ const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',weapons:save.party.slice(0,save.team).map((_,i)=>seatWeapon(i)).join(','),party:save.party.slice(0,save.team).join(',')});
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -241,7 +248,7 @@ $('port').addEventListener('click',e=>{
    save.skill=lesson;write();render('.primary');tell('道場已裝備'+skills[lesson].name);break;
   case 'report':show('report');break;
   case 'forge':forge(keys.find(craftable)||save.target);break;
-  case 'showWorn':forge(save.wear);break;
+  case 'showWorn':forge(seatWeapon(seat));break;
   case 'recipe':forge(save.target);break;
   case 'source':save.target=piece;write();show('quests');break;
   case 'make':equip(true);break;
@@ -274,6 +281,7 @@ $('port').addEventListener('click',e=>{
     save.maxTeam=Math.max(save.maxTeam,seat+1);
     write();
    }
+   renderWeapon();
    $('formation').innerHTML=formation();
    const focus=cmd==='seat'?'[data-seat="'+seat+'"]':'[data-hero="'+save.party[seat]+'"]';
    $('formation').querySelector(focus).focus({preventScroll:true});

@@ -1099,10 +1099,9 @@ html[data-boss="crab"] #rival{--shine:#ffd191}
 #leave{background:#ffd688;color:#182c3e;border-color:#ffdd97;font-weight:700}
 @media(max-width:600px),(max-height:495px){#cargo{font-size:10px;padding:3px}#cargoName{font-size:11px}.brand h1{display:none}}
 @media(max-width:420px){#cargoName{display:none}}
-#lane0[data-skin] .who{background:var(--silk);color:#09192e;border-color:white}
-#lane0[data-skin]{box-shadow:inset 3px 0 0 var(--silk);background:linear-gradient(110deg,color-mix(in srgb,var(--silk) 18%,transparent),transparent 56%)}
-html[data-skin="crab"]{--silk:#ffb271}
-html[data-skin="dragon"]{--silk:#b5afff}
+.lane[data-skin] .who{background:var(--silk);color:#09192e;border-color:white}
+.lane[data-skin]{box-shadow:inset 3px 0 0 var(--silk);background:linear-gradient(110deg,color-mix(in srgb,var(--silk) 18%,transparent),transparent 56%)}
+
 
 /* 角色被動與首領屬性 */
 .card[data-c="4"]{--ink:#cdfff1;--edge:#78f0af;--dark:#075447;--accent:#1dbe85}

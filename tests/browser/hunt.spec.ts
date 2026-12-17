@@ -172,6 +172,14 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
 
 const seat = (page: Page, index: number) => page.locator('[data-seat="' + index + '"]');
 const choice = (page: Page, hero: string) => page.locator('[data-hero="' + hero + '"]');
+async function equipOwned(page: Page, id: string, touch = false) {
+  const press = pressWith(touch);
+  await expect(page.locator('#worn')).toContainText('星岸旅劍');
+  await press(page.locator('#worn'));
+  await press(page.locator('[data-go="preview"][data-kind="' + id + '"]'));
+  await press(page.locator('[data-go="wear"]'));
+  await press(page.locator('#quests'));
+}
 
 test('新進度四人可同選夜月，手牌、生命、護符和充能按席位計算', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);
@@ -274,6 +282,8 @@ for (const [dojo, hero, title, suit, element] of [
     await page.reload();
     await expect(page.locator('#currentSkill')).toHaveAttribute('data-skill', dojo);
     await press(choice(page, hero));
+    // 舊劍只配給原本 1P 的角色。更換角色時自行裝上已取得的赤潮劍。
+    if (hero !== 'chidori') await equipOwned(page, 'crab', info.project.use.hasTouch);
     await press(page.locator('[data-go="start"]'));
     const battle = page.frameLocator('iframe');
     const lane = battle.locator('#lane0');
@@ -780,7 +790,9 @@ for (const [version, wear, blade, span] of [
     await expect(page.locator('[data-seat]')).toHaveText(version === '21'
       ? [/1P 手動.*夜月/, /2P 手動.*焰華/, /3P 手動.*夜月/, /4P 手動.*夜月/]
       : [/1P 手動.*千鳥/, /2P 手動.*焰華/, /3P 手動.*雪乃/, /4P 手動.*夜月/]);
+    await expect(page.locator('#worn')).toContainText(blade);
     await choice(page, 'homura').press('Space');
+    await equipOwned(page, wear, info.project.use.hasTouch);
     await page.reload();
     await expect(page.locator('#worn')).toContainText(blade);
     await expect(page.locator('#currentSkill')).toContainText('霜月斬');
