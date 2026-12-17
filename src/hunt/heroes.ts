@@ -1,16 +1,17 @@
 import { cascade, partition, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
+import { previewElement, type WaveDamage } from './damage';
 
 export const heroes = {
   homura: {
     name: '焰華', job: '狂戰士', element: 0,
-    active: '爆炎斬', activeEffect: '優先燒首領下招的火牌，最多 8 張。每張打 2 點，首領抽 1 張',
+    active: '爆炎斬', activeEffect: '優先燒首領下招的火牌，最多 8 張。每張基礎火傷 2 點，首領抽 1 張',
     passive: '燃燒', passiveEffect: '手上每消 1 張火牌多打 1 點',
   },
   yukino: {
     name: '雪乃', job: '守護騎士', element: 1,
     active: '冰晶護盾', activeEffect: '每張冰牌本波防禦＋1，保留冰牌',
-    passive: '冰晶反擊', passiveEffect: '扣血前每個防禦空格反擊 1 點',
+    passive: '冰晶反擊', passiveEffect: '扣血前每個防禦空格造成 1 點基礎冰傷',
   },
   chidori: {
     name: '千鳥', job: '疾風劍士', element: thunder,
@@ -100,9 +101,11 @@ export function followUp(hero: Hero, removed: readonly number[], enraged: boolea
 const fire = heroes.homura.element;
 const flameLimit = 8;
 
-export function wantsFlames(cards: readonly number[], life: number) {
+export function wantsFlames(cards: readonly number[], life: number, wave?: WaveDamage) {
   const count = cards.filter(color => color === fire).length;
-  return count >= flameLimit || count > 0 && count * 2 >= life;
+  if (count >= flameLimit) return true;
+  const points = wave ? previewElement(wave, fire, count * 2) : count * 2;
+  return count > 0 && points >= life;
 }
 
 export function selectFlames(cards: readonly number[], path: ReadonlySet<number>, random = Math.random) {
@@ -139,11 +142,15 @@ export function handMove(hero: Hero, row: readonly number[], steps: number[][], 
   return { ...move, burn };
 }
 
-type Defender = { hero: Hero; row: readonly number[]; defense: number; health: number };
+type Defender = { damageWave?: WaveDamage; hero: Hero; row: readonly number[]; defense: number; health: number };
 
 export const iceShield = (row: readonly number[]) => row.filter(c => c === heroes.yukino.element).length;
 export const outside = (p: Defender) => Math.max(0, p.row.length - p.defense);
-export const iceCounter = (p: Defender) => p.hero === 'yukino' ? Math.max(0, p.defense - p.row.length) : 0;
+export function iceCounter(p: Defender) {
+  if (p.hero !== 'yukino') return 0;
+  const base = Math.max(0, p.defense - p.row.length);
+  return p.damageWave ? previewElement(p.damageWave, heroes.yukino.element, base) : base;
+}
 
 // 以全員收招那刻的牌面一起算。出招中已勝利就不反擊，合力擊倒也免除框外與咆哮傷害。
 export function defenseResult(players: readonly Defender[], boss: number, pendingRoar: number) {

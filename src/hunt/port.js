@@ -1,4 +1,5 @@
 import './port.css';
+import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { huntAccess, recordHunt, startHunt } from './records';
 import { bosses, elements } from './roster';
@@ -324,11 +325,7 @@ function openDojo(id, initial=sampleHand){
  $('dojoTitle').querySelector('span').textContent=active?'同牌試招':'同牌試劍';
  $('back').textContent=active?'回道場':mode==='report'?'回結算':'回工坊';
  rack.setAttribute('aria-label',active?'試用主動技':'試用武器');
- dojo.querySelector('.dojoNote').textContent=active
-   ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
-   :'自由試用三把劍。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  $('lastHand').hidden=!lastHunt?.opening;
- symbols[4]=data[lastHunt?.boss??save.target].fifth;
  rack.innerHTML=(active?skillIds:weapons).map(k=>
    '<button '+(active?'data-skill':'data-kind')+'="'+k+'" data-trial="'+k+'">'+
    (active?skillIcon(k):icon('sword','icon'))+'<span>'+(active?skills[k].name:data[k].blade)+'<small></small></span></button>'
@@ -358,6 +355,11 @@ function resetTrial(){
  $('tech').textContent=active?spec.name:spec.art;
  const replay=lastHunt?.opening;
  const reviewing=row===replay?.row;
+ const target=data[reviewing?lastHunt.boss:save.target];
+ symbols[4]=target.fifth;
+ dojo.querySelector('.dojoNote').textContent=active
+   ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
+   :target.name+'・'+affinityText(target)+'。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  const effect=!active&&reviewing?(replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':''):'';
  $('instruction').textContent=spec.rule+(effect?'，含實戰'+effect+'效果':'');
  $('clue').textContent=singleCut()?'提示一張':'提示一對';
@@ -401,9 +403,9 @@ async function tryAction(a,b){
  if(busy||done||!legal(a,b))return;
  const token=++roundID,id=trialId,active=trainingSkill();
  const steps=cascade(row,a,b),replay=lastHunt?.opening;
- const move=!active&&row===replay?.row
-   ?handMove(replay.hero,row,steps,false,0,replay.enraged)
-   :resolveMove(row,steps,active);
+ const move=active?resolveMove(row,steps,true):row===replay?.row
+   ?elementMove(structuredClone(replay.damageWave),handMove(replay.hero,row,steps,false,0,replay.enraged))
+   :elementMove(waveDamage(data[save.target]),resolveMove(row,steps));
  const label=active?skills[id].name:row[a]===row[b]?'同色配對':swords[id].art;
  const result=$('trialResult');
  chosen=-1;demoPair=[];markTrial();busy=true;hand.inert=true;$('clue').disabled=true;

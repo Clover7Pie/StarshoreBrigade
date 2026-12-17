@@ -15,11 +15,13 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   const before = await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
   await press(page.locator('#forge'));
   await press(page.locator('[data-go="trial"]'));
+  await expect(page.locator('.dojoNote')).toContainText('潮甲巨蟹・雷 ＋25%、火 −25%');
   const cards = page.locator('#practiceHand .card');
   const row = await colors(cards);
   await expect(page.locator('#lastHand')).toBeHidden();
   for (const [id, a, b, chain, power] of [
-    ['basic', 3, 10, 3, 18], ['crab', 4, 5, 5, 30], ['dragon', 11, 13, 5, 33],
+    // 巨蟹弱雷抗火。三次原始火／雷各為 4／2、11／4、9／9，各色累計後取整。
+    ['basic', 3, 10, 3, 17], ['crab', 4, 5, 5, 28], ['dragon', 11, 13, 5, 32],
   ] as const) {
     const sword = page.locator('[data-trial="' + id + '"]');
     await press(sword);
@@ -69,6 +71,15 @@ test('同牌試招可比較三招，未解鎖仍能試用且不寫入進度', as
 
 test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);
+  // 翼掃發給 1P 的前四張為火雷雷火。雷 2 點受抗性剩 1，合攏後火 4 點打 5。
+  await page.addInitScript(() => {
+    if (parent === window) return;
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
+      bytes.fill(3);
+      if (bytes.length === 120) bytes.set([0, 2, 2, 0], 10);
+      return bytes;
+    } });
+  });
   await page.goto('/');
   await press(page.locator('.bossCard[data-kind="dragon"]'));
   await press(page.locator('[data-n="4"]'));
@@ -81,23 +92,26 @@ test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', a
   await expect(battle.locator('html')).toHaveAttribute('data-boss', 'dragon');
   const cards = battle.locator('#lane0 .card');
   const row = await colors(cards);
-  const b = row.findIndex((color, i) => row.indexOf(color) < i);
-  const a = row.indexOf(row[b]);
-  const move = resolveMove(row, cascade(row, a, b));
+  const a = 1, b = 2;
   await press(cards.nth(a));
   await press(cards.nth(b));
-  await expect(cards).toHaveCount(row.length - move.count);
+  await expect(cards).toHaveCount(14);
+  await expect(battle.locator('#dh')).toHaveText('810 / 816');
+  await press(battle.locator('#book'));
+  await expect(battle.locator('#report')).toContainText('火 4→5、雷 2→1');
+  await press(battle.locator('#guidebook button'));
   await press(battle.locator('#training'));
   await press(battle.locator('#leave'));
   await press(page.locator('[data-go="review"]'));
   const practice = page.locator('#practiceHand .card');
   expect(await colors(practice)).toEqual(row);
   await expect(page.locator('#trialHint')).toContainText('當時');
+  await expect(page.locator('.dojoNote')).toContainText('月冠白龍・火 ＋25%、雷 −25%');
   await expect(practice.nth(a)).toHaveClass(/suggest/);
   await expect(practice.nth(b)).toHaveClass(/suggest/);
   await press(practice.nth(a));
   await press(practice.nth(b));
-  await expect(page.locator('[data-trial="basic"] small')).toHaveText(move.hits.length + ' 連　' + move.power + ' 點');
+  await expect(page.locator('[data-trial="basic"] small')).toHaveText('2 連　6 點');
   await press(page.locator('#newHand'));
   await press(page.locator('#lastHand'));
   await press(page.locator('[data-trial="dragon"]'));
@@ -108,10 +122,10 @@ test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', a
 
 test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶劍再出發', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);
-  // 只固定測試頁的亂數。全火手牌在中間開縫後恰好清空，第四階必定抽到潮牌。
+  // 只固定測試頁的亂數。中性冰牌在中間開縫後恰好清空，第四階必定抽到潮牌。
   await page.addInitScript(() => {
     if (parent === window) return;
-    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => bytes.fill(0) });
+    Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => bytes.fill(1) });
     Math.random = () => 0.1;
   });
   await page.goto('/');
@@ -119,6 +133,7 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
   // 固定兩排為千鳥，保持四波依序換階的傷害。
   await press(seat(page, 1));
   await press(choice(page, 'chidori'));
+  await press(seat(page, 0)); // 鍛造時讓 1P 裝備赤潮劍。
   await press(page.locator('#teamMode'));
   await press(page.locator('[data-go="start"]'));
   const battle = page.frameLocator('iframe');
@@ -133,7 +148,7 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
     await expect(battle.locator('#training')).toBeEnabled();
     await expect(battle.locator('#stage')).toHaveAttribute('data-form', String(stage));
     const cards = battle.locator('#lane0 .card');
-    expect(new Set(await colors(cards))).toEqual(new Set([stage === 3 ? 4 : 0]));
+    expect(new Set(await colors(cards))).toEqual(new Set([stage === 3 ? 4 : 1]));
     await pair(0);
     if (stage !== 3) await pair(1);
     await expect(battle.locator('#advance')).toBeVisible();
@@ -324,9 +339,9 @@ for (const [dojo, hero, title, suit, element] of [
     await expect(battle.locator('#activeRule')).toContainText(title);
     const counts = move.hits.map(hit => hit.count + ' 張').join(' → ');
     await expect(battle.locator('#report')).toContainText(hero === 'homura'
-      ? '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點' : hero === 'yukino'
+      ? '爆炎斬　燒掉 8 張，首領抽回 8 張　12 點' : hero === 'yukino'
         ? '冰晶護盾　' + row.filter(c => c === element).length + ' 張冰牌'
-        : title + '　' + counts + '　' + move.power + ' 點');
+        : title + '　' + counts + '　11 點');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
     await expect(skill).toContainText('20 / 20');
@@ -350,23 +365,27 @@ for (const [dojo, hero, title, suit, element] of [
 for (const boss of ['crab', 'dragon'] as const) {
   test('千鳥優先斬可連消雷牌，四連' + (boss === 'crab' ? '震碎巨蟹牌陣' : '合力破月'), async ({ page }, info) => {
     const press = pressWith(info.project.use.hasTouch);
-    // 雙人前三波，前兩波全雷。按第三波牌路回推前兩波的補牌位置，
+    // 雙人首波全冰打 104，第二波全雷打 160／96。依第三波牌路回推前兩波的補牌位置，
     // 正數是第二波補牌，負數 -n 是第一波補牌的索引 n。
     const slots = boss === 'crab'
-      ? [[20, 21, -18, 30, 31, 10, -63, 11, 40, 41, 0], [60, 61, -21, -65, 2, 49, -64, 52, -42, -43, 70]]
-      : [[-93, -94, -25, -95, -96, -101, -91, -102, -103, 0, 1], [16, 17, -30, 18, 19, 20, -92, 21, 22, 23, 24]];
+      ? [[40, 41, -18, 30, 31, 50, 7, 51, 20, 21, 60], [80, 81, -21, 19, 22, 59, 8, 62, 9, 12, 69]]
+      : [[-83, -84, -9, -85, -86, -91, -81, -92, -93, -94, -95], [6, 7, -11, 8, 9, 10, -82, 11, 12, 13, 14]];
     const opening = [2, 0, 1, 0, 1, 2, 1, 0, 1, 0, 3];
-    await page.addInitScript(({ slots, opening }) => {
+    await page.addInitScript(({ slots, opening, boss }) => {
       if (parent === window) return;
       Math.random = () => 0;
       Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
         bytes.fill(2);
+        if (bytes.length === 60) bytes.forEach((_, i) => {
+          const first = boss === 'crab' ? i % 10 < 3 || i % 10 > 6 : i >= 10 && i < 30 && i % 10 < 9 || i >= 40 && i % 10 > 0;
+          if (first) bytes[i] = 1;
+        });
         for (const row of slots) row.forEach((slot, i) => {
           if (bytes.length === (slot < 0 ? 18 : 22) ** 2 * 2) bytes[Math.abs(slot)] = opening[i];
         });
         return bytes;
       } });
-    }, { slots, opening });
+    }, { slots, opening, boss });
     await page.goto('/');
     await press(page.locator('.bossCard[data-kind="' + boss + '"]'));
     await press(page.locator('[data-n="2"]'));
@@ -405,7 +424,7 @@ for (const boss of ['crab', 'dragon'] as const) {
       await expect(battle.locator('#round')).toContainText('合力破月');
     }
     await press(battle.locator('#book'));
-    await expect(battle.locator('#report')).toContainText('迅雷斬　1 張 → 2 張 → 2 張 → 2 張 → 2 張　21 點');
+    await expect(battle.locator('#report')).toContainText('迅雷斬　1 張 → 2 張 → 2 張 → 2 張 → 2 張　' + (boss === 'crab' ? 18 : 23) + ' 點');
     await expect(battle.locator('#report')).toContainText(boss === 'crab' ? '震碎 10 張' : '1P 4 連、2P 4 連');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
@@ -416,13 +435,14 @@ for (const boss of ['crab', 'dragon'] as const) {
 }
 
 for (const boss of ['crab', 'dragon'] as const) {
-  test('雙焰華接招，' + (boss === 'crab' ? '漲潮浪湧' : '星霜吐息') + '路徑優先，補位後重查並可重試', async ({ page }, info) => {
+  test('雙焰華接招，' + (boss === 'crab' ? '漲潮浪湧' : '滿月咆哮') + '路徑優先，補位後重查並可重試', async ({ page }, info) => {
     const press = pressWith(info.project.use.hasTouch);
-    // 第一波兩排全火，存牌全冰。第二波出招後留 116 張，按下一招（含追加）安排路徑內 5 火、外 6 火。
+    // 第一波兩排全火，每排 52 火傷加追擊 18，套用弱抗各打 52／87。
+    // 第二波出招後剩 84／150 張，按下一招（含追加）安排路徑內 5 火、外 6 火。
     const crab = boss === 'crab';
-    const inside = crab ? [31, 33, 61, 63, 70] : [27, 31, 32, 33, 36];
-    const outside = [24, 25, 26, 28, 29, 30];
-    const reserves = crab ? [8, 11, 41, 43, 50] : [3, 8, 10, 11, 14];
+    const inside = crab ? [31, 33, 40, 41, 42] : [31, 33, 42, 47, 51];
+    const outside = [24, 25, 26, 27, 28, 29];
+    const reserves = crab ? [7, 9, 16, 18, 20] : [8, 11, 20, 25, 29];
     await page.addInitScript(({ crab, reserves }) => {
       if (parent === window) return;
       Math.random = () => 0;
@@ -433,7 +453,7 @@ for (const boss of ['crab', 'dragon'] as const) {
         });
         const cards = bytes.map((_, i) => 1 + i % 3);
         if (bytes.length === 18 ** 2 * 2) {
-          for (const slot of [...reserves, 0, 1, 2, 4, 5, 6]) cards[slot] = 0;
+          for (const slot of [...reserves, 0, 1, 2, 3, 4, 5]) cards[slot] = 0;
         }
         return cards;
       } });
@@ -464,15 +484,15 @@ for (const boss of ['crab', 'dragon'] as const) {
       await press(lane.locator('.accept'));
     }
     await expect(battle.locator('#advance')).toBeVisible();
-    await expect(battle.locator('#dh')).toHaveText('268 / 408');
+    await expect(battle.locator('#dh')).toHaveText(crab ? '304 / 408' : '234 / 408');
     await press(battle.locator('#book'));
-    await expect(battle.locator('#report')).toContainText('52 點（含燃燒 18 點），追擊 18 點');
+    await expect(battle.locator('#report')).toContainText(crab ? '39 點（倍率前燃燒 ＋18 點），追擊 13 點' : '65 點（倍率前燃燒 ＋18 點），追擊 22 點');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#advance'));
     await ready();
     const hand = rows[0].locator('.card'), before = await colors(hand);
     const start = await deck();
-    expect(start).toHaveLength(116);
+    expect(start).toHaveLength(crab ? 84 : 150);
     expect(start.flatMap((v, i) => v === 0 ? [i] : [])).toEqual([...outside, ...inside].sort((a, b) => a - b));
     await press(skills.first());
     await page.keyboard.press('Digit1');
@@ -480,10 +500,10 @@ for (const boss of ['crab', 'dragon'] as const) {
     const burnt = [...inside, ...outside.slice(0, 3)];
     const fresh = [1, 2, 3, 1, 2, 3, 1, 2];
     expect(await deck()).toEqual([...start.filter((_, i) => !burnt.includes(i)), ...fresh]);
-    await expect(battle.locator('#dh')).toHaveText('252 / 408');
+    await expect(battle.locator('#dh')).toHaveText(crab ? '292 / 408' : '214 / 408');
     await page.keyboard.press('Digit2');
     await expect(battle.locator('#training')).toBeEnabled();
-    await expect(battle.locator('#dh')).toHaveText('246 / 408');
+    await expect(battle.locator('#dh')).toHaveText(crab ? '288 / 408' : '207 / 408');
     await expect(skills).toHaveText([/火 0 \/ 20/, /火 0 \/ 20/]);
     await expect(battle.locator('.pairs')).toHaveText(['◆◆', '◆◆']);
     expect(await colors(hand)).toEqual(before);
@@ -491,24 +511,24 @@ for (const boss of ['crab', 'dragon'] as const) {
     await press(battle.locator('#field'));
     await expect(battle.locator('#zoomNew')).toHaveText('新增留存 11 張');
     await expect(battle.locator('#zoomText')).toContainText('本波新增 11 張，燒掉 11 張');
-    await expect(battle.locator('#zoomText')).toContainText((crab ? '漲潮浪湧' : '星霜吐息') + '　每人 22 張（含追加 2 張）');
+    await expect(battle.locator('#zoomText')).toContainText(crab ? '漲潮浪湧　每人 22 張（含追加 2 張）' : '滿月咆哮　每人 26 張（含追加 4 張）');
     await press(battle.locator('#gridDialog form button'));
     await press(battle.locator('#book'));
-    await expect(battle.locator('#report')).toContainText('爆炎斬　燒掉 3 張，首領抽回 3 張　6 點');
+    await expect(battle.locator('#report')).toContainText('爆炎斬　燒掉 3 張，首領抽回 3 張　' + (crab ? 4 : 7) + ' 點');
     await press(battle.locator('#guidebook button'));
     await press(battle.locator('#retry'));
     expect(await deck()).toEqual(start);
     expect(await colors(hand)).toEqual(before);
     await expect(skills).toHaveText([/火 20 \/ 20/, /火 20 \/ 20/]);
-    await expect(battle.locator('#dh')).toHaveText('268 / 408');
+    await expect(battle.locator('#dh')).toHaveText(crab ? '304 / 408' : '234 / 408');
     await press(rows[1].locator('.who'));
     await expect(skills.nth(1)).toContainText('火 0 / 20');
     // 電腦會接著配對，從明細核對第一招，避免讀到下一段傷害後的生命。
     await press(rows[1].locator('.who'));
     await press(battle.locator('#book'));
     await expect(battle.locator('#report .recap + p')).toHaveText([
-      '防禦 6 格，剩牌 24 張，框外 18 張。',
-      '爆炎斬　燒掉 8 張，首領抽回 8 張　16 點',
+      crab ? '防禦 6 格，剩牌 22 張，框外 16 張。' : '防禦 6 格，剩牌 24 張，框外 18 張。',
+      '爆炎斬　燒掉 8 張，首領抽回 8 張　' + (crab ? 12 : 20) + ' 點',
     ]);
   });
 }
@@ -539,7 +559,7 @@ test('焰華手上仍有火，首領無火時按鍵不扣充能', async ({ page 
   await page.keyboard.press('Digit1');
   await expect(lane.locator('.card[data-c="0"]')).toHaveCount(1);
   await expect(lane.locator('.active')).toContainText('20 / 20');
-  await expect(battle.locator('#rivalCount')).toHaveText('46 張');
+  await expect(battle.locator('#rivalCount')).toHaveText('40 張'); // 原始 22 火傷含燃燒，抗性後補 16 張。
 });
 
 test('兩次配對後可一鍵施放並另外選牌援護，取消援護不消耗次數', async ({ page }, info) => {
@@ -606,10 +626,10 @@ test('夜月跨波累積 14 點後以赤潮劍補 1 點，重試開狂暴只加�
       }));
       return;
     }
-    // 前兩波雙鉗各發給 1P 八暗，其餘全火。第三波漲潮浪湧以暗、火起手。
+    // 前兩波雙鉗各發給 1P 八暗，其餘中性冰牌。第三波漲潮浪湧以暗、冰起手。
     const dark = [[0, 10, 20, 30, 40, 50, 1, 11, 3, 25, 53], [6, 16, 26, 8, 36], [68]];
     Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) => {
-      bytes.fill(0);
+      bytes.fill(1);
       for (const i of dark.shift() ?? []) bytes[i] = 3;
       return bytes;
     } });
@@ -951,9 +971,9 @@ test('雪乃以五冰開盾，護符追擊可重試，消冰後仍守 11 格並�
   await expect(cards).toHaveCount(4);
   await expect(lane.locator('.danger')).toHaveText('守住 11 格');
   await expect(lane.locator('.passive')).toHaveText('冰晶反擊 7');
-  await expect(battle.locator('#dh')).toHaveText('263 / 408');
+  await expect(battle.locator('#dh')).toHaveText('268 / 408'); // 18 火傷取 13，加 17 中性傷害。
   await pair(1, 1);
-  await expect(battle.locator('#dh')).toHaveText('192 / 408');
+  await expect(battle.locator('#dh')).toHaveText('213 / 408'); // 2P 火傷 64 取 48，反擊 7。
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('防禦 11 格，剩牌 4 張，框外 0 張。冰晶反擊 7 點');
   await press(battle.locator('#guidebook button'));

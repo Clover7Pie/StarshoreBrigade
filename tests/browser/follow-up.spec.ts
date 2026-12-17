@@ -99,7 +99,9 @@ test('關閉自動追擊後可追擊或保留第二對引雷，重新進港後�
   await expect(at('#lane0 .pairs')).toHaveText('✓');
   await expect(at('#lane0 .continue')).toBeHidden();
   await play('#book');
-  await expect(at('#report')).toContainText('追擊 12 點');
+  // 火傷 2＋20，追擊再加 12。巨蟹抗火，實扣 16＋9。
+  await expect(at('#report')).toContainText('16 點，追擊 9 點');
+  await expect(at('#dh')).toHaveText('383 / 408');
   await play('#guidebook button');
 
   await play('#retry');
