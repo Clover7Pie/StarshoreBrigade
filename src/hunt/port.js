@@ -2,6 +2,7 @@ import './port.css';
 import { choosePassive, passiveSlot } from './passive-picker';
 import './quest-views.css';
 import { boardCards, drawMap, questViews } from './quest-views';
+import { cpuStyleFor, cpuStyles } from './cpu-styles';
 import { affinityText, elementMove, waveDamage } from './damage';
 import { openProgress } from './progress';
 import { huntAccess, recordHunt, startHunt } from './records';
@@ -64,10 +65,13 @@ function formation(){
  const manual=save.manual.includes(String(seat+1));
  const control=seat?'<button id="seatMode" data-go="driver" aria-label="'+
    (manual?'將 '+player+' 交給電腦':'手動接管 '+player)+'">'+(manual?'交給電腦':'手動接管')+'</button>':'';
+ const style=seat?'<label class="cpuStyle">作戰風格<select id="cpuStyle" aria-label="'+player+' 作戰風格">'+
+   Object.entries(cpuStyles).map(([id,label])=>'<option value="'+id+'" '+(id===save.cpuStyles[seat]?'selected':'')+'>'+label+'</option>').join('')+
+   '</select></label>':'';
  return '<div class="seats" role="group" aria-label="選擇席位">'+seats.join('')+'</div>'+
    '<div class="roster" role="group" aria-label="替 '+(seat+1)+'P 選角">'+options.join('')+'</div>'+
    '<div id="profile" aria-live="polite"><div class="profileHead"><h2>'+player+' '+spec.name+'・'+spec.job+
-   '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2>'+control+'</div>'+
+   '<small>'+(selected==='chidori'?'電（雷牌）':suit)+'</small></h2><div class="profileActions">'+control+style+'</div></div>'+
    '<div class="skillSheet"><div><p><b>主動</b> '+spec.active+'　'+spec.activeEffect+'</p>'+
    '<p><b>被動</b> '+spec.passive+'　'+spec.passiveEffect+'</p>'+
    '</div>'+portrait+'</div>'+
@@ -217,6 +221,7 @@ function enter(){
  write();
  const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',weapons:save.party.slice(0,save.team).map((_,i)=>seatWeapon(i)).join(','),party:save.party.slice(0,save.team).join(',')});
  params.set('passives',save.party.slice(0,save.team).map((_,i)=>loadout(i).passive).join(','));
+ params.set('cpuStyles',save.cpuStyles.slice(0,save.team).join(','));
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);
@@ -245,6 +250,10 @@ window.addEventListener('message',e=>{
    $('field').hidden=true;$('field').replaceChildren();t.frame=null;
    $('port').hidden=false;show('report');document.querySelector('#content .primary').focus({preventScroll:true});
  }
+});
+$('port').addEventListener('change',e=>{
+ if(e.target.id!=='cpuStyle'||!seat||trip)return;
+ save.cpuStyles[seat]=cpuStyleFor(e.target.value);write();
 });
 $('port').addEventListener('click',e=>{
  const btn=e.target.closest('button[data-go]');

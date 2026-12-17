@@ -401,6 +401,10 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 .roster [aria-pressed=true]{border-color:var(--tone);background:linear-gradient(125deg,var(--wash),#0f213b 95%);color:white}
 .roster .sigil{width:1.4em;height:1.55em}
 .profileHead{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:38px;margin-bottom:6px}
+.profileActions,.cpuStyle{display:flex;align-items:center;gap:6px}
+.profileActions{justify-content:flex-end;flex-wrap:wrap}
+.cpuStyle{color:var(--sub);font-size:13px;white-space:nowrap}
+.cpuStyle select{min-height:32px;border:1px solid #476782;border-radius:5px;background:#102d46;color:#e8f2ff;font:inherit;padding:3px}
 #profile h2{font:700 20px var(--type);color:var(--gold);letter-spacing:.06em}
 #seatMode{flex:none;min-height:38px;padding:4px 10px;border-color:#43988f;color:var(--aqua);background:#123e4b;font-size:14px}
 #profile small{margin-left:.6em;font:600 14px system-ui;letter-spacing:0;color:var(--aqua)}

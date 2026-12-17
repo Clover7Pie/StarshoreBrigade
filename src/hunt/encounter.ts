@@ -55,10 +55,13 @@ export type HitEvent = {
 };
 type HitEffects = { heal?: number; scatter?: number; crack?: boolean };
 
+export type TacticField = { rivalCount: number };
+
 export type BossBattle = {
   mark?: string;
   bonus?(ctx: Encounter, seat: number, kind: AttackKind): Omit<DamageBonus, 'fixed'>;
-  score?(ctx: Encounter, seat: number, steps: readonly (readonly number[])[]): number;
+  score?(ctx: Encounter, seat: number, steps: readonly (readonly number[])[], field?: TacticField): number;
+  followScore?(ctx: Encounter, seat: number, field?: TacticField): number;
   hint?(ctx: Encounter): string;
   lane?(ctx: Encounter, seat: number): string;
   finish?(ctx: Encounter): { roar?: number; teamHit?: number; losses?: readonly number[] };
@@ -164,18 +167,23 @@ export function canPair(ctx: Encounter, seat: number, a: number, b: number, surg
   return selectable(ctx, seat, a) && selectable(ctx, seat, b) && validPair(colors, a, b, surge, weapon);
 }
 
-// 玩家提示與電腦都先套用直接選取限制，再按首領目標、連數和消牌量排序。
-export function pairChoices(battle: BossBattle, ctx: Encounter, seat: number, surge = false,
-    weapon: Weapon = 'basic') {
+export function legalPairs(ctx: Encounter, seat: number, surge = false, weapon: Weapon = 'basic') {
   const colors = handColors(ctx, seat);
-  const options = [];
+  const steps = [];
   for (let i = 0; i < colors.length; i++) for (let j = i + 1; j < colors.length; j++) {
     if (!canPair(ctx, seat, i, j, surge, weapon, colors)) continue;
-    const steps = cascade(colors, i, j);
-    const score = battle.score?.(ctx, seat, steps) ?? 0;
-    const count = steps.reduce((n, step) => n + step.length, 0);
-    options.push({ steps, score, count });
+    steps.push(cascade(colors, i, j));
   }
+  return steps;
+}
+
+// 玩家提示先套用直接選取限制，再按首領目標、連數和消牌量排序。
+export function pairChoices(battle: BossBattle, ctx: Encounter, seat: number, surge = false,
+    weapon: Weapon = 'basic') {
+  const options = legalPairs(ctx, seat, surge, weapon).map(steps => ({
+    steps, score: battle.score?.(ctx, seat, steps) ?? 0,
+    count: steps.reduce((n, step) => n + step.length, 0),
+  }));
   options.sort((a, b) => b.score - a.score || b.steps.length - a.steps.length || b.count - a.count);
   return options.map(choice => choice.steps);
 }

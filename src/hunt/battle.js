@@ -1,4 +1,6 @@
 import './battle.css';
+import { chooseCpuMove } from './cpu';
+import { cpuStyles, seatCpuStyles } from './cpu-styles';
 import { passiveFor, passiveName } from './passives';
 import { blessingAfter, frostAfter, healthLimit, openingCharge } from './guard-passives';
 import { affinityText, waveDamage, elementHit } from './damage';
@@ -45,6 +47,7 @@ stage.style.setProperty('--aura',enemy.stage?.color??'#9ff');
 document.documentElement.dataset.boss=enemyId;
 const weapons=settings.get('weapons')?.split(',')??[];
 const passives=settings.get('passives')?.split(',')??[];
+const drivers=seatCpuStyles(settings.get('cpuStyles')?.split(','));
 const party=partyFor(settings.get('party')?.split(','));
 $('cargoName').textContent=enemy.name;
 let paid=0,settled=false,flawless=true;
@@ -115,13 +118,14 @@ const players=Array.from({length:crew},(_,id)=>{
     pane.style.setProperty('--silk',swords[weapon].color);
     if(id===0)document.documentElement.dataset.skin=weapon;
   }
-  get('who').title=profile+'・'+swords[weapon].name+'・'+swords[weapon].rule+(id?'・切換手動或電腦':'');
+  get('who').title=profile+'・'+swords[weapon].name+'・'+swords[weapon].rule+
+    (id?'・'+cpuStyles[drivers[id]]+'作戰・切換手動或電腦':'');
   get('active').dataset.hero=hero;
   get('active').title=spec.active+'・'+spec.activeEffect+'（快捷鍵 '+(id+1)+'）';
   get('passive').textContent=spec.passive;
   get('passive').title=spec.passiveEffect;
   const passive=passiveFor(passives[id])?.id??null;
-  return {id,name,hero,weapon,passive,profile,pane,get,hand:get('palm'),path:document.querySelectorAll('#link path')[id],
+  return {id,name,hero,weapon,passive,profile,pane,get,cpuStyle:drivers[id],hand:get('palm'),path:document.querySelectorAll('#link path')[id],
     auto:id>0&&!settings.get('manual')?.includes(String(id+1)),timer:0,
     health:healthLimit(passive),charge:openingCharge(passive),ward:true,aim:'',gesture:null,state:'waiting',row:[],moves:[]};
 });
@@ -252,6 +256,8 @@ const acting=()=>players.some(p=>p.state==='moving');
 const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
 const bot=p=>p.auto;
+const changingBlocked=(p,toCPU)=>!!p.gesture||!!p.aim||toCPU&&p.selected>=0;
+const updatePartner=()=>{$('partner').disabled=peers.some(p=>changingBlocked(p,!peers.some(bot)))};
 const raging=()=>action.id==='moon'&&!brokenBy&&boss>0;
 const safe=p=>outside(p)===0;
 const wardOK=p=>p.ward&&!safe(p)&&(p.left===0||p.left===1&&outside(p)<=wardBonus);
@@ -968,7 +974,7 @@ function status(p){
   if(p.hint>=0&&weapon!=='basic')return '從亮牌起手，可以用同色或'+swords[weapon].art;
   if(p.hint>=0)return link?'從亮牌起手，同色或搭雷牌':'從亮牌起手，找另一張同色牌';
   if(canAid(p))return '可請 '+helperFor(p).name+' 幫你斬一張';
-  if(bot(p)&&p.state!=='offer')return swords[p.weapon].name+'・電腦隊友正在選牌';
+  if(bot(p)&&p.state!=='offer')return swords[p.weapon].name+'・電腦'+cpuStyles[p.cpuStyle]+'正在選牌';
   if(p.state==='offer'){
     if(safe(p))return canCast(p)?'可接技或保留充能':'已守住';
     if(aid&&players.some(q=>q!==p&&q.state!=='ready')&&!canCast(p))return (p.ward?'可開護符，或':'可')+'等隊友守住再求援';
@@ -993,7 +999,7 @@ function updatePlayer(p){
   toggle.textContent=p.name+' '+spec.name+(p.id?(thinking?' 電腦':' 手動'):'');
   if(p.id){
     toggle.setAttribute('aria-pressed',String(thinking));
-    toggle.disabled=!!p.gesture||!!p.aim;
+    toggle.disabled=changingBlocked(p,!thinking);
   }
   p.pane.classList.toggle('waiting',open&&canAid(p));
   p.pane.classList.toggle('conducting',open&&p.state==='free'&&!p.aim&&hasSurge(p)&&hasThunder(p));
@@ -1078,7 +1084,7 @@ function refresh(){
   const busy=now();
   $('retry').disabled=busy||settled;
   $('book').disabled=busy;
-  $('partner').disabled=peers.some(p=>!!p.gesture||!!p.aim);
+  updatePartner();
   $('partner').textContent=peers.some(bot)?'全員手動':'隊友交電腦';
   $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
   $('advance').hidden=phase!=='end';
@@ -1460,7 +1466,8 @@ function hasPair(p){
 async function finishAction(p){
   if(!boss){p.state='ready';await checkEnd();return}
   // 開盾可在第一次配對前就守住。等待玩家決定時仍可直接選牌。
-  const choose=p.continuing||(!bot(p)&&!autoFollow.checked)||p.hero==='yukino'&&p.defense>baseDefense;
+  const choose=p.continuing||(!bot(p)&&!autoFollow.checked)||p.hero==='yukino'&&p.defense>baseDefense||
+    bot(p)&&p.cpuStyle!=='balanced';
   if(p.left>0&&(p.left===2||!safe(p)||choose)&&hasPair(p)){p.state='free';refresh();return}
   p.state='offer';
   if(canCast(p)||!safe(p)){refresh();return}
@@ -1476,7 +1483,7 @@ async function lockIn(p,useWard=false){
     banner('潮汐護符',p.name+'　'+from+' 格 → '+p.defense+' 格');note(523,.32);note(784,.38,.045,.1);
     refresh();animate(p.hand,[{filter:'brightness(1.45)'},{filter:'none'}],400);
     await wait(motion.matches?50:420);
-    if(p.left===1&&!bot(p)&&!autoFollow.checked)return finishAction(p);
+    if(p.left===1&&(!bot(p)&&!autoFollow.checked||bot(p)&&p.cpuStyle!=='balanced'&&hasPair(p)))return finishAction(p);
   }
   if(canPursue(p)&&boss>0){
     const move=p.moves.at(-1),from=p.moves.findIndex(m=>!m.skill);
@@ -1570,7 +1577,7 @@ function pick(p,i){
   if(p.selected===i)p.selected=-1;
   else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,'pair',p.selected,i);return}
   else p.selected=i;
-  p.hint=-1;note(370+i*8,.12,.027);mark(p);updatePlayer(p);
+  p.hint=-1;note(370+i*8,.12,.027);mark(p);updatePlayer(p);updatePartner();
   if(p.selected<0)resolvePending();
 }
 function canInput(p){
@@ -1638,7 +1645,7 @@ function wire(p){
   };
 }
 function setDrivers(targets,useCPU){
-  if(targets.some(p=>!p.id||p.aim||p.gesture))return;
+  if(targets.some(p=>!p.id||changingBlocked(p,useCPU)))return;
   unlock();
   for(const p of targets){
     if(p.auto===useCPU)continue;
@@ -1653,11 +1660,38 @@ function wantsActive(p){
   if(p.hero==='homura')return wantsFlames(dragonCards,boss,damageFor(p,'skill'),attackPercent(p));
   if(p.hero==='chidori')return thunderTargets(p.row,allowed(p)).canChain;
   if(p.hero==='yukino')return p.left===2;
+  if(p.cpuStyle==='guard'&&p.health-rageCost<=outsideDamage(p))return false;
   return wantsRage(p);
 }
+const canThink=p=>bot(p)&&unlocked(p)&&!changingBlocked(p,true)&&!paused();
+
+function requestCpuAid(p){
+  if(!canAid(p)||outsideDamage(p)===0)return false;
+  if(p.cpuStyle!=='support'&&!players.every(q=>q.state==='ready'||q.state==='offer'&&bot(q)))return false;
+  let best=-1, most=0;
+  for(let i=0;i<p.row.length;i++){
+    const count=cascade(p.row,i).reduce((total,step)=>total+step.length,0);
+    if(count>most){best=i;most=count}
+  }
+  if(best<0)return false;
+  p.aim='aid';
+  void execute(p,'aid',best);
+  return true;
+}
+
+function cpuChoice(p){
+  const pursuit=canPursue(p)?{
+    removed:p.moves.slice(p.moves.findIndex(m=>!m.skill)).flatMap(m=>m.hits.flatMap(h=>h.removed)),
+    fixed:passiveFor(p.passive)?.followUp,
+  }:undefined;
+  return chooseCpuMove(p.cpuStyle,battle,encounter,p.id,
+    {...p,surge:hasSurge(p),weapon:openingSword(p),percent:attackPercent(p)},boss,
+    {rivalCount:dragonCards.length},pursuit);
+}
+
 function scheduleAI(){
   for(const p of peers){
-    if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused()){
+    if(!canThink(p)){
       clearTimeout(p.timer);p.timer=0;continue;
     }
     if(p.timer)continue;
@@ -1665,21 +1699,23 @@ function scheduleAI(){
     const tempo=p.moves.length?580+55*p.id:480+390*p.id;
     p.timer=setTimeout(()=>{
       p.timer=0;
-      if(!bot(p)||!unlocked(p)||p.aim||p.gesture||paused())return;
+      if(!canThink(p))return;
       if(wantsActive(p)){void execute(p,'active');return}
-      if(wardOK(p)&&(p.left===1||outside(p)>=2||outside(p)>=p.health)){void lockIn(p,true);return}
+      if(wardOK(p)&&(p.cpuStyle==='guard'||p.left===1||outside(p)>=2||outside(p)>=p.health)){void lockIn(p,true);return}
       if(p.state==='offer'){
+        if(requestCpuAid(p))return;
         // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
         const possible=players.some(q=>q!==p&&(
           q.state==='moving'||q.state==='free'||safe(q)||
           q.state==='offer'&&!bot(q)&&(canCast(q)||wardOK(q)&&outside(q)<=wardBonus)
         ));
-        if(!safe(p)&&aid&&possible)return;
+        if(outsideDamage(p)>0&&aid&&possible)return;
         void lockIn(p);return;
       }
-      if(!hasPair(p))return void finishAction(p);
-      const best=choices(p)[0];
-      void execute(p,'pair',...best[0]);
+      const best=cpuChoice(p);
+      if(best?.type==='follow')return void lockIn(p);
+      if(best?.type==='pair')return void execute(p,'pair',...best.steps[0]);
+      void finishAction(p);
     },motion.matches?110+45*p.id:tempo);
   }
 }

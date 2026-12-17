@@ -1,6 +1,7 @@
 import { bossIds, type BossId } from './roster';
 import { huntAccess } from './records';
 import { heroIds, partyFor } from './heroes';
+import { seatCpuStyles } from './cpu-styles';
 import { equippedSkill, mastery } from './skills';
 
 export const progressKey = 'starshore.hunt.port.25';
@@ -48,7 +49,7 @@ function formation(value: Data, records: Records) {
       return [id, { weapon: weapon(equipped, records), passive }];
     }));
   });
-  return { team, maxTeam, manual, party, loadouts };
+  return { team, maxTeam, manual, party, loadouts, cpuStyles: seatCpuStyles(value.cpuStyles) };
 }
 
 // 局部缺漏只補該欄。最初的編成另存一份，之後的選角不會改到已存預設。
