@@ -2,6 +2,7 @@ import { cascade, partition, resolveMove, thunder } from './rules';
 import { maxCharge } from './skills';
 import { previewElement, type WaveDamage } from './damage';
 import { passiveFor } from './passives';
+import { healthLimit } from './guard-passives';
 
 export const heroes = {
   homura: {
@@ -54,7 +55,8 @@ export function selectThunder(row: readonly number[], random = Math.random, canP
   return indices.length ? indices[Math.floor(random() * indices.length)] : -1;
 }
 
-export const maxHealth = 12, rageCost = 2, drainThreshold = 15;
+export { maxHealth } from './guard-passives';
+export const rageCost = 2, drainThreshold = 15;
 const dark = heroes.yozuki.element;
 type Caster = { hero: Hero; row: readonly number[]; charge: number; health: number };
 
@@ -72,7 +74,7 @@ export function wantsRage({ health, row }: Pick<Caster, 'health' | 'row'>) {
   return health >= 5 && row.includes(dark);
 }
 
-type Drain = { health: number; chances: number; progress: number };
+type Drain = { health: number; chances: number; progress: number; passive?: string | null };
 
 export function payHealth({ hero, health, chances }: Omit<Drain, 'progress'> & { hero: Hero }, loss: number) {
   const paid = Math.min(health, loss);
@@ -80,10 +82,10 @@ export function payHealth({ hero, health, chances }: Omit<Drain, 'progress'> & {
 }
 
 // 每次只結算一段，已達血量上限仍扣掉整份的有效暗傷。
-export function absorbDark({ health, chances, progress }: Drain, damage: number) {
+export function absorbDark({ health, chances, progress, passive }: Drain, damage: number) {
   const effective = chances > 0 && damage > 0 ? damage : 0;
   const accumulated = progress + effective;
-  const healed = Math.min(maxHealth - health, Math.floor(accumulated / drainThreshold));
+  const healed = Math.min(healthLimit(passive) - health, Math.floor(accumulated / drainThreshold));
   return {
     health: health + healed, chances: effective ? chances - 1 : chances,
     progress: accumulated % drainThreshold, effective, healed,
