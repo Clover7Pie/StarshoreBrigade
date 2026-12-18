@@ -17,11 +17,15 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   const press = pressWith(info.project.use.hasTouch);
   await page.goto('/');
   await expect(page.locator('[data-n="3"]')).toHaveAttribute('aria-pressed', 'true');
+  const nav = page.getByRole('navigation', { name: '港口公會' });
+  await expect(nav.getByRole('button')).toHaveText(['討伐委託', '武器工坊', '魔獸圖鑑']);
+  await expect(page.locator('#loadout button')).toHaveCount(1);
+  await expect(page.locator('#worn')).toBeAttached();
   await expect.poll(() => page.locator('#town').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
   const before = await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
   await press(page.locator('#forge'));
   await press(page.locator('[data-go="trial"]'));
-  await expect(page.locator('.dojoNote')).toContainText('潮甲巨蟹・雷 ＋25%、火 −25%');
+  await expect(page.locator('.trialNote')).toContainText('潮甲巨蟹・雷 ＋25%、火 −25%');
   const cards = page.locator('#practiceHand .card');
   const row = await colors(cards);
   await expect(page.locator('#lastHand')).toBeHidden();
@@ -42,41 +46,6 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   }
   await press(page.locator('#back'));
   expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'))).toBe(before);
-});
-
-test('新進度可同牌試用並裝備三招，試招本身不寫入進度', async ({ page }, info) => {
-  const press = pressWith(info.project.use.hasTouch);
-  await page.goto('/');
-  const saved = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
-  const before = await saved();
-  await press(page.locator('#school'));
-  await expect(page.locator('#content')).not.toContainText('熟練度');
-  await expect(page.locator('.lessons small')).toHaveText(['裝備中', '可裝備', '可裝備']);
-  await press(page.locator('[data-go="lesson"][data-skill="frost"]'));
-  await expect(page.locator('[data-go="learn"]')).toBeEnabled();
-  await press(page.locator('[data-go="practice"]'));
-  const cards = page.locator('#practiceHand .card');
-  const row = await colors(cards);
-  for (const [id, indices, result] of [
-    ['thunder', [10], '2 連　11 點'],
-    ['flame', [4, 5], '4 連　22 點'],
-    ['frost', [13, 11], '4 連　24 點'],
-  ] as const) {
-    const button = page.locator('[data-trial="' + id + '"]');
-    await press(button);
-    expect(await colors(cards)).toEqual(row);
-    await press(page.locator('#clue'));
-    await expect(page.locator('.suggest')).toHaveCount(indices.length);
-    for (const index of indices) await expect(cards.nth(index)).toHaveClass(/suggest/);
-    for (const index of indices) await press(cards.nth(index));
-    await expect(button.locator('small')).toHaveText(result);
-  }
-  await press(page.locator('#back'));
-  await expect(page.locator('#currentSkill')).toContainText('迅雷斬');
-  expect(await saved()).toBe(before);
-  await press(page.locator('[data-go="learn"]'));
-  await page.reload();
-  await expect(page.locator('#currentSkill')).toContainText('霜月斬');
 });
 
 test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', async ({ page }, info) => {
@@ -116,7 +85,7 @@ test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', a
   const practice = page.locator('#practiceHand .card');
   expect(await colors(practice)).toEqual(row);
   await expect(page.locator('#trialHint')).toContainText('當時');
-  await expect(page.locator('.dojoNote')).toContainText('月冠白龍・火 ＋25%、雷 −25%');
+  await expect(page.locator('.trialNote')).toContainText('月冠白龍・火 ＋25%、雷 −25%');
   await expect(practice.nth(a)).toHaveClass(/suggest/);
   await expect(practice.nth(b)).toHaveClass(/suggest/);
   await press(practice.nth(a));
@@ -172,10 +141,6 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
   await expect(page.locator('.recap h2')).toHaveText('討伐成功');
   await expect(page.locator('.recap')).not.toContainText('熟練度');
   await expect(page.locator('.recap .recipe b')).toHaveText(['＋3', '＋1']);
-  await press(page.locator('#school'));
-  await press(page.locator('[data-go="lesson"][data-skill="flame"]'));
-  await press(page.locator('[data-go="learn"]'));
-  await press(page.locator('[data-go="report"]'));
   await press(page.locator('[data-go="review"]'));
   await expect(page.locator('#handType')).toContainText('第 4 波');
   await expect(page.locator('#practiceHand .card[data-c="4"]')).toHaveCount(28);
@@ -185,7 +150,6 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
   await expect(page.locator('.recipe b')).toHaveText(['0', '0']);
   await page.reload();
   await expect(page.locator('#worn')).toContainText('赤潮劍');
-  await expect(page.locator('#currentSkill')).toContainText('烈焰斬');
   await press(page.locator('[data-go="start"]'));
   await expect(battle.locator('html')).toHaveAttribute('data-skin', 'crab');
   await expect(battle.locator('#lane0 .active')).toContainText('迅雷斬');
@@ -277,31 +241,24 @@ test('新進度四人可同選夜月，手牌、生命、護符和充能按席�
   await expect(battle.locator('.passive')).toHaveText(['吸血×5 0/15', ...Array(3).fill('吸血×0 0/15')]);
 });
 
-for (const [dojo, hero, title, suit, element] of [
+for (const [legacySkill, hero, title, suit, element] of [
   ['flame', 'chidori', '迅雷斬', '雷', 2], ['frost', 'homura', '爆炎斬', '火', 0],
   ['thunder', 'yukino', '冰晶護盾', '冰', 1],
 ] as const) {
   test('舊道場紀錄不覆蓋' + title + '，一鍵施放後仍可配對與重試', async ({ page }, info) => {
     const press = pressWith(info.project.use.hasTouch);
-    await page.addInitScript((color) => {
+    await page.addInitScript(({ element: color, legacySkill }) => {
       if (parent === window) {
         localStorage.setItem('starshore.hunt.port.20', JSON.stringify({
-          crab: { owned: true }, dragon: { owned: true }, team: 2, manual: '2', wear: 'crab',
+          crab: { owned: true }, dragon: { owned: true }, team: 2, manual: '2', wear: 'crab', skill: legacySkill,
         }));
         return;
       }
       Object.defineProperty(crypto, 'getRandomValues', { value: (bytes: Uint8Array) =>
         bytes.length === 60 ? bytes.fill(color) : bytes.map((_, i) => i % 4) });
       Math.random = () => 0;
-    }, element);
+    }, { element, legacySkill });
     await page.goto('/');
-    await press(page.locator('#school'));
-    if (dojo !== 'thunder') {
-      await press(page.locator('[data-go="lesson"][data-skill="' + dojo + '"]'));
-      await press(page.locator('[data-go="learn"]'));
-    }
-    await page.reload();
-    await expect(page.locator('#currentSkill')).toHaveAttribute('data-skill', dojo);
     await press(choice(page, hero));
     // 舊劍只配給原本 1P 的角色。更換角色時自行裝上已取得的赤潮劍。
     if (hero !== 'chidori') await equipOwned(page, 'crab', info.project.use.hasTouch);
@@ -795,7 +752,7 @@ test('縮編後完成一波並回港，重開換委託仍保留四席的選角�
 for (const [version, wear, blade, span] of [
   ['20', 'crab', '赤潮劍', 1], ['21', 'dragon', '月華劍', 2],
 ] as const) {
-  test('第 ' + version + ' 版存檔保留道場選招、討伐紀錄與' + blade + '，只補缺漏或無效席位', async ({ page }, info) => {
+  test('第 ' + version + ' 版存檔保留討伐紀錄與' + blade + '，只補缺漏或無效席位', async ({ page }, info) => {
     const press = pressWith(info.project.use.hasTouch);
     await page.addInitScript(({ version, wear }) => {
       if (parent !== window) {
@@ -822,7 +779,6 @@ for (const [version, wear, blade, span] of [
     await equipOwned(page, wear, info.project.use.hasTouch);
     await page.reload();
     await expect(page.locator('#worn')).toContainText(blade);
-    await expect(page.locator('#currentSkill')).toContainText('霜月斬');
     await expect(page.locator('.quest h2')).toContainText('討伐 3 次跳階 1 次');
     await press(page.locator('#forge'));
     await expect(page.locator('.recipe b')).toHaveText(['5', '2']);

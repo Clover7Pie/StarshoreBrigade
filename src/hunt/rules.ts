@@ -33,6 +33,7 @@ export const swords = {
   eclipse: elementalSword('eclipse', '#ff9aba', fire, ice),
 } satisfies Record<BossId | 'basic', Sword>;
 export type Weapon = keyof typeof swords;
+export const recipe = { ore: 3, core: 1 };
 
 export function deal(size: number) {
   return Array.from(crypto.getRandomValues(new Uint8Array(size)), value => value % normalColors);

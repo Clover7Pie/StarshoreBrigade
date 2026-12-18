@@ -24,12 +24,11 @@ test('四姬集結首次升版保留原檔與初始編成，重開不覆寫備�
   await page.locator('[data-n="4"]').click();
   await page.reload();
   await expect(page.locator('[data-seat="3"]')).toContainText('4P 手動');
-  await expect(page.locator('#currentSkill')).toContainText('霜月斬');
   expect(await raw(backup)).toBe(original);
   const save = JSON.parse((await raw(current))!);
   expect(save).toMatchObject({
     crab: { ore: 5, core: 2, owned: true, wins: 3, skips: 1, best: 8, fastest: null, flawless: null },
-    dragon: { owned: true, best: 7 }, sound: false, skill: 'frost', team: 4,
+    dragon: { owned: true, best: 7 }, sound: false, team: 4,
   });
   expect(save.presets).toHaveLength(5);
   expect(save.presets[0]).toMatchObject({ team: 3, manual: '24', party: ['yozuki', 'homura', 'yukino', 'chidori'] });
@@ -38,6 +37,7 @@ test('四姬集結首次升版保留原檔與初始編成，重開不覆寫備�
   expect(save.presets[0].loadouts[1].homura.weapon).toBe('basic');
   expect(save.loadouts[0].yozuki.weapon).toBe('dragon');
   expect(save).not.toHaveProperty('wear');
+  expect(save).not.toHaveProperty('skill');
 });
 
 test('本代資料損毀時使用可讀舊檔，保護待救回的原文', async ({ page }) => {

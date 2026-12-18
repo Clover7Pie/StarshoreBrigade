@@ -64,9 +64,10 @@ test('跨瀏覽器匯出與預覽，取消及重開保留原件，確認才覆�
     const file = await (await event).path();
     const exported = JSON.parse(await readFile(file, 'utf8')).progress;
     expect(exported).toMatchObject({
-      team: 4, skill: 'frost', sound: false, preferences: { questView: 'board', effects: 'fast', autoFollow: false },
+      team: 4, sound: false, preferences: { questView: 'board', effects: 'fast', autoFollow: false },
       presets: Array.from({ length: 5 }, (_, i) => ({ name: '隊伍 ' + (i + 1) })),
     });
+    expect(exported).not.toHaveProperty('skill');
     bossIds.forEach((id, i) => expect(exported[id]).toMatchObject({ wins: i + 3, seen: true, core: i + 4, fastest: i + 1 }));
     expect(exported.loadouts[0]).toMatchObject(loadouts[0]);
     expect(exported.cpuStyles).toEqual(formation.cpuStyles);
@@ -133,7 +134,8 @@ test('空白、損毀、不合法與拒絕寫入皆保留原有自動存檔，�
     await expect(confirm).toBeHidden();
     expect(await saved(page)).toBe(unchanged);
   }
-  await select(JSON.stringify({ version: 21, team: 3, crab: { ore: 6, wins: 3, owned: true }, wear: 'crab' }));
+  const legacy = JSON.stringify({ version: 21, team: 3, crab: { ore: 6, wins: 3, owned: true }, wear: 'crab', skill: 'frost' });
+  await select(legacy);
   await expect(dialog).toContainText('3 人隊伍');
   await expect(dialog).toContainText('素材 6');
   await page.evaluate(key => {
@@ -152,13 +154,15 @@ test('空白、損毀、不合法與拒絕寫入皆保留原有自動存檔，�
   expect(await saved(page)).toBe(unchanged);
   await expect(page.locator('.quest h2')).toContainText('討伐 1 次');
   await press(page.getByRole('button', { name: '進度轉移' }));
-  await select(JSON.stringify({ version: 21, team: 3, crab: { ore: 6, wins: 3, owned: true }, wear: 'crab' }));
+  await select(legacy);
   await press(confirm);
   await page.reload();
   await expect(page.locator('#worn')).toContainText('赤潮劍');
   await expect(page.locator('[data-seat]')).toHaveCount(3);
-  expect(JSON.parse((await saved(page))!)).toMatchObject({
+  const restored = JSON.parse((await saved(page))!);
+  expect(restored).toMatchObject({
     crab: { wins: 3, ore: 6, fastest: null, flawless: null }, version: 25,
     preferences: { autoFollow: true, effects: null },
   });
+  expect(restored).not.toHaveProperty('skill');
 });

@@ -3,7 +3,7 @@ import { commissions } from './commissions';
 import type { HuntRecord } from './progress';
 import { huntAccess } from './records';
 import { bosses, elements, type BossId } from './roster';
-import { recipe } from './skills';
+import { recipe } from './rules';
 
 const accessLabels = {
   unknown: '尚未遭遇',

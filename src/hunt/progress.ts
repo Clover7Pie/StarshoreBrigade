@@ -2,7 +2,6 @@ import { bossIds, type BossId } from './roster';
 import { huntAccess } from './records';
 import { heroIds, partyFor } from './heroes';
 import { seatCpuStyles } from './cpu-styles';
-import { equippedSkill } from './skills';
 import { isSaveObject as isData, parseSaveObject, progressKey, storedBattlePreferences } from './progress-settings';
 
 export { progressKey } from './progress-settings';
@@ -69,7 +68,6 @@ export function restoreProgress(value: Data, bosses: readonly string[]) {
   });
   return {
     ...records, ...active, presets, version: 25,
-    skill: equippedSkill(value.skill),
     target: typeof value.target === 'string' && bosses.includes(value.target) ? value.target : bosses[0],
     sound: value.sound !== false, preferences: data(value.preferences),
   };

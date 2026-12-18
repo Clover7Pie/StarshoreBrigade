@@ -14,7 +14,7 @@ import {
 import { baseDefense, startHuntWave } from './wave';
 import { attackPath } from './attack-path';
 import { thunder, partition, skillName, swords, cascade, deal } from './rules';
-import { maxCharge, skillOptions, validTarget } from './skills';
+import { maxCharge } from './balance';
 import {
   absorbDark, activeReady, chargeAfter, drainThreshold, followUp, handMove, heroes, iceCounter, iceShield,
   outside, outsideDamage, partyFor, payHealth, rageCost, selectFlames, selectThunder, surgeAllowed, thunderTargets, wantsFlames, wantsRage
@@ -943,8 +943,8 @@ function mark(p,hover=-1){
   if(simulation?.headless)return;
   const bridges=new Set();
   if(p.aim){
-    for(const steps of skillOptions(p.row,'thunder')){
-      if(steps.length>1)for(const i of steps[0])bridges.add(i);
+    for(let i=0;i<p.row.length;i++){
+      if(cascade(p.row,i).length>1)bridges.add(i);
     }
   }
   for(const el of tiles(p)){
@@ -1388,7 +1388,7 @@ async function execute(p,kind,a,b){
     if(p.hero==='yozuki')return castRage(p);
     a=selectThunder(p.row,huntWave.skillRoll,allowed(p));
   }else if(helper){
-    if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
+    if(p.aim!=='aid'||!canAid(p)||!Number.isInteger(a)||a<0||a>=p.row.length||b!==undefined)return;
   }else if(!crossed&&(p.state!=='free'||p.left<1||!mayPair(p,a,b)))return;
   simulation?.act(wave,p.id,kind,b===undefined?[a]:[a,b]);
   const steps=cascade(p.row,a,b);

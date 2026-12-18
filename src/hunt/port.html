@@ -59,10 +59,6 @@
  </g>
 </symbol>
 <symbol id="shimmer" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></symbol>
-<symbol id="arts" viewBox="0 0 32 32" fill="currentColor">
- <path d="M26 2C23 13 13 22 1 26C14 27 28 17 26 2ZM29 12Q25 23 12 29Q26 28 29 12Z"/>
- <path d="M10 1 12 8 19 10 12 12 10 19 8 12 1 10 8 8Z"/>
-</symbol>
 </defs></svg>
 <main id="port">
  <div id="scene">
@@ -71,7 +67,6 @@
   <section id="formation" aria-label="出戰編成"></section>
   <div id="loadout">
    <button id="worn" data-go="showWorn"></button>
-   <button id="currentSkill" data-go="school"></button>
   </div>
  </div>
  <section id="atlas" aria-label="世界地圖" hidden></section>
@@ -84,7 +79,6 @@
    <nav aria-label="港口公會">
     <button id="quests" data-go="quests"><svg><use href="#paper"/></svg>討伐委託</button>
     <button id="forge" data-go="forge"><svg><use href="#hammer"/></svg>武器工坊<i id="spark" hidden></i></button>
-    <button id="school" data-go="school"><svg><use href="#arts"/></svg>劍術道場</button>
     <button id="codex" data-go="codex"><svg aria-hidden="true"><path d="M2 3h5q3.5 0 5 2 1.5-2 5-2h5v16h-5q-3.5 0-5 2-1.5-2-5-2H2Zm10 2v16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>魔獸圖鑑</button>
    </nav>
    <div id="content"></div>
@@ -110,9 +104,9 @@
   <button id="transferConfirm" type="button" hidden>確認覆蓋</button>
  </div>
 </dialog>
-<dialog id="dojo" aria-labelledby="dojoTitle">
- <div class="dojoTop">
-  <h2 id="dojoTitle"><svg aria-hidden="true"><use href="#star"/></svg><span>同牌試劍</span></h2>
+<dialog id="swordTrial" aria-labelledby="swordTrialTitle">
+ <div class="trialHeader">
+  <h2 id="swordTrialTitle"><svg aria-hidden="true"><use href="#star"/></svg>同牌試劍</h2>
   <button id="back" autofocus>回工坊</button>
  </div>
  <div id="trialRack" role="group" aria-label="試用武器"></div>
@@ -129,7 +123,7 @@
   <button id="lastHand" hidden>實戰手牌</button>
   <button id="firstHand">示範牌</button>
  </div>
- <p class="dojoNote"></p>
+ <p class="trialNote"></p>
 </dialog>
 <script type="module">import '../src/hunt/port.js';</script>
 </body>

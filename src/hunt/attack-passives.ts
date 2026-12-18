@@ -1,6 +1,6 @@
 import { passiveFor } from './passives';
 import { elements } from './roster';
-import { maxCharge } from './skills';
+import { maxCharge } from './balance';
 
 const fire = elements.indexOf('火');
 type Equipped = { passive?: string | null };

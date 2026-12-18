@@ -1,5 +1,5 @@
 import { cascade, partition, resolveMove, thunder } from './rules';
-import { maxCharge } from './skills';
+import { maxCharge } from './balance';
 import { elementHit, previewElement, type WaveDamage } from './damage';
 import { passiveFor } from './passives';
 import { healthLimit } from './guard-passives';

@@ -1,5 +1,7 @@
 import type { BossId } from './roster';
 
+export const maxCharge = 20;
+
 // 每席各階生命基準與固定增減。三欄依序為 2、3、4 人。
 const stages = [204, 162, 114, 60, 0];
 const perSeatOffsets: Partial<Record<BossId, readonly [number, number, number]>> = {

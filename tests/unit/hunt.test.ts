@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
 import { attackPath } from '../../src/hunt/attack-path';
 import { defenseResult, iceShield, outside, selectFlames, wantsFlames, handMove, activeReady, wantsRage, payHealth, absorbDark, followUp, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
-import { equippedSkill, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
   it('旅劍配同色，赤潮配相鄰，月華隔一張。第二對只保留同色及引雷', () => {
@@ -41,33 +40,9 @@ describe('公會討伐和試劍共用的出招規則', () => {
       expect(move.hits).toHaveLength(count);
       expect(move.power).toBe(power);
     });
-});
-
-describe('道場主動技', () => {
-  it('保留有效的道場招式，缺漏或無效時預設為迅雷斬', () => {
-    expect(equippedSkill(undefined)).toBe('thunder');
-    expect(equippedSkill('unknown')).toBe('thunder');
-    expect(equippedSkill('flame')).toBe('flame');
-    expect(equippedSkill('frost')).toBe('frost');
-  });
-
-  it('單斬只選一張。雙斬允許反向選取，同色和雷牌都不能跳過距離限制', () => {
-    expect(validTarget(3, 'thunder', 2)).toBe(true);
-    expect(validTarget(3, 'thunder', 1, 2)).toBe(false);
-    expect(validTarget(3, 'flame', 0)).toBe(false);
-    expect(validTarget(3, 'flame', 2, 1)).toBe(true);
-    expect(validTarget(3, 'flame', 2, 0)).toBe(false);
-    expect(validTarget(3, 'frost', 2, 0)).toBe(true);
-    expect(validTarget(3, 'frost', 0, 1)).toBe(false);
-    expect(validTarget(3, 'frost', -1, 1)).toBe(false);
-    expect(validTarget(3, 'frost', 1, 3)).toBe(false);
-    expect(skillOptions([1, 1], 'frost')).toEqual([]);
-    expect(skillOptions([2, 2, 2, 2, 2], 'frost', 2).map(s => s[0])).toEqual([[0, 2], [2, 4]]);
-  });
-
   it('雙斬首刀按實際兩張各計 1 點，合攏後沿用前一招的連數', () => {
     const row = [0, 1, 2, 3, 1, 0];
-    const steps = skillOptions(row, 'flame', 2).find(s => s[0][1] === 3)!;
+    const steps = cascade(row, 2, 3);
     expect(steps).toEqual([[2, 3], [1, 4], [0, 5]]);
     const move = resolveMove(row, steps, true, 3);
     expect(move.hits.map(h => [h.depth, h.points])).toEqual([[3, 2], [4, 8], [5, 10]]);

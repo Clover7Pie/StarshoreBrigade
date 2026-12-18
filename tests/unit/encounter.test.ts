@@ -8,7 +8,7 @@ import {
 } from '../../src/hunt/encounter';
 import { activeReady, handMove, selectThunder, thunderTargets, wantsFlames } from '../../src/hunt/heroes';
 import { bossIds, bosses } from '../../src/hunt/roster';
-import { maxCharge } from '../../src/hunt/skills';
+import { maxCharge } from '../../src/hunt/balance';
 
 it('十隻首領的四招預告使用實際發牌路徑，補抽和追加都不重複使用牌位', () => {
   for (const id of bossIds) for (const crew of [2, 3, 4]) {

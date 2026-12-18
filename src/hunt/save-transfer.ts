@@ -3,7 +3,6 @@ import { heroIds } from './heroes';
 import { restoreProgress, type Progress } from './progress';
 import { isHuntEffects, isSaveObject, normalizeBattlePreferences } from './progress-settings';
 import { bossIds } from './roster';
-import { skillIds } from './skills';
 
 const format = 'starshore.hunt.progress';
 const fileVersion = 1;
@@ -24,7 +23,6 @@ const fields = (value: Data, checks: Record<string, Check>) =>
 const boss = oneOf(bossIds);
 const hero = oneOf(heroIds);
 const weapon = oneOf(['basic', ...bossIds]);
-const skill = oneOf(skillIds);
 const cpuStyle = oneOf(Object.keys(cpuStyles));
 const record: Check = value => isSaveObject(value) && fields(value, {
   ore: count, core: count, wins: count, skips: count, best: count,
@@ -56,7 +54,7 @@ function validProgress(value: Data) {
   return validFormation(value, legacy) &&
     bossIds.every(id => !Object.hasOwn(value, id) || record(value[id])) &&
     fields(value, {
-      wear: weapon, target: boss, skill, sound: boolean, preferences: preference,
+      wear: weapon, target: boss, sound: boolean, preferences: preference,
       presets: arrayOf(5, nullable(item => isSaveObject(item) && fields(item, { name: text }) && validFormation(item, legacy))),
     });
 }

@@ -1,4 +1,3 @@
-nav:has(#codex){grid-template-columns:repeat(4,minmax(0,1fr))}
 nav:has(#codex) button{gap:.36em;font-size:clamp(13px,1.45vw,22px);letter-spacing:.04em;white-space:nowrap}
 #port:has(.beastCodex){grid-template-columns:minmax(0,1fr)}
 #desk:has(.beastCodex){align-items:start}

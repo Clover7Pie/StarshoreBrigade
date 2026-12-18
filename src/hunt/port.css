@@ -20,7 +20,6 @@ h1{font:900 1em var(--type);letter-spacing:.1em;color:#fff9db;text-shadow:0 1px 
 #loadout b{font-size:19px;letter-spacing:.08em;line-height:1.55}
 #worn .icon{width:56px;height:56px}
 #loadout span:last-child{color:var(--gold);font-size:22px}
-#currentSkill .sigil{width:40px;height:56px;padding:4px}
 #desk{position:relative;display:grid;align-items:center;padding:clamp(18px,3.3dvh,44px) clamp(26px,4.3vw,82px);background:radial-gradient(ellipse at 80% 0%,#18466588,transparent 60%),linear-gradient(132deg,#0c293e,#071529 80%);border-left:1px solid #c09964;box-shadow:-5px 0 6px #06243c74}
 #desk:before{content:"";position:absolute;inset:0 auto 0 5px;border-left:1px solid #dcb77944}
 .inside{width:100%;max-width:640px;margin:auto;display:grid;gap:clamp(14px,2.5dvh,30px);min-width:0}
@@ -28,7 +27,7 @@ h1{font:900 1em var(--type);letter-spacing:.1em;color:#fff9db;text-shadow:0 1px 
 .place svg{width:24px;height:24px}
 .place span{height:1px;background:linear-gradient(90deg,#b19867,#4e6874);flex:1}
 .place small{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.06em}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid #456176}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-bottom:1px solid #456176}
 nav button{font-size:clamp(17px,1.58vw,24px);display:flex;align-items:center;justify-content:center;gap:12px;letter-spacing:.1em;border-radius:5px 5px 0 0;position:relative;padding:10px 0 15px;color:#aac3d5}
 nav button[aria-pressed=true]{background:linear-gradient(transparent,#ffd58415);color:var(--gold);border-bottom:2px solid #ffce74}
 nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;left:50%;transform:rotate(45deg);width:7px;height:7px;background:#ffe4ac}
@@ -52,9 +51,6 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;lef
  --sCore:var(--tone);--sRelief:color-mix(in srgb,var(--tone),white);
  --coat:var(--wash);--sash:var(--tone)
 }
-[data-skill=thunder]{--tone:#ffe186;--wash:#a57736;--sea:#453245}
-[data-skill=flame]{--tone:#ffa886;--wash:#bd513d;--sea:#4c2337}
-[data-skill=frost]{--tone:#8aeaff;--wash:#208fb8;--sea:#172e5b}
 .sigil{color:var(--tone);filter:drop-shadow(0 2px 3px #09132e88) drop-shadow(0 0 8px var(--wash))}
 .bossCard,.item{position:relative;border:1px solid #658297;background:radial-gradient(ellipse 90% 105% at 48% 17%,var(--wash),var(--sea) 88%);isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:9px 6px 13px;min-height:0}
 .bossCard:before,.item:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 50% 38%,transparent 0 29px,#fafed71c 30px,transparent 31px 34px),linear-gradient(0deg,#081929 0%,#07162ba3 28%,transparent 62%);pointer-events:none}
@@ -105,7 +101,7 @@ p{font-size:clamp(14px,1.1vw,17px);line-height:1.6;color:#c3d6e4}
 .summary{grid-template-columns:repeat(3,1fr);display:grid;gap:8px}
 .recap h2{color:var(--gold);justify-content:center;font-size:32px}
 .recap p{text-align:center}
-#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:10px;color:#fff5c4;box-shadow:0 5px 20px #07112570;background:#122a43f7;border:1px solid #b5a379;z-index:10;width:max-content;max-width:96vw;font-weight:bold;font-size:15px}
+#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:10px;color:#fff5c4;box-shadow:0 5px 20px #07112570;background:#122a43f7;border:1px solid #b5a379;z-index:10;width:max-content;max-width:96vw;font-weight:bold;font-size:15px;pointer-events:none}
 #field,#field iframe{position:fixed;inset:0;display:block;width:100%;height:100dvh;border:0}
 @media(hover:hover){button:not(:disabled):hover{filter:brightness(1.12);border-color:#ffe59e}nav button:hover:not(:disabled){border-color:transparent transparent var(--gold)}button:hover .beast{transform:scale(1.06)}}
 @media(max-width:1020px){#port{grid-template-columns:minmax(0,1fr) min(54vw,520px)}#desk{padding:20px 24px}#brand{font-size:23px;left:16px}.crew{gap:6px}.controls button,#teamMode{padding:7px 10px}#loadout button{gap:8px;padding:5px 12px}.loot{gap:5px 9px;font-size:13px}}
@@ -171,11 +167,11 @@ p{font-size:clamp(14px,1.1vw,17px);line-height:1.6;color:#c3d6e4}
 .tryTools .primary{letter-spacing:.04em;font-size:clamp(15px,1.42vw,22px);gap:7px}
 .tryTools .secondary{background:#14454e;border-color:#58cdbd;color:#abfff0;font-size:clamp(15px,1.25vw,20px);padding-inline:4px}
 .tryTools .secondary:hover{background:#155960}
-#dojo{border:1px solid #caab74;background:radial-gradient(ellipse at 33% 0%,#22445e,#0d263e 54%,#09192d);box-shadow:0 22px 78px #000a,inset 0 0 0 4px #0d2136,inset 0 0 0 5px #c5ae7860;border-radius:18px;width:min(1130px,96vw);max-width:96vw;max-height:96dvh;padding:clamp(16px,2.4vw,36px);color:var(--light);overflow:auto}
-#dojo::backdrop{background:#020d1ed9;backdrop-filter:blur(7px)}
-.dojoTop,#commands,.ruleBar,#slate{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.dojoTop h2{font-family:var(--type);font-size:clamp(20px,2vw,32px);letter-spacing:.12em;color:var(--gold)}
-.dojoTop h2 svg{margin-right:.4em}
+#swordTrial{border:1px solid #caab74;background:radial-gradient(ellipse at 33% 0%,#22445e,#0d263e 54%,#09192d);box-shadow:0 22px 78px #000a,inset 0 0 0 4px #0d2136,inset 0 0 0 5px #c5ae7860;border-radius:18px;width:min(1130px,96vw);max-width:96vw;max-height:96dvh;padding:clamp(16px,2.4vw,36px);color:var(--light);overflow:auto}
+#swordTrial::backdrop{background:#020d1ed9;backdrop-filter:blur(7px)}
+.trialHeader,#commands,.ruleBar,#slate{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trialHeader h2{font-family:var(--type);font-size:clamp(20px,2vw,32px);letter-spacing:.12em;color:var(--gold)}
+.trialHeader h2 svg{margin-right:.4em}
 #commands button,#back{background:#15324c;border-color:#516f89;color:#e5f3ff;min-height:40px;font-size:15px;padding:.45em 1.25em}
 #commands button:hover,#back:hover{color:var(--gold);border-color:var(--gold)}
 #commands button:disabled{opacity:.46}
@@ -222,7 +218,7 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 #commands #clue{color:var(--aqua);border-color:#3f938e}
 #commands #resetHand{background:linear-gradient(#ffebad,#f0be6e);color:#372314;border-color:var(--gold)}
 #commands #newHand{margin-left:auto}
-#dojo .dojoNote{font-size:13px;color:var(--sub);line-height:1.48}
+#swordTrial .trialNote{font-size:13px;color:var(--sub);line-height:1.48}
 @media(max-width:920px) and (orientation:portrait),(max-width:660px){
  #practiceHand{grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:9px 4px}
  #practiceHand .card,#practiceHand .empty{aspect-ratio:.78}
@@ -241,14 +237,14 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  #commands #newHand{margin:0}
  #trialResult{font-size:13px;gap:7px;flex-wrap:wrap}
  #trialResult b{font-size:16px}
- #dojo .dojoNote{font-size:12px}
+ #swordTrial .trialNote{font-size:12px}
  .tryTools{gap:8px}
  .tryTools .primary{letter-spacing:0;font-size:15px;gap:4px}
  .tryTools .primary svg{display:none}
 }
 @media(max-height:510px) and (orientation:landscape){
- #dojo{padding:10px 16px;max-height:98dvh}
- .dojoTop h2{font-size:17px}
+ #swordTrial{padding:10px 16px;max-height:98dvh}
+ .trialHeader h2{font-size:17px}
  #trialRack{margin:6px 0 9px;gap:7px}
  #trialRack button{flex-direction:row;font-size:14px;padding:4px;gap:10px}
  #trialRack .icon{width:34px;height:34px}
@@ -265,70 +261,32 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  #commands{display:flex;margin:8px 0 5px}
  #commands:has(#lastHand:not([hidden])){gap:4px}
  #commands:has(#lastHand:not([hidden])) button{padding-inline:6px}
- #dojo .dojoNote{font-size:11px}
+ #swordTrial .trialNote{font-size:11px}
  .preview div{gap:3px}
  .preview h2{font-size:15px}
  .tryTools .secondary{font-size:14px}
 }
-@media(max-width:370px){.tryTools{grid-template-columns:85px 1fr}.tryTools .primary{font-size:14px}#trialRack small{font-size:10px}#dojo{padding:13px}#practiceHand .card{border-width:1px}.rangeBox{padding:8px}}
+@media(max-width:370px){.tryTools{grid-template-columns:85px 1fr}.tryTools .primary{font-size:14px}#trialRack small{font-size:10px}#swordTrial{padding:13px}#practiceHand .card{border-width:1px}.rangeBox{padding:8px}}
 
-/* 道場試招 */
-#notice{pointer-events:none}
-.tryTools:has(>button:nth-child(3)){grid-template-columns:.85fr 1fr 1.8fr;gap:6px}
-.lessons .sigil{height:clamp(60px,10dvh,108px);width:58%;margin:7px auto}
-.lesson{display:flex;align-items:center;gap:4%;padding:clamp(14px,2.6dvh,28px) 4%;background:linear-gradient(90deg,#203e57bb,#19364b55);border-block:1px solid var(--line)}
-.lesson h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font:700 clamp(20px,1.8vw,28px) var(--type);letter-spacing:.06em}
-.lesson small{color:var(--tone);font:600 14px system-ui;letter-spacing:.04em}
-.lesson p{margin-top:6px}
-.diagram{display:flex;flex:0 0 39%;gap:4px}
-.diagram .card{margin:0;flex:1;aspect-ratio:.7;display:flex;align-items:center;justify-content:center;border-radius:4px;filter:saturate(.6) brightness(.68)}
-.diagram .card svg{width:78%;height:80%}
-.diagram .cut{filter:brightness(1.25);outline:2px solid #ffdf85;translate:0 -11%;box-shadow:0 0 10px var(--wash)}
-#trialRack .sigil{height:clamp(40px,4.5vw,64px);width:clamp(40px,4.5vw,64px);padding:5px}
 @media(max-width:1020px),(orientation:portrait),(max-height:485px){
  #loadout{left:12px;bottom:12px;gap:7px}
  #loadout button{gap:6px;padding:5px 9px}
  #loadout em{font-size:10px}
  #loadout b{font-size:14px}
  #worn .icon{width:36px;height:36px}
- #currentSkill .sigil{width:30px;height:36px}
  nav button{gap:6px;letter-spacing:.04em}
- .lesson small{font-size:12px}
 }
 @media(max-width:750px),(max-width:940px) and (min-height:486px) and (orientation:landscape){
  #loadout{left:8px;gap:4px}
  #loadout button{gap:4px;padding:5px 6px}
  #loadout span:last-child{display:none}
  #loadout b{letter-spacing:.02em}
- .lesson{padding-inline:3%}
- .lesson p,.studyNote{font-size:13px}
 }
 @media(max-width:420px){
  nav button{font-size:15px;gap:4px}
- .lessons .sigil{height:clamp(52px,8dvh,78px);margin:3px auto}
- .lesson{padding-block:14px}
- .lesson h2{gap:4px 7px;font-size:17px}
- .diagram{gap:3px}
 }
 @media(max-width:355px){
  nav button svg{display:none}
- .tryTools:has(>button:nth-child(3)) button{font-size:13px;padding-inline:2px}
- .diagram{flex-basis:36%}
- .lesson h2,.lesson small{letter-spacing:0}
-}
-@media(max-height:650px) and (orientation:landscape){
- .lesson h2{font-size:17px}
- .lesson{padding-block:10px}
- .lesson p,.studyNote{font-size:12px;line-height:1.4}
- .lessons .sigil{height:10dvh;margin:4px auto}
-}
-@media(max-height:510px) and (orientation:landscape){
- .lessons .sigil{height:10dvh;grid-row:1/3;width:86%;margin:3px auto}
- .lesson{padding-block:9px}
- .lesson p{margin-top:3px}
- .diagram{flex-basis:34%}
- .diagram .card{aspect-ratio:.85}
- #trialRack .sigil{width:32px;height:32px;padding:2px}
 }
 @media(max-height:345px) and (orientation:landscape){
  .inside,#content{gap:5px}
