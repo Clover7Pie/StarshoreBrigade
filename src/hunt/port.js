@@ -21,6 +21,11 @@ import { swordFlash } from './sword-flash';
 
 const $=id=>document.getElementById(id);
 $('town').src = town;
+// 連線共鬥在設定大廳網址的建置才開放，公開版沒有這個入口。
+if(import.meta.env.VITE_LOBBY_URL){
+ $('online').hidden=false;
+ $('online').addEventListener('click',()=>{location.href='./room.html'});
+}
 const data={...bosses,basic:{blade:swords.basic.name}};
 const keys=commissions.ids,weapons=Object.keys(swords);
 const {save,persist,snapshot,replaceProgress}=openProgress(keys);

@@ -1,0 +1,249 @@
+// 房主權威式連線：房主持有房間狀態機，訪客只與房主相連。
+// 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
+import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
+import { findHost, writeRoom, type Listing } from './directory';
+import { apply, createRoom, type Profile, type Room } from './room';
+import { gameVersion } from './version';
+
+export type Callbacks = {
+  update(room: Room, me: number): void;
+  // 建房或加入沒成功，或房間已經結束。
+  failed(reason: string): void;
+};
+
+type ToHost = { type: 'hello'; version: string; profile: Profile } | { type: 'bye' } | { type: 'ping' };
+type ToGuest =
+  | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
+  | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' };
+
+const connectTimeout = 15_000;
+const staleAfter = 15_000;
+const heartbeatEvery = 2_000;
+const lobbyRefresh = 25_000;
+
+const hex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)),
+  n => n.toString(16).padStart(2, '0')).join('');
+
+// 測試站使用本機配對服務；正式版用 PeerJS 公共配對與公共 STUN。
+function peerOptions(): PeerOptions {
+  const port = import.meta.env.VITE_SIGNAL_PORT;
+  return port ? { host: location.hostname, port: Number(port), secure: location.protocol === 'https:',
+    config: { iceServers: [] } } : {};
+}
+
+export function describeError(type: string): string {
+  if (type === 'peer-unavailable') return '找不到房間，請重整大廳。';
+  if (type === 'webrtc') return '無法與房主建立連線，可能是網路環境限制（防火牆或公司網路）。';
+  return '無法連上配對服務，請檢查網路後再試。';
+}
+
+const send = (conn: DataConnection | undefined, message: ToHost | ToGuest) => {
+  if (conn?.open) conn.send(message);
+};
+
+export class RoomLink {
+  private peer?: Peer;
+  private room?: Room;
+  private me = 0;
+  private closed = false;
+  // 房主登記完成、訪客拿到席位之後，配對服務的小問題不再中斷已建立的連線。
+  private ready = false;
+  private role: 'host' | 'guest' = 'guest';
+  private wait?: ReturnType<typeof setTimeout>;
+  private pulse = setInterval(() => this.heartbeat(), heartbeatEvery);
+  private seen = new WeakMap<DataConnection, number>();
+  // 房主專用
+  private guests = new Map<number, DataConnection>();
+  private token = hex(24);
+  private seq = 0;
+  private announcedKey = '';
+  private announcedAt = 0;
+  private peerId = '';
+  // 訪客專用
+  private host?: DataConnection;
+
+  constructor(private ui: Callbacks) {}
+
+  /** 建立房間：向配對服務註冊、登記大廳後才算成功。 */
+  open(host: Profile, setup: { name: string; capacity: number }) {
+    this.role = 'host';
+    this.peerId = 'ss-' + hex(16);
+    this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion() });
+    this.me = this.room.host;
+    this.start(this.peerId, '連線逾時。可能是網路環境限制，請檢查網路後再試。', async () => {
+      try {
+        await this.announce(true);
+      } catch {
+        return this.fail('無法在大廳登記房間，請稍後再試。');
+      }
+      if (this.closed) return;
+      clearTimeout(this.wait);
+      this.ready = true;
+      this.ui.update(this.room!, this.me);
+    });
+    this.peer!.on('connection', conn => this.accept(conn));
+  }
+
+  /** 加入大廳裡的房間：先向大廳取得房主的連線識別碼。 */
+  async join(profile: Profile, roomId: string) {
+    const timedOut = '連線逾時。可能是網路環境限制，或房主已離線，請重整大廳再試。';
+    this.wait = setTimeout(() => this.fail(timedOut), connectTimeout);
+    let hostPeer: string | null;
+    try {
+      hostPeer = await findHost(roomId);
+    } catch {
+      return this.fail('無法載入大廳，請檢查網路後再試。');
+    }
+    if (this.closed) return;
+    if (!hostPeer) return this.fail('找不到房間，請重整大廳。');
+    this.start('ss-' + hex(16), timedOut, () => this.connect(hostPeer, profile));
+  }
+
+  private start(id: string, timedOut: string, opened: () => void) {
+    if (!this.wait) this.wait = setTimeout(() => this.fail(timedOut), connectTimeout);
+    const peer = this.peer = new Peer(id, peerOptions());
+    peer.on('error', error => {
+      if (this.closed) return;
+      if (this.ready && !peer.destroyed) return;
+      this.fail(describeError(error.type));
+    });
+    peer.on('disconnected', () => {
+      if (this.closed || peer.destroyed) return;
+      setTimeout(() => { if (!this.closed && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1800);
+    });
+    peer.on('open', () => { if (!this.closed) opened(); });
+  }
+
+  private isHost() { return this.role === 'host'; }
+
+  // ── 房主 ──
+  private accept(conn: DataConnection) {
+    let id = 0;
+    this.seen.set(conn, performance.now());
+    const deadline = setTimeout(() => { if (!id) conn.close(); }, 12_000);
+    const reject = (message: string) => {
+      send(conn, { type: 'reject', message });
+      setTimeout(() => conn.close(), 400);
+    };
+    conn.on('data', data => {
+      const message = data as ToHost;
+      if (this.closed || !this.room || !message) return;
+      this.seen.set(conn, performance.now());
+      if (!id) {
+        if (message.type !== 'hello' || !message.profile) return;
+        clearTimeout(deadline);
+        const result = apply(this.room, { type: 'join', profile: { name: String(message.profile.name) },
+          version: String(message.version) });
+        if (!result.ok) return reject(result.message);
+        id = result.id;
+        this.guests.set(id, conn);
+        send(conn, { type: 'welcome', id });
+        this.publish();
+      } else if (this.guests.get(id) === conn && message.type === 'bye') this.drop(id, conn);
+    });
+    conn.on('close', () => { clearTimeout(deadline); this.drop(id, conn); });
+    conn.on('error', () => this.drop(id, conn));
+  }
+
+  private drop(id: number, conn: DataConnection) {
+    if (this.closed || !id || this.guests.get(id) !== conn || !this.room) return;
+    this.guests.delete(id);
+    apply(this.room, { type: 'disconnect', id });
+    conn.close();
+    this.publish();
+  }
+
+  private publish() {
+    const room = this.room!;
+    this.ui.update(room, this.me);
+    for (const conn of this.guests.values()) send(conn, { type: 'state', room });
+    this.syncLobby();
+  }
+
+  private listing(seq: number): Listing {
+    const room = this.room!;
+    return {
+      id: room.code, token: this.token, seq, peer: this.peerId, name: room.name,
+      occupied: room.members.length, capacity: room.capacity, locked: false,
+      // 滿員的房間不再出現在大廳。
+      status: room.members.length >= room.capacity ? 'hidden' : 'waiting',
+    };
+  }
+
+  // 內容沒變時，只在快過期前補一次心跳。
+  private announce(force = false) {
+    const room = this.room!;
+    const key = room.members.length + '/' + room.capacity;
+    const now = Date.now();
+    if (!force && key === this.announcedKey && now - this.announcedAt < lobbyRefresh) return;
+    this.announcedKey = key;
+    this.announcedAt = now;
+    return writeRoom(this.listing(++this.seq));
+  }
+
+  private syncLobby() {
+    if (this.closed || !this.room || !this.isHost()) return;
+    this.announce()?.catch(() => { this.announcedAt -= lobbyRefresh - 5_000; });
+  }
+
+  // ── 訪客 ──
+  private connect(hostPeer: string, profile: Profile) {
+    const conn = this.host = this.peer!.connect(hostPeer, { reliable: true });
+    this.seen.set(conn, performance.now());
+    conn.on('open', () => send(conn, { type: 'hello', version: gameVersion(), profile }));
+    conn.on('data', data => {
+      const message = data as ToGuest;
+      if (this.closed || !message) return;
+      this.seen.set(conn, performance.now());
+      if (message.type === 'reject') this.fail(message.message);
+      else if (message.type === 'welcome') {
+        clearTimeout(this.wait);
+        this.ready = true;
+        this.me = message.id;
+      } else if (message.type === 'state') {
+        this.room = message.room;
+        this.ui.update(message.room, this.me);
+      } else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
+    });
+    conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
+    conn.on('error', () => this.fail(describeError('webrtc')));
+  }
+
+  // ── 共通 ──
+  private heartbeat() {
+    if (this.closed) return;
+    const stale = (conn: DataConnection) => performance.now() - (this.seen.get(conn) ?? 0) > staleAfter;
+    if (this.isHost()) {
+      this.syncLobby();
+      for (const [id, conn] of this.guests) {
+        if (stale(conn)) this.drop(id, conn);
+        else send(conn, { type: 'ping' });
+      }
+    } else if (this.host && this.room) {
+      if (stale(this.host)) this.fail('與房主的連線中斷，房間已解散。');
+      else send(this.host, { type: 'ping' });
+    }
+  }
+
+  private fail(reason: string) {
+    if (this.closed) return;
+    this.shutdown();
+    this.ui.failed(reason);
+  }
+
+  /** 退出房間或關閉頁面。房主離開時房間解散。 */
+  leave() { this.shutdown(); }
+
+  private shutdown() {
+    if (this.closed) return;
+    this.closed = true;
+    clearTimeout(this.wait);
+    clearInterval(this.pulse);
+    if (this.isHost() && this.seq) {
+      writeRoom({ ...this.listing(++this.seq), status: 'closed' }, true).catch(() => {});
+      for (const conn of this.guests.values()) send(conn, { type: 'bye' });
+    }
+    send(this.host, { type: 'bye' });
+    setTimeout(() => this.peer?.destroy(), 150);
+  }
+}

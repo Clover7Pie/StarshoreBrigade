@@ -21,14 +21,17 @@
     "deploy": "gh workflow run ci.yml --ref main"
   },
   "dependencies": {
+    "peerjs": "1.5.5",
     "three": "0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
     "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "ws": "8.23.0"
   }
 }

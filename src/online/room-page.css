@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+:root{font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;--gold:#ffe2a0;--light:#f8f3e6;--sub:#b1c7d6;--line:#31516b;color:var(--light);background:radial-gradient(ellipse at 80% 0%,#184665,transparent 60%),linear-gradient(132deg,#0c293e,#071529 80%) fixed;color-scheme:dark}
+body{margin:0;min-height:100dvh}
+[hidden]{display:none!important}
+#app{max-width:720px;margin:0 auto;padding:clamp(16px,4vw,40px);display:grid;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,4vw,32px);letter-spacing:.1em;color:#fff9db}
+h2{font-size:18px;letter-spacing:.08em;color:var(--gold)}
+a{color:var(--sub)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #6b8aa3;background:#0d2c44;border-radius:9px;padding:9px 16px;font-weight:700;touch-action:manipulation}
+button.primary{border-color:#ffce74;color:var(--gold)}
+button:disabled{cursor:default;color:var(--sub);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{background:#061a2c;border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+.field{display:grid;gap:4px;font-size:14px;color:var(--sub)}
+#create{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:end}
+#lobby{display:grid;gap:14px}
+.listHead{display:flex;justify-content:space-between;align-items:center}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:#0a2237cc}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li small{color:var(--sub);white-space:nowrap}
+#alert{padding:10px 14px;border:1px solid #e0795d;border-radius:9px;background:#3b1a1688;color:#ffd3c6}
+#inside{display:grid;gap:12px}
+#members li small{color:var(--gold)}
+@media(max-width:540px){#create{grid-template-columns:1fr 1fr}#create .field:first-child{grid-column:1/-1}#open{grid-column:1/-1}}
+@media(max-height:430px){#app{padding:8px 16px;gap:8px}h1{font-size:20px}}

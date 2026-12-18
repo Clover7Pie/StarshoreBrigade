@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>星岸破魔團 · 連線共鬥</title>
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1>連線共鬥</h1>
+    <a id="home" href="./index.html">返回星岸港</a>
+  </header>
+  <p id="alert" role="alert" hidden></p>
+  <section id="lobby" aria-label="大廳">
+    <label class="field">玩家 ID<input id="player" name="player" autocomplete="off" maxlength="16" value="冒險者"></label>
+    <form id="create" aria-label="建立房間">
+      <label class="field">房名<input id="roomName" name="roomName" autocomplete="off" maxlength="16" placeholder="預設為「玩家的房間」"></label>
+      <label class="field">人數上限<select id="capacity" name="capacity">
+        <option value="2">2 人</option><option value="3">3 人</option><option value="4" selected>4 人</option>
+      </select></label>
+      <button id="open" type="submit" class="primary">建立房間</button>
+    </form>
+    <div class="listHead"><h2>公開大廳</h2><button id="refresh" type="button">重整大廳</button></div>
+    <ul id="rooms" aria-label="房間列表" aria-busy="false"></ul>
+    <p id="empty" hidden>目前沒有可加入的房間。</p>
+  </section>
+  <section id="inside" aria-label="房間" hidden>
+    <h2 id="title"></h2>
+    <p id="count"></p>
+    <ul id="members" aria-label="房間成員"></ul>
+    <button id="leave" type="button">退出房間</button>
+  </section>
+</main>
+<script type="module">import '../src/online/page.ts';</script>
+</body>
+</html>
