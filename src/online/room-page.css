@@ -67,3 +67,7 @@ li .state{margin-left:0}
 #chatForm button{padding:6px 12px}
 @media(max-height:430px){#chatLog{height:64px}}
 #inside{padding-bottom:210px}
+#cursors{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.cursor{position:absolute;opacity:.5;display:flex;align-items:flex-start;gap:2px}
+.cursor .arrow{display:block;width:16px;height:22px;background:var(--c);clip-path:polygon(0 0,0 100%,28% 74%,50% 100%,66% 90%,44% 66%,82% 66%);filter:drop-shadow(0 0 1px #000)}
+.cursor span{margin-top:14px;padding:0 6px;border-radius:5px;background:#04101cdd;font-size:12px;white-space:nowrap}

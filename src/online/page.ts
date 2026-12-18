@@ -119,6 +119,55 @@ function paintChat(room: Room) {
   if (stuck) log.scrollTop = log.scrollHeight;
 }
 
+// ── 其他玩家的游標 ──
+const cursorLayer = $('cursors');
+const cursors = new Map<number, HTMLElement>();
+function showCursor(id: number, x: number | null, y: number | null) {
+  const member = current?.room.members.find(m => m.id === id);
+  if (!current || !member || id === current.me) return;
+  let item = cursors.get(id);
+  if (x === null || y === null) {
+    if (item) item.hidden = true;
+    return;
+  }
+  if (!item) {
+    item = document.createElement('div');
+    item.className = 'cursor';
+    item.append(Object.assign(document.createElement('i'), { className: 'arrow' }), document.createElement('span'));
+    item.dataset.moves = '0';
+    cursors.set(id, item);
+    cursorLayer.append(item);
+    syncCursors(current.room);
+  }
+  item.hidden = false;
+  item.style.left = x * 100 + '%';
+  item.style.top = y * 100 + '%';
+  item.dataset.moves = String(Number(item.dataset.moves) + 1);
+}
+// 名字與顏色跟著房間狀態更新；離開的人游標消失。
+function syncCursors(room: Room) {
+  const names = new Map(displayNames(room.members).map(row => [row.id, row.name]));
+  for (const [id, item] of cursors) {
+    const member = room.members.find(m => m.id === id);
+    if (!member) {
+      item.remove();
+      cursors.delete(id);
+      continue;
+    }
+    item.querySelector('.arrow')!.className = 'arrow c' + member.color;
+    item.querySelector('span')!.textContent = names.get(id) ?? member.name;
+  }
+}
+function clearCursors() {
+  for (const item of cursors.values()) item.remove();
+  cursors.clear();
+}
+// 位置用畫面比例表示，不同大小的視窗看到的相對位置一致。
+addEventListener('pointermove', event => {
+  if (current) link?.moveCursor(event.clientX / innerWidth, event.clientY / innerHeight);
+});
+document.documentElement.addEventListener('pointerleave', () => { if (current) link?.moveCursor(null, null); });
+
 // ── 配裝與委託 ──
 function fill(select: HTMLSelectElement, choices: Choice[], value: string | null, none?: string) {
   const options = choices.map(c => new Option(c.name, c.id, false, c.id === value));
@@ -152,6 +201,7 @@ bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.set
 function showLobby(reason = '') {
   link = undefined;
   current = undefined;
+  clearCursors();
   chatSignature = '';
   pendingCopy = undefined;
   $('inside').hidden = true;
@@ -199,6 +249,7 @@ function showRoom(room: Room, me: number) {
   paintPassword(room.password);
   paintCountdown(room, before);
   paintChat(room);
+  syncCursors(room);
   const me2 = room.members.find(m => m.id === me);
   const idle = room.phase === 'room';
   for (const select of [heroSelect, weaponSelect, passiveSelect]) select.disabled = !idle || !!me2?.ready;
@@ -262,6 +313,7 @@ function begin() {
     update: (room, me) => { if (link === mineLink) showRoom(room, me); },
     failed: reason => { if (link === mineLink) showLobby(reason); },
     notice: text => { if (link === mineLink) alertText(text); },
+    cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
   });
   return link = mineLink;
 }

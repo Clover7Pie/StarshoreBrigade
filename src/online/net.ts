@@ -11,21 +11,28 @@ export type Callbacks = {
   failed(reason: string): void;
   // 不影響連線的提醒，例如改選的顏色被別人先選走。
   notice(text: string): void;
+  // 其他成員的游標位置（畫面比例 0～1）；離開畫面時 x、y 為 null。
+  cursor(id: number, x: number | null, y: number | null): void;
 };
 
 type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
-  | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string };
+  | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
+  | { type: 'cursor'; x: number | null; y: number | null };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
-  | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string };
+  | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
+  | { type: 'cursor'; id: number; x: number | null; y: number | null };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
 const heartbeatEvery = 2_000;
 const lobbyRefresh = 25_000;
+// 游標每人每秒最多傳 15 次；送出端留一點餘裕，接收端再擋一次。
+const cursorGap = 70;
+const cursorLimit = 15;
 
 // 同一個瀏覽器的固定代號，讓房主能把「連錯密碼」算在同一個人身上（每次連線的配對 ID 都會換）。
 function clientId() {
@@ -70,6 +77,10 @@ export class RoomLink {
   private countdown?: ReturnType<typeof setInterval>;
   private edits = new WeakMap<DataConnection, number[]>();
   private talks = new WeakMap<DataConnection, number[]>();
+  private moves = new WeakMap<DataConnection, number[]>();
+  private cursorLatest?: { x: number | null; y: number | null };
+  private cursorTimer?: ReturnType<typeof setTimeout>;
+  private cursorSentAt = 0;
   // 訪客在拿到席位前改的身分，拿到席位後補送。
   private want: { name?: string; color?: number } = {};
   // 房主專用
@@ -172,6 +183,8 @@ export class RoomLink {
         this.edit(id, { type: 'rename', id, name: message.name }, conn);
       } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
+      } else if (message.type === 'cursor') {
+        this.relayCursor(id, message.x, message.y, conn);
       } else if (message.type === 'chat' && typeof message.text === 'string' && this.allow(conn, true)) {
         this.edit(id, { type: 'chat', id, text: message.text }, conn);
       } else if (message.type === 'loadout' && this.allow(conn)) {
@@ -214,6 +227,42 @@ export class RoomLink {
     if (this.isHost()) this.edit(this.me, { type: 'rename', id: this.me, name });
     else if (this.ready) send(this.host, { type: 'rename', name });
     else this.want.name = name;
+  }
+
+  // 游標是暫時的位置，不進房間狀態：房主收到後直接轉給其他人。
+  private relayCursor(id: number, x: unknown, y: unknown, from?: DataConnection) {
+    if (this.closed) return;
+    const hidden = x === null && y === null;
+    const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+    if (!hidden && !(ok(x) && ok(y))) return;
+    if (from) {
+      const now = performance.now();
+      const recent = (this.moves.get(from) ?? []).filter(at => now - at < 1000);
+      this.moves.set(from, recent);
+      // 「離開畫面」的訊息比較重要，額度放寬，免得被丟掉後游標一直留在原地。
+      if (recent.length >= (hidden ? cursorLimit * 2 : cursorLimit)) return;
+      recent.push(now);
+    }
+    const sx = hidden ? null : Math.min(1, Math.max(0, x as number));
+    const sy = hidden ? null : Math.min(1, Math.max(0, y as number));
+    for (const [other, conn] of this.guests) if (conn !== from) send(conn, { type: 'cursor', id, x: sx, y: sy });
+    if (from) this.ui.cursor(id, sx, sy);
+  }
+
+  /** 回報自己的游標位置（畫面比例）。送出端自己限速，最後一個位置一定會送到。 */
+  moveCursor(x: number | null, y: number | null) {
+    if (this.closed || !this.room || !(this.isHost() || this.ready)) return;
+    this.cursorLatest = { x, y };
+    if (this.cursorTimer) return;
+    const wait = Math.max(0, this.cursorSentAt + cursorGap - performance.now());
+    this.cursorTimer = setTimeout(() => {
+      this.cursorTimer = undefined;
+      const latest = this.cursorLatest;
+      if (this.closed || !latest) return;
+      this.cursorSentAt = performance.now();
+      if (this.isHost()) this.relayCursor(this.me, latest.x, latest.y);
+      else send(this.host, { type: 'cursor', x: latest.x, y: latest.y });
+    }, wait);
   }
 
   /** 在房間聊天室說話。 */
@@ -327,6 +376,7 @@ export class RoomLink {
         this.room = message.room;
         this.ui.update(message.room, this.me);
       } else if (message.type === 'denied') this.ui.notice(message.message);
+      else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y);
       else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
     conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
@@ -364,6 +414,8 @@ export class RoomLink {
     clearTimeout(this.wait);
     clearInterval(this.pulse);
     clearInterval(this.countdown);
+    clearTimeout(this.cursorTimer);
+    this.cursorTimer = undefined;
     if (this.isHost() && this.seq) {
       writeRoom({ ...this.listing(++this.seq), status: 'closed' }, true).catch(() => {});
       for (const conn of this.guests.values()) send(conn, { type: 'bye' });
