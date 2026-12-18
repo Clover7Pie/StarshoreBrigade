@@ -17,10 +17,14 @@ export type Room = {
   nextId: number;
   // 房主離開時房間解散：所有人都靠房主連線，沒有人能再加入。
   closed: boolean;
+  // 空字串是公開房；有密碼時為 4 位英數字。
+  password: string;
+  // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
+  attempts: Record<string, { fails: number; until: number; at: number }>;
 };
 
 export type Command =
-  | { type: 'join'; profile: Profile; version: string }
+  | { type: 'join'; profile: Profile; version: string; password?: string; from?: string; now?: number }
   | { type: 'rename'; id: number; name: string }
   | { type: 'color'; id: number; color: number }
   | { type: 'leave'; id: number }
@@ -28,21 +32,25 @@ export type Command =
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
 
 export function createRoom(setup: {
-  code: string; name: string; host: Profile; capacity: number; version: string;
+  code: string; name: string; host: Profile; capacity: number; version: string; password?: string;
 }): Room {
+  const password = setup.password ?? '';
+  if (password !== '' && !/^[A-Za-z0-9]{4}$/.test(password)) {
+    throw new RangeError('密碼要是 4 位英文或數字，或留空建立公開房');
+  }
   if (!Number.isInteger(setup.capacity) || setup.capacity < 2 || setup.capacity > 4) {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
   const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0 };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false,
+    host: host.id, members: [host], nextId: 2, closed: false, password, attempts: {},
   };
 }
 
@@ -62,10 +70,48 @@ function versionProblem(room: Room, guest: string) {
   return `版本不同。房主 v${room.version}，訪客 v${text}。請${hostOlder ? '房主' : '訪客'}更新遊戲。`;
 }
 
+const maxFails = 5;
+const lockMs = 60_000;
+const forgetAfter = 10 * 60_000;
+
+// 密碼檢查：同一個連線者連錯 5 次就拒絕 60 秒，被擋期間的嘗試不延長懲罰。
+function checkPassword(room: Room, command: Extract<Command, { type: 'join' }>): Failure | null {
+  if (room.password === '') return null;
+  const now = command.now ?? 0;
+  for (const [key, entry] of Object.entries(room.attempts)) {
+    if (entry.until <= now && now - entry.at >= forgetAfter) delete room.attempts[key];
+  }
+  // 加前綴：連線者代號是訪客自己寫的，不能撞上 __proto__ 之類的物件內建名稱。
+  const key = 'client:' + (command.from ?? '');
+  const entry = room.attempts[key] ?? (room.attempts[key] = { fails: 0, until: 0, at: now });
+  if (entry.until > now) {
+    const seconds = Math.ceil((entry.until - now) / 1000);
+    return { ok: false, reason: 'locked', message: `密碼錯誤次數過多，請 ${seconds} 秒後再試。` };
+  }
+  if (command.password === room.password) {
+    delete room.attempts[key];
+    return null;
+  }
+  entry.at = now;
+  if (++entry.fails >= maxFails) {
+    entry.fails = 0;
+    entry.until = now + lockMs;
+    return { ok: false, reason: 'locked', message: `密碼連錯 ${maxFails} 次，請 ${lockMs / 1000} 秒後再試。` };
+  }
+  return { ok: false, reason: 'password', message: `密碼錯誤，還有 ${maxFails - entry.fails} 次機會。` };
+}
+
+/** 給成員看的房間狀態：去掉只有房主需要的錯誤紀錄。 */
+export function view(room: Room): Room {
+  return { ...room, attempts: {} };
+}
+
 function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   if (room.closed) return { ok: false, reason: 'closed', message: '房間已關閉。' };
   const mismatch = versionProblem(room, command.version);
   if (mismatch) return { ok: false, reason: 'version', message: mismatch };
+  const refused = checkPassword(room, command);
+  if (refused) return refused;
   if (room.members.length >= room.capacity) return { ok: false, reason: 'full', message: '房間已滿。' };
   // 想要的顏色被選走了，就給第一個沒人用的。
   const used = taken(room);

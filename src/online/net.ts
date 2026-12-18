@@ -2,7 +2,7 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, type Command, type Profile, type Room } from './room';
+import { apply, createRoom, view, type Command, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 export type Callbacks = {
@@ -14,7 +14,7 @@ export type Callbacks = {
 };
 
 type ToHost =
-  | { type: 'hello'; version: string; profile: Profile } | { type: 'bye' } | { type: 'ping' }
+  | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
@@ -24,6 +24,15 @@ const connectTimeout = 15_000;
 const staleAfter = 15_000;
 const heartbeatEvery = 2_000;
 const lobbyRefresh = 25_000;
+
+// 同一個瀏覽器的固定代號，讓房主能把「連錯密碼」算在同一個人身上（每次連線的配對 ID 都會換）。
+function clientId() {
+  try {
+    let id = localStorage.getItem('starshore-online-client');
+    if (!id) localStorage.setItem('starshore-online-client', id = hex(8));
+    return id;
+  } catch { return hex(8); }
+}
 
 const hex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)),
   n => n.toString(16).padStart(2, '0')).join('');
@@ -68,14 +77,15 @@ export class RoomLink {
   private peerId = '';
   // 訪客專用
   private host?: DataConnection;
+  private password = '';
 
   constructor(private ui: Callbacks) {}
 
   /** 建立房間：向配對服務註冊、登記大廳後才算成功。 */
-  open(host: Profile, setup: { name: string; capacity: number }) {
+  open(host: Profile, setup: { name: string; capacity: number; password?: string }) {
     this.role = 'host';
     this.peerId = 'ss-' + hex(16);
-    this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion() });
+    this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion(), password: setup.password });
     this.me = this.room.host;
     this.start(this.peerId, '連線逾時。可能是網路環境限制，請檢查網路後再試。', async () => {
       try {
@@ -92,7 +102,8 @@ export class RoomLink {
   }
 
   /** 加入大廳裡的房間：先向大廳取得房主的連線識別碼。 */
-  async join(profile: Profile, roomId: string) {
+  async join(profile: Profile, roomId: string, password = '') {
+    this.password = password;
     const timedOut = '連線逾時。可能是網路環境限制，或房主已離線，請重整大廳再試。';
     this.wait = setTimeout(() => this.fail(timedOut), connectTimeout);
     let hostPeer: string | null;
@@ -142,7 +153,9 @@ export class RoomLink {
           || typeof message.version !== 'string') return;
         clearTimeout(deadline);
         const result = apply(this.room, { type: 'join', version: message.version,
-          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined } });
+          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined },
+          password: typeof message.password === 'string' ? message.password : undefined,
+          from: typeof message.client === 'string' ? message.client.slice(0, 64) : conn.peer, now: Date.now() });
         if (!result.ok) return reject(result.message);
         id = result.id;
         this.guests.set(id, conn);
@@ -202,7 +215,7 @@ export class RoomLink {
   }
 
   private publish() {
-    const room = this.room!;
+    const room = view(this.room!);
     this.ui.update(room, this.me);
     for (const conn of this.guests.values()) send(conn, { type: 'state', room });
     this.syncLobby();
@@ -212,7 +225,7 @@ export class RoomLink {
     const room = this.room!;
     return {
       id: room.code, token: this.token, seq, peer: this.peerId, name: room.name,
-      occupied: room.members.length, capacity: room.capacity, locked: false,
+      occupied: room.members.length, capacity: room.capacity, locked: room.password !== '',
       // 滿員的房間不再出現在大廳。
       status: room.members.length >= room.capacity ? 'hidden' : 'waiting',
     };
@@ -238,7 +251,7 @@ export class RoomLink {
   private connect(hostPeer: string, profile: Profile) {
     const conn = this.host = this.peer!.connect(hostPeer, { reliable: true });
     this.seen.set(conn, performance.now());
-    conn.on('open', () => send(conn, { type: 'hello', version: gameVersion(), profile }));
+    conn.on('open', () => send(conn, { type: 'hello', version: gameVersion(), profile, password: this.password, client: clientId() }));
     conn.on('data', data => {
       const message = data as ToGuest;
       if (this.closed || !message) return;

@@ -83,7 +83,8 @@ export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: 
     const contexts: BrowserContext[] = [];
     const { viewport, isMobile, hasTouch } = test.info().project.use;
     await use(async () => {
-      const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: site.url });
+      const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: site.url,
+        permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
       const page = await context.newPage();
       page.setDefaultTimeout(8000);

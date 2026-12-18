@@ -92,6 +92,7 @@ field.addEventListener('change', () => { if (!composing && !clampName(field.valu
 function showLobby(reason = '') {
   link = undefined;
   current = undefined;
+  pendingCopy = undefined;
   $('inside').hidden = true;
   $('lobby').hidden = false;
   $<HTMLButtonElement>('open').disabled = false;
@@ -100,8 +101,38 @@ function showLobby(reason = '') {
   if (lobbyAvailable) void refresh();
 }
 
+// ── 密碼 ──
+const passwordPattern = /^[A-Za-z0-9]{4}$/;
+const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? Promise.resolve(false);
+let revealed = false;
+let pendingCopy: Promise<boolean> | undefined;
+async function copyPassword(text: string) {
+  $('copied').textContent = (await copy(text)) ? '已複製密碼' : '無法自動複製，請手動記下密碼';
+}
+function paintPassword(password: string) {
+  $('passwordBox').hidden = password === '';
+  $('password').textContent = revealed ? password : '＊＊＊＊';
+  $('eye').setAttribute('aria-pressed', String(revealed));
+  $('eye').setAttribute('aria-label', revealed ? '隱藏密碼' : '顯示密碼');
+}
+$('eye').addEventListener('click', () => {
+  revealed = !revealed;
+  if (current) paintPassword(current.room.password);
+});
+$('password').addEventListener('click', () => { if (current) void copyPassword(current.room.password); });
+
 function showRoom(room: Room, me: number) {
+  const entering = !current;
   current = { room, me };
+  if (entering) {
+    revealed = false;
+    $('copied').textContent = '';
+    // 房主設好密碼時已經在送出的當下複製，這裡只回報結果。
+    const attempt = pendingCopy;
+    pendingCopy = undefined;
+    void attempt?.then(ok => { $('copied').textContent = ok ? '已複製密碼' : '無法自動複製，請手動記下密碼'; });
+  }
+  paintPassword(room.password);
   // 房主確認後的顏色才記到本機，被搶先選走的不會留下。
   const mineNow = room.members.find(m => m.id === me);
   if (mineNow && mineNow.color !== mine.color) {
@@ -149,11 +180,26 @@ function row(entry: RoomEntry) {
   const join = document.createElement('button');
   join.type = 'button';
   join.textContent = '加入';
+  const typed = document.createElement('input');
+  typed.type = 'password';
+  typed.autocomplete = 'off';
+  typed.setAttribute('aria-label', '房間密碼');
   join.addEventListener('click', () => {
     alertText('');
-    void begin().join(profile(), entry.id);
+    const password = typed.value.trim();
+    if (entry.locked && !password) {
+      // 沒輸入就不送出，免得白白消耗一次錯誤機會。
+      alertText('這間房有密碼，請先輸入密碼。');
+      return;
+    }
+    void begin().join(profile(), entry.id, password);
   });
-  item.append(name, count, join);
+  if (entry.locked) {
+    const lock = Object.assign(document.createElement('span'), { className: 'lock', textContent: '🔒' });
+    lock.setAttribute('role', 'img');
+    lock.setAttribute('aria-label', '有密碼');
+    item.append(name, lock, count, typed, join);
+  } else item.append(name, count, join);
   return item;
 }
 
@@ -176,9 +222,16 @@ $('refresh').addEventListener('click', () => { alertText(''); void refresh(); })
 $('create').addEventListener('submit', event => {
   event.preventDefault();
   alertText('');
+  const password = $<HTMLInputElement>('roomPassword').value.trim();
+  if (password !== '' && !passwordPattern.test(password)) {
+    alertText('密碼要是 4 位英文或數字，或留空建立公開房。');
+    return;
+  }
   $<HTMLButtonElement>('open').disabled = true;
+  // 設了密碼就在按下的當下複製，之後的連線過程可能超過瀏覽器允許複製的時限。
+  pendingCopy = password ? copy(password) : undefined;
   const name = $<HTMLInputElement>('roomName').value.trim() || mine.name + '的房間';
-  begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value) });
+  begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value), password });
 });
 $('leave').addEventListener('click', () => { link?.leave(); showLobby(); });
 // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。

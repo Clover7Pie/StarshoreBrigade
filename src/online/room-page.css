@@ -43,3 +43,7 @@ li small{color:var(--sub);white-space:nowrap}
 .c6{--c:linear-gradient(135deg,#ffd9a0,#c8423a 55%,#f4b66a)}.c7{--c:linear-gradient(135deg,#ffe9a8,#3b6fd9 55%,#f4d078)}
 .c8{--c:linear-gradient(135deg,#ffe9a8,#3aa15a 55%,#f4d078)}.c9{--c:linear-gradient(135deg,#fff3c4,#e5b92a 55%,#c98f1a)}
 .c10{--c:linear-gradient(135deg,#ffe9a8,#e27bb8 55%,#f4d078)}.c11{--c:linear-gradient(135deg,#ffe9a8,#8a5a36 55%,#f4d078)}
+#passwordBox{display:flex;align-items:center;gap:8px}
+#passwordBox button{padding:4px 12px;letter-spacing:.2em}
+.lock{flex:none}
+li input{width:6.5em}

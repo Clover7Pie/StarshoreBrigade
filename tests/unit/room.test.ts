@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, createRoom } from '../../src/online/room';
+import { apply, createRoom, view } from '../../src/online/room';
 
 const open = (capacity = 4, version = '0.0.1') =>
   createRoom({ code: 'ROOM', name: '星岸房', host: { name: '房主' }, capacity, version });
@@ -182,5 +182,100 @@ describe('改 ID', () => {
     apply(room, { type: 'join', profile: { name: 'x'.repeat(40) }, version: '0.0.1' });
     apply(room, { type: 'join', profile: { name: '  ' }, version: '0.0.1' });
     expect(names(room)).toEqual(['房主', 'x'.repeat(16), '冒險者']);
+  });
+});
+
+describe('密碼', () => {
+  const locked = (password = 'ab12') =>
+    createRoom({ code: 'R', name: '密房', host: { name: '房主' }, capacity: 4, version: '0.0.1', password });
+  const knock = (room: ReturnType<typeof locked>, password: string | undefined, from = 'p1', now = 0, name = '甲') =>
+    apply(room, { type: 'join', profile: { name }, version: '0.0.1', password, from, now });
+
+  it('留空是公開房：不需要密碼，也沒有錯誤次數限制', () => {
+    const room = open();
+    expect(room.password).toBe('');
+    expect(knock(room as never, undefined).ok).toBe(true);
+    expect(knock(room as never, '亂打的', 'p2').ok).toBe(true);
+  });
+
+  it('密碼只允許 4 位英文與數字，格式不符不能建房', () => {
+    for (const bad of ['abc', 'abcde', 'ab 1', 'ab-1', '密碼ab', 'ａｂ１２']) {
+      expect(() => locked(bad), bad).toThrow(RangeError);
+    }
+    for (const good of ['ab12', 'ABCD', '0000', 'aB3z']) expect(() => locked(good), good).not.toThrow();
+  });
+
+  it('正確密碼才能進房，大小寫要一致', () => {
+    const room = locked();
+    expect(knock(room, undefined)).toMatchObject({ ok: false, reason: 'password' });
+    expect(knock(room, 'AB12')).toMatchObject({ ok: false, reason: 'password' });
+    expect(names(room)).toEqual(['房主']);
+    expect(knock(room, 'ab12').ok).toBe(true);
+    expect(names(room)).toEqual(['房主', '甲']);
+  });
+
+  it('密碼錯誤時說明還剩幾次機會', () => {
+    const room = locked();
+    expect(knock(room, 'xxxx')).toMatchObject({ ok: false, message: '密碼錯誤，還有 4 次機會。' });
+    expect(knock(room, 'xxxx')).toMatchObject({ message: '密碼錯誤，還有 3 次機會。' });
+  });
+
+  it('同一個連線者連錯 5 次，被拒絕 60 秒，期間輸入正確密碼也不行，過後恢復', () => {
+    const room = locked();
+    for (let i = 0; i < 4; i++) knock(room, 'xxxx', 'p1', i * 1000);
+    expect(knock(room, 'xxxx', 'p1', 4000)).toMatchObject({ ok: false, reason: 'locked', message: '密碼連錯 5 次，請 60 秒後再試。' });
+    expect(knock(room, 'ab12', 'p1', 5000)).toMatchObject({ ok: false, reason: 'locked', message: '密碼錯誤次數過多，請 59 秒後再試。' });
+    expect(knock(room, 'ab12', 'p1', 63_999)).toMatchObject({ ok: false, reason: 'locked' });
+    expect(knock(room, 'ab12', 'p1', 64_000).ok).toBe(true);
+  });
+
+  it('被擋期間的嘗試不會延長懲罰，過後次數重新計算', () => {
+    const room = locked();
+    for (let i = 0; i < 5; i++) knock(room, 'xxxx', 'p1', 0);
+    knock(room, 'xxxx', 'p1', 50_000);
+    expect(knock(room, 'xxxx', 'p1', 60_000)).toMatchObject({ reason: 'password', message: '密碼錯誤，還有 4 次機會。' });
+  });
+
+  it('別的連線者不受影響，輸入正確密碼會清掉錯誤次數', () => {
+    const room = locked();
+    for (let i = 0; i < 5; i++) knock(room, 'xxxx', 'p1');
+    expect(knock(room, 'ab12', 'p2', 1000, '乙').ok).toBe(true);
+    for (let i = 0; i < 4; i++) knock(room, 'xxxx', 'p3');
+    expect(knock(room, 'ab12', 'p3', 0, '丙').ok).toBe(true);
+    apply(room, { type: 'leave', id: room.members[2].id });
+    expect(knock(room, 'xxxx', 'p3', 0, '丁')).toMatchObject({ message: '密碼錯誤，還有 4 次機會。' });
+  });
+
+  it('版本不同的人被擋下時，不消耗密碼嘗試次數，也不洩漏密碼是否正確', () => {
+    const room = locked();
+    const result = apply(room, { type: 'join', profile: { name: '甲' }, version: '9.9.9', password: 'xxxx', from: 'p1', now: 0 });
+    expect(result).toMatchObject({ reason: 'version' });
+    expect(knock(room, 'xxxx')).toMatchObject({ message: '密碼錯誤，還有 4 次機會。' });
+  });
+
+  it('公開給成員看的狀態不含任何人的錯誤次數', () => {
+    const room = locked();
+    knock(room, 'xxxx', 'secret-client');
+    expect(JSON.stringify(view(room))).not.toContain('secret-client');
+    expect(view(room).password).toBe('ab12');
+  });
+
+  it('錯誤紀錄過期後會被清掉，不會無限增長', () => {
+    const room = locked();
+    for (let i = 0; i < 200; i++) knock(room, 'xxxx', 'client-' + i, 0);
+    knock(room, 'xxxx', 'late', 10 * 60_000);
+    expect(Object.keys(room.attempts).length).toBeLessThan(5);
+  });
+});
+
+describe('連線者代號是訪客自己寫的', () => {
+  it('用 __proto__ 或內建欄位名稱當代號，一樣會被計次與鎖定，也不會污染物件原型', () => {
+    for (const from of ['__proto__', 'constructor', 'at', 'fails']) {
+      const room = createRoom({ code: 'R', name: '密房', host: { name: '房主' }, capacity: 4, version: '0.0.1', password: 'ab12' });
+      const knock = () => apply(room, { type: 'join', profile: { name: '甲' }, version: '0.0.1', password: 'xxxx', from, now: 0 });
+      for (let i = 0; i < 4; i++) expect(knock(), from).toMatchObject({ reason: 'password' });
+      expect(knock(), from).toMatchObject({ reason: 'locked' });
+    }
+    expect(({} as Record<string, unknown>).fails).toBeUndefined();
   });
 });

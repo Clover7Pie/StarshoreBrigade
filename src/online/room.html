@@ -19,6 +19,7 @@
   <section id="lobby" aria-label="大廳">
     <form id="create" aria-label="建立房間">
       <label class="field">房名<input id="roomName" name="roomName" autocomplete="off" maxlength="16" placeholder="預設為「玩家的房間」"></label>
+      <label class="field">密碼（4 位英數字，留空為公開房）<input id="roomPassword" name="roomPassword" autocomplete="off"></label>
       <label class="field">人數上限<select id="capacity" name="capacity">
         <option value="2">2 人</option><option value="3">3 人</option><option value="4" selected>4 人</option>
       </select></label>
@@ -31,6 +32,12 @@
   <section id="inside" aria-label="房間" hidden>
     <h2 id="title"></h2>
     <p id="count"></p>
+    <div id="passwordBox" hidden>
+      <span>房間密碼</span>
+      <button id="password" type="button" aria-label="複製密碼">＊＊＊＊</button>
+      <button id="eye" type="button" aria-pressed="false" aria-label="顯示密碼">👁</button>
+    </div>
+    <p id="copied" role="status"></p>
     <ul id="members" aria-label="房間成員"></ul>
     <button id="leave" type="button">退出房間</button>
   </section>
