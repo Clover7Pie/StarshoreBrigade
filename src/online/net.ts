@@ -2,7 +2,7 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, view, type Command, type Profile, type Room } from './room';
+import { apply, createRoom, view, type Command, type Loadout, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 export type Callbacks = {
@@ -16,7 +16,8 @@ export type Callbacks = {
 type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
-  | { type: 'ready' } | { type: 'unready' };
+  | { type: 'ready' } | { type: 'unready' }
+  | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string };
@@ -84,10 +85,11 @@ export class RoomLink {
   constructor(private ui: Callbacks) {}
 
   /** 建立房間：向配對服務註冊、登記大廳後才算成功。 */
-  open(host: Profile, setup: { name: string; capacity: number; password?: string }) {
+  open(host: Profile, setup: { name: string; capacity: number; password?: string; target?: string }) {
     this.role = 'host';
     this.peerId = 'ss-' + hex(16);
-    this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion(), password: setup.password });
+    this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion(), password: setup.password,
+      target: setup.target });
     this.me = this.room.host;
     this.start(this.peerId, '連線逾時。可能是網路環境限制，請檢查網路後再試。', async () => {
       try {
@@ -155,7 +157,7 @@ export class RoomLink {
           || typeof message.version !== 'string') return;
         clearTimeout(deadline);
         const result = apply(this.room, { type: 'join', version: message.version,
-          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined },
+          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined, loadout: profile.loadout },
           password: typeof message.password === 'string' ? message.password : undefined,
           from: typeof message.client === 'string' ? message.client.slice(0, 64) : conn.peer, now: Date.now() });
         if (!result.ok) return reject(result.message);
@@ -169,6 +171,10 @@ export class RoomLink {
         this.edit(id, { type: 'rename', id, name: message.name }, conn);
       } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
+      } else if (message.type === 'loadout' && this.allow(conn)) {
+        this.edit(id, { type: 'loadout', id, loadout: message.loadout }, conn);
+      } else if (message.type === 'target' && typeof message.boss === 'string' && this.allow(conn)) {
+        this.edit(id, { type: 'target', id, boss: message.boss }, conn);
       } else if ((message.type === 'ready' || message.type === 'unready') && this.allow(conn)) {
         this.edit(id, { type: message.type, id }, conn);
       }
@@ -201,6 +207,17 @@ export class RoomLink {
     if (this.isHost()) this.edit(this.me, { type: 'rename', id: this.me, name });
     else if (this.ready) send(this.host, { type: 'rename', name });
     else this.want.name = name;
+  }
+
+  /** 更換自己的英雄、武器與被動。 */
+  setLoadout(loadout: Loadout) {
+    if (this.isHost()) this.edit(this.me, { type: 'loadout', id: this.me, loadout });
+    else if (this.ready) send(this.host, { type: 'loadout', loadout });
+  }
+
+  /** 房主選這次討伐的委託。 */
+  setTarget(boss: string) {
+    if (this.isHost()) this.edit(this.me, { type: 'target', id: this.me, boss });
   }
 
   /** 準備或取消準備。全員準備後房主開始倒數。 */

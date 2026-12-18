@@ -3,8 +3,10 @@
 
 import { clampName, colorNames, fallbackName } from './identity';
 
-export type Profile = { name: string; color?: number };
-export type Member = { id: number; name: string; color: number; ready: boolean };
+// 配裝只是玩家自己存檔裡的選擇宣告，房主不核對內容，只確認格式。
+export type Loadout = { hero: string; weapon: string; passive: string | null };
+export type Profile = { name: string; color?: number; loadout?: Loadout };
+export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout };
 // 等待中 → 全員準備後倒數 → 倒數結束開始。倒數中有人取消或離開就回到等待。
 export type Phase = 'room' | 'countdown' | 'started';
 
@@ -22,6 +24,8 @@ export type Room = {
   // 空字串是公開房；有密碼時為 4 位英數字。
   password: string;
   phase: Phase;
+  // 這次要討伐的委託，由房主選。
+  target: string;
   // 倒數剩下幾秒；不在倒數時為 0。
   count: number;
   // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
@@ -34,6 +38,8 @@ export type Command =
   | { type: 'unready'; id: number }
   // 房主每秒送一次，推進倒數。
   | { type: 'tick' }
+  | { type: 'loadout'; id: number; loadout: Loadout }
+  | { type: 'target'; id: number; boss: string }
   | { type: 'rename'; id: number; name: string }
   | { type: 'color'; id: number; color: number }
   | { type: 'leave'; id: number }
@@ -41,13 +47,13 @@ export type Command =
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
 
 export function createRoom(setup: {
-  code: string; name: string; host: Profile; capacity: number; version: string; password?: string;
+  code: string; name: string; host: Profile; capacity: number; version: string; password?: string; target?: string;
 }): Room {
   const password = setup.password ?? '';
   if (password !== '' && !/^[A-Za-z0-9]{4}$/.test(password)) {
@@ -56,11 +62,24 @@ export function createRoom(setup: {
   if (!Number.isInteger(setup.capacity) || setup.capacity < 2 || setup.capacity > 4) {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
-  const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false };
+  const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false,
+    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout() };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false, password, phase: 'room', count: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', count: 0, attempts: {},
   };
+}
+
+const token = /^[A-Za-z][A-Za-z0-9]{0,23}$/;
+const emptyLoadout = (): Loadout => ({ hero: '', weapon: '', passive: null });
+function cleanLoadout(value: unknown): Loadout | null {
+  const item = value as Partial<Loadout> | null | undefined;
+  if (!item || typeof item !== 'object') return null;
+  const passive = item.passive ?? null;
+  if (typeof item.hero !== 'string' || !token.test(item.hero)) return null;
+  if (typeof item.weapon !== 'string' || !token.test(item.weapon)) return null;
+  if (passive !== null && (typeof passive !== 'string' || !token.test(passive))) return null;
+  return { hero: item.hero, weapon: item.weapon, passive };
 }
 
 const validColor = (color: unknown): color is number =>
@@ -128,7 +147,8 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const used = taken(room);
   const wanted = command.profile.color;
   const color = validColor(wanted) && !used.has(wanted) ? wanted : colorNames.findIndex((_, i) => !used.has(i));
-  const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false };
+  const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false,
+    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout() };
   room.members.push(member);
   return { ok: true, id: member.id };
 }
@@ -166,6 +186,29 @@ function prepare(room: Room, command: Extract<Command, { type: 'ready' | 'unread
   return { ok: true, id: member.id };
 }
 
+function choose(room: Room, command: Extract<Command, { type: 'loadout' | 'target' }>): Result {
+  const member = room.members.find(m => m.id === command.id);
+  if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (room.phase !== 'room') return { ok: false, reason: 'busy', message: room.phase === 'countdown' ? '倒數中，不能更改。' : '遊戲已經開始。' };
+  if (command.type === 'loadout') {
+    const loadout = cleanLoadout(command.loadout);
+    if (!loadout) return { ok: false, reason: 'loadout', message: '配裝格式不正確。' };
+    if (member.ready) return { ok: false, reason: 'busy', message: '請先取消準備再更換配裝。' };
+    member.loadout = loadout;
+    return { ok: true, id: member.id };
+  }
+  if (member.id !== room.host) return { ok: false, reason: 'host', message: '只有房主能選委託。' };
+  if (typeof command.boss !== 'string' || !token.test(command.boss)) {
+    return { ok: false, reason: 'target', message: '委託不正確。' };
+  }
+  // 換了首領，大家之前的準備不算數。
+  if (command.boss !== room.target) {
+    room.target = command.boss;
+    for (const each of room.members) each.ready = false;
+  }
+  return { ok: true, id: member.id };
+}
+
 function tick(room: Room): Result {
   if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
   if (--room.count <= 0) {
@@ -197,5 +240,6 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'rename' || command.type === 'color') return edit(room, command);
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
   if (command.type === 'tick') return tick(room);
+  if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
   return leave(room, command.id);
 }

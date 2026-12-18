@@ -392,3 +392,78 @@ describe('準備與倒數', () => {
     expect(room.phase).toBe('started');
   });
 });
+
+describe('配裝與委託', () => {
+  const kit = (hero: string, weapon = 'basic', passive: string | null = null) => ({ hero, weapon, passive });
+  const room3 = () => {
+    const room = createRoom({
+      code: 'R', name: '房', host: { name: '房主', loadout: kit('homura') }, capacity: 4, version: '0.0.1', target: 'crab',
+    });
+    apply(room, { type: 'join', profile: { name: '甲', loadout: kit('yukino', 'crab', 'dragon') }, version: '0.0.1' });
+    return room;
+  };
+
+  it('進房時帶入自己的配裝，其他人立即看得到', () => {
+    const room = room3();
+    expect(room.members.map(m => m.loadout)).toEqual([kit('homura'), kit('yukino', 'crab', 'dragon')]);
+    expect(room.target).toBe('crab');
+  });
+
+  it('沒帶配裝或格式不對時，用空的配裝，不會讓房間壞掉', () => {
+    const room = room3();
+    apply(room, { type: 'join', profile: { name: '乙' }, version: '0.0.1' });
+    apply(room, { type: 'join', profile: { name: '丙', loadout: kit('<b>', 'x y', '很長'.repeat(40)) }, version: '0.0.1' });
+    expect(room.members[2].loadout).toEqual(kit('', '', null));
+    expect(room.members[3].loadout).toEqual(kit('', '', null));
+  });
+
+  it('兩位成員選同一位英雄時都被接受', () => {
+    const room = room3();
+    const [a, b] = room.members;
+    expect(apply(room, { type: 'loadout', id: b.id, loadout: kit('homura', 'lava') }).ok).toBe(true);
+    expect(a.loadout.hero).toBe('homura');
+    expect(b.loadout).toEqual(kit('homura', 'lava', null));
+  });
+
+  it('只能改自己的配裝；準備中、倒數中與開始後都不能改', () => {
+    const room = room3();
+    const [a, b] = room.members;
+    apply(room, { type: 'ready', id: b.id });
+    expect(apply(room, { type: 'loadout', id: b.id, loadout: kit('chidori') })).toMatchObject({ ok: false, reason: 'busy' });
+    apply(room, { type: 'unready', id: b.id });
+    expect(apply(room, { type: 'loadout', id: b.id, loadout: kit('chidori') }).ok).toBe(true);
+    expect(a.loadout.hero).toBe('homura');
+    apply(room, { type: 'ready', id: a.id });
+    apply(room, { type: 'ready', id: b.id });
+    expect(apply(room, { type: 'loadout', id: a.id, loadout: kit('yozuki') })).toMatchObject({ ok: false, reason: 'busy' });
+  });
+
+  it('配裝格式不符被拒絕，不在房內的人回報不存在', () => {
+    const room = room3();
+    expect(apply(room, { type: 'loadout', id: room.host, loadout: kit('a b') })).toMatchObject({ ok: false, reason: 'loadout' });
+    expect(apply(room, { type: 'loadout', id: 99, loadout: kit('homura') })).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  it('只有房主能換委託，換委託會讓所有人回到未準備', () => {
+    const room = room3();
+    const [a, b] = room.members;
+    expect(apply(room, { type: 'target', id: b.id, boss: 'dragon' })).toMatchObject({ ok: false, reason: 'host' });
+    expect(room.target).toBe('crab');
+    apply(room, { type: 'ready', id: b.id });
+    expect(apply(room, { type: 'target', id: a.id, boss: 'dragon' }).ok).toBe(true);
+    expect(room.target).toBe('dragon');
+    expect(room.members.map(m => m.ready)).toEqual([false, false]);
+  });
+
+  it('選同一個委託不會清掉大家的準備；格式不符或倒數中不能換', () => {
+    const room = room3();
+    const [a, b] = room.members;
+    apply(room, { type: 'ready', id: b.id });
+    apply(room, { type: 'target', id: a.id, boss: 'crab' });
+    expect(b.ready).toBe(true);
+    expect(apply(room, { type: 'target', id: a.id, boss: '' })).toMatchObject({ ok: false, reason: 'target' });
+    apply(room, { type: 'ready', id: a.id });
+    expect(room.phase).toBe('countdown');
+    expect(apply(room, { type: 'target', id: a.id, boss: 'dragon' })).toMatchObject({ ok: false, reason: 'busy' });
+  });
+});

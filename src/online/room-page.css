@@ -52,3 +52,8 @@ li input{width:6.5em}
 .state{color:var(--sub)}
 .state.on{color:#8ff2e7}
 li .state{margin-left:auto}
+.gear{color:var(--sub);font-size:12px;margin-left:auto;text-align:right}
+li .state{margin-left:0}
+#kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#targetText{color:var(--gold)}
+@media(max-width:540px){#kit{grid-template-columns:1fr}}

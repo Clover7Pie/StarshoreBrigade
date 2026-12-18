@@ -39,7 +39,14 @@
     </div>
     <p id="copied" role="status"></p>
     <p id="countdown" role="status" aria-live="polite"></p>
+    <p id="targetText"></p>
+    <label class="field" id="bossPick" hidden>討伐委託<select id="boss"></select></label>
     <ul id="members" aria-label="房間成員"></ul>
+    <section id="kit" aria-label="我的配裝">
+      <label class="field">英雄<select id="hero"></select></label>
+      <label class="field">武器<select id="weapon"></select></label>
+      <label class="field">被動<select id="passive"></select></label>
+    </section>
     <button id="ready" type="button" class="primary">準備開始</button>
     <button id="leave" type="button">退出房間</button>
   </section>

@@ -3,6 +3,8 @@ import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
 import { clampName, colorNames, displayNames, randomName } from './identity';
 import { RoomLink } from './net';
 import type { Room } from './room';
+import { describeBoss, describeLoadout, loadKit, type Choice } from './kit';
+import type { Loadout } from './room';
 import { beep, unlockAudio } from './sound';
 import { shieldTyping } from './typing';
 
@@ -31,6 +33,9 @@ function saveMine(mine: Mine) {
   try { localStorage.setItem(storeKey, JSON.stringify(mine)); } catch { /* 無法儲存就只用這一次 */ }
 }
 const mine = loadMine();
+// 房內更換的配裝只在這次房間有效，不會寫回存檔；每次回到大廳都重新讀存檔。
+let pick: Loadout;
+let boss = '';
 
 function alertText(text: string) {
   $('alert').textContent = text;
@@ -88,6 +93,34 @@ field.addEventListener('compositionend', () => { composing = false; commitName()
 field.addEventListener('input', event => { if (!(event as InputEvent).isComposing) commitName(); });
 field.addEventListener('change', () => { if (!composing && !clampName(field.value)) field.value = mine.name; });
 
+// ── 配裝與委託 ──
+function fill(select: HTMLSelectElement, choices: Choice[], value: string | null, none?: string) {
+  const options = choices.map(c => new Option(c.name, c.id, false, c.id === value));
+  if (none !== undefined) options.unshift(new Option(none, '', false, !value));
+  select.replaceChildren(...options);
+  // 存檔裡的選擇不在清單內時，維持第一個選項，避免送出自己沒有的東西。
+  if (value && !choices.some(c => c.id === value)) select.selectedIndex = 0;
+}
+const heroSelect = $<HTMLSelectElement>('hero'), weaponSelect = $<HTMLSelectElement>('weapon');
+const passiveSelect = $<HTMLSelectElement>('passive'), bossSelect = $<HTMLSelectElement>('boss');
+function readSave() {
+  const kit = loadKit();
+  boss = kit.bosses.some(c => c.id === kit.target) ? kit.target : kit.bosses[0]?.id ?? '';
+  fill(heroSelect, kit.heroes, kit.loadout.hero);
+  fill(weaponSelect, kit.weapons, kit.loadout.weapon);
+  fill(passiveSelect, kit.passives, kit.loadout.passive, '未裝備');
+  fill(bossSelect, kit.bosses, boss);
+  pick = { hero: heroSelect.value, weapon: weaponSelect.value, passive: passiveSelect.value || null };
+}
+readSave();
+for (const select of [heroSelect, weaponSelect, passiveSelect]) {
+  select.addEventListener('change', () => {
+    pick = { hero: heroSelect.value, weapon: weaponSelect.value, passive: passiveSelect.value || null };
+    link?.setLoadout(pick);
+  });
+}
+bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.setTarget(boss); });
+
 // ── 畫面切換 ──
 // 回到大廳；沒有原因就是自己退出。
 function showLobby(reason = '') {
@@ -98,6 +131,7 @@ function showLobby(reason = '') {
   $('lobby').hidden = false;
   $<HTMLButtonElement>('open').disabled = false;
   $('player').removeAttribute('disabled');
+  readSave();
   alertText(reason);
   paintColors();
   if (lobbyAvailable) void refresh();
@@ -137,6 +171,20 @@ function showRoom(room: Room, me: number) {
   }
   paintPassword(room.password);
   paintCountdown(room, before);
+  const me2 = room.members.find(m => m.id === me);
+  const idle = room.phase === 'room';
+  for (const select of [heroSelect, weaponSelect, passiveSelect]) select.disabled = !idle || !!me2?.ready;
+  // 以房主確認的配裝為準：更換被拒絕（例如剛好開始倒數）時，選單跟著回到實際內容。
+  if (me2 && me2.loadout.hero) {
+    heroSelect.value = me2.loadout.hero;
+    weaponSelect.value = me2.loadout.weapon;
+    passiveSelect.value = me2.loadout.passive ?? '';
+    pick = { hero: heroSelect.value, weapon: weaponSelect.value, passive: passiveSelect.value || null };
+  }
+  $('targetText').textContent = '討伐委託：' + describeBoss(room.target);
+  $('bossPick').hidden = me !== room.host;
+  bossSelect.disabled = !idle;
+  if (room.target) bossSelect.value = room.target;
   $('player').toggleAttribute('disabled', room.phase !== 'room');
   // 房主確認後的顏色才記到本機，被搶先選走的不會留下。
   const mineNow = room.members.find(m => m.id === me);
@@ -159,7 +207,8 @@ function showRoom(room: Room, me: number) {
     const dot = Object.assign(document.createElement('i'), { className: 'dot c' + member.color });
     const name = document.createElement('span');
     name.textContent = member.name;
-    item.append(dot, name);
+    const gear = Object.assign(document.createElement('small'), { className: 'gear', textContent: describeLoadout(member.loadout) });
+    item.append(dot, name, gear);
     if (labels.get(member.id)) item.append(Object.assign(document.createElement('small'),
       { className: 'twin', textContent: labels.get(member.id) }));
     if (member.id === room.host) item.append(Object.assign(document.createElement('small'), { textContent: '房主' }));
@@ -189,7 +238,7 @@ function begin() {
   return link = mineLink;
 }
 
-const profile = () => ({ name: mine.name, color: mine.color });
+const profile = () => ({ name: mine.name, color: mine.color, loadout: pick });
 
 function row(entry: RoomEntry) {
   const item = document.createElement('li');
@@ -251,7 +300,7 @@ $('create').addEventListener('submit', event => {
   // 設了密碼就在按下的當下複製，之後的連線過程可能超過瀏覽器允許複製的時限。
   pendingCopy = password ? copy(password) : undefined;
   const name = $<HTMLInputElement>('roomName').value.trim() || mine.name + '的房間';
-  begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value), password });
+  begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value), password, target: boss });
 });
 $('ready').addEventListener('click', () => {
   unlockAudio();
