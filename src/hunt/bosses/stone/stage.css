@@ -1,0 +1,18 @@
+html[data-boss="stone"] #round { --intent: #e2edb2; }
+html[data-boss="stone"] #rival { --shine: #bbdfc5; }
+#stage[data-condition="armor-broken"] .stoneBreak { visibility: visible; }
+html[data-effects="full"] #stage .stoneCloud {
+  animation: stoneCloud 9s ease-in-out infinite alternate;
+}
+html[data-effects="full"] #stage .stoneCloudLow { animation-delay: -4s; }
+html:not([data-effects="simple"]) #stage .stoneFalls { animation: stoneFalls 1.8s ease-in-out infinite alternate; }
+html:not([data-effects="simple"]) #stage.casting:not(.aiming) .stoneCloud {
+  animation: stoneWake .8s ease-out both;
+}
+html[data-effects="fast"] #stage.casting:not(.aiming) .stoneCloud { animation-duration: .32s; }
+@keyframes stoneCloud { to { transform: translateX(32px); } }
+@keyframes stoneFalls { to { opacity: .48; } }
+@keyframes stoneWake {
+  from { transform: translateX(30px) translateY(-3px); }
+  to { transform: translateX(-30px) translateY(14px); }
+}

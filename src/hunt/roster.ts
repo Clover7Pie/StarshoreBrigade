@@ -105,7 +105,13 @@ export const bosses = {
     name: '蒼岩玄龜', short: '玄龜', place: '浮空岩島', weak: thunder, resist: ice, fifth: '岩',
     blade: '玄武劍', art: '震嶽', passive: '不動如山', ore: '岩甲', core: '玄武核心',
     hint: '第一對破甲時傷害較低。把強攻留給第二對或追擊。',
-    ...stages('stone', ['岩甲', '山盾', '大地', '神山'], ['岩甲', '山岳之盾', '大地守護', '不動神山']),
+    forms: ['岩甲', '山盾', '大地', '神山'],
+    moves: [
+      { id: 'stone1', short: '岩甲', title: '岩甲', line: '岩甲合攏，第一對減傷 10%' },
+      { id: 'stone2', short: '山盾', title: '山岳之盾', line: '山脈護住軀體，第一對減傷 20%' },
+      { id: 'stone3', short: '大地', title: '大地守護', line: '岩層隆起，第一對減傷 30%' },
+      { id: 'stone4', short: '神山', title: '不動神山', line: '島嶼聚作神山，第一對減傷 40% 並加入岩牌' },
+    ],
   },
   eclipse: {
     name: '蝕日魔狼', short: '魔狼', place: '黯月荒原', weak: thunder, resist: dark, fifth: '蝕',
