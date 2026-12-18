@@ -1,51 +1,144 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
+import { clampName, colorNames, displayNames, randomName } from './identity';
 import { RoomLink } from './net';
 import type { Room } from './room';
+import { shieldTyping } from './typing';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let link: RoomLink | undefined;
 let refreshing = 0;
+let current: { room: Room; me: number } | undefined;
+
+// ── 本機記住的 ID 與顏色 ──
+const storeKey = 'starshore-online-profile';
+type Mine = { name: string; color: number };
+function loadMine(): Mine {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) ?? 'null');
+    const name = typeof saved?.name === 'string' ? clampName(saved.name) : '';
+    if (name && Number.isInteger(saved.color) && saved.color >= 0 && saved.color < colorNames.length) {
+      return { name, color: saved.color };
+    }
+  } catch { /* 沒有可用的紀錄就當作第一次進來 */ }
+  // 第一次進來：隨機動物名與顏色，讓玩家不必先想名字。
+  const fresh = { name: randomName(), color: Math.floor(Math.random() * colorNames.length) };
+  saveMine(fresh);
+  return fresh;
+}
+function saveMine(mine: Mine) {
+  try { localStorage.setItem(storeKey, JSON.stringify(mine)); } catch { /* 無法儲存就只用這一次 */ }
+}
+const mine = loadMine();
 
 function alertText(text: string) {
   $('alert').textContent = text;
   $('alert').hidden = text === '';
 }
 
+// ── 顏色 ──
+const swatches = colorNames.map((name, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'swatch c' + index;
+  button.setAttribute('aria-label', name);
+  button.append(Object.assign(document.createElement('span'), { className: 'ban', ariaHidden: 'true' }));
+  button.addEventListener('click', () => {
+    // 在房間裡要等房主確認才算數；還沒進房就直接記下。
+    if (link) link.pickColor(index);
+    else {
+      mine.color = index;
+      saveMine(mine);
+      paintColors();
+    }
+  });
+  return button;
+});
+$('colors').append(...swatches);
+
+function paintColors() {
+  const others = new Set(current?.room.members.filter(m => m.id !== current!.me).map(m => m.color));
+  const chosen = current?.room.members.find(m => m.id === current!.me)?.color ?? mine.color;
+  swatches.forEach((button, index) => {
+    const banned = others.has(index);
+    button.disabled = banned;
+    button.classList.toggle('banned', banned);
+    button.setAttribute('aria-pressed', String(index === chosen));
+    button.title = colorNames[index] + (banned ? '（已有人選了）' : '');
+  });
+}
+
+// ── ID ──
+const field = $<HTMLInputElement>('player');
+field.value = mine.name;
+let composing = false;
+// 輸入法選字期間不動文字，選字完成後才套用長度限制。
+function commitName() {
+  if (composing) return;
+  const name = clampName(field.value);
+  if (name !== field.value.trim()) field.value = name;
+  if (!name) return;
+  mine.name = name;
+  saveMine(mine);
+  link?.rename(name);
+}
+field.addEventListener('compositionstart', () => { composing = true; });
+field.addEventListener('compositionend', () => { composing = false; commitName(); });
+field.addEventListener('input', event => { if (!(event as InputEvent).isComposing) commitName(); });
+field.addEventListener('change', () => { if (!composing && !clampName(field.value)) field.value = mine.name; });
+
+// ── 畫面切換 ──
 // 回到大廳；沒有原因就是自己退出。
 function showLobby(reason = '') {
   link = undefined;
+  current = undefined;
   $('inside').hidden = true;
   $('lobby').hidden = false;
   $<HTMLButtonElement>('open').disabled = false;
   alertText(reason);
+  paintColors();
   if (lobbyAvailable) void refresh();
 }
 
-function showRoom(room: Room, _me?: number) {
+function showRoom(room: Room, me: number) {
+  current = { room, me };
+  // 房主確認後的顏色才記到本機，被搶先選走的不會留下。
+  const mineNow = room.members.find(m => m.id === me);
+  if (mineNow && mineNow.color !== mine.color) {
+    mine.color = mineNow.color;
+    saveMine(mine);
+  }
   $('lobby').hidden = true;
   $('inside').hidden = false;
   $('title').textContent = room.name;
   $('count').textContent = `${room.members.length} / ${room.capacity} 人`;
+  const labels = new Map(displayNames(room.members).map(row => [row.id, row.suffix]));
   $('members').replaceChildren(...room.members.map(member => {
     const item = document.createElement('li');
-    item.textContent = member.name;
+    const dot = Object.assign(document.createElement('i'), { className: 'dot c' + member.color });
+    const name = document.createElement('span');
+    name.textContent = member.name;
+    item.append(dot, name);
+    if (labels.get(member.id)) item.append(Object.assign(document.createElement('small'),
+      { className: 'twin', textContent: labels.get(member.id) }));
     if (member.id === room.host) item.append(Object.assign(document.createElement('small'), { textContent: '房主' }));
     return item;
   }));
+  paintColors();
 }
 
 // 一次只留一條連線：換新的之前先結束舊的，舊連線遲來的通知不能影響新的。
 function begin() {
   link?.leave();
-  const mine: RoomLink = new RoomLink({
-    update: (room, me) => { if (link === mine) showRoom(room, me); },
-    failed: reason => { if (link === mine) showLobby(reason); },
+  const mineLink: RoomLink = new RoomLink({
+    update: (room, me) => { if (link === mineLink) showRoom(room, me); },
+    failed: reason => { if (link === mineLink) showLobby(reason); },
+    notice: text => { if (link === mineLink) alertText(text); },
   });
-  return link = mine;
+  return link = mineLink;
 }
 
-const profile = () => ({ name: $<HTMLInputElement>('player').value.trim() || '冒險者' });
+const profile = () => ({ name: mine.name, color: mine.color });
 
 function row(entry: RoomEntry) {
   const item = document.createElement('li');
@@ -56,7 +149,6 @@ function row(entry: RoomEntry) {
   const join = document.createElement('button');
   join.type = 'button';
   join.textContent = '加入';
-  join.setAttribute('aria-label', '加入');
   join.addEventListener('click', () => {
     alertText('');
     void begin().join(profile(), entry.id);
@@ -85,13 +177,14 @@ $('create').addEventListener('submit', event => {
   event.preventDefault();
   alertText('');
   $<HTMLButtonElement>('open').disabled = true;
-  const me = profile();
-  const name = $<HTMLInputElement>('roomName').value.trim() || me.name + '的房間';
-  begin().open(me, { name, capacity: Number($<HTMLSelectElement>('capacity').value) });
+  const name = $<HTMLInputElement>('roomName').value.trim() || mine.name + '的房間';
+  begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value) });
 });
 $('leave').addEventListener('click', () => { link?.leave(); showLobby(); });
 // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。
 addEventListener('pagehide', () => link?.leave());
+shieldTyping();
+paintColors();
 
 if (lobbyAvailable) void refresh();
 else {

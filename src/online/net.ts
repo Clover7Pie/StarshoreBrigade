@@ -2,19 +2,23 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, type Profile, type Room } from './room';
+import { apply, createRoom, type Command, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 export type Callbacks = {
   update(room: Room, me: number): void;
   // 建房或加入沒成功，或房間已經結束。
   failed(reason: string): void;
+  // 不影響連線的提醒，例如改選的顏色被別人先選走。
+  notice(text: string): void;
 };
 
-type ToHost = { type: 'hello'; version: string; profile: Profile } | { type: 'bye' } | { type: 'ping' };
+type ToHost =
+  | { type: 'hello'; version: string; profile: Profile } | { type: 'bye' } | { type: 'ping' }
+  | { type: 'rename'; name: string } | { type: 'color'; color: number };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
-  | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' };
+  | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -52,6 +56,9 @@ export class RoomLink {
   private wait?: ReturnType<typeof setTimeout>;
   private pulse = setInterval(() => this.heartbeat(), heartbeatEvery);
   private seen = new WeakMap<DataConnection, number>();
+  private edits = new WeakMap<DataConnection, number[]>();
+  // 訪客在拿到席位前改的身分，拿到席位後補送。
+  private want: { name?: string; color?: number } = {};
   // 房主專用
   private guests = new Map<number, DataConnection>();
   private token = hex(24);
@@ -130,19 +137,60 @@ export class RoomLink {
       if (this.closed || !this.room || !message) return;
       this.seen.set(conn, performance.now());
       if (!id) {
-        if (message.type !== 'hello' || !message.profile) return;
+        const profile = message.type === 'hello' ? message.profile : undefined;
+        if (message.type !== 'hello' || !profile || typeof profile.name !== 'string'
+          || typeof message.version !== 'string') return;
         clearTimeout(deadline);
-        const result = apply(this.room, { type: 'join', profile: { name: String(message.profile.name) },
-          version: String(message.version) });
+        const result = apply(this.room, { type: 'join', version: message.version,
+          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined } });
         if (!result.ok) return reject(result.message);
         id = result.id;
         this.guests.set(id, conn);
         send(conn, { type: 'welcome', id });
         this.publish();
-      } else if (this.guests.get(id) === conn && message.type === 'bye') this.drop(id, conn);
+      } else if (this.guests.get(id) !== conn) return;
+      else if (message.type === 'bye') this.drop(id, conn);
+      else if (message.type === 'rename' && typeof message.name === 'string' && this.allow(conn)) {
+        this.edit(id, { type: 'rename', id, name: message.name }, conn);
+      } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
+        this.edit(id, { type: 'color', id, color: message.color }, conn);
+      }
     });
     conn.on('close', () => { clearTimeout(deadline); this.drop(id, conn); });
     conn.on('error', () => this.drop(id, conn));
+  }
+
+  // 每個訪客每秒最多改 10 次，避免用改名灌爆房主的廣播。
+  private allow(conn: DataConnection) {
+    const now = performance.now();
+    const recent = (this.edits.get(conn) ?? []).filter(at => now - at < 1000);
+    this.edits.set(conn, recent);
+    if (recent.length >= 10) return false;
+    recent.push(now);
+    return true;
+  }
+
+  // 身分永遠取自連線本身，不採信訪客自己寫的編號。
+  private edit(id: number, command: Command, conn?: DataConnection) {
+    if (this.closed || !this.room) return;
+    const result = apply(this.room, command);
+    if (result.ok) this.publish();
+    else if (conn) send(conn, { type: 'denied', message: result.message });
+    else this.ui.notice(result.message);
+  }
+
+  /** 改 ID。房主直接生效，訪客由房主裁決。 */
+  rename(name: string) {
+    if (this.isHost()) this.edit(this.me, { type: 'rename', id: this.me, name });
+    else if (this.ready) send(this.host, { type: 'rename', name });
+    else this.want.name = name;
+  }
+
+  /** 改選顏色，被別人先選走時會收到提醒。 */
+  pickColor(color: number) {
+    if (this.isHost()) this.edit(this.me, { type: 'color', id: this.me, color });
+    else if (this.ready) send(this.host, { type: 'color', color });
+    else this.want.color = color;
   }
 
   private drop(id: number, conn: DataConnection) {
@@ -200,10 +248,14 @@ export class RoomLink {
         clearTimeout(this.wait);
         this.ready = true;
         this.me = message.id;
+        if (this.want.name !== undefined) send(conn, { type: 'rename', name: this.want.name });
+        if (this.want.color !== undefined) send(conn, { type: 'color', color: this.want.color });
+        this.want = {};
       } else if (message.type === 'state') {
         this.room = message.room;
         this.ui.update(message.room, this.me);
-      } else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
+      } else if (message.type === 'denied') this.ui.notice(message.message);
+      else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
     conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
     conn.on('error', () => this.fail(describeError('webrtc')));

@@ -115,3 +115,72 @@ describe('人數上限', () => {
     expect(open(capacity).capacity).toBe(capacity);
   });
 });
+
+describe('顏色', () => {
+  const join = (room: ReturnType<typeof open>, name: string, color?: number) =>
+    apply(room, { type: 'join', profile: { name, color }, version: '0.0.1' });
+  const colorOf = (room: ReturnType<typeof open>, name: string) => room.members.find(m => m.name === name)?.color;
+
+  it('進房者要的顏色已被選走，就改拿第一個沒人用的顏色', () => {
+    const room = open();
+    room.members[0].color = 0;
+    join(room, '甲', 0);
+    join(room, '乙', 1);
+    join(room, '丙', 1);
+    expect(['房主', '甲', '乙', '丙'].map(name => colorOf(room, name))).toEqual([0, 1, 2, 3]);
+  });
+
+  it('沒指定顏色時也會拿到沒人用的顏色', () => {
+    const room = open();
+    join(room, '甲');
+    expect(new Set(room.members.map(member => member.color)).size).toBe(2);
+  });
+
+  it('可以改選沒人用的顏色，已被他人選走的不行', () => {
+    const room = open();
+    join(room, '甲', 5);
+    const [host, guest] = room.members;
+    expect(apply(room, { type: 'color', id: host.id, color: 5 })).toMatchObject({ ok: false, reason: 'color' });
+    expect(apply(room, { type: 'color', id: host.id, color: 11 }).ok).toBe(true);
+    expect(host.color).toBe(11);
+    // 對方離開後，那個顏色又能選。
+    apply(room, { type: 'leave', id: guest.id });
+    expect(apply(room, { type: 'color', id: host.id, color: 5 }).ok).toBe(true);
+  });
+
+  it('不存在的顏色或不在房內的人都被拒絕', () => {
+    const room = open();
+    expect(apply(room, { type: 'color', id: room.host, color: 12 })).toMatchObject({ ok: false, reason: 'color' });
+    expect(apply(room, { type: 'color', id: room.host, color: 1.5 })).toMatchObject({ ok: false, reason: 'color' });
+    expect(apply(room, { type: 'color', id: 99, color: 3 })).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  it('選自己現在的顏色不算衝突', () => {
+    const room = open();
+    const color = room.members[0].color;
+    expect(apply(room, { type: 'color', id: room.host, color }).ok).toBe(true);
+  });
+});
+
+describe('改 ID', () => {
+  it('改名後成員列表立即使用新名字，並依 16 字元寬度限制', () => {
+    const room = open();
+    expect(apply(room, { type: 'rename', id: room.host, name: '  新名字  ' }).ok).toBe(true);
+    expect(names(room)).toEqual(['新名字']);
+    apply(room, { type: 'rename', id: room.host, name: '小'.repeat(12) });
+    expect(names(room)).toEqual(['小'.repeat(8)]);
+  });
+
+  it('空白名字被拒絕，原名字保留', () => {
+    const room = open();
+    expect(apply(room, { type: 'rename', id: room.host, name: '   ' })).toMatchObject({ ok: false, reason: 'name' });
+    expect(names(room)).toEqual(['房主']);
+  });
+
+  it('進房時過長的名字也會被截斷，空白名字改用預設名', () => {
+    const room = open();
+    apply(room, { type: 'join', profile: { name: 'x'.repeat(40) }, version: '0.0.1' });
+    apply(room, { type: 'join', profile: { name: '  ' }, version: '0.0.1' });
+    expect(names(room)).toEqual(['房主', 'x'.repeat(16), '冒險者']);
+  });
+});
