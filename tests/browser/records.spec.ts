@@ -89,7 +89,6 @@ for (const [name, passive, retry] of [
     await press(page.locator('.loot'));
     await expect(page.locator('.recipe b')).toHaveText(['4 / 3', '1 / 1']);
     await port('鍛造並裝備');
-    await press(page.locator('#school'));
-    await expect(page.locator('.mastery b')).toHaveText('5 點');
+    await expect(page.locator('.recipe b')).toHaveText(['1', '0']);
   });
 }

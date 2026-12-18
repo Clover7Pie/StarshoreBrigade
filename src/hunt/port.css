@@ -272,29 +272,18 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
 }
 @media(max-width:370px){.tryTools{grid-template-columns:85px 1fr}.tryTools .primary{font-size:14px}#trialRack small{font-size:10px}#dojo{padding:13px}#practiceHand .card{border-width:1px}.rangeBox{padding:8px}}
 
-/* 1P 的主動技與劍術熟練度 */
+/* 道場試招 */
 #notice{pointer-events:none}
 .tryTools:has(>button:nth-child(3)){grid-template-columns:.85fr 1fr 1.8fr;gap:6px}
-.studyNote{min-height:3.2em}
-.mastery{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
-.mastery h2,.lesson h2{font:700 clamp(20px,1.8vw,28px) var(--type);letter-spacing:.06em}
-.mastery h2 b{font:700 .85em system-ui;color:var(--gold)}
-.mastery p{font-size:13px;color:var(--sub)}
-.marks{display:flex;gap:4px;width:100%;margin-top:4px}
-.marks i{flex:1;height:7px;border-radius:2px;background:#193851;box-shadow:inset 0 1px 3px #06122899}
-.marks i:nth-child(4){margin-right:5px}
-.marks .lit{background:linear-gradient(#fff0ad,#f7b763);box-shadow:0 0 8px #ffdb7836}
 .lessons .sigil{height:clamp(60px,10dvh,108px);width:58%;margin:7px auto}
 .lesson{display:flex;align-items:center;gap:4%;padding:clamp(14px,2.6dvh,28px) 4%;background:linear-gradient(90deg,#203e57bb,#19364b55);border-block:1px solid var(--line)}
-.lesson h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
+.lesson h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font:700 clamp(20px,1.8vw,28px) var(--type);letter-spacing:.06em}
 .lesson small{color:var(--tone);font:600 14px system-ui;letter-spacing:.04em}
 .lesson p{margin-top:6px}
 .diagram{display:flex;flex:0 0 39%;gap:4px}
 .diagram .card{margin:0;flex:1;aspect-ratio:.7;display:flex;align-items:center;justify-content:center;border-radius:4px;filter:saturate(.6) brightness(.68)}
 .diagram .card svg{width:78%;height:80%}
 .diagram .cut{filter:brightness(1.25);outline:2px solid #ffdf85;translate:0 -11%;box-shadow:0 0 10px var(--wash)}
-.studyLink{display:flex;align-items:center;gap:8px;background:#0b3946;border-color:#347678;color:var(--aqua);padding:10px 14px;font-size:15px}
-.studyLink span{margin-left:auto;color:var(--gold)}
 #trialRack .sigil{height:clamp(40px,4.5vw,64px);width:clamp(40px,4.5vw,64px);padding:5px}
 @media(max-width:1020px),(orientation:portrait),(max-height:485px){
  #loadout{left:12px;bottom:12px;gap:7px}
@@ -304,9 +293,7 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  #worn .icon{width:36px;height:36px}
  #currentSkill .sigil{width:30px;height:36px}
  nav button{gap:6px;letter-spacing:.04em}
- .mastery p{font-size:12px}
  .lesson small{font-size:12px}
- .studyLink{font-size:13px;padding:7px}
 }
 @media(max-width:750px),(max-width:940px) and (min-height:486px) and (orientation:landscape){
  #loadout{left:8px;gap:4px}
@@ -322,24 +309,18 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  .lesson{padding-block:14px}
  .lesson h2{gap:4px 7px;font-size:17px}
  .diagram{gap:3px}
- .studyLink{gap:4px;font-size:12px}
 }
 @media(max-width:355px){
- nav button svg,.studyLink svg{display:none}
+ nav button svg{display:none}
  .tryTools:has(>button:nth-child(3)) button{font-size:13px;padding-inline:2px}
  .diagram{flex-basis:36%}
  .lesson h2,.lesson small{letter-spacing:0}
 }
 @media(max-height:650px) and (orientation:landscape){
- .mastery h2,.lesson h2{font-size:17px}
+ .lesson h2{font-size:17px}
  .lesson{padding-block:10px}
- .mastery{gap:4px 8px}
- .mastery p,.lesson p,.studyNote{font-size:12px;line-height:1.4}
- .studyNote{min-height:2.8em}
- .marks{margin-top:1px}
- .marks i{height:5px}
+ .lesson p,.studyNote{font-size:12px;line-height:1.4}
  .lessons .sigil{height:10dvh;margin:4px auto}
- .studyLink{font-size:12px;padding:6px 10px}
 }
 @media(max-height:510px) and (orientation:landscape){
  .lessons .sigil{height:10dvh;grid-row:1/3;width:86%;margin:3px auto}
@@ -347,7 +328,6 @@ touch-action:none;transition:translate .13s,filter .13s,opacity .13s}
  .lesson p{margin-top:3px}
  .diagram{flex-basis:34%}
  .diagram .card{aspect-ratio:.85}
- .studyLink{padding-block:4px;min-height:28px}
  #trialRack .sigil{width:32px;height:32px;padding:2px}
 }
 @media(max-height:345px) and (orientation:landscape){

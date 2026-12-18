@@ -15,7 +15,7 @@ import { bosses, elements } from './roster';
 import { commissions } from './commissions';
 import town from '../../docs/art/lobby.png';
 import { swords, validPair, cascade, resolveMove, deal } from './rules';
-import { skillIds, skills, equippedSkill, mastery, recipe, skillOptions, validTarget } from './skills';
+import { skillIds, skills, recipe, skillOptions, validTarget } from './skills';
 import { heroes, heroIds, replayOpening } from './heroes';
 import { portraitBox, portraits } from './portraits';
 import { skillFlash, swordFlash } from './sword-flash';
@@ -119,35 +119,22 @@ function smith(){
 }
 const skillIcon=id=>icon('ic'+skills[id].element,'sigil');
 function school(){
- const points=mastery(save),spec=skills[lesson],locked=points<spec.unlock;
- const max=skills[skillIds.at(-1)].unlock;
- const marks=Array.from({length:max},(_,i)=>'<i class="'+(i<points?'lit':'')+'"></i>').join('');
+ const spec=skills[lesson];
  const targets=spec.span===0?[2]:[1,1+spec.span];
  const example=[3,0,1,2,3].map((c,i)=>'<span data-c="'+c+'" class="card '+(targets.includes(i)?'cut':'')+'">'+icon('ic'+c)+'</span>').join('');
- const canEquip=!locked&&lesson!==save.skill;
+ const canEquip=lesson!==save.skill;
  const back=fromReport?primary('report','回到結算'):primary('quests','返回委託');
  const returnButton=fromReport&&canEquip?'<button class="secondary" data-go="report">回結算</button>':'';
- return '<div class="mastery"><h2>劍術熟練度 <b>'+points+' 點</b></h2><p>所有武器共用，每份素材、每顆核心各加 1 點</p>'+
- '<div class="marks" aria-hidden="true">'+marks+'</div></div>'+
- '<div class="shelf lessons" role="group" aria-label="選擇主動技">'+skillIds.map(id=>{
-   const s=skills[id],state=id===save.skill?'裝備中':points>=s.unlock?'可裝備':s.unlock+' 點解鎖';
+ return '<div class="shelf lessons" role="group" aria-label="選擇主動技">'+skillIds.map(id=>{
+   const s=skills[id],state=id===save.skill?'裝備中':'可裝備';
    return '<button class="item" data-go="lesson" data-skill="'+id+'" '+pressed(lesson===id)+'>'+
      skillIcon(id)+'<b>'+s.name+'</b><small>'+state+'</small></button>';
  }).join('')+'</div>'+
  '<section class="lesson" data-skill="'+lesson+'"><div class="diagram" aria-hidden="true">'+example+'</div>'+
  '<div><h2>'+spec.name+'<small>'+symbols[spec.element]+'牌充能</small></h2><p>'+spec.rule+'。</p></div></section>'+
- '<p class="studyNote">'+(locked?'還差 '+(spec.unlock-points)+' 點解鎖，可先試招。':'')+
- '道場裝備只用於試招。討伐時依各排選角決定技能。</p>'+
+ '<p class="studyNote">道場裝備用於試招。討伐主動技由各席角色決定。</p>'+
  '<div class="tryTools">'+returnButton+'<button class="secondary" data-go="practice">同牌試招</button>'+
  (canEquip?primary('learn','裝備'+spec.name):back)+'</div>';
-}
-function progress(t){
- const points=mastery(save),gain=t.paid+Number(t.won);
- const unlocked=skillIds.find(id=>skills[id].unlock>points-gain&&skills[id].unlock<=points);
- const next=skillIds.find(id=>skills[id].unlock>points);
- const label=unlocked?'解鎖'+skills[unlocked].name:next?'再 '+(skills[next].unlock-points)+' 點解鎖'+skills[next].name:'已學會全部技能';
- return '<button class="studyLink" data-go="school" data-skill="'+(unlocked||next||save.skill)+'">'+
-   icon('arts')+'劍術熟練度 ＋'+gain+'<span>'+label+' ›</span></button>';
 }
 // 只呈現本次回港的那一波。戰鬥數值不寫入編成或下一次討伐。
 function waveReport(){
@@ -176,7 +163,7 @@ function report(){
  '<div class="summary">'+[[t.peak,'本場最高連消'],[r.best||'—','歷來最高連消'],[r.wins,'累計討伐成功']].map(([n,label])=>'<div class="stat"><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
  huntSummary(id)+
  '<div class="recipe" data-kind="'+id+'">'+line('scale','＋'+t.paid,d.ore,'',t.paid>0)+line('gem','＋'+Number(t.won),d.core,'',t.won)+'</div>'+
- '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p>'+progress(t)+'</div>'+
+ '<p>'+desc+(craftable(id)?' 可以鍛造'+d.blade+'。':'')+'</p></div>'+
   (t.opening?'<div class="tryTools"><button class="secondary" data-go="review">實戰試劍</button>':'')+
   (craftable(id)?primary('recipe','鍛造'+d.blade):primary('start','再次討伐'))+
   (t.opening?'</div>':'')+
@@ -287,12 +274,11 @@ $('port').addEventListener('click',e=>{
    render('[data-go="codexForm"][data-form="'+codexForm+'"]');break;
   case 'school':
    if(mode!=='school')fromReport=mode==='report';
-   lesson=btn.dataset.skill||save.skill;
+   lesson=save.skill;
    show('school');break;
   case 'lesson':lesson=btn.dataset.skill;render('[data-go="lesson"][data-skill="'+lesson+'"]');break;
   case 'practice':openDojo(lesson);break;
   case 'learn':
-   if(equippedSkill(lesson,mastery(save))!==lesson)return;
    save.skill=lesson;write();render('.primary');tell('道場已裝備'+skills[lesson].name);break;
   case 'report':show('report');break;
   case 'forge':forge(weapons.find(craftable)||save.target);break;
@@ -422,7 +408,7 @@ function resetTrial(){
  const target=data[reviewing?lastHunt.boss:save.target];
  symbols[4]=target.fifth;
  dojo.querySelector('.dojoNote').textContent=active
-   ?'可試用未解鎖的主動技。從滿充能、0 連開始，第一刀每張 1 點，合攏後才計連。試招不改變裝備和熟練度。'
+   ?'從滿充能、0 連開始，第一刀每張 1 點，合攏後才開始計算連消。'
    :target.name+'・'+affinityText(target)+'。所有劍都可試用。只計第一對和連消，不含追擊。換劍會還原這手牌，不消耗素材。';
  const effects=!active&&reviewing?[replay.enraged?'狂暴':replay.hero==='homura'?'燃燒':'',
    replay.passive?passiveName(replay.passive):''].filter(Boolean):[];

@@ -44,15 +44,16 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'))).toBe(before);
 });
 
-test('同牌試招可比較三招，未解鎖仍能試用且不寫入進度', async ({ page }, info) => {
+test('新進度可同牌試用並裝備三招，試招本身不寫入進度', async ({ page }, info) => {
   const press = pressWith(info.project.use.hasTouch);
   await page.goto('/');
   const saved = () => page.evaluate(() => localStorage.getItem('starshore.hunt.port.25'));
   const before = await saved();
   await press(page.locator('#school'));
-  await expect(page.locator('.mastery b')).toHaveText('0 點');
+  await expect(page.locator('#content')).not.toContainText('熟練度');
+  await expect(page.locator('.lessons small')).toHaveText(['裝備中', '可裝備', '可裝備']);
   await press(page.locator('[data-go="lesson"][data-skill="frost"]'));
-  await expect(page.locator('[data-go="learn"]')).toHaveCount(0);
+  await expect(page.locator('[data-go="learn"]')).toBeEnabled();
   await press(page.locator('[data-go="practice"]'));
   const cards = page.locator('#practiceHand .card');
   const row = await colors(cards);
@@ -73,6 +74,9 @@ test('同牌試招可比較三招，未解鎖仍能試用且不寫入進度', as
   await press(page.locator('#back'));
   await expect(page.locator('#currentSkill')).toContainText('迅雷斬');
   expect(await saved()).toBe(before);
+  await press(page.locator('[data-go="learn"]'));
+  await page.reload();
+  await expect(page.locator('#currentSkill')).toContainText('霜月斬');
 });
 
 test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', async ({ page }, info) => {
@@ -166,10 +170,10 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
     await press(battle.locator('#advance'));
   }
   await expect(page.locator('.recap h2')).toHaveText('討伐成功');
-  await expect(page.locator('.studyLink')).toContainText('熟練度 ＋4');
-  await expect(page.locator('.studyLink')).toContainText('解鎖烈焰斬');
-  await press(page.locator('.studyLink'));
-  await expect(page.locator('.mastery b')).toHaveText('4 點');
+  await expect(page.locator('.recap')).not.toContainText('熟練度');
+  await expect(page.locator('.recap .recipe b')).toHaveText(['＋3', '＋1']);
+  await press(page.locator('#school'));
+  await press(page.locator('[data-go="lesson"][data-skill="flame"]'));
   await press(page.locator('[data-go="learn"]'));
   await press(page.locator('[data-go="report"]'));
   await press(page.locator('[data-go="review"]'));
@@ -182,9 +186,6 @@ test('雙人巨蟹四階討伐，重試不重領，回港試劍與鍛造後帶�
   await page.reload();
   await expect(page.locator('#worn')).toContainText('赤潮劍');
   await expect(page.locator('#currentSkill')).toContainText('烈焰斬');
-  await press(page.locator('#currentSkill'));
-  await expect(page.locator('.mastery b')).toHaveText('4 點');
-  await press(page.locator('#quests'));
   await press(page.locator('[data-go="start"]'));
   await expect(battle.locator('html')).toHaveAttribute('data-skin', 'crab');
   await expect(battle.locator('#lane0 .active')).toContainText('迅雷斬');
@@ -295,7 +296,6 @@ for (const [dojo, hero, title, suit, element] of [
     }, element);
     await page.goto('/');
     await press(page.locator('#school'));
-    await expect(page.locator('.mastery b')).toHaveText('8 點');
     if (dojo !== 'thunder') {
       await press(page.locator('[data-go="lesson"][data-skill="' + dojo + '"]'));
       await press(page.locator('[data-go="learn"]'));
@@ -795,7 +795,7 @@ test('縮編後完成一波並回港，重開換委託仍保留四席的選角�
 for (const [version, wear, blade, span] of [
   ['20', 'crab', '赤潮劍', 1], ['21', 'dragon', '月華劍', 2],
 ] as const) {
-  test('第 ' + version + ' 版存檔保留熟練度、討伐紀錄與' + blade + '，只補缺漏或無效席位', async ({ page }, info) => {
+  test('第 ' + version + ' 版存檔保留道場選招、討伐紀錄與' + blade + '，只補缺漏或無效席位', async ({ page }, info) => {
     const press = pressWith(info.project.use.hasTouch);
     await page.addInitScript(({ version, wear }) => {
       if (parent !== window) {
@@ -826,8 +826,6 @@ for (const [version, wear, blade, span] of [
     await expect(page.locator('.quest h2')).toContainText('討伐 3 次跳階 1 次');
     await press(page.locator('#forge'));
     await expect(page.locator('.recipe b')).toHaveText(['5', '2']);
-    await press(page.locator('#school'));
-    await expect(page.locator('.mastery b')).toHaveText('15 點');
     await press(page.locator('#quests'));
     await press(page.locator('[data-go="start"]'));
     const battle = page.frameLocator('iframe');

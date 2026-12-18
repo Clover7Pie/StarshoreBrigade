@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cascade, deal, resolveMove, validPair } from '../../src/hunt/rules';
 import { attackPath } from '../../src/hunt/attack-path';
 import { defenseResult, iceShield, outside, selectFlames, wantsFlames, handMove, activeReady, wantsRage, payHealth, absorbDark, followUp, chargeAfter, heroIds, partyFor, selectThunder, surgeAllowed, thunderTargets } from '../../src/hunt/heroes';
-import { equippedSkill, mastery, skillOptions, validTarget } from '../../src/hunt/skills';
+import { equippedSkill, skillOptions, validTarget } from '../../src/hunt/skills';
 
 describe('公會討伐和試劍共用的出招規則', () => {
   it('旅劍配同色，赤潮配相鄰，月華隔一張。第二對只保留同色及引雷', () => {
@@ -43,26 +43,12 @@ describe('公會討伐和試劍共用的出招規則', () => {
     });
 });
 
-describe('劍術熟練度與主動技', () => {
-  const empty = { ore: 0, core: 0, owned: false };
-  const forged = { ...empty, owned: true };
-
-  it('兩個委託共用點數，分段報酬也算，鍛造不會扣掉熟練度', () => {
-    const loot = { ore: 3, core: 1, owned: false };
-    const partial = { ...empty, ore: 2 };
-    expect(mastery({ crab: empty, dragon: empty })).toBe(0);
-    expect(mastery({ crab: partial, dragon: loot })).toBe(6);
-    expect(mastery({ crab: partial, dragon: forged })).toBe(6);
-    expect(mastery({ crab: forged, dragon: forged })).toBe(8);
-  });
-
-  it('舊存檔、未知或未解鎖的招式回到迅雷斬', () => {
-    expect(equippedSkill(undefined, 8)).toBe('thunder');
-    expect(equippedSkill('unknown', 8)).toBe('thunder');
-    expect(equippedSkill('flame', 3)).toBe('thunder');
-    expect(equippedSkill('flame', 4)).toBe('flame');
-    expect(equippedSkill('frost', 7)).toBe('thunder');
-    expect(equippedSkill('frost', 8)).toBe('frost');
+describe('道場主動技', () => {
+  it('保留有效的道場招式，缺漏或無效時預設為迅雷斬', () => {
+    expect(equippedSkill(undefined)).toBe('thunder');
+    expect(equippedSkill('unknown')).toBe('thunder');
+    expect(equippedSkill('flame')).toBe('flame');
+    expect(equippedSkill('frost')).toBe('frost');
   });
 
   it('單斬只選一張。雙斬允許反向選取，同色和雷牌都不能跳過距離限制', () => {

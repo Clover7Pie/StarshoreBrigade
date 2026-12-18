@@ -24,8 +24,7 @@ test('四姬集結首次升版保留原檔與初始編成，重開不覆寫備�
   await page.locator('[data-n="4"]').click();
   await page.reload();
   await expect(page.locator('[data-seat="3"]')).toContainText('4P 手動');
-  await page.locator('#school').click();
-  await expect(page.locator('.mastery b')).toHaveText('15 點');
+  await expect(page.locator('#currentSkill')).toContainText('霜月斬');
   expect(await raw(backup)).toBe(original);
   const save = JSON.parse((await raw(current))!);
   expect(save).toMatchObject({

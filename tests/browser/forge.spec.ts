@@ -89,9 +89,6 @@ for (const group of [blades.slice(0, 4), blades.slice(4, 8), blades.slice(8)]) {
       await port('返回委託');
     }
     await page.reload();
-    await port('劍術道場');
-    await expect(page.locator('.mastery b')).toHaveText((team * 6) + ' 點');
-    await port('返回委託');
     await port('出發討伐');
     const battle = page.frameLocator('iframe');
     await press(battle.locator('#skipCast'));

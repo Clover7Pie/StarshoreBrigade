@@ -1,28 +1,18 @@
 import { cascade, thunder } from './rules';
-import { bossIds, type BossId } from './roster';
 
 export const maxCharge = 20;
 export const skills = {
-  thunder: { name: '迅雷斬', element: thunder, span: 0, unlock: 0, rule: '任選一張牌' },
-  flame: { name: '烈焰斬', element: 0, span: 1, unlock: 4, rule: '選相鄰兩張，不限顏色' },
-  frost: { name: '霜月斬', element: 1, span: 2, unlock: 8, rule: '選隔一張的兩張牌，不限顏色' },
+  thunder: { name: '迅雷斬', element: thunder, span: 0, rule: '任選一張牌' },
+  flame: { name: '烈焰斬', element: 0, span: 1, rule: '選相鄰兩張，不限顏色' },
+  frost: { name: '霜月斬', element: 1, span: 2, rule: '選隔一張的兩張牌，不限顏色' },
 } as const;
 export type Skill = keyof typeof skills;
 export const skillIds = Object.keys(skills) as Skill[];
 
 export const recipe = { ore: 3, core: 1 };
-type Materials = { ore: number; core: number; owned: boolean };
 
-// 每把首領武器只能鍛造一次。加回用掉的素材，舊存檔與重試都沿用原本的領獎紀錄。
-export function mastery(save: Partial<Record<BossId, Materials>>) {
-  return bossIds.reduce((sum, id) => {
-    const item = save[id];
-    return item ? sum + item.ore + item.core + (item.owned ? recipe.ore + recipe.core : 0) : sum;
-  }, 0);
-}
-
-export function equippedSkill(id: unknown, points: number): Skill {
-  return skillIds.find(key => key === id && skills[key].unlock <= points) ?? 'thunder';
+export function equippedSkill(id: unknown): Skill {
+  return skillIds.find(key => key === id) ?? 'thunder';
 }
 
 // 主動技不使用武器或引雷的配對例外，同色牌也要符合指定距離。
