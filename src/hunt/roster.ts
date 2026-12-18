@@ -117,7 +117,13 @@ export const bosses = {
     name: '蝕日魔狼', short: '魔狼', place: '黯月荒原', weak: thunder, resist: dark, fifth: '蝕',
     blade: '蝕日劍', art: '日月', passive: '孤狼之魂', ore: '黑鬃', core: '蝕日核心',
     hint: '天象每波交替。日蝕強化火、雷，月蝕強化冰、暗。',
-    ...stages('eclipse', ['暮色', '血月', '黑日', '日蝕'], ['暮色降臨', '血月狼嚎', '黑日降臨', '永恆日蝕']),
+    forms: ['暮色', '血月', '黑日', '日蝕'],
+    moves: [
+      { id: 'eclipse1', short: '暮色', title: '暮色降臨', line: '灰燼沿地面升起，天象屬性增傷 10%' },
+      { id: 'eclipse2', short: '血月', title: '血月狼嚎', line: '狼嚎喚醒蝕輪，天象屬性增傷 15%' },
+      { id: 'eclipse3', short: '黑日', title: '黑日降臨', line: '黑焰壓過餘光，天象屬性增傷 20%' },
+      { id: 'eclipse4', short: '日蝕', title: '永恆日蝕', line: '日月兩輪交疊，天象屬性增傷 25% 並加入蝕牌' },
+    ],
   },
 } as const satisfies Record<string, Boss>;
 

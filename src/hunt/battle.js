@@ -172,6 +172,7 @@ const nextSpell=()=>spellAt(enemyId,formAt(boss,crew),crew,dragonCards.length);
 const labelFor=spell=>roman[spell.form]+' '+forms[spell.form];
 const bonusText=s=>s.bonus?'（含追加 '+s.bonus+' 張）':'';
 const forecast=s=>s.title+'　每人 '+s.size+' 張'+bonusText(s);
+const mechanicForecast=()=>battle.forecast?.(encounter,nextSpell().form)??'';
 function setForm(i){
   stage.dataset.form=i;
   if(simulation?.headless)return;
@@ -1096,6 +1097,11 @@ function tipText(){
 }
 function refreshView(){
   if(battle.stageState)stage.dataset.condition=battle.stageState(encounter);
+  if(battle.forecast){
+    const prediction=$('mechanicForecast');
+    prediction.hidden=false;
+    prediction.textContent=mechanicForecast();
+  }
   $('bossLife').classList.toggle('clutch',canFinishEarly());
   $('dh').textContent=boss+' / '+dragonHP;
   $('dragon').style.width=(100*boss/dragonHP)+'%';
@@ -1166,6 +1172,7 @@ function book(){
     '<p class="boss-log">'+enemy.name+' 剩 '+boss+' 血　'+outcome+
     (roarLoss?'。未能破月，咆哮每人承受 '+roarLoss+' 點':'')+'</p>'+
     (battle.hint?'<p>'+battle.hint(encounter)+'</p>':'')+
+    (battle.forecast?'<p>'+mechanicForecast()+'</p>':'')+
     (teamHit?'<p>全隊合擊 '+teamHit+' 點</p>':'')+
     '<p>'+affinityText(enemy)+'。分色顯示燃燒、狂暴後的傷害 → 實際威力。每排各色的小數留到本波下一次命中。</p>'+
     (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
@@ -1711,9 +1718,11 @@ function setDrivers(targets,useCPU){
 }
 function wantsActive(p){
   if(!canCast(p))return false;
-  if(p.hero==='homura')return wantsFlames(dragonCards,boss,damageFor(p,'skill'),attackPercent(p));
-  if(p.hero==='chidori')return thunderTargets(p.row,allowed(p)).canChain;
   if(p.hero==='yukino')return p.left===2;
+  const hold=battle.holdSkill?.(encounter,heroes[p.hero].element)??false;
+  if(p.hero==='homura')return wantsFlames(dragonCards,boss,damageFor(p,'skill'),attackPercent(p),hold);
+  if(hold)return false;
+  if(p.hero==='chidori')return thunderTargets(p.row,allowed(p)).canChain;
   if(p.cpuStyle==='guard'&&p.health-rageCost<=outsideDamage(p))return false;
   return wantsRage(p);
 }

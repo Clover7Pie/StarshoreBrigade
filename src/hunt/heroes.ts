@@ -107,9 +107,9 @@ export function followUp(hero: Hero, removed: readonly number[], enraged: boolea
 const fire = heroes.homura.element;
 const flameLimit = 8;
 
-export function wantsFlames(cards: readonly number[], life: number, wave?: WaveDamage, percent = 0) {
-  const count = cards.filter(color => color === fire).length;
-  if (count >= flameLimit) return true;
+export function wantsFlames(cards: readonly number[], life: number, wave?: WaveDamage, percent = 0, hold = false) {
+  const count = Math.min(flameLimit, cards.filter(color => color === fire).length);
+  if (!hold && count === flameLimit) return true;
   const points = wave ? previewElement(wave, fire, count * 2, percent) : count * 2;
   return count > 0 && points >= life;
 }
