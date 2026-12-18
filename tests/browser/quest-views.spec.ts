@@ -25,6 +25,8 @@ test('看板與世界地圖共用目標，重開可直接出發或回編成', as
   await pick(button('調整編成'));
   await expect(page.getByRole('group', { name: '選擇席位' })).toBeVisible();
   await pick(button('2 人'));
+  await pick(page.locator('#teamMode'));
+  await expect(page.locator('#teamMode')).toHaveText('全員手動');
   await pick(map);
   for (const name of ['月冠白龍', '潮甲巨蟹']) {
     await pick(target(name));
@@ -34,8 +36,9 @@ test('看板與世界地圖共用目標，重開可直接出發或回編成', as
     await pick(button('出發討伐'));
     const battle = page.frameLocator('iframe');
     await expect(battle.locator('#stage')).toHaveAccessibleName(name + '討伐戰');
-    await pick(battle.locator('#skipCast'));
+    await expect(battle.locator('#training')).toBeEnabled({ timeout: 15_000 });
     await pick(battle.locator('#training'));
+    await expect(battle.locator('#lab')).toBeVisible();
     await pick(battle.locator('#leave'));
     await pick(button('返回委託'));
     await expect(map).toHaveAttribute('aria-pressed', 'true');
