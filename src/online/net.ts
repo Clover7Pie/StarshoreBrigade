@@ -15,7 +15,8 @@ export type Callbacks = {
 
 type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
-  | { type: 'rename'; name: string } | { type: 'color'; color: number };
+  | { type: 'rename'; name: string } | { type: 'color'; color: number }
+  | { type: 'ready' } | { type: 'unready' };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string };
@@ -65,6 +66,7 @@ export class RoomLink {
   private wait?: ReturnType<typeof setTimeout>;
   private pulse = setInterval(() => this.heartbeat(), heartbeatEvery);
   private seen = new WeakMap<DataConnection, number>();
+  private countdown?: ReturnType<typeof setInterval>;
   private edits = new WeakMap<DataConnection, number[]>();
   // 訪客在拿到席位前改的身分，拿到席位後補送。
   private want: { name?: string; color?: number } = {};
@@ -167,6 +169,8 @@ export class RoomLink {
         this.edit(id, { type: 'rename', id, name: message.name }, conn);
       } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
+      } else if ((message.type === 'ready' || message.type === 'unready') && this.allow(conn)) {
+        this.edit(id, { type: message.type, id }, conn);
       }
     });
     conn.on('close', () => { clearTimeout(deadline); this.drop(id, conn); });
@@ -199,6 +203,13 @@ export class RoomLink {
     else this.want.name = name;
   }
 
+  /** 準備或取消準備。全員準備後房主開始倒數。 */
+  setReady(on: boolean) {
+    const type = on ? 'ready' : 'unready';
+    if (this.isHost()) this.edit(this.me, { type, id: this.me });
+    else if (this.ready) send(this.host, { type });
+  }
+
   /** 改選顏色，被別人先選走時會收到提醒。 */
   pickColor(color: number) {
     if (this.isHost()) this.edit(this.me, { type: 'color', id: this.me, color });
@@ -215,10 +226,24 @@ export class RoomLink {
   }
 
   private publish() {
+    this.runCountdown();
     const room = view(this.room!);
     this.ui.update(room, this.me);
     for (const conn of this.guests.values()) send(conn, { type: 'state', room });
     this.syncLobby();
+  }
+
+  // 倒數由房主計時，每秒推進一格；倒數被取消或結束就停。
+  private runCountdown() {
+    const counting = this.room?.phase === 'countdown';
+    if (counting && !this.countdown) {
+      this.countdown = setInterval(() => {
+        if (this.room?.phase === 'countdown') this.edit(0, { type: 'tick' });
+      }, 1000);
+    } else if (!counting && this.countdown) {
+      clearInterval(this.countdown);
+      this.countdown = undefined;
+    }
   }
 
   private listing(seq: number): Listing {
@@ -226,15 +251,16 @@ export class RoomLink {
     return {
       id: room.code, token: this.token, seq, peer: this.peerId, name: room.name,
       occupied: room.members.length, capacity: room.capacity, locked: room.password !== '',
-      // 滿員的房間不再出現在大廳。
-      status: room.members.length >= room.capacity ? 'hidden' : 'waiting',
+      // 滿員與倒數中的房間不再出現在大廳；開始後算進行中。
+      status: room.phase === 'started' ? 'playing'
+        : room.phase === 'countdown' || room.members.length >= room.capacity ? 'hidden' : 'waiting',
     };
   }
 
   // 內容沒變時，只在快過期前補一次心跳。
   private announce(force = false) {
     const room = this.room!;
-    const key = room.members.length + '/' + room.capacity;
+    const key = room.members.length + '/' + room.capacity + room.phase;
     const now = Date.now();
     if (!force && key === this.announcedKey && now - this.announcedAt < lobbyRefresh) return;
     this.announcedKey = key;
@@ -304,6 +330,7 @@ export class RoomLink {
     this.closed = true;
     clearTimeout(this.wait);
     clearInterval(this.pulse);
+    clearInterval(this.countdown);
     if (this.isHost() && this.seq) {
       writeRoom({ ...this.listing(++this.seq), status: 'closed' }, true).catch(() => {});
       for (const conn of this.guests.values()) send(conn, { type: 'bye' });

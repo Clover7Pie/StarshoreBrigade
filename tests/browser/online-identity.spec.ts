@@ -93,14 +93,14 @@ test('同名玩家依進房順序加 2P，最前面的不加；改名後所有�
   const host = await player(), guest = await player();
   await openRoom(host, '小熊');
   await enter(guest, '小熊');
-  await expect(members(host)).toHaveText([/^小熊房主$/, /^小熊2P$/]);
-  await expect(members(guest)).toHaveText([/^小熊房主$/, /^小熊2P$/]);
+  await expect(members(host)).toHaveText([/^小熊房主未準備$/, /^小熊2P未準備$/]);
+  await expect(members(guest)).toHaveText([/^小熊房主未準備$/, /^小熊2P未準備$/]);
 
   await field(guest).fill('小狐');
-  await expect(members(host)).toHaveText([/^小熊房主$/, /^小狐$/]);
-  await expect(members(guest)).toHaveText([/^小熊房主$/, /^小狐$/]);
+  await expect(members(host)).toHaveText([/^小熊房主未準備$/, /^小狐未準備$/]);
+  await expect(members(guest)).toHaveText([/^小熊房主未準備$/, /^小狐未準備$/]);
   await field(host).fill('大熊');
-  await expect(members(guest)).toHaveText([/^大熊房主$/, /^小狐$/]);
+  await expect(members(guest)).toHaveText([/^大熊房主未準備$/, /^小狐未準備$/]);
 });
 
 test('在輸入框打字時，按鍵不會傳給輸入框以外的快捷鍵', async ({ player }) => {

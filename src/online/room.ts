@@ -4,7 +4,9 @@
 import { clampName, colorNames, fallbackName } from './identity';
 
 export type Profile = { name: string; color?: number };
-export type Member = { id: number; name: string; color: number };
+export type Member = { id: number; name: string; color: number; ready: boolean };
+// 等待中 → 全員準備後倒數 → 倒數結束開始。倒數中有人取消或離開就回到等待。
+export type Phase = 'room' | 'countdown' | 'started';
 
 export type Room = {
   code: string;
@@ -19,12 +21,19 @@ export type Room = {
   closed: boolean;
   // 空字串是公開房；有密碼時為 4 位英數字。
   password: string;
+  phase: Phase;
+  // 倒數剩下幾秒；不在倒數時為 0。
+  count: number;
   // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
   attempts: Record<string, { fails: number; until: number; at: number }>;
 };
 
 export type Command =
   | { type: 'join'; profile: Profile; version: string; password?: string; from?: string; now?: number }
+  | { type: 'ready'; id: number }
+  | { type: 'unready'; id: number }
+  // 房主每秒送一次，推進倒數。
+  | { type: 'tick' }
   | { type: 'rename'; id: number; name: string }
   | { type: 'color'; id: number; color: number }
   | { type: 'leave'; id: number }
@@ -32,7 +41,7 @@ export type Command =
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
@@ -47,10 +56,10 @@ export function createRoom(setup: {
   if (!Number.isInteger(setup.capacity) || setup.capacity < 2 || setup.capacity > 4) {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
-  const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0 };
+  const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false, password, attempts: {},
+    host: host.id, members: [host], nextId: 2, closed: false, password, phase: 'room', count: 0, attempts: {},
   };
 }
 
@@ -110,6 +119,8 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   if (room.closed) return { ok: false, reason: 'closed', message: '房間已關閉。' };
   const mismatch = versionProblem(room, command.version);
   if (mismatch) return { ok: false, reason: 'version', message: mismatch };
+  if (room.phase === 'countdown') return { ok: false, reason: 'countdown', message: '倒數中，暫時不能加入。' };
+  if (room.phase === 'started') return { ok: false, reason: 'started', message: '遊戲已經開始。' };
   const refused = checkPassword(room, command);
   if (refused) return refused;
   if (room.members.length >= room.capacity) return { ok: false, reason: 'full', message: '房間已滿。' };
@@ -117,7 +128,7 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const used = taken(room);
   const wanted = command.profile.color;
   const color = validColor(wanted) && !used.has(wanted) ? wanted : colorNames.findIndex((_, i) => !used.has(i));
-  const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color };
+  const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false };
   room.members.push(member);
   return { ok: true, id: member.id };
 }
@@ -128,12 +139,46 @@ function leave(room: Room, id: number): Result {
   if (index < 0) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
   room.members.splice(index, 1);
   if (id === room.host) room.closed = true;
+  // 有人離開或斷線，大家重新確認陣容。開始之後的局面由後續流程處理。
+  if (room.phase !== 'started') stand(room);
   return { ok: true, id };
+}
+
+// 清除所有人的準備並停止倒數。
+function stand(room: Room) {
+  for (const member of room.members) member.ready = false;
+  room.phase = 'room';
+  room.count = 0;
+}
+
+function prepare(room: Room, command: Extract<Command, { type: 'ready' | 'unready' }>): Result {
+  const member = room.members.find(m => m.id === command.id);
+  if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (room.phase === 'started') return { ok: false, reason: 'started', message: '遊戲已經開始。' };
+  member.ready = command.type === 'ready';
+  if (!member.ready && room.phase === 'countdown') {
+    room.phase = 'room';
+    room.count = 0;
+  } else if (room.phase === 'room' && room.members.every(m => m.ready)) {
+    room.phase = 'countdown';
+    room.count = 3;
+  }
+  return { ok: true, id: member.id };
+}
+
+function tick(room: Room): Result {
+  if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
+  if (--room.count <= 0) {
+    room.count = 0;
+    room.phase = 'started';
+  }
+  return { ok: true, id: 0 };
 }
 
 function edit(room: Room, command: Extract<Command, { type: 'rename' | 'color' }>): Result {
   const member = room.members.find(m => m.id === command.id);
   if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (room.phase !== 'room') return { ok: false, reason: 'busy', message: room.phase === 'countdown' ? '倒數中，不能更改。' : '遊戲已經開始。' };
   if (command.type === 'rename') {
     const name = clampName(String(command.name));
     if (!name) return { ok: false, reason: 'name', message: 'ID 不能是空白。' };
@@ -150,5 +195,7 @@ function edit(room: Room, command: Extract<Command, { type: 'rename' | 'color' }
 export function apply(room: Room, command: Command): Result {
   if (command.type === 'join') return join(room, command);
   if (command.type === 'rename' || command.type === 'color') return edit(room, command);
+  if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
+  if (command.type === 'tick') return tick(room);
   return leave(room, command.id);
 }

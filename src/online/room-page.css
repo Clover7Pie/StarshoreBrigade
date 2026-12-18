@@ -47,3 +47,8 @@ li small{color:var(--sub);white-space:nowrap}
 #passwordBox button{padding:4px 12px;letter-spacing:.2em}
 .lock{flex:none}
 li input{width:6.5em}
+#countdown{font-size:42px;font-weight:900;text-align:center;color:var(--gold);min-height:1.2em}
+#ready.dim{color:var(--sub);border-color:var(--line);background:#1b2c3b}
+.state{color:var(--sub)}
+.state.on{color:#8ff2e7}
+li .state{margin-left:auto}

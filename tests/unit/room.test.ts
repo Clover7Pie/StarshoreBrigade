@@ -279,3 +279,116 @@ describe('連線者代號是訪客自己寫的', () => {
     expect(({} as Record<string, unknown>).fails).toBeUndefined();
   });
 });
+
+describe('準備與倒數', () => {
+  const join = (room: ReturnType<typeof open>, name: string) =>
+    apply(room, { type: 'join', profile: { name }, version: '0.0.1' });
+  const duo = () => {
+    const room = open();
+    join(room, '甲');
+    return { room, a: room.members[0].id, b: room.members[1].id };
+  };
+  const ready = (room: ReturnType<typeof open>, id: number) => apply(room, { type: 'ready', id });
+  const flags = (room: ReturnType<typeof open>) => room.members.map(m => m.ready);
+
+  it('剛進房大家都沒準備，房間在等待狀態', () => {
+    const { room } = duo();
+    expect(flags(room)).toEqual([false, false]);
+    expect(room.phase).toBe('room');
+    expect(room.count).toBe(0);
+  });
+
+  it('還有人沒準備時不倒數，全員準備後從 3 開始倒數', () => {
+    const { room, a, b } = duo();
+    ready(room, a);
+    expect(room.phase).toBe('room');
+    ready(room, b);
+    expect(room.phase).toBe('countdown');
+    expect(room.count).toBe(3);
+  });
+
+  it('每次計時減 1，倒數到底後房間狀態變成開始', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    const seen = [];
+    while (room.phase === 'countdown') {
+      apply(room, { type: 'tick' });
+      seen.push(room.count);
+    }
+    expect(seen).toEqual([2, 1, 0]);
+    expect(room.phase).toBe('started');
+  });
+
+  it('不在倒數時，計時沒有作用', () => {
+    const { room } = duo();
+    apply(room, { type: 'tick' });
+    expect(room.phase).toBe('room');
+  });
+
+  it('倒數中有人取消準備，倒數停止，其他人保持準備', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    apply(room, { type: 'tick' });
+    expect(apply(room, { type: 'unready', id: b }).ok).toBe(true);
+    expect(room.phase).toBe('room');
+    expect(room.count).toBe(0);
+    expect(flags(room)).toEqual([true, false]);
+    // 重新準備就重新從 3 開始。
+    ready(room, b);
+    expect(room.count).toBe(3);
+  });
+
+  it('倒數中新玩家不能加入，改名與改色無效，已開始的房間也不收人', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    expect(join(room, '乙')).toMatchObject({ ok: false, reason: 'countdown' });
+    expect(apply(room, { type: 'rename', id: a, name: '新名' })).toMatchObject({ ok: false, reason: 'busy' });
+    expect(apply(room, { type: 'color', id: a, color: 9 })).toMatchObject({ ok: false, reason: 'busy' });
+    expect(names(room)).toEqual(['房主', '甲']);
+    while (room.phase === 'countdown') apply(room, { type: 'tick' });
+    expect(join(room, '乙')).toMatchObject({ ok: false, reason: 'started' });
+  });
+
+  it('有人離開或斷線時，所有人的準備都被清除，倒數停止', () => {
+    for (const type of ['leave', 'disconnect'] as const) {
+      const { room, a, b } = duo();
+      join(room, '乙');
+      ready(room, a); ready(room, b);
+      expect(apply(room, { type, id: room.members[2].id }).ok).toBe(true);
+      expect(flags(room)).toEqual([false, false]);
+      expect(room.phase).toBe('room');
+      // 倒數中離開也一樣。
+      const second = duo();
+      ready(second.room, second.a); ready(second.room, second.b);
+      expect(second.room.phase).toBe('countdown');
+      apply(second.room, { type, id: second.b });
+      expect(second.room.phase).toBe('room');
+      expect(flags(second.room)).toEqual([false]);
+    }
+  });
+
+  it('一位真人就能開始，沒有電腦席位', () => {
+    const room = open();
+    ready(room, room.host);
+    expect(room.phase).toBe('countdown');
+    while (room.phase === 'countdown') apply(room, { type: 'tick' });
+    expect(room.phase).toBe('started');
+    expect(names(room)).toEqual(['房主']);
+  });
+
+  it('重複按準備或取消沒準備的人，不會出錯也不會改變狀態', () => {
+    const { room, a } = duo();
+    expect(apply(room, { type: 'unready', id: a }).ok).toBe(true);
+    ready(room, a); ready(room, a);
+    expect(flags(room)).toEqual([true, false]);
+    expect(ready(room, 99)).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  it('倒數開始後，沒準備的新成員無法影響已開始的局面（開始後準備指令無效）', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    while (room.phase === 'countdown') apply(room, { type: 'tick' });
+    expect(apply(room, { type: 'unready', id: a })).toMatchObject({ ok: false, reason: 'started' });
+    expect(room.phase).toBe('started');
+  });
+});

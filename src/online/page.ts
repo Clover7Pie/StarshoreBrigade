@@ -3,6 +3,7 @@ import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
 import { clampName, colorNames, displayNames, randomName } from './identity';
 import { RoomLink } from './net';
 import type { Room } from './room';
+import { beep, unlockAudio } from './sound';
 import { shieldTyping } from './typing';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -61,7 +62,7 @@ function paintColors() {
   const chosen = current?.room.members.find(m => m.id === current!.me)?.color ?? mine.color;
   swatches.forEach((button, index) => {
     const banned = others.has(index);
-    button.disabled = banned;
+    button.disabled = banned || (current !== undefined && current.room.phase !== 'room');
     button.classList.toggle('banned', banned);
     button.setAttribute('aria-pressed', String(index === chosen));
     button.title = colorNames[index] + (banned ? '（已有人選了）' : '');
@@ -96,6 +97,7 @@ function showLobby(reason = '') {
   $('inside').hidden = true;
   $('lobby').hidden = false;
   $<HTMLButtonElement>('open').disabled = false;
+  $('player').removeAttribute('disabled');
   alertText(reason);
   paintColors();
   if (lobbyAvailable) void refresh();
@@ -123,6 +125,7 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 
 function showRoom(room: Room, me: number) {
   const entering = !current;
+  const before = current?.room;
   current = { room, me };
   if (entering) {
     revealed = false;
@@ -133,6 +136,8 @@ function showRoom(room: Room, me: number) {
     void attempt?.then(ok => { $('copied').textContent = ok ? '已複製密碼' : '無法自動複製，請手動記下密碼'; });
   }
   paintPassword(room.password);
+  paintCountdown(room, before);
+  $('player').toggleAttribute('disabled', room.phase !== 'room');
   // 房主確認後的顏色才記到本機，被搶先選走的不會留下。
   const mineNow = room.members.find(m => m.id === me);
   if (mineNow && mineNow.color !== mine.color) {
@@ -144,6 +149,11 @@ function showRoom(room: Room, me: number) {
   $('title').textContent = room.name;
   $('count').textContent = `${room.members.length} / ${room.capacity} 人`;
   const labels = new Map(displayNames(room.members).map(row => [row.id, row.suffix]));
+  const mineReady = room.members.find(m => m.id === me)?.ready ?? false;
+  const readyButton = $<HTMLButtonElement>('ready');
+  readyButton.textContent = mineReady ? '按下取消準備' : '準備開始';
+  readyButton.classList.toggle('dim', mineReady);
+  readyButton.disabled = room.phase === 'started';
   $('members').replaceChildren(...room.members.map(member => {
     const item = document.createElement('li');
     const dot = Object.assign(document.createElement('i'), { className: 'dot c' + member.color });
@@ -153,9 +163,19 @@ function showRoom(room: Room, me: number) {
     if (labels.get(member.id)) item.append(Object.assign(document.createElement('small'),
       { className: 'twin', textContent: labels.get(member.id) }));
     if (member.id === room.host) item.append(Object.assign(document.createElement('small'), { textContent: '房主' }));
+    item.append(Object.assign(document.createElement('small'), {
+      className: 'state' + (member.ready ? ' on' : ''), textContent: member.ready ? '準備' : '未準備' }));
     return item;
   }));
   paintColors();
+}
+
+// 倒數的數字與「嘟」聲；每格推進、開始時各響一次。
+function paintCountdown(room: Room, before?: Room) {
+  $('countdown').textContent = room.phase === 'countdown' ? String(room.count)
+    : room.phase === 'started' ? '開始！' : '';
+  if (room.phase === 'countdown' && (before?.phase !== 'countdown' || before.count !== room.count)) beep(660);
+  else if (room.phase === 'started' && before?.phase !== 'started') beep(990, 450);
 }
 
 // 一次只留一條連線：換新的之前先結束舊的，舊連線遲來的通知不能影響新的。
@@ -232,6 +252,11 @@ $('create').addEventListener('submit', event => {
   pendingCopy = password ? copy(password) : undefined;
   const name = $<HTMLInputElement>('roomName').value.trim() || mine.name + '的房間';
   begin().open(profile(), { name, capacity: Number($<HTMLSelectElement>('capacity').value), password });
+});
+$('ready').addEventListener('click', () => {
+  unlockAudio();
+  const mineReady = current?.room.members.find(m => m.id === current!.me)?.ready ?? false;
+  link?.setReady(!mineReady);
 });
 $('leave').addEventListener('click', () => { link?.leave(); showLobby(); });
 // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。
