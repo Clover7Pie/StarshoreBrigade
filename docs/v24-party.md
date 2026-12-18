@@ -1,6 +1,6 @@
 # 四姬集結・共鬥驗收紀錄
 
-[規格 #10](https://github.com/Clover7Pie/StarshoreBrigade-Dev/issues/10) · [整合票 #17](https://github.com/Clover7Pie/StarshoreBrigade-Dev/issues/17)
+[第 24 版四姬集結規格](v24-spec.md)
 
 ## 重跑方式
 

@@ -2,7 +2,7 @@
 
 ## 受測版本與環境
 
-以本票隨附的正式建置驗收，戰鬥規則提交為 `4fe9c2af0a347ce8f0fe9512b764f6a287d4b9e9`。環境為 Windows x64、Node.js 26.13.1、Playwright 1.66.0、Chromium 160.0.8195.19。
+以本票隨附的正式建置驗收，戰鬥規則提交為 `a96fdcdf594b68a998b6e9f299edaf0563ad62ab`。環境為 Windows x64、Node.js 26.13.1、Playwright 1.66.0、Chromium 160.0.8195.19。
 
 桌面使用 1280 × 720 與滑鼠、鍵盤。橫向觸控使用 844 × 390 與 Playwright 行動裝置觸控模擬。實機觸控未測。
 

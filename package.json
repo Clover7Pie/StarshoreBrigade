@@ -18,7 +18,7 @@
     "build:offline": "node scripts/build-offline.mjs",
     "build": "npm run typecheck && npm run build:site && npm run test:simulated",
     "preview": "vite preview",
-    "deploy": "npm test && npm run build && node scripts/publish.mjs"
+    "deploy": "gh workflow run ci.yml --ref main"
   },
   "dependencies": {
     "three": "0.187.0"

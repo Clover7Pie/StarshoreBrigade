@@ -5,6 +5,7 @@ reports/hunt-sim/
 dist/
 .preview/
 .publish/
+.scratch/
 .env
 .env.*
 *.local

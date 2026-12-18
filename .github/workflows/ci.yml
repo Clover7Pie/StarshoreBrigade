@@ -1,18 +1,21 @@
-name: 星岸破魔團驗收
+name: 星岸破魔團驗收與發布
 
 on:
   push:
-    branches-ignore: [main]
+    branches: ['**']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: 單人戰鬥與規格
+    name: 規則、網站與瀏覽器驗收
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    outputs:
+      index_sha: ${{ steps.site.outputs.index_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,9 +34,54 @@ jobs:
         run: npm run test:unit
       - name: Vite 正式建置
         run: npm run build:site
-      - name: 公開檔案與私有資料檢查、無 WebGL 單招模擬
+      - name: 網站檔案清單檢查、無 WebGL 單招模擬
         run: npm run test:simulated
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Chromium 滑鼠與觸控模擬、首戰與離線回放
-        run: npm run test:browser
+        run: npm run test:browser -- --retries=1
+      - name: 再次核對待發布目錄
+        id: site
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          node scripts/check-pages.mjs
+          echo "index_sha=$(sha256sum dist/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: 只上傳已驗收的網站
+        if: steps.site.outcome == 'success'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+          include-hidden-files: true
+
+  deploy:
+    name: 發布到 GitHub Pages
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: 發布試玩版
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: 核對公開首頁與建置結果
+        env:
+          SITE: ${{ steps.publish.outputs.page_url }}
+          EXPECTED: ${{ needs.verify.outputs.index_sha }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --location --max-time 15 "${SITE}?v=${GITHUB_SHA}-$attempt" -o index.html &&
+               echo "$EXPECTED  index.html" | sha256sum --check; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

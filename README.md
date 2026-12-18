@@ -6,9 +6,16 @@
 
 **[直接開啟星岸破魔團公開試玩版](https://clover7pie.github.io/StarshoreBrigade/)**。遊戲更新以這個網址為準，電腦和手機都能直接玩。進度保存在目前裝置的瀏覽器，建議每次使用同一個瀏覽器開啟。
 
+### 用手機修改與發布
+
+1. 在 GitHub 或雲端開發工具選 `Clover7Pie/StarshoreBrigade`。目前的遊戲在 [src/hunt](src/hunt/)，可從[港口](src/hunt/port.js)、[討伐戰](src/hunt/battle.js)、[首領](src/hunt/bosses/)或[配牌規則](src/hunt/rules.ts)開始改。
+2. 儲存修改並提交到 `main`，使用分支時先合併。推送會自動驗收，可以累積多次修改再一起發布。
+3. 用手機瀏覽器開啟[星岸破魔團驗收與發布](https://github.com/Clover7Pie/StarshoreBrigade/actions/workflows/ci.yml)，按 **Run workflow**，選 **main**，再按 **Run workflow** 確認。雲端會重新驗收、發布並核對首頁，電腦可以關機。
+4. 等「發布到 GitHub Pages」顯示綠色勾號，再開啟[試玩頁](https://clover7pie.github.io/StarshoreBrigade/)查看。若驗收失敗，點開失敗的步驟查看原因，修正後再發布。
+
 ### 第 25 版・十獸征討
 
-從委託看板或世界地圖可直接選擇十隻首領。各有四階招式、戰利品、專屬武器與被動，圖鑑會隨討伐進度解鎖內容。測試方法與結果見[十獸征討驗收紀錄](docs/v25-acceptance.md)。
+從委託看板或世界地圖可直接選擇十隻首領。各有四階招式、戰利品、專屬武器與被動，圖鑑會隨討伐進度解鎖內容。詳見[十獸征討規格](docs/v25-spec.md)及[驗收紀錄](docs/v25-acceptance.md)。角色與共鬥操作見[四姬集結規格](docs/v24-spec.md)及[驗收紀錄](docs/v24-party.md)。
 
 1. 選擇 2～4 人，點各排編號選角色和被動，再用「更換武器」為該席配劍。同一角色可以多人使用。1P 手動操作，其他席可交給電腦並選擇作戰風格。戰鬥時可點隊員編號交接。常用隊伍可在「編成預設」儲存五組。
 2. 點兩張同色牌，或將一張拖到另一張。牌列合攏時，剛接上的同色牌會連消，第幾連每張就打幾點。每排每波可配兩對。第一對守住時可自動追擊，或在「共鬥規則」關閉自動追擊，再選「立即追擊」或「繼續配對」。
@@ -67,7 +74,7 @@
 
 開發時可用 `npm run dev` 開啟本機網站。需要離線檔時，執行 `npm run build:offline` 產生 `.preview/23-星岸港（劍術道場與主動技）.html`。各版本共用 `src/hunt/` 原始碼。公開站、本機網站和離線檔的存檔可能分開。
 
-本機與私有庫 CI 使用 Node.js 26。第一次在根目錄執行下列指令，安裝鎖檔指定的套件和測試用 Chromium，然後驗收建置版。Windows PowerShell 可用 `npm.cmd` 和 `npx.cmd`。
+本機與 GitHub Actions 使用 Node.js 26。第一次在根目錄執行下列指令，安裝鎖檔指定的套件和測試用 Chromium，然後驗收建置版。Windows PowerShell 可用 `npm.cmd` 和 `npx.cmd`。
 
 ```sh
 npm ci
@@ -85,9 +92,9 @@ npm run test:all
 | `npm run test:browser` | 在目前的建置版執行 Playwright 桌面滑鼠與橫向觸控模擬 |
 | `npm run test:all` | 依序執行 `npm test`、`npm run build`、`npm run test:browser` |
 | `npm run preview` | 本機預覽上次建置的 `dist/` |
-| `npm run deploy` | 執行測試與建置，使用已登入的 GitHub CLI 將產物推到公開庫，觸發 Pages 發布 |
+| `npm run deploy` | 透過已登入的 GitHub CLI 觸發雲端驗收與發布。使用 GitHub 上的 `main`，本機修改須先提交並推送 |
 
-[私有開發庫](https://github.com/Clover7Pie/StarshoreBrigade-Dev) 與[公開庫](https://github.com/Clover7Pie/StarshoreBrigade) 分開管理。發布時，腳本以獨立的 Git 歷史更新公開庫，僅提交港口、討伐、舊版單人戰鬥和練習頁面、打包後的程式與樣式、港口插圖、第三方授權及 `.nojekyll`。在[部署紀錄](https://github.com/Clover7Pie/StarshoreBrigade/actions)查看結果。新增網站資產時，須同步更新 `scripts/check-pages.mjs` 的檔案清單。
+原始碼、規格、測試與發布流程都在這個公開專案。Pages 的來源設為 **GitHub Actions**，只上傳通過 [網站清單](scripts/check-pages.mjs) 的 `dist/`，建置產物不提交到分支。新增網站資產時須同步更新清單。發布結果見[執行紀錄](https://github.com/Clover7Pie/StarshoreBrigade/actions/workflows/ci.yml)。
 
 ## M0 單人戰鬥驗收
 
@@ -107,7 +114,7 @@ npm run test:all
 
 基準標籤 `m0-planning-baseline` 指向首次提交 `659500f`。在新的目錄以 `git worktree add --detach ../StarshoreBrigade-baseline m0-planning-baseline` 可獨立檢視原始企劃、示意、歷史測例與兩張概念圖。
 
-私有庫的功能分支推送與合併請求會分步檢查型別、參考驗算、Vitest、建置、公開清單與模擬操作、真實瀏覽器。任何一步失敗都會使整體失敗。驗收流程只有讀取權限，不執行發布。
+分支推送與合併請求會分步檢查型別、參考驗算、Vitest、建置、網站清單、模擬操作與真實瀏覽器。驗收工作只有讀取權限。只有手動選擇 `main` 並通過驗收，才啟動具有 Pages 發布權限的工作。
 
 單獨重跑時，可先執行 `npm run typecheck` 及 `npm run test:unit -- tests/unit/payment.test.mjs`。修改示意或網頁程式後先執行 `npm run build`，再用 `npm run test:browser -- tests/browser/payment.spec.ts`。測試會自行啟閉臨時預覽站。
 
