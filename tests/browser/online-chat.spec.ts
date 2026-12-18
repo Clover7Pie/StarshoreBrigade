@@ -5,9 +5,11 @@ const lines = (page: Page) => page.getByRole('log', { name: '聊天室訊息' })
 const box = (page: Page) => page.getByRole('textbox', { name: '聊天訊息' });
 const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 
-async function create(page: Page, name: string) {
+async function create(page: Page, name: string, color = '紅') {
   await page.goto('/room.html');
   await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
+  // 起始顏色是隨機的，固定下來才不會剛好撞到測試要選的顏色。
+  await page.getByRole('group', { name: '顏色' }).getByRole('button', { name: color, exact: true }).click();
   await page.getByRole('textbox', { name: '房名' }).fill('閒聊房');
   await page.getByRole('button', { name: '建立房間' }).click();
   await expect(page.getByRole('heading', { name: '閒聊房' })).toBeVisible();
