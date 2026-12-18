@@ -1,10 +1,9 @@
 import type { BossBattle, Encounter } from '../../encounter';
 import { elements } from '../../roster';
+import { thunderComboPerSeat } from '../../balance';
 
 const colorCounts = [2, 3, 3, 4];
 const requiredCounts = [1, 1, 2, 2];
-// 每席給 12 點固定合擊，約為開場首領生命的 6%，留待十獸實測校準。
-const hitPerSeat = 12;
 
 function targets(ctx: Encounter) {
   const goal = requiredCounts[ctx.form];
@@ -46,5 +45,5 @@ export const thunderBattle: BossBattle = {
       label + ' ' + Math.min(collected, goal) + '/' + goal).join('　');
     return (ctx.flags.grounded ? '天鵬墜落・收招合擊　' : '雷電共鳴　') + counts;
   },
-  finish: ctx => ({ teamHit: ctx.flags.grounded ? ctx.rows.length * hitPerSeat : 0 }),
+  finish: ctx => ({ teamHit: ctx.flags.grounded ? ctx.rows.length * thunderComboPerSeat : 0 }),
 };

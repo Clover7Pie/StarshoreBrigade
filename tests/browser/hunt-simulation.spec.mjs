@@ -42,7 +42,7 @@ const cases = [
       [[0, 'pair', 4, 13], [0, 'pair', 4, 5], [1, 'pair', 8, 13]],
       [[0, 'pair', 3, 20], [0, 'pair', 2, 5], [1, 'pair', 8, 18], [1, 'pair', 5, 7], [1, 'finish']],
       [[0, 'pair', 3, 10], [0, 'pair', 7, 8], [1, 'pair', 2, 12], [1, 'pair', 0, 10], [1, 'ward']],
-      [[0, 'pair', 14, 16], [0, 'pair', 1, 4], [0, 'ward'], [1, 'pair', 9, 18], [1, 'pair', 11, 13]],
+      [[0, 'pair', 14, 16], [0, 'pair', 1, 4], [0, 'ward'], [1, 'pair', 9, 18]],
     ],
   },
 ];
@@ -80,7 +80,7 @@ for (const sample of cases) {
     await press(page.getByRole('button', { name: '出發討伐', exact: true }));
 
     async function compare(snapshot) {
-      await expect(at('#dh')).toHaveText(snapshot.boss + ' / 408');
+      await expect(at('#dh')).toHaveText(snapshot.boss + ' / ' + actual.waves[0].boss);
       await expect(at('#score')).toContainText('合計 ' + snapshot.total + ' 點');
       await expect(at('#rivalCount')).toHaveText(snapshot.rival + ' 張');
       await expect(at('#aidState')).toHaveText(snapshot.aid ? '援護斬　全隊 1 次' : '援護斬　已使用');

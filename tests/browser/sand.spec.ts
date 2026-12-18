@@ -135,7 +135,7 @@ test('正式討伐可歷經四階，三種演出保留方向箭頭並以砂牌�
     await pair(0);
     if (form < 3) await pair(1);
     else {
-      await expect(at('#dh')).toHaveText('0 / 408');
+      await expect(at('#dh')).toHaveText(/^0 \/ /);
       await expect(at('#lane0 .active')).toContainText('12 / 20');
     }
     await next();
@@ -168,7 +168,7 @@ test('第三階跳階擊殺仍可查看四階造型和流沙遺跡的故事', as
   await ready(2);
   const center = Math.floor((await cards(0).count()) / 2) - 1;
   await pair(0, center, center + 1);
-  if ((await at('#dh').textContent()) !== '0 / 408') await pair(1, center, center + 1);
+  if (!(await at('#dh').textContent())?.startsWith('0 /')) await pair(1, center, center + 1);
   await expect(at('#tip')).toContainText('跳過第四階');
   await next();
   await expect(page.locator('.recipe b')).toHaveText(['＋3', '＋1']);

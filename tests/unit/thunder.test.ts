@@ -30,7 +30,7 @@ it('四階以指定的 2／3／3／4 色分別要求 1／1／2／2 張，兩席�
     expect(ready()).toBe('grounded');
     expect(hint()).toContain('天鵬墜落');
     remove(state, 1, last, 2);
-    expect(thunderBattle.finish!(state).teamHit).toBe(24);
+    expect(thunderBattle.finish!(state).teamHit).toBe(14);
     expect(thunderBattle.stageState!(opening)).toBe('airborne');
     expect(thunderBattle.hint!(opening).match(/0\//g)).toHaveLength(colors);
   }
@@ -44,10 +44,10 @@ it('冰晶反擊先扣血，剩餘生命由一次全隊合擊處理，擊倒天�
     { hero: 'yukino' as const, row: [0, 1, 2], defense: 6, health: 12 },
     { hero: 'chidori' as const, row: [0, 0, 0, 0, 0, 0, 0, 0], defense: 6, health: 2 },
   ];
-  expect(settleEncounter(thunderBattle, state, team, 28))
-    .toMatchObject({ counters: [3, 0], teamHit: 24, losses: [0, 2], dead: true });
-  expect(settleEncounter(thunderBattle, state, team, 27))
-    .toMatchObject({ counters: [3, 0], teamHit: 24, losses: [0, 0], won: true });
+  expect(settleEncounter(thunderBattle, state, team, 18))
+    .toMatchObject({ counters: [3, 0], teamHit: 14, losses: [0, 2], dead: true });
+  expect(settleEncounter(thunderBattle, state, team, 17))
+    .toMatchObject({ counters: [3, 0], teamHit: 14, losses: [0, 0], won: true });
   expect(settleEncounter(thunderBattle, state, team, 3))
     .toMatchObject({ counters: [3, 0], teamHit: 0, losses: [0, 0], won: true });
 });

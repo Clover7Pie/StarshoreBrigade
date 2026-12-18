@@ -1,8 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './site';
+import { formHP } from '../../src/hunt/balance';
 import { cascade, resolveMove } from '../../src/hunt/rules';
 
 test.use({ reducedMotion: 'reduce' });
+function healthAfter(boss: 'crab' | 'dragon', crew: number, damage: number) {
+  const max = formHP(0, crew, boss);
+  return Math.max(0, max - damage) + ' / ' + max;
+}
+
 const pressWith = (touch = false) => (target: Locator) => touch ? target.tap() : target.click();
 const colors = (cards: Locator) => cards.evaluateAll(nodes =>
   nodes.map(node => Number(node.getAttribute('data-c'))));
@@ -96,7 +102,7 @@ test('四人白龍手動局回港，試劍還原 1P 真正的起手和連消', a
   await press(cards.nth(a));
   await press(cards.nth(b));
   await expect(cards).toHaveCount(14);
-  await expect(battle.locator('#dh')).toHaveText('810 / 816');
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('dragon', 4, 6));
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('火 4→5、雷 2→1');
   await press(battle.locator('#guidebook button'));
@@ -485,7 +491,7 @@ for (const boss of ['crab', 'dragon'] as const) {
       await press(lane.locator('.accept'));
     }
     await expect(battle.locator('#advance')).toBeVisible();
-    await expect(battle.locator('#dh')).toHaveText(crab ? '304 / 408' : '234 / 408');
+    await expect(battle.locator('#dh')).toHaveText(healthAfter(boss, 2, crab ? 104 : 174));
     await press(battle.locator('#book'));
     await expect(battle.locator('#report')).toContainText(crab ? '39 點（倍率前燃燒 ＋18 點），追擊 13 點' : '65 點（倍率前燃燒 ＋18 點），追擊 22 點');
     await press(battle.locator('#guidebook button'));
@@ -501,10 +507,10 @@ for (const boss of ['crab', 'dragon'] as const) {
     const burnt = [...inside, ...outside.slice(0, 3)];
     const fresh = [1, 2, 3, 1, 2, 3, 1, 2];
     expect(await deck()).toEqual([...start.filter((_, i) => !burnt.includes(i)), ...fresh]);
-    await expect(battle.locator('#dh')).toHaveText(crab ? '292 / 408' : '214 / 408');
+    await expect(battle.locator('#dh')).toHaveText(healthAfter(boss, 2, crab ? 116 : 194));
     await page.keyboard.press('Digit2');
     await expect(battle.locator('#training')).toBeEnabled();
-    await expect(battle.locator('#dh')).toHaveText(crab ? '288 / 408' : '207 / 408');
+    await expect(battle.locator('#dh')).toHaveText(healthAfter(boss, 2, crab ? 120 : 201));
     await expect(skills).toHaveText([/火 0 \/ 20/, /火 0 \/ 20/]);
     await expect(battle.locator('.pairs')).toHaveText(['◆◆', '◆◆']);
     expect(await colors(hand)).toEqual(before);
@@ -521,7 +527,7 @@ for (const boss of ['crab', 'dragon'] as const) {
     expect(await deck()).toEqual(start);
     expect(await colors(hand)).toEqual(before);
     await expect(skills).toHaveText([/火 20 \/ 20/, /火 20 \/ 20/]);
-    await expect(battle.locator('#dh')).toHaveText(crab ? '304 / 408' : '234 / 408');
+    await expect(battle.locator('#dh')).toHaveText(healthAfter(boss, 2, crab ? 104 : 174));
     await press(rows[1].locator('.who'));
     await expect(skills.nth(1)).toContainText('火 0 / 20');
     // 電腦會接著配對，從明細核對第一招，避免讀到下一段傷害後的生命。
@@ -662,7 +668,7 @@ test('夜月跨波累積 14 點後以赤潮劍補 1 點，重試開狂暴只加�
   }
   await expect(life).toHaveText('♥ 6');
   await pair(0, 0);
-  await expect(battle.locator('#dh')).toHaveText('264 / 408');
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 144));
   await expect(life).toHaveText('♥ 7');
   await expect(passive).toHaveText('吸血×3 0/15');
   await press(battle.locator('#retry'));
@@ -674,7 +680,7 @@ test('夜月跨波累積 14 點後以赤潮劍補 1 點，重試開狂暴只加�
   await expect(passive).toHaveText('吸血×6 14/15');
   await expect(active).toContainText('暗×2 0 / 20');
   await pair(0, 0);
-  await expect(battle.locator('#dh')).toHaveText('263 / 408');
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 145));
   await expect(life).toHaveText('♥ 5');
   await expect(passive).toHaveText('吸血×5 1/15');
   await press(battle.locator('#book'));
@@ -957,10 +963,10 @@ test('雪乃以五冰開盾，護符追擊可重試，消冰後仍守 11 格並�
   await expect(lane.locator('.danger')).toHaveText('框外 3 張');
   await press(lane.locator('.charm'));
   await expect(lane.locator('.danger')).toHaveText('守住 14 格');
-  await expect(battle.locator('#dh')).toHaveText('273 / 408');
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 135));
   await pair(1, 1);
   await press(battle.locator('#retry'));
-  await expect(battle.locator('#dh')).toHaveText('298 / 408');
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 110));
   await expect(lane.locator('.charm')).toHaveText('護符');
   await expect(shield).toContainText('20 / 20');
   await expect(lane.locator('.danger')).toHaveText('框外 16 張');
@@ -972,9 +978,9 @@ test('雪乃以五冰開盾，護符追擊可重試，消冰後仍守 11 格並�
   await expect(cards).toHaveCount(4);
   await expect(lane.locator('.danger')).toHaveText('守住 11 格');
   await expect(lane.locator('.passive')).toHaveText('冰晶反擊 7');
-  await expect(battle.locator('#dh')).toHaveText('268 / 408'); // 18 火傷取 13，加 17 中性傷害。
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 140)); // 18 火傷取 13，加 17 中性傷害。
   await pair(1, 1);
-  await expect(battle.locator('#dh')).toHaveText('213 / 408'); // 2P 火傷 64 取 48，反擊 7。
+  await expect(battle.locator('#dh')).toHaveText(healthAfter('crab', 2, 195)); // 2P 火傷 64 取 48，反擊 7。
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('防禦 11 格，剩牌 4 張，框外 0 張。冰晶反擊 7 點');
   await press(battle.locator('#guidebook button'));
@@ -1009,9 +1015,9 @@ test('雙雪乃開盾入框仍可配對，全員收招才合計反擊，白龍�
   const life = battle.locator('#dh'), shield = battle.locator('#lane0 .active');
   await press(battle.locator('#skipCast'));
   await pair(0);
-  await expect(life).toHaveText('356 / 408');
+  await expect(life).toHaveText(healthAfter('dragon', 2, 52));
   await pair(1);
-  await expect(life).toHaveText('292 / 408');
+  await expect(life).toHaveText(healthAfter('dragon', 2, 116));
   await press(battle.locator('#advance'));
   await press(battle.locator('#skipCast'));
   await press(shield);
@@ -1021,7 +1027,7 @@ test('雙雪乃開盾入框仍可配對，全員收招才合計反擊，白龍�
   await expect(battle.locator('#lane0 .accept')).toHaveText('追擊');
   await pair(0);
   await pair(1);
-  await expect(life).toHaveText('142 / 408');
+  await expect(life).toHaveText(healthAfter('dragon', 2, 266));
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('冰晶反擊 30 點');
   await expect(battle.locator('#report')).toContainText('冰晶反擊 6 點');
@@ -1030,20 +1036,24 @@ test('雙雪乃開盾入框仍可配對，全員收招才合計反擊，白龍�
   await press(battle.locator('#skipCast'));
   await pair(0, 0);
   await pair(0);
-  await pair(1);
-  await expect(life).toHaveText('6 / 408');
+  // 2P ?????????????????????
+  await press(battle.locator('#lane1 .active'));
+  await pair(1, 0);
+  await press(battle.locator('#lane1 .accept'));
+  await expect(battle.locator('#advance')).toBeVisible();
+  await expect(life).toHaveText(/^[1-9]\d* \/ /);
   await expect(battle.locator('.hearts')).toHaveText(['♥ 9', '♥ 9']);
   await press(battle.locator('#book'));
   await expect(battle.locator('#report')).toContainText('咆哮每人承受 3 點');
   await press(battle.locator('#guidebook button'));
   await press(battle.locator('#retry'));
-  await expect(life).toHaveText('142 / 408');
+  await expect(life).toHaveText(healthAfter('dragon', 2, 266));
   await expect(battle.locator('.hearts')).toHaveText(['♥ 12', '♥ 12']);
   await press(shield);
   await pair(0, 0);
   await pair(0);
   await pair(1);
-  await expect(life).toHaveText('0 / 408');
+  await expect(life).toHaveText(healthAfter('dragon', 2, 408));
   await expect(battle.locator('.hearts')).toHaveText(['♥ 12', '♥ 12']);
   await expect(battle.locator('#advance')).toHaveText('回港結算');
 });

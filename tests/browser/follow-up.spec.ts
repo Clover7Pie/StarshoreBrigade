@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { attackPath } from '../../src/hunt/attack-path';
+import { formHP } from '../../src/hunt/balance';
 import { test } from './site';
 
 test.use({ reducedMotion: 'reduce' });
@@ -101,7 +102,8 @@ test('關閉自動追擊後可追擊或保留第二對引雷，重新進港後�
   await play('#book');
   // 火傷 2＋20，追擊再加 12。巨蟹抗火，實扣 16＋9。
   await expect(at('#report')).toContainText('16 點，追擊 9 點');
-  await expect(at('#dh')).toHaveText('383 / 408');
+  const maximum = formHP(0, 2, 'crab');
+  await expect(at('#dh')).toHaveText(`${maximum - 25} / ${maximum}`);
   await play('#guidebook button');
 
   await play('#retry');

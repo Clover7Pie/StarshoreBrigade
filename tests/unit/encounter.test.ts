@@ -29,6 +29,15 @@ it('十隻首領的四招預告使用實際發牌路徑，補抽和追加都不�
 it('起始生命、階段及追加量只取決於出招前牌局，20% 終階轉牌不改剩牌', () => {
   expect([0, 1, 2, 3].map(i => formHP(i, 2))).toEqual([408, 324, 228, 120]);
   expect([408, 325, 324, 228, 120].map(hp => formAt(hp, 2))).toEqual([0, 0, 1, 2, 3]);
+  for (const id of bossIds) for (const crew of [2, 3, 4]) {
+    expect(formHP(4, crew, id)).toBe(0);
+    for (const form of [1, 2, 3]) {
+      const threshold = formHP(form, crew, id);
+      expect(threshold).toBeGreaterThan(0);
+      expect(formAt(threshold, crew, id)).toBe(form);
+      expect(formAt(threshold + 1, crew, id)).toBe(form - 1);
+    }
+  }
   const saved = Array(150).fill(2);
   const first = planTurn('lava', 0, 2, saved, () => 0);
   expect(first.hands[0]).toEqual(Array(22).fill(2));

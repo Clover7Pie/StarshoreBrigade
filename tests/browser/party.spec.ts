@@ -1,8 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './site';
+import { formHP } from '../../src/hunt/balance';
 import { attackPath } from '../../src/hunt/attack-path';
 
 test.use({ reducedMotion: 'reduce' });
+function healthAfter(boss: 'crab' | 'dragon', crew: number, damage: number) {
+  const max = formHP(0, crew, boss);
+  return Math.max(0, max - damage) + ' / ' + max;
+}
+
 
 const fill = (n: number, color: number) => Array<number>(n).fill(color);
 const values = (cards: Locator, attribute = 'data-c') =>
@@ -176,7 +182,7 @@ for (const boss of ['crab', 'dragon'] as const) {
     await port('#teamMode');
     await launch();
     const fresh = async () => {
-      await expect(at('#dh')).toHaveText('816 / 816');
+      await expect(at('#dh')).toHaveText(healthAfter(boss, 4, 0));
       await expect(at('.hearts')).toHaveText(Array(4).fill('♥ 12'));
       await expect(at('.active')).toHaveText(Array(4).fill(/12 \/ 20/));
       await expect(at('.charm')).toHaveText(Array(4).fill('護符'));
@@ -193,7 +199,7 @@ for (const boss of ['crab', 'dragon'] as const) {
     await idle();
     // 千鳥 24 雷、10 火、8 冰（含追擊），焰華 38 火，雪乃與夜月各 14。
     const crab = boss === 'crab';
-    await expect(at('#dh')).toHaveText(crab ? '715 / 816' : '703 / 816');
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 4, crab ? 101 : 113));
     await expect(at('.hearts')).toHaveText(['♥ 12', '♥ 12', '♥ 12', '♥ 10']);
     for (const i of [1, 2, 3]) expect(await values(cards(i))).toEqual(tails[i]);
     await pair(3, 4);
@@ -201,7 +207,7 @@ for (const boss of ['crab', 'dragon'] as const) {
     await pair(1, 1);
     await expect(at('#advance')).toBeVisible();
     // 焰華再打 18 冰，雪乃共 28。夜月 38 暗、8 火、2 雷、4 冰。
-    await expect(at('#dh')).toHaveText(crab ? '647 / 816' : '632 / 816');
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 4, crab ? 169 : 184));
     await expect(at('.active')).toHaveText([/雷 1 \//, /火 0 \//, /冰 5 \//, /暗 4 \//]);
     await play('#book');
     const report = at('#report');
@@ -254,16 +260,21 @@ for (const boss of ['crab', 'dragon'] as const) {
     await expect(at('#lane2 .who')).toContainText('手動');
     await expect(at('#lane2 .active')).toBeEnabled();
     await expect(at('#lane2 .pairs')).toHaveText('◆◇');
-    await expect(at('#dh')).toHaveText(crab ? '514 / 612' : '497 / 612'); // 48 火＋50 雷或 60 火＋40 冰。
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 3, crab ? 98 : 115)); // 48 火＋50 雷或 60 火＋40 冰。
     await play('#lane2 .who');
     await expect(at('#lane2 .pairs')).toHaveText('✓');
-    await expect(at('#dh')).toHaveText(crab ? '483 / 612' : '457 / 612'); // 電腦開爆炎斬後追擊。
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 3, crab ? 129 : 155)); // 電腦開爆炎斬後追擊。
     for (const seat of [0, 1]) {
       await pair(seat, 8);
-      if (!crab || seat === 0) await play('#lane' + seat + ' .accept');
+      if (crab && seat === 0) {
+        await expect(at('#lane0 .active')).toBeEnabled();
+        await play('#lane0 .active');
+        await idle();
+      }
+      if (!crab) await play('#lane' + seat + ' .accept');
       await idle();
     }
-    await expect(at('#dh')).toHaveText(crab ? '249 / 612' : '187 / 612');
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 3, crab ? 375 : 425));
     await expect(at('#cargo')).toContainText('2/3');
     await expect(at('#round')).toContainText(boss === 'crab' ? '深海漩渦' : '滿月咆哮');
     await play('#advance');
@@ -271,14 +282,14 @@ for (const boss of ['crab', 'dragon'] as const) {
     await expect(at('#lane2 .pairs')).toHaveText('✓');
     await pair(0, 1);
     if (crab) {
-      await play('#lane0 .accept');
-      await idle();
+      // 24 張雷牌配對與合攏打 57，接著自動追擊打 30。
+      await expect(at('#lane0 .pairs')).toHaveText('✓');
+      await expect(at('#dh')).toHaveText(healthAfter(boss, 3, 549));
       await pair(1, 1);
-      // 每排 24 雷，配對與合攏 46 點雷傷取 57，追擊 24 取 30。
-      await expect(at('#dh')).toHaveText('18 / 612');
+      await expect(at('#dh')).toHaveText(healthAfter(boss, 3, 606));
       await play('#lane1 .accept');
     }
-    await expect(at('#dh')).toHaveText('0 / 612');
+    await expect(at('#dh')).toHaveText(healthAfter(boss, 3, formHP(0, 3, boss)));
     await expect(at('#tip')).toContainText('跳過第四階');
     await play('#advance');
     await expect(page.locator('.recap')).toContainText('跨階擊殺');
@@ -310,6 +321,8 @@ test('白龍終階星牌重試不重抽，兩人破月後回港保留月華核�
   for (const n of [18, 22, 26]) {
     await expect(cards(0)).toHaveCount(n);
     await pair(0, 1);
+    // 第一波 2P 先從邊緣起手，讓終階首領仍能接下星牌的第一段。
+    if (n === 18) await pair(1, 0);
     await pair(1, 1);
     if (n === 26) {
       await expect(at('#tip')).toContainText('「星」牌');
@@ -320,7 +333,7 @@ test('白龍終階星牌重試不重抽，兩人破月後回港保留月華核�
     await play('#advance');
     await play('#skipCast');
   }
-  await expect(at('#dh')).toHaveText('24 / 408');
+  await expect(at('#dh')).toHaveText(healthAfter('dragon', 2, 364));
   await expect(at('.card[data-c="4"]')).toHaveCount(56);
   await pair(1, 0);
   await play('#retry');
@@ -359,7 +372,7 @@ test('兩位焰華同時開招只燒僅有三火，電腦保留充能仍能收�
   await expect(at('.active')).toHaveText([/火 0 \/ 20/, /陣無火牌 20 \/ 20/]);
   await play('#lane1 .who');
   await expect(at('#advance')).toBeVisible();
-  await expect(at('#dh')).toHaveText('299 / 408'); // 1P 含爆炎斬共 76 火傷，2P 為 70。
+  await expect(at('#dh')).toHaveText(healthAfter('crab', 2, 109)); // 1P 含爆炎斬共 76 火傷，2P 為 70。
   await play('#advance');
   await play('#skipCast');
   await expect(at('#lane1 .pairs')).toHaveText('✓');
@@ -369,7 +382,7 @@ test('兩位焰華同時開招只燒僅有三火，電腦保留充能仍能收�
   await pair(0, 0);
   await play('#lane0 .accept');
   await expect(at('#advance')).toHaveText('回港結算');
-  await expect(at('#dh')).toHaveText('214 / 408'); // 2P 清空 22 雷牌打 80，1P 兩對打 5。
+  await expect(at('#dh')).toHaveText(healthAfter('crab', 2, 194)); // 2P 清空 22 雷牌打 80，1P 兩對打 5。
   await expect(at('#stage')).toHaveAttribute('data-form', '1');
   await play('#book');
   await expect(at('#report')).toContainText('隊員倒下');

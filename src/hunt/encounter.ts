@@ -4,10 +4,9 @@ import type { DamageBonus, WaveDamage } from './damage';
 import { defenseResult } from './heroes';
 import { cascade, deal, validPair, type Weapon } from './rules';
 import { queueWebTargets } from './web-links';
+import { formHP } from './balance';
 
-export const formHP = (form: number, crew: number) => [204, 162, 114, 60, 0][form] * crew;
-export const formAt = (life: number, crew: number) =>
-  life <= formHP(3, crew) ? 3 : life <= formHP(2, crew) ? 2 : life <= formHP(1, crew) ? 1 : 0;
+export { formAt, formHP } from './balance';
 export const bonusAt = (count: number, crew: number) => count >= 70 * crew ? 4 : count >= 40 * crew ? 2 : 0;
 
 export function spellAt(id: BossId, form: number, crew: number, count: number) {
@@ -128,8 +127,8 @@ export function applyHit(battle: BossBattle, ctx: Encounter, event: HitEvent, li
   return { heal: effects?.heal ?? 0, scatter: effects?.scatter ?? 0, crack: !!effects?.crack };
 }
 
-export function bossHealing(ctx: Encounter, life: number, requested: number) {
-  return life > 0 ? Math.min(requested, Math.max(0, formHP(0, ctx.rows.length) - life)) : 0;
+export function bossHealing(ctx: Encounter, life: number, requested: number, maximum = formHP(0, ctx.rows.length)) {
+  return life > 0 ? Math.min(requested, Math.max(0, maximum - life)) : 0;
 }
 
 // 只有一整對（含該次合攏）結束才計次和移位，主動技、援護及追擊都不經此處。

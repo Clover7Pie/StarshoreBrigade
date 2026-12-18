@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './site';
 import { attackPath } from '../../src/hunt/attack-path';
+import { formHP } from '../../src/hunt/balance';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -133,12 +134,13 @@ test('月光追擊只在實際追擊時追加 3 點，巨蟹火抗不減少固�
   await play('#lane0 .accept');
   await idle();
   // 22 火傷打 16，追擊 12 火傷打 9，再加固定 3。
-  await expect(at('#dh')).toHaveText('380 / 408');
+  const maximum = formHP(0, 2, 'crab');
+  await expect(at('#dh')).toHaveText(`${maximum - 28} / ${maximum}`);
   await pair(1, 1);
   await play('#lane1 .continue');
   await pair(1, 0);
   await expect(at('#advance')).toBeVisible();
-  await expect(at('#dh')).toHaveText('362 / 408'); // 2P 只追加兩張冰牌 2 點。
+  await expect(at('#dh')).toHaveText(`${maximum - 46} / ${maximum}`); // 2P 只追加兩張冰牌 2 點。
   await play('#book');
   await expect(at('#report')).toContainText('追擊 12 點（含月光追擊 ＋3 點）');
   await expect(at('#report .recap')).toHaveText([/1P.*28 點/, /2P.*18 點/]);
@@ -148,7 +150,7 @@ test('月光追擊只在實際追擊時追加 3 點，巨蟹火抗不減少固�
   await pair(0, 1);
   await pair(1, 1);
   await expect(at('#advance')).toBeVisible();
-  await expect(at('#dh')).toHaveText('352 / 408'); // 兩排各 28 點。
+  await expect(at('#dh')).toHaveText(`${maximum - 56} / ${maximum}`); // 兩排各 28 點。
 });
 
 for (const [boss, name] of [['crab', '堅硬甲殼'], ['dragon', '月光追擊']] as const) {

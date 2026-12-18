@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { attackPath } from '../../src/hunt/attack-path';
+import { formHP } from '../../src/hunt/balance';
 import { controls } from './controls';
 import { test } from './site';
 
@@ -72,6 +73,7 @@ test('岩甲各席獨立，首對減傷，續配和自動追擊各自取得破�
   const { at, pair, play, ready, start, status } = field(page, info.project.use.hasTouch);
   await start();
   await ready(0);
+  const maximum = formHP(0, 2, 'stone');
   await expect(at('.stoneBreak')).toBeHidden();
   for (const seat of [0, 1]) await expect(status(seat)).toContainText('岩甲完整・首對 −10%');
   await pair(0, 9, 10);
@@ -79,16 +81,16 @@ test('岩甲各席獨立，首對減傷，續配和自動追擊各自取得破�
   await expect(status(1)).toContainText('岩甲完整・首對 −10%');
   await expect(at('#stage')).toHaveAttribute('data-condition', 'armor-broken');
   await expect(at('.stoneBreak')).toBeVisible();
-  await expect(at('#dh')).toHaveText('389 / 408');
+  await expect(at('#dh')).toHaveText(`${maximum - 19} / ${maximum}`);
   await play('#lane0 .continue');
   await pair(0, 0, 2);
   await expect(at('#lane0 .pairs')).toHaveText('✓');
   await expect(at('#lane0 .accept')).toBeHidden();
-  await expect(at('#dh')).toHaveText('384 / 408');
+  await expect(at('#dh')).toHaveText(`${maximum - 24} / ${maximum}`);
   await play('#retry');
   await expect(at('#stage')).toHaveAttribute('data-condition', 'armored');
   await expect(at('.stoneBreak')).toBeHidden();
-  await expect(at('#dh')).toHaveText('408 / 408');
+  await expect(at('#dh')).toHaveText(`${maximum} / ${maximum}`);
   await expect(status(0)).toContainText('岩甲完整・首對 −10%');
   await play('#book');
   await at('#autoFollow').check();
@@ -96,7 +98,7 @@ test('岩甲各席獨立，首對減傷，續配和自動追擊各自取得破�
   await pair(0, 9, 10);
   await expect(at('#lane0 .pairs')).toHaveText('✓');
   await expect(at('#lane0 .continue')).toBeHidden();
-  await expect(at('#dh')).toHaveText('375 / 408');
+  await expect(at('#dh')).toHaveText(`${maximum - 33} / ${maximum}`);
   await expect(status(1)).toContainText('岩甲完整・首對 −10%');
 });
 
@@ -119,7 +121,7 @@ test('歷經四階後岩牌可連消且不充能，三種演出顯示岩甲，�
     await pair(0);
     if (form < 3) await pair(1);
     else {
-      await expect(at('#dh')).toHaveText('0 / 408');
+      await expect(at('#dh')).toHaveText(/^0 \/ /);
       await expect(at('#lane0 .active')).toContainText('12 / 20');
     }
     await next();
@@ -152,7 +154,7 @@ test('第三階跳階擊殺後首勝仍開放完整圖鑑與四階神山', async
   await ready(2);
   const center = Math.floor((await cards(0).count()) / 2) - 1;
   await pair(0, center, center + 1);
-  if ((await at('#dh').textContent()) !== '0 / 408') await pair(1, center, center + 1);
+  if (!(await at('#dh').textContent())?.startsWith('0 /')) await pair(1, center, center + 1);
   await expect(at('#tip')).toContainText('跳過第四階');
   await next();
   await expect(page.locator('.recipe b')).toHaveText(['＋3', '＋1']);

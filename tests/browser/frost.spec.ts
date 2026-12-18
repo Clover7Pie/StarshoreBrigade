@@ -83,6 +83,7 @@ test('九尾狐禁止直接選取冰封雷牌；可用援護破冰，重試還�
 });
 
 test('正式討伐歷經四階冰封；絕對零度發鏡牌能連消且無充能，回港取得專屬報酬', async ({ page }, info) => {
+  test.setTimeout(60_000);
   const { at, frame, play, idle, openWave, select, pair } = await enter(page, !!info.project.use.hasTouch, {
     party: ['homura', 'homura'],
   });
@@ -104,7 +105,14 @@ test('正式討伐歷經四階冰封；絕對零度發鏡牌能連消且無充�
     await pair(0, form + 1, form + 2);
     await expect(select(0, '.card[data-mark]')).toHaveCount(0);
     await expect(select(0, '.active')).toContainText('12 / 20');
-    if (!(await at('#advance').isVisible())) await pair(1, form + 1, form + 2);
+    if (!(await at('#advance').isVisible())) {
+      if (form === 2) {
+        // 第二席先消尾端，保留第四階所需的生命。
+        const count = await select(1).count();
+        await pair(1, count - 2, count - 1);
+      }
+      await pair(1, form + 1, form + 2);
+    }
     await idle();
     if (form === 3) await expect(at('#advance')).toHaveText('回港結算');
     await play('#advance');

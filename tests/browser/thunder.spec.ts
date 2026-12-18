@@ -73,7 +73,7 @@ test('兩排分工補火與冰，支援電腦令天鵬墜落，只在共同收�
   await expect(at('#stage')).toHaveAttribute('data-condition', 'grounded');
   await expect(at('#advance')).toBeVisible();
   await play('#book');
-  await expect(at('#report').getByText('全隊合擊 24 點', { exact: true })).toHaveCount(1);
+  await expect(at('#report').getByText('全隊合擊 14 點', { exact: true })).toHaveCount(1);
   await expect(at('#report')).toContainText(/火 1\/1.*冰 1\/1/);
   await play('#guidebook button');
   await play('#lane1 .who');

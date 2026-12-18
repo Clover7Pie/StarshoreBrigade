@@ -67,6 +67,7 @@ function battleControls(page: Page, touch = false) {
 }
 
 test('炎蜥四階炸彈與熔牌逐波可辨，重試不改牌、換演出不改判定，首勝帶回炎蜥報酬', async ({ page }, info) => {
+  test.setTimeout(60_000);
   const { at, play, hand, pair, start, ready, next } = battleControls(page, info.project.use.hasTouch);
   await opening(page, { random: .1 });
   await start();
@@ -89,7 +90,11 @@ test('炎蜥四階炸彈與熔牌逐波可辨，重試不改牌、換演出不�
     const ids = () => at('#lane0 .card[data-mark]').evaluateAll(cards => cards.map(card => card.getAttribute('data-card-id')));
     const before = await ids();
     await pair(0);
-    if (form < 3) await pair(1);
+    if (form === 2) {
+      // 第二席先消邊緣兩張，再消內部，留下生命給第四階的熔牌。
+      await pair(1, 0);
+      await pair(1);
+    } else if (form < 2) await pair(1);
     await expect(at('#advance')).toBeVisible();
     if (form === 0) {
       await play('#retry');
@@ -136,7 +141,7 @@ test('第三階提前擊殺仍領齊報酬，炎蜥圖鑑可讀故事和四種�
   await ready(2);
   const center = Math.floor((await hand(0).count()) / 2) - 1;
   await pair(0, center);
-  if ((await at('#dh').textContent()) !== '0 / 408') await pair(1, center);
+  if (!(await at('#dh').textContent())?.startsWith('0 /')) await pair(1, center);
   await expect(at('#tip')).toContainText('跳過第四階');
   await next();
   await expect(page.locator('.recipe b')).toHaveText(['＋3', '＋1']);

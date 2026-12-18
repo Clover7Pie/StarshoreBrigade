@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { attackPath } from '../../src/hunt/attack-path';
+import { formHP } from '../../src/hunt/balance';
 import { test } from './site';
 
 test.use({ reducedMotion: 'reduce' });
@@ -58,19 +59,20 @@ test('熔岩之心可由連消達標且一波一次，沙漠獵手只強化第�
   await equip(0, '熔岩之心');
   await equip(1, '沙漠獵手');
   await launch();
+  const maximum = formHP(0, 2, 'crab');
   for (const retry of [false, true]) {
     if (retry) {
       await play('#retry');
       await idle();
     }
     await pair(0, 0, 3);
-    await expect(at('#dh')).toHaveText('396 / 408');
+    await expect(at('#dh')).toHaveText(`${maximum - 12} / ${maximum}`);
     await pair(0, 1, 2);
-    await expect(at('#dh')).toHaveText('395 / 408');
+    await expect(at('#dh')).toHaveText(`${maximum - 13} / ${maximum}`);
     await pair(1, 0, 3);
-    await expect(at('#dh')).toHaveText('387 / 408');
+    await expect(at('#dh')).toHaveText(`${maximum - 21} / ${maximum}`);
     await pair(1, 1, 2);
-    await expect(at('#dh')).toHaveText('383 / 408');
+    await expect(at('#dh')).toHaveText(`${maximum - 25} / ${maximum}`);
     await play('#book');
     await expect(at('#report')).toContainText('熔岩之心 ＋4 點');
     await expect(at('#report')).toContainText('沙漠獵手 ＋3 點');

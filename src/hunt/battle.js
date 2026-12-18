@@ -32,7 +32,7 @@ const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
-const dragonHP=formHP(0,crew),baseDefense=6,wardBonus=3;
+const baseDefense=6,wardBonus=3;
 const stage=$('stage'),call=$('callout');
 const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
@@ -40,6 +40,9 @@ if(!enemy){
   throw Error('找不到對應的討伐委託');
 }
 const battle=enemy.battle,enemyId=enemy.id,isCrab=enemyId==='crab',isDragon=enemyId==='dragon';
+const healthAtForm=form=>formHP(form,crew,enemyId);
+const currentForm=()=>formAt(boss,crew,enemyId);
+const dragonHP=healthAtForm(0);
 symbols.push(enemy.fifth);glow.push('#60ffd4');
 if(isCrab||isDragon)$('ic4').querySelector(isCrab?'.dragonMark':'.crabMark').remove();
 else $('ic4').innerHTML='<text fill="currentColor" text-anchor="middle" x="20" y="36" font-size="37" font-weight="900">'+enemy.fifth+'</text>';
@@ -163,12 +166,12 @@ function resetMoon(){
 const forms=enemy.forms,roman=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'];
 const tiers=[40*crew,70*crew];
 
-$('bossLife').style.setProperty('--last',100*formHP(lastForm,crew)/dragonHP+'%');
+$('bossLife').style.setProperty('--last',100*healthAtForm(lastForm)/dragonHP+'%');
 $('bossLife').style.setProperty('--bars',[1,2,3].map(i=>{
-  const x=100*formHP(i,crew)/dragonHP+'%';
+  const x=100*healthAtForm(i)/dragonHP+'%';
   return 'linear-gradient(to right,transparent calc('+x+' - 1px),#211732 calc('+x+' - 1px) calc('+x+' + 1px),transparent calc('+x+' + 1px))';
 }).join(','));
-const nextSpell=()=>spellAt(enemyId,formAt(boss,crew),crew,dragonCards.length);
+const nextSpell=()=>spellAt(enemyId,currentForm(),crew,dragonCards.length);
 const labelFor=spell=>roman[spell.form]+' '+forms[spell.form];
 const bonusText=s=>s.bonus?'（含追加 '+s.bonus+' 張）':'';
 const forecast=s=>s.title+'　每人 '+s.size+' 張'+bonusText(s);
@@ -180,7 +183,7 @@ function setForm(i){
   $('habitat').innerHTML=enemy.stage?.background(i,wave)??'';
   avatar.innerHTML=enemy.stage?.body(i)??enemy.portrait;
   $('formName').textContent=roman[i]+' '+forms[i];
-  $('bossLife').title=enemy.name+'　'+forms[i]+'　'+(i===lastForm?'終階加入'+fifthName+'牌':'波末剩 '+formHP(i+1,crew)+' 血以下時換階');
+  $('bossLife').title=enemy.name+'　'+forms[i]+'　'+(i===lastForm?'終階加入'+fifthName+'牌':'波末剩 '+healthAtForm(i+1)+' 血以下時換階');
 }
 function paintCharge(count,casting=false){
   const extra=bonusAt(count,crew),limit=tiers[1],rail=$('chargeRail');
@@ -213,7 +216,7 @@ function setupHunt(){
     const spell=patterns[+b.dataset.demo];b.textContent=spell.short;
     b.setAttribute('aria-label','試看'+spell.title);
   }
-  $('ruleIntro').textContent='前三階只有火、冰、雷、暗。血條上的綠線是第四階門檻（'+formHP(lastForm,crew)+' 血）。跨線後，這一波還能繼續出招。全隊收招前擊倒'+enemy.short+'，就能跳過第四階。';
+  $('ruleIntro').textContent='前三階只有火、冰、雷、暗。血條上的綠線是第四階門檻（'+healthAtForm(lastForm)+' 血）。跨線後，這一波還能繼續出招。全隊收招前擊倒'+enemy.short+'，就能跳過第四階。';
   $('suitRule').textContent='只有第四階出招時，每張發出的牌才有 20% 機會變成綠色的'+fifthName+'牌，發牌總數不變。'+fifthName+'牌照常配對、連消，也能搭配引雷。';
   $('thresholdRule').textContent=crew+' 人局存滿 '+tiers[0]+' 張，每人追加 2 張牌。滿 '+tiers[1]+' 張改為追加 4 張。換人數會依比例調整門檻。';
   $('training').onclick=()=>{
@@ -1070,7 +1073,7 @@ function updatePlayer(p){
   p.hand.classList.toggle('safe',safeNow);
 }
 const skippedFinal=()=>boss===0&&!usesFifth(action);
-const canFinishEarly=()=>phase==='play'&&boss>0&&boss<=formHP(lastForm,crew)&&!usesFifth(action);
+const canFinishEarly=()=>phase==='play'&&boss>0&&boss<=healthAtForm(lastForm)&&!usesFifth(action);
 function tipText(){
   if(phase==='end'){
     if(!boss)return skippedFinal()?'跳過第四階！'+enemy.short+'來不及使出「'+patterns[lastForm].title+'」':enemy.short+'倒下，全隊獲勝！';
@@ -1215,7 +1218,7 @@ async function prepare(retry=false){
   for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
   phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();
   if(!retry){
-    const plan=planTurn(enemyId,formAt(boss,crew),crew,dragonCards);
+    const plan=planTurn(enemyId,currentForm(),crew,dragonCards);
     const board=beginEncounter(battle,plan.spell.form,wave,plan.hands);
     start={board,boss,aid,best,bestOpening,flawless,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress,shellUsed,blessingStreak})=>({health,charge,ward,chances,progress,shellUsed,blessingStreak})),reserve:deal(plan.spell.size**2*crew)};
   }
@@ -1244,7 +1247,7 @@ async function prepare(retry=false){
   banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();
   simulation?.capture(retry?'retry':'ready',simulationState());
 }
-function restart(form=0,reserve=30,life=formHP(form,crew)){
+function restart(form=0,reserve=30,life=healthAtForm(form)){
   wave=1;boss=life;best=0;aid=true;flawless=true;dragonCards=deal(reserve*crew);
   for(const p of players)Object.assign(p,{health:healthLimit(p.passive),charge:openingCharge(p.passive),
     ward:true,chances:0,progress:0,shellUsed:false,blessingStreak:0});
@@ -1481,7 +1484,7 @@ async function execute(p,kind,a,b){
     p.line+= '　'+passiveName(p.passive)+' ＋'+bonus.fixed+' 點';
     strikeBoss(p,{points:bonus.fixed,fixed:bonus.fixed,depth:1,removed:[],damage:partition([],0)});
   }
-  const restored=bossHealing(encounter,boss,pendingHeal);
+  const restored=bossHealing(encounter,boss,pendingHeal,dragonHP);
   if(restored){
     boss+=restored;move.bossHeal=restored;
     p.line+='　'+enemy.short+'回復 '+restored+' 血';
@@ -1616,7 +1619,7 @@ async function checkEnd(){
   banner(!boss?'討伐成功':dead?'再戰一次':players.some(p=>p.loss)?'合計 '+total+' 點':'全隊無傷',
     '隊伍威力 '+total+'　最高 '+Math.max(...players.map(p=>p.peak))+' 連',!boss);
   // 同一場只結算每個門檻一次。重試可以重打傷害，不能重抽報酬。
-  paid=Math.max(paid,boss?formAt(boss,crew):lastForm);
+  paid=Math.max(paid,boss?currentForm():lastForm);
   settled=boss===0;renderCargo();notifyPort('progress');
   if(!dead&&boss>0)evolve();
   refresh();
