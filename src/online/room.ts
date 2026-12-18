@@ -1,12 +1,15 @@
 // 連線共鬥的房間狀態機：純資料，不碰網路、畫面與計時器。
 // 房主把玩家指令交給 apply，再把房間狀態廣播給所有人。
 
-import { clampName, colorNames, fallbackName } from './identity';
+import { clampName, clampText, colorNames, fallbackName, maxChatLines } from './identity';
 
 // 配裝只是玩家自己存檔裡的選擇宣告，房主不核對內容，只確認格式。
 export type Loadout = { hero: string; weapon: string; passive: string | null };
 export type Profile = { name: string; color?: number; loadout?: Loadout };
 export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout };
+// 發話者的名字與顏色跟著改名、改色更新；離開的人留下最後的名字。
+export type ChatLine = { from: number; name: string; color: number; text: string };
+
 // 等待中 → 全員準備後倒數 → 倒數結束開始。倒數中有人取消或離開就回到等待。
 export type Phase = 'room' | 'countdown' | 'started';
 
@@ -24,6 +27,7 @@ export type Room = {
   // 空字串是公開房；有密碼時為 4 位英數字。
   password: string;
   phase: Phase;
+  chat: ChatLine[];
   // 這次要討伐的委託，由房主選。
   target: string;
   // 倒數剩下幾秒；不在倒數時為 0。
@@ -38,6 +42,7 @@ export type Command =
   | { type: 'unready'; id: number }
   // 房主每秒送一次，推進倒數。
   | { type: 'tick' }
+  | { type: 'chat'; id: number; text: string }
   | { type: 'loadout'; id: number; loadout: Loadout }
   | { type: 'target'; id: number; boss: string }
   | { type: 'rename'; id: number; name: string }
@@ -47,7 +52,7 @@ export type Command =
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target' | 'chat';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
@@ -66,7 +71,7 @@ export function createRoom(setup: {
     loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout() };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', count: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, attempts: {},
   };
 }
 
@@ -209,6 +214,16 @@ function choose(room: Room, command: Extract<Command, { type: 'loadout' | 'targe
   return { ok: true, id: member.id };
 }
 
+function chat(room: Room, command: Extract<Command, { type: 'chat' }>): Result {
+  const member = room.members.find(m => m.id === command.id);
+  if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  const text = clampText(String(command.text));
+  if (!text) return { ok: false, reason: 'chat', message: '訊息不能是空白。' };
+  room.chat.push({ from: member.id, name: member.name, color: member.color, text });
+  if (room.chat.length > maxChatLines) room.chat.splice(0, room.chat.length - maxChatLines);
+  return { ok: true, id: member.id };
+}
+
 function tick(room: Room): Result {
   if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
   if (--room.count <= 0) {
@@ -226,11 +241,13 @@ function edit(room: Room, command: Extract<Command, { type: 'rename' | 'color' }
     const name = clampName(String(command.name));
     if (!name) return { ok: false, reason: 'name', message: 'ID 不能是空白。' };
     member.name = name;
+    for (const line of room.chat) if (line.from === member.id) line.name = name;
   } else {
     if (!validColor(command.color) || taken(room, member.id).has(command.color)) {
       return { ok: false, reason: 'color', message: '這個顏色已經有人選了。' };
     }
     member.color = command.color;
+    for (const line of room.chat) if (line.from === member.id) line.color = command.color;
   }
   return { ok: true, id: member.id };
 }
@@ -240,6 +257,7 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'rename' || command.type === 'color') return edit(room, command);
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
   if (command.type === 'tick') return tick(room);
+  if (command.type === 'chat') return chat(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
   return leave(room, command.id);
 }

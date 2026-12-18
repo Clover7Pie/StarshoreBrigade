@@ -17,7 +17,7 @@ type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
-  | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string };
+  | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string };
@@ -69,6 +69,7 @@ export class RoomLink {
   private seen = new WeakMap<DataConnection, number>();
   private countdown?: ReturnType<typeof setInterval>;
   private edits = new WeakMap<DataConnection, number[]>();
+  private talks = new WeakMap<DataConnection, number[]>();
   // 訪客在拿到席位前改的身分，拿到席位後補送。
   private want: { name?: string; color?: number } = {};
   // 房主專用
@@ -171,6 +172,8 @@ export class RoomLink {
         this.edit(id, { type: 'rename', id, name: message.name }, conn);
       } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
+      } else if (message.type === 'chat' && typeof message.text === 'string' && this.allow(conn, true)) {
+        this.edit(id, { type: 'chat', id, text: message.text }, conn);
       } else if (message.type === 'loadout' && this.allow(conn)) {
         this.edit(id, { type: 'loadout', id, loadout: message.loadout }, conn);
       } else if (message.type === 'target' && typeof message.boss === 'string' && this.allow(conn)) {
@@ -183,12 +186,16 @@ export class RoomLink {
     conn.on('error', () => this.drop(id, conn));
   }
 
-  // 每個訪客每秒最多改 10 次，避免用改名灌爆房主的廣播。
-  private allow(conn: DataConnection) {
+  // 每個訪客每秒最多改 10 次、說 3 句話，避免灌爆房主的廣播（聊天紀錄讓每次廣播更大，額度另計）。
+  private allow(conn: DataConnection, chat = false) {
     const now = performance.now();
-    const recent = (this.edits.get(conn) ?? []).filter(at => now - at < 1000);
-    this.edits.set(conn, recent);
-    if (recent.length >= 10) return false;
+    const book = chat ? this.talks : this.edits;
+    const recent = (book.get(conn) ?? []).filter(at => now - at < 1000);
+    book.set(conn, recent);
+    if (recent.length >= (chat ? 3 : 10)) {
+      send(conn, { type: 'denied', message: '操作太快了，請稍後再試。' });
+      return false;
+    }
     recent.push(now);
     return true;
   }
@@ -207,6 +214,15 @@ export class RoomLink {
     if (this.isHost()) this.edit(this.me, { type: 'rename', id: this.me, name });
     else if (this.ready) send(this.host, { type: 'rename', name });
     else this.want.name = name;
+  }
+
+  /** 在房間聊天室說話。 */
+  say(text: string) {
+    if (this.closed) return false;
+    if (this.isHost()) this.edit(this.me, { type: 'chat', id: this.me, text });
+    else if (this.ready && this.host?.open) send(this.host, { type: 'chat', text });
+    else return false;
+    return true;
   }
 
   /** 更換自己的英雄、武器與被動。 */

@@ -1,12 +1,12 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
-import { clampName, colorNames, displayNames, randomName } from './identity';
+import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
 import { RoomLink } from './net';
 import type { Room } from './room';
 import { describeBoss, describeLoadout, loadKit, type Choice } from './kit';
 import type { Loadout } from './room';
 import { beep, unlockAudio } from './sound';
-import { shieldTyping } from './typing';
+import { limitInput, shieldTyping } from './typing';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let link: RoomLink | undefined;
@@ -77,21 +77,47 @@ function paintColors() {
 // ── ID ──
 const field = $<HTMLInputElement>('player');
 field.value = mine.name;
-let composing = false;
 // 輸入法選字期間不動文字，選字完成後才套用長度限制。
-function commitName() {
-  if (composing) return;
-  const name = clampName(field.value);
-  if (name !== field.value.trim()) field.value = name;
+const composingName = limitInput(field, clampName, name => {
   if (!name) return;
   mine.name = name;
   saveMine(mine);
   link?.rename(name);
+});
+field.addEventListener('change', () => { if (!composingName() && !clampName(field.value)) field.value = mine.name; });
+
+// ── 聊天室 ──
+const chatInput = $<HTMLInputElement>('chatText');
+limitInput(chatInput, clampText);
+$('chatForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const text = clampText(chatInput.value);
+  if (!text) return;
+  // 沒送出去（還沒進房、連線中斷）就保留輸入，不讓打好的字消失。
+  if (link?.say(text)) chatInput.value = '';
+  else alertText('目前無法送出訊息。');
+});
+let chatSignature = '';
+function paintChat(room: Room) {
+  const log = $('chatLog');
+  // 內容沒變就不重畫，倒數期間才不會每秒取消選取或打斷捲動。
+  const signature = JSON.stringify([room.chat, displayNames(room.members).map(row => row.suffix)]);
+  if (signature === chatSignature) return;
+  chatSignature = signature;
+  const stuck = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const suffix = new Map(displayNames(room.members).map(row => [row.id, row.suffix]));
+  log.replaceChildren(...room.chat.map(line => {
+    const item = document.createElement('li');
+    const dot = Object.assign(document.createElement('i'), { className: 'dot c' + line.color });
+    const who = Object.assign(document.createElement('b'), { textContent: line.name });
+    const twin = suffix.get(line.from);
+    item.append(dot, who);
+    if (twin) item.append(Object.assign(document.createElement('small'), { className: 'twin', textContent: twin }));
+    item.append(Object.assign(document.createElement('span'), { textContent: line.text }));
+    return item;
+  }));
+  if (stuck) log.scrollTop = log.scrollHeight;
 }
-field.addEventListener('compositionstart', () => { composing = true; });
-field.addEventListener('compositionend', () => { composing = false; commitName(); });
-field.addEventListener('input', event => { if (!(event as InputEvent).isComposing) commitName(); });
-field.addEventListener('change', () => { if (!composing && !clampName(field.value)) field.value = mine.name; });
 
 // ── 配裝與委託 ──
 function fill(select: HTMLSelectElement, choices: Choice[], value: string | null, none?: string) {
@@ -126,6 +152,7 @@ bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.set
 function showLobby(reason = '') {
   link = undefined;
   current = undefined;
+  chatSignature = '';
   pendingCopy = undefined;
   $('inside').hidden = true;
   $('lobby').hidden = false;
@@ -171,6 +198,7 @@ function showRoom(room: Room, me: number) {
   }
   paintPassword(room.password);
   paintCountdown(room, before);
+  paintChat(room);
   const me2 = room.members.find(m => m.id === me);
   const idle = room.phase === 'room';
   for (const select of [heroSelect, weaponSelect, passiveSelect]) select.disabled = !idle || !!me2?.ready;

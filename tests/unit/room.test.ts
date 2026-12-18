@@ -467,3 +467,72 @@ describe('配裝與委託', () => {
     expect(apply(room, { type: 'target', id: a.id, boss: 'dragon' })).toMatchObject({ ok: false, reason: 'busy' });
   });
 });
+
+describe('聊天室', () => {
+  const duo = () => {
+    const room = open();
+    apply(room, { type: 'join', profile: { name: '甲', color: 4 }, version: '0.0.1' });
+    return { room, a: room.members[0], b: room.members[1] };
+  };
+  const say = (room: ReturnType<typeof open>, id: number, text: string) => apply(room, { type: 'chat', id, text });
+
+  it('訊息帶著發話者的 ID 與顏色，依送出順序排列', () => {
+    const { room, a, b } = duo();
+    say(room, a.id, '大家好');
+    say(room, b.id, '來了');
+    expect(room.chat).toEqual([
+      { from: a.id, name: '房主', color: a.color, text: '大家好' },
+      { from: b.id, name: '甲', color: 4, text: '來了' },
+    ]);
+  });
+
+  it('每則最長 100 字元，全形算 2、半形算 1', () => {
+    const { room, a } = duo();
+    say(room, a.id, 'a'.repeat(150));
+    say(room, a.id, '小'.repeat(80));
+    expect(room.chat.map(line => line.text)).toEqual(['a'.repeat(100), '小'.repeat(50)]);
+  });
+
+  it('空白或只有看不見字元的訊息被拒絕，不在房內的人也不能發話', () => {
+    const { room, a } = duo();
+    expect(say(room, a.id, '  \u200b ')).toMatchObject({ ok: false, reason: 'chat' });
+    expect(say(room, 99, '嗨')).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(room.chat).toEqual([]);
+  });
+
+  it('整個房間最多留 50 則，滿了從最舊的開始刪', () => {
+    const { room, a } = duo();
+    for (let i = 1; i <= 51; i++) say(room, a.id, '訊息' + i);
+    expect(room.chat).toHaveLength(50);
+    expect(room.chat[0].text).toBe('訊息2');
+    expect(room.chat.at(-1)!.text).toBe('訊息51');
+  });
+
+  it('發話者改名或改色後，舊訊息的名字與顏色一起更新', () => {
+    const { room, a, b } = duo();
+    say(room, b.id, '第一句');
+    say(room, a.id, '房主的話');
+    say(room, b.id, '第二句');
+    apply(room, { type: 'rename', id: b.id, name: '新名字' });
+    apply(room, { type: 'color', id: b.id, color: 9 });
+    expect(room.chat.map(line => [line.name, line.color])).toEqual([['新名字', 9], ['房主', a.color], ['新名字', 9]]);
+  });
+
+  it('離開的人留下的訊息保留最後的名字', () => {
+    const { room, b } = duo();
+    say(room, b.id, '再見');
+    apply(room, { type: 'leave', id: b.id });
+    expect(room.chat).toEqual([{ from: b.id, name: '甲', color: 4, text: '再見' }]);
+  });
+
+  it('倒數中與開始後仍可聊天；後加入的人從房間狀態就看得到已保留的訊息', () => {
+    const { room, a, b } = duo();
+    say(room, a.id, '先說');
+    apply(room, { type: 'ready', id: a.id });
+    apply(room, { type: 'ready', id: b.id });
+    expect(say(room, a.id, '倒數中').ok).toBe(true);
+    while (room.phase === 'countdown') apply(room, { type: 'tick' });
+    expect(say(room, b.id, '開始了').ok).toBe(true);
+    expect(view(room).chat.map(line => line.text)).toEqual(['先說', '倒數中', '開始了']);
+  });
+});

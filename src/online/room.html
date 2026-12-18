@@ -47,6 +47,13 @@
       <label class="field">武器<select id="weapon"></select></label>
       <label class="field">被動<select id="passive"></select></label>
     </section>
+    <section id="chat" aria-label="聊天室">
+      <ol id="chatLog" role="log" aria-label="聊天室訊息"></ol>
+      <form id="chatForm" aria-label="送出聊天訊息">
+        <input id="chatText" name="chatText" aria-label="聊天訊息" autocomplete="off" placeholder="輸入訊息">
+        <button type="submit">送出</button>
+      </form>
+    </section>
     <button id="ready" type="button" class="primary">準備開始</button>
     <button id="leave" type="button">退出房間</button>
   </section>

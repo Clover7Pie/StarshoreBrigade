@@ -46,6 +46,10 @@ export function clampName(name: string, max = maxNameWidth) {
   return result;
 }
 
+export const maxChatWidth = 100;
+export const maxChatLines = 50;
+export const clampText = (text: string) => clampName(text, maxChatWidth);
+
 // 同名的人依進房順序加 2P、3P、4P，最前面的不加。
 export function displayNames(members: { id: number; name: string }[]) {
   const seen = new Map<string, number>();
