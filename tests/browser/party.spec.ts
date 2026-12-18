@@ -113,6 +113,28 @@ test('同波重試重現爆炎斬的八張目標與補牌次序', async ({ page 
   await expect(at('#dh')).toHaveText(life!);
 });
 
+test('同波重試保留 2P 的操作交接，電腦從波初手牌重新出招', async ({ page }, info) => {
+  const { port, at, play, cards, pair, launch } = party(page, info.project.use.hasTouch);
+  await opening(page, 'crab', [fill(18, 0), fill(18, 1)]);
+  await port('[data-n="2"]');
+  await port('#teamMode');
+  await launch();
+
+  const control = at('#lane1 .who');
+  await expect(control).toContainText('手動');
+  await pair(1, 0);
+  await expect(cards(1)).toHaveCount(16);
+  await play('#lane1 .who');
+  await expect(control).toContainText('電腦');
+  await expect(at('#lane1 .pairs')).toHaveText('✓');
+
+  await play('#retry');
+  await expect(control).toContainText('電腦');
+  await expect(at('#lane1 .pairs')).toHaveText('✓');
+  await expect(cards(1)).toHaveCount(0);
+  await expect(at('#lane0 .pairs')).toHaveText('◆◆');
+});
+
 test('重試撤回舊起手，實戰試劍還原焰華的新第一對與燃燒傷害', async ({ page }, info) => {
   const { port, play, pair, launch, leave } = party(page, info.project.use.hasTouch);
   await opening(page, 'crab', [fill(18, 0), fill(18, 1)]);

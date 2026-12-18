@@ -3,14 +3,15 @@ import { chooseCpuMove } from './cpu';
 import { cpuStyleFor, cpuStyles, seatCpuStyles } from './cpu-styles';
 import { passiveFor, passiveName } from './passives';
 import { blessingAfter, frostAfter, healthLimit, openingCharge } from './guard-passives';
-import { affinityText, waveDamage, elementHit } from './damage';
+import { affinityText, elementHit } from './damage';
 import { allyChargeGain, attackPercent, handAttackBonus } from './attack-passives';
 import { elements } from './roster';
 import { commissions } from './commissions';
 import {
-  applyHit, attackDamage, beginEncounter, bonusAt, bossHealing, canPair, completePair, counterSeat, formAt, formHP,
+  applyHit, attackDamage, bonusAt, bossHealing, canPair, completePair, counterSeat, formAt, formHP,
   handColors, pairChoices, planTurn, selectable, settleEncounter, spellAt, takePending
 } from './encounter';
+import { baseDefense, startHuntWave } from './wave';
 import { attackPath } from './attack-path';
 import { thunder, partition, skillName, swords, cascade, deal } from './rules';
 import { maxCharge, skillOptions, validTarget } from './skills';
@@ -32,7 +33,7 @@ const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
-const baseDefense=6,wardBonus=3;
+const wardBonus=3;
 const stage=$('stage'),call=$('callout');
 const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
@@ -106,7 +107,7 @@ function updateButtons(){
 }
 narrowMode.addEventListener('change',updateButtons);updateButtons();
 
-let wave,boss,start,action,encounter,phase='busy',total=0,brokenBy='',roarLoss=0,aid=true,best=0;
+let wave,boss,huntWave,action,encounter,phase='busy',total=0,brokenBy='',roarLoss=0,aid=true,best=0;
 let audio,sound=settings.get('mute')!=='1',ending=false;
 document.documentElement.dataset.crew=crew;
 const playerColors=['#85fff0','#d6bfff','#ffca8e','#a7ed97'];
@@ -476,7 +477,7 @@ async function collapse(els,hit){
 }
 
 const patterns=enemy.moves.map((_,form)=>spellAt(enemyId,form,crew,0));
-let dragonCards=[],dragonPlan,dragonDrawn=0,watching=false,skipTurn=false,stopBeat=null;
+let dragonCards=[],watching=false,skipTurn=false,stopBeat=null;
 setupHunt();
 
 
@@ -521,7 +522,7 @@ function scatterImpact(){
   const reduced=normal-bonusAt(dragonCards.length,crew);
   return reduced?'下招追加減少 '+reduced+' 張':'下招追加不變';
 }
-const rivalChanges=()=>'出招後剩 '+dragonPlan.left.length+' 張，本波新增 '+dragonDrawn+' 張'+
+const rivalChanges=()=>'出招後剩 '+huntWave.plan.left.length+' 張，本波新增 '+huntWave.drawn+' 張'+
   (scattered?'，震碎 '+scattered+' 張，'+scatterImpact():'')+(burnt?'，燒掉 '+burnt+' 張':'');
 function scatterRow(p,requested){
   const count=Math.min(requested,dragonCards.length);
@@ -550,7 +551,7 @@ function zoomGrid(fresh){
   grid.replaceChildren(...list.map((c,i)=>{
     const tile=document.createElement('i');tile.dataset.suit=c;
     const index=fresh?i+oldCount:i;
-    if(dragonDrawn)tile.className=index<oldCount?'old':'new';
+    if(huntWave.drawn)tile.className=index<oldCount?'old':'new';
     tile.setAttribute('aria-label','第 '+(i+1)+' 張 '+symbols[c]);
     tile.innerHTML='<svg viewBox="0 0 40 44" aria-hidden="true"><use href="#ic'+c+'"/></svg>';
     return tile;
@@ -588,8 +589,7 @@ function rivalNote(){
 }
 function takeCards(count){
   const from=dragonCards.length;
-  dragonCards.push(...start.reserve.slice(dragonDrawn,dragonDrawn+count));
-  dragonDrawn+=count;
+  dragonCards.push(...huntWave.drawCards(count));
   if(simulation?.headless)return;
   drawRival(dragonCards,liveDraws());rivalNote();
   for(let i=from;i<dragonCards.length;i++){
@@ -1197,7 +1197,7 @@ function book(){
     if(extraPercent)stateText='　傷害 ＋'+extraPercent+'%';
     const gear=p.passive?'<p>討伐被動　'+passiveName(p.passive)+stateText+'</p>':'';
     return head+(effect?'<p>'+effect+'</p>':'')+p.moves.map(m=>describeMove(m,p.hero,p.passive)).join('')+guard+gear+blood;
-  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+dragonPlan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
+  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+huntWave.plan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
 }
 
@@ -1209,25 +1209,14 @@ function setWidth(hand,size){
   hand.style.setProperty('--half',Math.ceil(size/2));
   hand.dataset.size=size;
 }
-// 只重播本波的技能亂數，讓改變出招後的選擇仍以當前候選牌判定。
-let rollIndex=0;
-function skillRoll(){
-  return start.rolls[rollIndex++]??=Math.random();
-}
 async function prepare(retry=false){
   for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
   phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();
-  if(!retry){
-    const plan=planTurn(enemyId,currentForm(),crew,dragonCards);
-    const board=beginEncounter(battle,plan.spell.form,wave,plan.hands);
-    start={board,boss,aid,best,bestOpening,flawless,plan,rolls:[],roster:players.map(({health,charge,ward,chances,progress,shellUsed,blessingStreak})=>({health,charge,ward,chances,progress,shellUsed,blessingStreak})),reserve:deal(plan.spell.size**2*crew)};
-  }
-  rollIndex=0;
-  encounter=structuredClone(start.board);
-  dragonPlan=start.plan;
-  action=dragonPlan.spell;
-  boss=start.boss;aid=start.aid;best=start.best;bestOpening=start.bestOpening;flawless=start.flawless;
-  dragonCards=dragonPlan.left.slice();oldCount=dragonCards.length;dragonDrawn=scattered=burnt=0;
+  if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players);
+  const restored=huntWave.restore();
+  ({encounter,boss,aid,best,bestOpening,flawless,rivalCards:dragonCards}=restored);
+  action=huntWave.plan.spell;
+  oldCount=dragonCards.length;scattered=burnt=0;
   $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging','aiming');
   stage.dataset.action=action.id;setForm(action.form);
@@ -1235,13 +1224,11 @@ async function prepare(retry=false){
   stage.classList.remove('defeated');
   for(const p of players){
     $('avatar'+p.id).classList.remove('fallen');
-    Object.assign(p,start.roster[p.id],{damageWave:waveDamage(enemy),defense:baseDefense,frostIce:0,blessingHealed:0,counter:null,enraged:false,effective:0,healed:0,row:handColors(encounter,p.id),
-      state:'waiting',aim:'',line:'',left:2,continuing:false,chain:0,power:0,peak:0,loss:0,extraLoss:0,blocked:0,broken:0,moves:[],
-      fireRemoved:0,resonanceGain:null});
+    Object.assign(p,restored.seats[p.id],{state:'waiting',aim:'',line:''});
     resetCursor(p);draw(p);
   }
   drawRival(dragonCards);refresh();
-  if(!retry&&!simulation?.headless)await playRival(dragonPlan);
+  if(!retry&&!simulation?.headless)await playRival(huntWave.plan);
   phase='play';for(const p of players)p.state='free';
   stage.classList.toggle('charging',action.id==='moon');
   banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();
@@ -1312,7 +1299,7 @@ function spendCharge(p){
 // 把命中的火牌留在原位做短特效，牌陣本身立即補位，隊友不會再選到同一張。
 async function castFlames(p){
   const {used}=attackPath(nextSpell(),crew,dragonCards.length);
-  const {indices,points,draws}=selectFlames(dragonCards,used,skillRoll);
+  const {indices,points,draws}=selectFlames(dragonCards,used,huntWave.skillRoll);
   if(!indices.size)return;
   simulation?.act(wave,p.id,'active',[...indices]);
   const {active:name,element}=heroes[p.hero];
@@ -1399,7 +1386,7 @@ async function execute(p,kind,a,b){
     if(p.hero==='homura')return castFlames(p);
     if(p.hero==='yukino')return castShield(p);
     if(p.hero==='yozuki')return castRage(p);
-    a=selectThunder(p.row,skillRoll,allowed(p));
+    a=selectThunder(p.row,huntWave.skillRoll,allowed(p));
   }else if(helper){
     if(p.aim!=='aid'||!canAid(p)||!validTarget(p.row.length,'thunder',a))return;
   }else if(!crossed&&(p.state!=='free'||p.left<1||!mayPair(p,a,b)))return;
