@@ -231,9 +231,12 @@ function enter(){
  frame.title=data[key].name+'討伐戰';
  trip={id,frame,boss:key,...startHunt(save[key])};
  write();
- const params=new URLSearchParams({id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',weapons:save.party.slice(0,save.team).map((_,i)=>seatWeapon(i)).join(','),party:save.party.slice(0,save.team).join(',')});
- params.set('passives',save.party.slice(0,save.team).map((_,i)=>loadout(i).passive).join(','));
- params.set('cpuStyles',save.cpuStyles.slice(0,save.team).join(','));
+ const party=save.party.slice(0,save.team),gear=party.map((_,i)=>loadout(i));
+ const params=new URLSearchParams({
+   id,boss:key,crew:save.team,manual:activeManual(),mute:save.sound?'0':'1',party:party.join(','),
+   weapons:gear.map(item=>item.weapon).join(','),passives:gear.map(item=>item.passive).join(','),
+   cpuStyles:save.cpuStyles.slice(0,save.team).join(','),
+ });
  frame.dataset.options = params.toString();
  const embedded = $('embeddedBattle');
  if (embedded) frame.srcdoc = JSON.parse(embedded.textContent);

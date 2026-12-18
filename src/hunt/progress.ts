@@ -69,8 +69,8 @@ export function restoreProgress(value: Data, bosses: readonly string[]) {
   });
   return {
     ...records, ...active, presets, version: 25,
-    wear: weapon(value.wear, records), skill: equippedSkill(value.skill, mastery(records)),
-    target: typeof value.target === 'string' && bosses.includes(value.target) ? value.target : 'crab',
+    skill: equippedSkill(value.skill, mastery(records)),
+    target: typeof value.target === 'string' && bosses.includes(value.target) ? value.target : bosses[0],
     sound: value.sound !== false, preferences: data(value.preferences),
   };
 }

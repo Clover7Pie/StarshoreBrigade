@@ -34,7 +34,7 @@ const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
 const dragonHP=formHP(0,crew),baseDefense=6,wardBonus=3;
 const stage=$('stage'),call=$('callout');
-const enemy=commissions.get(settings.get('boss')??'crab');
+const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
   document.body.textContent='這份委託尚未開放，請回港重新選擇。';
   throw Error('找不到對應的討伐委託');

@@ -37,6 +37,8 @@ test('四姬集結首次升版保留原檔與初始編成，重開不覆寫備�
   expect(save.presets[0].loadouts[0].yozuki.weapon).toBe('dragon');
   expect(save.presets[0].loadouts[0].chidori.weapon).toBe('basic');
   expect(save.presets[0].loadouts[1].homura.weapon).toBe('basic');
+  expect(save.loadouts[0].yozuki.weapon).toBe('dragon');
+  expect(save).not.toHaveProperty('wear');
 });
 
 test('本代資料損毀時使用可讀舊檔，保護待救回的原文', async ({ page }) => {

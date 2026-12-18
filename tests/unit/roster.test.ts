@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createCommissions } from '../../src/hunt/commissions';
+import { commissions, createCommissions, type BossPackage } from '../../src/hunt/commissions';
+import crab from '../../src/hunt/bosses/crab';
+import dragon from '../../src/hunt/bosses/dragon';
+import { restoreProgress } from '../../src/hunt/progress';
 import { bossIds, bosses } from '../../src/hunt/roster';
 
 describe('十獸名冊', () => {
@@ -24,7 +27,7 @@ describe('十獸名冊', () => {
   });
 
   it('只開放已備妥的委託，獨立加入炎蜥仍保留兩場原委託與正確的報酬', () => {
-    const board = createCommissions([{
+    const board = createCommissions([crab, dragon, {
       id: 'lava', story: '結晶在背上燃燒。', portrait: '<svg><path d="M0 0L1 1"/></svg>',
       battle: { mark: 'bomb' },
     }]);
@@ -42,10 +45,14 @@ describe('十獸名冊', () => {
     const board = createCommissions([
       { id: 'frost', story: '九尾狐躲進了冰鏡。', portrait: ' ', battle: { mark: 'ice' } },
       { id: 'silk', story: '', portrait: '<svg/>', battle: { mark: 'thread' } },
+      { id: 'unknown', story: '無效委託', portrait: '<svg/>', battle: {} } as unknown as BossPackage,
     ]);
-    expect(board.ids).toEqual(['crab', 'dragon']);
+    expect(board.ids).toEqual([]);
     expect(board.get('frost')).toBeUndefined();
     expect(board.get('silk')).toBeUndefined();
+    expect(board.get('unknown')).toBeUndefined();
+    expect(board.get('crab')).toBeUndefined();
+    expect(board.get('dragon')).toBeUndefined();
   });
 
   it('有分階戰場的委託直接提供港口縮圖及各階圖鑑，不必另做立繪', () => {
@@ -56,11 +63,18 @@ describe('十獸名冊', () => {
         background: () => '<rect width="1000" height="350"/>', color: '#ff7530',
       },
     }]);
-    expect(board.ids).toContain('lava');
+    expect(board.ids).toEqual(['lava']);
+    expect(restoreProgress({ target: 'unknown' }, board.ids).target).toBe('lava');
     expect(board.get('lava')?.portrait).toBe(board.bossPortrait('lava', 0));
     expect(board.bossPortrait('lava', 3)).toContain('r="80"');
     for (const id of board.ids) {
       expect(new Set([0, 1, 2, 3].map(i => board.bossPortrait(id, i))).size).toBe(4);
     }
+  });
+
+  it('正式委託由同一個入口裝入巨蟹、白龍與其他已完成首領', () => {
+    expect(commissions.get('crab')).toMatchObject(crab);
+    expect(commissions.get('dragon')).toMatchObject(dragon);
+    expect(commissions.get('lava')?.id).toBe('lava');
   });
 });
