@@ -5,6 +5,15 @@ import { findHost, writeRoom, type Listing } from './directory';
 import { apply, createRoom, view, type Command, type Loadout, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
+// 戰鬥中的一道玩家指令。種類與牌的位置由戰鬥畫面檢查，這一層只負責搬運。
+export type Act = { kind: string; indices: number[] };
+const actKinds = ['pair', 'aid', 'active', 'ward', 'finish', 'settle', 'continue'];
+const validAct = (value: unknown): value is Act => {
+  const act = value as Act | null;
+  return !!act && typeof act.kind === 'string' && actKinds.includes(act.kind) && Array.isArray(act.indices)
+    && act.indices.length <= 2 && act.indices.every(n => Number.isInteger(n) && n >= 0 && n < 100);
+};
+
 export type Callbacks = {
   update(room: Room, me: number): void;
   // 建房或加入沒成功，或房間已經結束。
@@ -13,6 +22,8 @@ export type Callbacks = {
   notice(text: string): void;
   // 其他成員的游標位置（畫面比例 0～1）；離開畫面時 x、y 為 null。
   cursor(id: number, x: number | null, y: number | null): void;
+  // 戰鬥指令。房主收到訪客的指令時交給戰鬥裁決；訪客收到房主排好順序的指令時照做。
+  act(from: number, act: Act, seq: number): void;
 };
 
 type ToHost =
@@ -20,11 +31,13 @@ type ToHost =
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
   | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
-  | { type: 'cursor'; x: number | null; y: number | null };
+  | { type: 'cursor'; x: number | null; y: number | null }
+  | { type: 'act'; act: Act };
 type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
-  | { type: 'cursor'; id: number; x: number | null; y: number | null };
+  | { type: 'cursor'; id: number; x: number | null; y: number | null }
+  | { type: 'act'; id: number; seq: number; act: Act };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -33,6 +46,8 @@ const lobbyRefresh = 25_000;
 // 游標每人每秒最多傳 15 次；送出端留一點餘裕，接收端再擋一次。
 const cursorGap = 70;
 const cursorLimit = 15;
+// 戰鬥指令每人每秒最多 30 道，真人操作遠低於此。
+const actLimit = 30;
 
 // 同一個瀏覽器的固定代號，讓房主能把「連錯密碼」算在同一個人身上（每次連線的配對 ID 都會換）。
 function clientId() {
@@ -78,6 +93,8 @@ export class RoomLink {
   private edits = new WeakMap<DataConnection, number[]>();
   private talks = new WeakMap<DataConnection, number[]>();
   private moves = new WeakMap<DataConnection, number[]>();
+  private acts = new WeakMap<DataConnection, number[]>();
+  private order = 0;
   private cursorLatest?: { x: number | null; y: number | null };
   private cursorTimer?: ReturnType<typeof setTimeout>;
   private cursorSentAt = 0;
@@ -185,6 +202,8 @@ export class RoomLink {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
       } else if (message.type === 'cursor') {
         this.relayCursor(id, message.x, message.y, conn);
+      } else if (message.type === 'act') {
+        this.takeAct(id, message.act, conn);
       } else if (message.type === 'chat' && typeof message.text === 'string' && this.allow(conn, true)) {
         this.edit(id, { type: 'chat', id, text: message.text }, conn);
       } else if (message.type === 'loadout' && this.allow(conn)) {
@@ -247,6 +266,31 @@ export class RoomLink {
     const sy = hidden ? null : Math.min(1, Math.max(0, y as number));
     for (const [other, conn] of this.guests) if (conn !== from) send(conn, { type: 'cursor', id, x: sx, y: sy });
     if (from) this.ui.cursor(id, sx, sy);
+  }
+
+  // 房主依到達順序處理訪客的戰鬥指令：先交給戰鬥裁決，成立才排進順序並廣播。
+  private takeAct(id: number, act: unknown, from: DataConnection) {
+    if (this.closed || this.room?.phase !== 'started' || !validAct(act)) return;
+    const now = performance.now();
+    const recent = (this.acts.get(from) ?? []).filter(at => now - at < 1000);
+    this.acts.set(from, recent);
+    if (recent.length >= actLimit) return;
+    recent.push(now);
+    this.ui.act(id, { kind: act.kind, indices: act.indices.slice() }, 0);
+  }
+
+  /** 房主：戰鬥已裁決成立的指令，編上順序號後廣播給所有訪客。 */
+  relayAct(id: number, act: Act) {
+    if (this.closed || !this.isHost() || this.room?.phase !== 'started') return;
+    const seq = ++this.order;
+    for (const conn of this.guests.values()) send(conn, { type: 'act', id, seq, act });
+  }
+
+  /** 訪客：把自己的戰鬥指令交給房主排順序。 */
+  sendAct(act: Act) {
+    if (this.closed || this.isHost() || !this.ready || this.room?.phase !== 'started') return false;
+    send(this.host, { type: 'act', act });
+    return true;
   }
 
   /** 回報自己的游標位置（畫面比例）。送出端自己限速，最後一個位置一定會送到。 */
@@ -320,7 +364,7 @@ export class RoomLink {
     const counting = this.room?.phase === 'countdown';
     if (counting && !this.countdown) {
       this.countdown = setInterval(() => {
-        if (this.room?.phase === 'countdown') this.edit(0, { type: 'tick' });
+        if (this.room?.phase === 'countdown') this.edit(0, { type: 'tick', seed: crypto.getRandomValues(new Uint32Array(1))[0] });
       }, 1000);
     } else if (!counting && this.countdown) {
       clearInterval(this.countdown);
@@ -377,7 +421,9 @@ export class RoomLink {
         this.ui.update(message.room, this.me);
       } else if (message.type === 'denied') this.ui.notice(message.message);
       else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y);
-      else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
+      else if (message.type === 'act' && validAct(message.act) && Number.isInteger(message.seq)) {
+        this.ui.act(message.id, message.act, message.seq);
+      } else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
     conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
     conn.on('error', () => this.fail(describeError('webrtc')));

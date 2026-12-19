@@ -319,6 +319,26 @@ describe('準備與倒數', () => {
     expect(room.phase).toBe('started');
   });
 
+  it('倒數結束時房主帶的種子記進房間，所有人看得到；開始前沒有種子', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    expect(view(room).seed).toBe(0);
+    apply(room, { type: 'tick', seed: 2468 });
+    apply(room, { type: 'tick', seed: 9999 });
+    expect(view(room).seed).toBe(0);
+    apply(room, { type: 'tick', seed: 13579 });
+    expect(room.phase).toBe('started');
+    expect(view(room).seed).toBe(13579);
+  });
+
+  it('沒有帶種子或種子不合法時，仍給一個固定的非零種子，開局不會失敗', () => {
+    const { room, a, b } = duo();
+    ready(room, a); ready(room, b);
+    for (let i = 0; i < 3; i++) apply(room, { type: 'tick' });
+    expect(room.phase).toBe('started');
+    expect(room.seed).toBeGreaterThan(0);
+  });
+
   it('不在倒數時，計時沒有作用', () => {
     const { room } = duo();
     apply(room, { type: 'tick' });

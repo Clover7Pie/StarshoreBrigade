@@ -14,6 +14,7 @@ import {
 import { baseDefense, startHuntWave } from './wave';
 import { attackPath } from './attack-path';
 import { thunder, partition, skillName, swords, cascade, deal } from './rules';
+import { waveStreams } from '../online/shared-random';
 import { maxCharge } from './balance';
 import {
   absorbDark, activeReady, chargeAfter, drainThreshold, followUp, handMove, heroes, iceCounter, iceShield,
@@ -34,6 +35,10 @@ const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
 const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
 const wardBonus=3;
+// 連線共鬥：每個人跑同一份戰鬥程式，房主替指令排順序，大家依同一個順序套用。
+const online=settings.get('online')==='1';
+const onlineSeat=Number(settings.get('seat')),onlineHost=settings.get('host')==='1';
+const onlineSeed=Number(settings.get('seed'))>>>0;
 const stage=$('stage'),call=$('callout');
 const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
@@ -278,7 +283,9 @@ $('sound').textContent=sound?'音效 開':'音效 關';
 $('sound').setAttribute('aria-pressed',String(sound));
 const autoFollow=$('autoFollow');
 const battlePreferences=storedBattlePreferences();
-autoFollow.checked=battlePreferences.autoFollow;
+autoFollow.checked=online||battlePreferences.autoFollow;
+// 連線時每個人的自動追擊必須一致，固定為開，不能個別改。
+if(online)autoFollow.disabled=true;
 autoFollow.onchange=()=>{
   if(!storeBattlePreferences({autoFollow:autoFollow.checked}))
     autoFollow.parentElement.querySelector('small').textContent='無法儲存，僅本場有效';
@@ -288,10 +295,10 @@ const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 // 規則上這一席能不能出招，與演出是否播完無關。
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
 // 畫面上這一席能不能操作：規則允許，而且上一段演出已播完。
-const idle=p=>unlocked(p)&&!p.playing;
+const idle=p=>unlocked(p)&&!p.playing&&(!online||p.id===onlineSeat&&!awaitingEcho);
 const bot=p=>p.auto;
 const changingBlocked=(p,toCPU)=>!!p.gesture||!!p.aim||toCPU&&p.selected>=0;
-const updatePartner=()=>{$('partner').disabled=peers.some(p=>changingBlocked(p,!peers.some(bot)))};
+const updatePartner=()=>{$('partner').disabled=online||peers.some(p=>changingBlocked(p,!peers.some(bot)))};
 const raging=()=>action.id==='moon'&&!brokenBy&&boss>0;
 const safe=p=>outside(p)===0;
 const wardOK=p=>p.ward&&!safe(p)&&(p.left===0||p.left===1&&outside(p)<=wardBonus);
@@ -1052,7 +1059,7 @@ function updatePlayer(p){
   toggle.textContent=p.name+' '+spec.name+(p.id?(thinking?' 電腦':' 手動'):'');
   if(p.id){
     toggle.setAttribute('aria-pressed',String(thinking));
-    toggle.disabled=changingBlocked(p,!thinking);
+    toggle.disabled=online||changingBlocked(p,!thinking);
   }
   p.pane.classList.toggle('waiting',open&&canAid(p));
   p.pane.classList.toggle('conducting',open&&p.state==='free'&&!p.aim&&hasSurge(p)&&hasThunder(p));
@@ -1145,7 +1152,7 @@ function paintBoss(){
 // 演出開始或結束時，只更新「有人在播」會影響的按鈕，不重畫其他畫面。
 function paintBusy(){
   const busy=now();
-  $('retry').disabled=busy||settled;
+  $('retry').disabled=busy||settled||online;
   $('book').disabled=busy;
   $('training').disabled=busy;
   $('expandGrid').disabled=busy;
@@ -1163,6 +1170,7 @@ function refreshView(){
   $('partner').textContent=peers.some(bot)?'全員手動':'隊友交電腦';
   $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
   $('advance').hidden=phase!=='end';
+  $('advance').disabled=online;
   $('advance').textContent=players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
   const locked=players.filter(p=>p.state==='ready').length;
   $('teamInfo').textContent=locked+' / '+crew+' 收招';
@@ -1286,8 +1294,8 @@ function setWidth(hand,size){
 }
 async function prepare(retry=false){
   for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
-  phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();
-  if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players);
+  phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();awaitingPlay=true;
+  if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players,online?waveStreams(onlineSeed,wave):undefined);
   const restored=huntWave.restore();
   ({encounter,boss,aid,best,bestOpening,flawless,rivalCards:dragonCards}=restored);
   action=huntWave.plan.spell;
@@ -1306,17 +1314,17 @@ async function prepare(retry=false){
   if(!retry&&!simulation?.headless)await playRival(huntWave.plan);
   phase='play';for(const p of players)p.state='free';
   stage.classList.toggle('charging',action.id==='moon');
-  banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();
+  banner(action.title,'每人 '+action.size+' 張'+(usesFifth(action)?'・加入'+fifthName+'牌':action.bonus?bonusText(action):'　各配兩對'));refresh();drainOnline();
   simulation?.capture(retry?'retry':'ready',simulationState());
 }
 function restart(form=0,reserve=30,life=healthAtForm(form)){
-  wave=1;boss=life;best=0;aid=true;flawless=true;dragonCards=deal(reserve*crew);
+  wave=1;boss=life;best=0;aid=true;flawless=true;dragonCards=online?waveStreams(onlineSeed,0).draw(reserve*crew):deal(reserve*crew);
   for(const p of players)Object.assign(p,{health:healthLimit(p.passive),charge:openingCharge(p.passive),
     ward:true,chances:0,progress:0,shellUsed:false,blessingStreak:0});
   return prepare();
 }
 async function demo(spell){
-  if(now()||players.some(p=>p.aim))return;
+  if(online||now()||players.some(p=>p.aim))return;
   const saved={phase,tip:$('tip').textContent,banner:call.innerHTML,big:call.classList.contains('big'),nodes:players.map(p=>[...p.hand.childNodes]),charging:stage.classList.contains('charging')};
   const plan=planTurn(enemyId,spell.form,crew,dragonCards,null);
   spell=plan.spell;const savedForm=+stage.dataset.form;
@@ -1512,14 +1520,90 @@ function castRage(p){
   afterRule();
   return task;
 }
+// ── 連線共鬥的指令 ──
+// 本機的操作只是「意圖」：房主直接裁決，訪客送給房主，成立後才由房主排順序廣播，所有人依同一個順序套用。
+function command(p,kind,indices=[]){
+  if(!online||p.id!==onlineSeat||awaitingEcho)return;
+  if(onlineHost)onlineAct(p.id,kind,indices);
+  else{
+    // 送出後等房主的回覆（成立會廣播回來）再接受下一個操作，免得用舊的牌位索引連點。
+    awaitingEcho=true;
+    clearTimeout(echoTimer);
+    echoTimer=setTimeout(()=>{awaitingEcho=false;refresh()},1500);
+    parent.postMessage({type:'online-command',kind,indices},'*');
+    refresh();
+  }
+}
+let awaitingEcho=false,echoTimer=0;
+// 第一波開場演出還沒結束時收到的指令先排隊，演出結束再依序套用。
+let awaitingPlay=true;
+const onlineQueue=[];
+function onlineAct(seat,kind,indices=[]){
+  if(awaitingPlay){onlineQueue.push([seat,kind,indices]);return true}
+  if(seat===onlineSeat&&awaitingEcho){clearTimeout(echoTimer);awaitingEcho=false}
+  const ok=applyAct(seat,kind,indices);
+  if(ok&&onlineHost)parent.postMessage({type:'online-applied',seat,kind,indices},'*');
+  else if(!ok&&!onlineHost)parent.postMessage({type:'online-desync',seat,kind,indices},'*');
+  return ok;
+}
+function drainOnline(){
+  awaitingPlay=false;
+  while(onlineQueue.length&&!awaitingPlay)onlineAct(...onlineQueue.shift());
+}
+// 規則層套用一道指令，成立傳回 true。不看這一席的畫面狀態（演出、拖曳、選牌），只看規則。
+function applyAct(seat,kind,indices){
+  const p=players[seat];
+  if(!p||phase!=='play'||!Array.isArray(indices)||!unlocked(p))return false;
+  if(p.gesture)cancelInput(p);
+  const had=p.aim;
+  p.aim=kind==='aid'?'aid':'';
+  const fail=()=>{p.aim=had;return false};
+  const [a,b]=indices;
+  if(kind==='pair'){
+    if(indices.length!==2||p.state!=='free'||p.left<1||!mayPair(p,a,b))return fail();
+    void execute(p,'pair',a,b);
+  }else if(kind==='aid'){
+    if(indices.length!==1||!canAid(p))return fail();
+    void execute(p,'aid',a);
+  }else if(kind==='active'){
+    if(!canCast(p))return fail();
+    void execute(p,'active');
+  }else if(kind==='ward'){
+    if(!wardOK(p))return fail();
+    void lockIn(p,true);
+  }else if(kind==='finish'){
+    if(!canFinish(p))return fail();
+    void lockIn(p);
+  }else if(kind==='settle'){
+    if(p.state!=='free'||hasPair(p))return fail();
+    void finishAction(p);
+  }else if(kind==='continue'){
+    if(!canPursue(p))return fail();
+    p.continuing=true;
+    resetCursor(p);mark(p);refresh();
+  }else return fail();
+  return true;
+}
+if(online)window.addEventListener('message',e=>{
+  if(e.source!==parent||e.origin!==location.origin)return;
+  const m=e.data;
+  if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices);
+});
+// 通知房間頁：這個畫面已經在聽指令了，之前壓著的指令可以送來。
+if(online)parent.postMessage({type:'online-ready'},'*');
+
 // 先完成當下的指標事件。就緒排可被牽動，不能因此再取得行動權。
 function resolvePending(){
-  if(phase!=='play'||!boss||paused()||!encounter.pending.length)return;
+  if(phase!=='play'||!boss||!online&&paused()||!encounter.pending.length)return;
+  // 連線時各端的選牌與視窗不同，結算不能看它們，否則各端會算出不同的結果。
   const target=takePending(encounter,seat=>{
     const p=players[seat];
-    return !!p.gesture||p.selected>=0||!!p.aim;
+    return !online&&(!!p.gesture||p.selected>=0||!!p.aim);
   });
-  if(target)void execute(players[target.seat],'linked',target.index);
+  if(!target)return;
+  // 連線時各端的拖曳狀態不同，連動不能被本機拖曳擋掉，否則這一端會與其他端分歧。
+  if(online&&players[target.seat].gesture)cancelInput(players[target.seat]);
+  void execute(players[target.seat],'linked',target.index);
 }
 function execute(p,kind,a,b){
   const crossed=kind==='linked',wasReady=p.state==='ready';
@@ -1832,11 +1916,11 @@ function aimAid(p){
 function pick(p,i){
   if(!idle(p)||i<0||i>=p.row.length)return;
   unlock();
-  if(p.aim){void execute(p,'aid',i);return}
+  if(p.aim){if(online)command(p,'aid',[i]);else void execute(p,'aid',i);return}
   if(p.state!=='free'||bot(p)||!selectable(encounter,p.id,i))return;
 
   if(p.selected===i)p.selected=-1;
-  else if(p.selected>=0&&mayPair(p,p.selected,i)){void execute(p,'pair',p.selected,i);return}
+  else if(p.selected>=0&&mayPair(p,p.selected,i)){if(online)command(p,'pair',[p.selected,i]);else void execute(p,'pair',p.selected,i);return}
   else p.selected=i;
   p.hint=-1;note(370+i*8,.12,.027);mark(p);updatePlayer(p);updatePartner();
   if(p.selected<0)resolvePending();
@@ -1879,7 +1963,7 @@ function wire(p){
     cancelInput(p);
     if(!canInput(p))return;
     if(!g.drag&&dest===g.from)pick(p,dest);
-    else if(g.drag&&mayPair(p,g.from,dest))void execute(p,'pair',g.from,dest);
+    else if(g.drag&&mayPair(p,g.from,dest)){if(online)command(p,'pair',[g.from,dest]);else void execute(p,'pair',g.from,dest)}
     else if(g.drag)p.get('message').textContent=p.aim?status(p):openingSword(p)!=='basic'?swords[p.weapon].rule:hasSurge(p)?'請選同色，或用雷牌配對':'請拖到這排的另一張同色牌';
   });
   for(const event of ['pointercancel','lostpointercapture'])hand.addEventListener(event,e=>{
@@ -1889,25 +1973,26 @@ function wire(p){
     const tile=e.target.closest('.card');
     if(tile&&e.detail===0&&canInput(p))pick(p,+tile.dataset.i);
   });
-  p.get('active').onclick=()=>{unlock();void execute(p,'active')};
+  p.get('active').onclick=()=>{unlock();if(online)command(p,'active');else void execute(p,'active')};
   p.get('help').onclick=()=>{unlock();aimAid(p)};
   p.get('continue').onclick=()=>{
     if(!canInput(p)||p.gesture||!canPursue(p))return;
+    if(online)return command(p,'continue');
     p.continuing=true;
     resetCursor(p);mark(p);refresh();
     hand.focus({preventScroll:true});
   };
-  p.get('accept').onclick=()=>{if(idle(p)&&canFinish(p)&&!p.gesture)void lockIn(p)};
-  p.get('charm').onclick=()=>{if(idle(p)&&wardOK(p)&&!p.gesture)void lockIn(p,true)};
+  p.get('accept').onclick=()=>{if(idle(p)&&canFinish(p)&&!p.gesture){if(online)command(p,'finish');else void lockIn(p)}};
+  p.get('charm').onclick=()=>{if(idle(p)&&wardOK(p)&&!p.gesture){if(online)command(p,'ward');else void lockIn(p,true)}};
   p.get('hint').onclick=()=>{
     if(!canInput(p)||p.gesture||p.aim)return;
-    if(!hasPair(p))return void finishAction(p);
+    if(!hasPair(p))return online?command(p,'settle'):void finishAction(p);
     resetCursor(p);p.hint=choices(p)[0][0][0];mark(p);updatePlayer(p);
     resolvePending();
   };
 }
 function setDrivers(targets,useCPU){
-  if(targets.some(p=>!p.id||changingBlocked(p,useCPU)))return;
+  if(online||targets.some(p=>!p.id||changingBlocked(p,useCPU)))return;
   unlock();
   for(const p of targets){
     if(p.auto===useCPU)continue;
@@ -2029,9 +2114,9 @@ $('sound').onclick=()=>{
   $('sound').setAttribute('aria-pressed',String(sound));
   if(sound){unlock();note(523)}
 };
-$('retry').onclick=()=>{if(!now()&&!settled)void prepare(true)};
+$('retry').onclick=()=>{if(!online&&!now()&&!settled)void prepare(true)};
 $('advance').onclick=()=>{
-  if(phase!=='end')return;
+  if(phase!=='end'||online)return;
   unlock();
   if(!boss||players.some(p=>p.health<=0)){notifyPort('finish');return}
   wave++;void prepare();

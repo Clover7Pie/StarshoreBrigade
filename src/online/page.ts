@@ -1,7 +1,7 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
 import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
-import { RoomLink } from './net';
+import { RoomLink, type Act } from './net';
 import type { Room } from './room';
 import { describeBoss, describeLoadout, loadKit, type Choice } from './kit';
 import type { Loadout } from './room';
@@ -199,6 +199,12 @@ bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.set
 // ── 畫面切換 ──
 // 回到大廳；沒有原因就是自己退出。
 function showLobby(reason = '') {
+  if (battle) {
+    battle = undefined;
+    $('battle').replaceChildren();
+    $('battle').hidden = true;
+    $('app').hidden = false;
+  }
   link = undefined;
   current = undefined;
   clearCursors();
@@ -234,10 +240,69 @@ $('eye').addEventListener('click', () => {
 });
 $('password').addEventListener('click', () => { if (current) void copyPassword(current.room.password); });
 
+// ── 戰鬥 ──
+// 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
+type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[] };
+let battle: { frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[] } | undefined;
+
+function startBattle(room: Room, me: number) {
+  if (battle) return;
+  const seats = room.members.map(m => m.id);
+  const host = me === room.host;
+  const params = new URLSearchParams({
+    online: '1', host: host ? '1' : '0', seat: String(seats.indexOf(me)), seed: String(room.seed),
+    boss: room.target, crew: String(seats.length), manual: '1234', mute: '0',
+    party: room.members.map(m => m.loadout.hero).join(','),
+    weapons: room.members.map(m => m.loadout.weapon).join(','),
+    passives: room.members.map(m => m.loadout.passive ?? '').join(','),
+  });
+  const frame = document.createElement('iframe');
+  frame.title = '連線討伐戰';
+  frame.dataset.options = params.toString();
+  frame.src = './hunt.html';
+  battle = { frame, seats, host, mine: me, ready: false, backlog: [] };
+  $('app').hidden = true;
+  $('battle').hidden = false;
+  $('battle').replaceChildren(frame);
+  frame.focus();
+}
+
+// 房主收到訪客的指令，或訪客收到房主排好順序的指令：交給自己的戰鬥照做。
+function toBattle(from: number, act: Act) {
+  const seat = battle?.seats.indexOf(from) ?? -1;
+  if (seat < 0) return;
+  const order: Order = { type: 'online-apply', seat, kind: act.kind, indices: act.indices };
+  // 戰鬥畫面還在載入時，指令先壓著，等它說準備好了再依序送。
+  if (battle!.ready) battle!.frame.contentWindow?.postMessage(order, location.origin);
+  else battle!.backlog.push(order);
+}
+
+addEventListener('message', event => {
+  if (!battle || event.source !== battle.frame.contentWindow || event.origin !== location.origin) return;
+  const m = event.data as { type?: string; seat?: number; kind?: string; indices?: number[] } | null;
+  if (m?.type === 'online-ready') {
+    battle.ready = true;
+    for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
+    return;
+  }
+  if (m?.type === 'online-desync') console.warn('連線戰鬥：這一端套用不了房主排好的指令', m);
+  if (!m || typeof m.kind !== 'string' || !Array.isArray(m.indices)) return;
+  if (m.type === 'online-command') link?.sendAct({ kind: m.kind, indices: m.indices });
+  else if (m.type === 'online-applied' && battle.host && Number.isInteger(m.seat)) {
+    const id = battle.seats[m.seat!];
+    if (id !== undefined) link?.relayAct(id, { kind: m.kind, indices: m.indices });
+  }
+});
+
 function showRoom(room: Room, me: number) {
   const entering = !current;
   const before = current?.room;
   current = { room, me };
+  // 戰鬥至少要 2 席；只有一位真人時房間照常開始，但先不進戰鬥（單人開局留給後續票決定）。
+  if (room.phase === 'started') {
+    if (room.members.length >= 2) startBattle(room, me);
+    else alertText('戰鬥至少需要 2 位玩家。');
+  }
   if (entering) {
     revealed = false;
     $('copied').textContent = '';
@@ -314,6 +379,7 @@ function begin() {
     failed: reason => { if (link === mineLink) showLobby(reason); },
     notice: text => { if (link === mineLink) alertText(text); },
     cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
+    act: (from, act) => { if (link === mineLink) toBattle(from, act); },
   });
   return link = mineLink;
 }

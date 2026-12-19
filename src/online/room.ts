@@ -32,6 +32,8 @@ export type Room = {
   target: string;
   // 倒數剩下幾秒；不在倒數時為 0。
   count: number;
+  // 開始時由房主抽出的種子，所有人用它重現同一場戰鬥的牌與抽選。開始前為 0。
+  seed: number;
   // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
   attempts: Record<string, { fails: number; until: number; at: number }>;
 };
@@ -40,8 +42,8 @@ export type Command =
   | { type: 'join'; profile: Profile; version: string; password?: string; from?: string; now?: number }
   | { type: 'ready'; id: number }
   | { type: 'unready'; id: number }
-  // 房主每秒送一次，推進倒數。
-  | { type: 'tick' }
+  // 房主每秒送一次，推進倒數；倒數結束時帶上這場戰鬥的種子。
+  | { type: 'tick'; seed?: number }
   | { type: 'chat'; id: number; text: string }
   | { type: 'loadout'; id: number; loadout: Loadout }
   | { type: 'target'; id: number; boss: string }
@@ -71,7 +73,7 @@ export function createRoom(setup: {
     loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout() };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
   };
 }
 
@@ -224,11 +226,12 @@ function chat(room: Room, command: Extract<Command, { type: 'chat' }>): Result {
   return { ok: true, id: member.id };
 }
 
-function tick(room: Room): Result {
+function tick(room: Room, seed?: number): Result {
   if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
   if (--room.count <= 0) {
     room.count = 0;
     room.phase = 'started';
+    room.seed = Number.isInteger(seed) ? (seed as number) >>> 0 || 1 : 1;
   }
   return { ok: true, id: 0 };
 }
@@ -256,7 +259,7 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'join') return join(room, command);
   if (command.type === 'rename' || command.type === 'color') return edit(room, command);
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
-  if (command.type === 'tick') return tick(room);
+  if (command.type === 'tick') return tick(room, command.seed);
   if (command.type === 'chat') return chat(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
   return leave(room, command.id);
