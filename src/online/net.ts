@@ -24,6 +24,8 @@ export type Callbacks = {
   cursor(id: number, x: number | null, y: number | null): void;
   // 戰鬥指令。房主收到訪客的指令時交給戰鬥裁決；訪客收到房主排好順序的指令時照做。
   act(from: number, act: Act, seq: number): void;
+  // 訪客：房主沒有採用自己送出的指令，預演要收回。
+  refused(): void;
 };
 
 type ToHost =
@@ -37,7 +39,7 @@ type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
   | { type: 'cursor'; id: number; x: number | null; y: number | null }
-  | { type: 'act'; id: number; seq: number; act: Act };
+  | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused' };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -270,11 +272,13 @@ export class RoomLink {
 
   // 房主依到達順序處理訪客的戰鬥指令：先交給戰鬥裁決，成立才排進順序並廣播。
   private takeAct(id: number, act: unknown, from: DataConnection) {
-    if (this.closed || this.room?.phase !== 'started' || !validAct(act)) return;
+    if (this.closed) return;
+    // 不採用的指令一律回覆，訪客才能收回預演。
+    if (this.room?.phase !== 'started' || !validAct(act)) return void send(from, { type: 'refused' });
     const now = performance.now();
     const recent = (this.acts.get(from) ?? []).filter(at => now - at < 1000);
     this.acts.set(from, recent);
-    if (recent.length >= actLimit) return;
+    if (recent.length >= actLimit) return void send(from, { type: 'refused' });
     recent.push(now);
     this.ui.act(id, { kind: act.kind, indices: act.indices.slice() }, 0);
   }
@@ -284,6 +288,11 @@ export class RoomLink {
     if (this.closed || !this.isHost() || this.room?.phase !== 'started') return;
     const seq = ++this.order;
     for (const conn of this.guests.values()) send(conn, { type: 'act', id, seq, act });
+  }
+
+  /** 房主：戰鬥判定某位訪客的指令不成立，通知他收回預演。 */
+  refuse(id: number) {
+    if (!this.closed && this.isHost()) send(this.guests.get(id), { type: 'refused' });
   }
 
   /** 訪客：把自己的戰鬥指令交給房主排順序。 */
@@ -423,7 +432,8 @@ export class RoomLink {
       else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y);
       else if (message.type === 'act' && validAct(message.act) && Number.isInteger(message.seq)) {
         this.ui.act(message.id, message.act, message.seq);
-      } else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
+      } else if (message.type === 'refused') this.ui.refused();
+      else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
     conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
     conn.on('error', () => this.fail(describeError('webrtc')));

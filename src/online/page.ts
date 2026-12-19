@@ -270,7 +270,7 @@ function startBattle(room: Room, me: number) {
 // 房主收到訪客的指令，或訪客收到房主排好順序的指令：交給自己的戰鬥照做。
 function toBattle(from: number, act: Act) {
   const seat = battle?.seats.indexOf(from) ?? -1;
-  if (seat < 0) return;
+  if (seat < 0) { link?.refuse(from); return; }
   const order: Order = { type: 'online-apply', seat, kind: act.kind, indices: act.indices };
   // 戰鬥畫面還在載入時，指令先壓著，等它說準備好了再依序送。
   if (battle!.ready) battle!.frame.contentWindow?.postMessage(order, location.origin);
@@ -285,9 +285,16 @@ addEventListener('message', event => {
     for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
     return;
   }
-  if (m?.type === 'online-desync') console.warn('連線戰鬥：這一端套用不了房主排好的指令', m);
+  if (m?.type === 'online-rejected' && battle.host && Number.isInteger(m.seat)) {
+    const id = battle.seats[m.seat!];
+    if (id !== undefined) link?.refuse(id);
+    return;
+  }
   if (!m || typeof m.kind !== 'string' || !Array.isArray(m.indices)) return;
-  if (m.type === 'online-command') link?.sendAct({ kind: m.kind, indices: m.indices });
+  if (m.type === 'online-command') {
+    // 送不出去（連線已斷）時讓戰鬥收回這道預演。
+    if (!link?.sendAct({ kind: m.kind, indices: m.indices })) battle.frame.contentWindow?.postMessage({ type: 'online-denied' }, location.origin);
+  }
   else if (m.type === 'online-applied' && battle.host && Number.isInteger(m.seat)) {
     const id = battle.seats[m.seat!];
     if (id !== undefined) link?.relayAct(id, { kind: m.kind, indices: m.indices });
@@ -380,6 +387,7 @@ function begin() {
     notice: text => { if (link === mineLink) alertText(text); },
     cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
+    refused: () => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied' }, location.origin); },
   });
   return link = mineLink;
 }

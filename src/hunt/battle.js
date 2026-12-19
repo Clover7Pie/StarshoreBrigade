@@ -160,8 +160,9 @@ let moonBannerUntil=0;
 const landed=new Map();
 const named=()=>[...landed.keys()].map(id=>players[id].name).join('＋');
 const moonHint=()=>required===1?'一人 4 連或追擊即可破月':landed.size>0?named()+' 已打裂，換人 4 連或追擊':'兩人各自 4 連或追擊，打碎月亮';
-function resetMoon(){
+function resetMoon(dom=true){
   landed.clear();moonBannerUntil=0;
+  if(!dom)return;
   stage.classList.remove('cracked');
   for(const p of players)$('meter'+p.id).removeAttribute('data-landed');
   for(const el of [$('moonBurst'),$('moonTrail'),$('moonCore'),$('moonShards'),...$('moonShards').children]){
@@ -295,7 +296,7 @@ const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 // 規則上這一席能不能出招，與演出是否播完無關。
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
 // 畫面上這一席能不能操作：規則允許，而且上一段演出已播完。
-const idle=p=>unlocked(p)&&!p.playing&&(!online||p.id===onlineSeat&&!awaitingEcho);
+const idle=p=>unlocked(p)&&!p.playing&&(!online||p.id===onlineSeat);
 const bot=p=>p.auto;
 const changingBlocked=(p,toCPU)=>!!p.gesture||!!p.aim||toCPU&&p.selected>=0;
 const updatePartner=()=>{$('partner').disabled=online||peers.some(p=>changingBlocked(p,!peers.some(bot)))};
@@ -349,7 +350,13 @@ const motion={
   get matches(){return effects.value==='simple'},
   get rate(){return effects.value==='fast'?.42:1}
 };
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms*motion.rate));
+// 連線時，預演被房主的順序推翻會換掉整條時間線，舊的演出在下一次等待時中止。
+let epoch=0;
+const cancelled=Symbol('cancelled');
+const wait=online?ms=>{
+  const at=epoch;
+  return new Promise(resolve=>setTimeout(resolve,ms*motion.rate)).then(()=>{if(at!==epoch)throw cancelled});
+}:ms=>new Promise(resolve=>setTimeout(resolve,ms*motion.rate));
 
 function lightning(el){
   if(simulation?.headless)return;
@@ -1213,6 +1220,7 @@ function paintFrame(p,view){
   inView(p,view,()=>{paintBoss();updatePlayer(p)});
 }
 function refresh(){
+  if(silent)return;
   if(!simulation?.headless)refreshView();
   scheduleAI();
   if(phase==='play'&&encounter.pending.length)queueMicrotask(resolvePending);
@@ -1292,14 +1300,24 @@ function setWidth(hand,size){
   hand.style.setProperty('--half',Math.ceil(size/2));
   hand.dataset.size=size;
 }
-async function prepare(retry=false){
-  for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
-  phase='busy';ending=false;total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon();awaitingPlay=true;
-  if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players,online?waveStreams(onlineSeed,wave):undefined);
+// 回到這一波的起點（規則狀態），不碰畫面。重試與連線時的重建共用。
+function resetWave(dom=true){
+  total=0;roarLoss=0;teamHit=0;brokenBy='';resetMoon(dom);
   const restored=huntWave.restore();
   ({encounter,boss,aid,best,bestOpening,flawless,rivalCards:dragonCards}=restored);
   action=huntWave.plan.spell;
   oldCount=dragonCards.length;scattered=burnt=0;
+  for(const p of players){
+    Object.assign(p,restored.seats[p.id],{state:'waiting',aim:'',line:''});
+    resetCursor(p);
+  }
+}
+async function prepare(retry=false){
+  for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
+  phase='busy';ending=false;awaitingPlay=true;
+  confirmed.length=0;predicted.length=0;
+  if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players,online?waveStreams(onlineSeed,wave):undefined);
+  resetWave();
   $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging','aiming');
   stage.dataset.action=action.id;setForm(action.form);
@@ -1307,8 +1325,7 @@ async function prepare(retry=false){
   stage.classList.remove('defeated');
   for(const p of players){
     $('avatar'+p.id).classList.remove('fallen');
-    Object.assign(p,restored.seats[p.id],{state:'waiting',aim:'',line:''});
-    resetCursor(p);draw(p);
+    draw(p);
   }
   drawRival(dragonCards);refresh();
   if(!retry&&!simulation?.headless)await playRival(huntWave.plan);
@@ -1384,9 +1401,15 @@ function spendCharge(p){
 }
 // 每一席的演出排成佇列，一次播一段。規則在指令到達當下已經算完，演出只是依畫格重播。
 function show(p,script){
+  // 重建狀態時只要規則結果，不播演出。
+  if(silent)return Promise.resolve();
+  const mine=epoch;
   const run=async()=>{
+    if(mine!==epoch)return;
     try{await script()}
+    catch(error){if(error!==cancelled)throw error}
     finally{
+      if(mine!==epoch)return;
       p.playing--;
       if(!acting()){
         shown.boss=boss;shown.total=total;shown.best=best;
@@ -1401,7 +1424,7 @@ function show(p,script){
 }
 // 目前畫面顯示的首領血量與分數，和規則的最新結果之間差多少，每個畫格各自帶著差值，兩席同時播放也不會倒退。
 function ledger(){
-  if(!acting()){shown.boss=boss;shown.total=total;shown.best=best}
+  if(!silent&&!acting()){shown.boss=boss;shown.total=total;shown.best=best}
   let last={boss,total};
   return ()=>{
     const d={boss:boss-last.boss,total:total-last.total,best};
@@ -1521,40 +1544,121 @@ function castRage(p){
   return task;
 }
 // ── 連線共鬥的指令 ──
-// 本機的操作只是「意圖」：房主直接裁決，訪客送給房主，成立後才由房主排順序廣播，所有人依同一個順序套用。
+// 房主直接裁決自己的操作；訪客在本機立即預演，同時把意圖送給房主。
+// 房主依到達順序排定每道指令並廣播，大家依同一順序套用。訪客的預演若與房主排的順序不同，
+// 就從這一波的起點依房主的順序重算，再把畫面修正到一致。
+let silent=false;
+// 房主已排定的指令（含別人的與自己已被確認的），以及自己送出、還沒被確認的預演。
+const confirmed=[],predicted=[];
+const sameAct=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2].join()===b[2].join();
 function command(p,kind,indices=[]){
-  if(!online||p.id!==onlineSeat||awaitingEcho)return;
-  if(onlineHost)onlineAct(p.id,kind,indices);
-  else{
-    // 送出後等房主的回覆（成立會廣播回來）再接受下一個操作，免得用舊的牌位索引連點。
-    awaitingEcho=true;
-    clearTimeout(echoTimer);
-    echoTimer=setTimeout(()=>{awaitingEcho=false;refresh()},1500);
-    parent.postMessage({type:'online-command',kind,indices},'*');
-    refresh();
-  }
+  if(!online||p.id!==onlineSeat)return;
+  if(onlineHost)return void onlineAct(p.id,kind,indices);
+  if(!applyAct(p.id,kind,indices))return;
+  const act=[p.id,kind,indices];
+  predicted.push(act);
+  // 房主一直沒有回覆（訊息遺失、斷線）時，預演不能永遠掛著，過一陣子就收回。
+  setTimeout(()=>{if(predicted[0]===act)denied()},12000);
+  parent.postMessage({type:'online-command',kind,indices},'*');
 }
-let awaitingEcho=false,echoTimer=0;
 // 第一波開場演出還沒結束時收到的指令先排隊，演出結束再依序套用。
 let awaitingPlay=true;
 const onlineQueue=[];
 function onlineAct(seat,kind,indices=[]){
   if(awaitingPlay){onlineQueue.push([seat,kind,indices]);return true}
-  if(seat===onlineSeat&&awaitingEcho){clearTimeout(echoTimer);awaitingEcho=false}
+  if(!onlineHost)return void ordered(seat,kind,indices);
   const ok=applyAct(seat,kind,indices);
-  if(ok&&onlineHost)parent.postMessage({type:'online-applied',seat,kind,indices},'*');
-  else if(!ok&&!onlineHost)parent.postMessage({type:'online-desync',seat,kind,indices},'*');
+  parent.postMessage({type:ok?'online-applied':'online-rejected',seat,kind,indices},'*');
   return ok;
 }
 function drainOnline(){
   awaitingPlay=false;
   while(onlineQueue.length&&!awaitingPlay)onlineAct(...onlineQueue.shift());
 }
+// 訪客收到房主排好順序的一道指令。
+function ordered(seat,kind,indices){
+  const act=[seat,kind,indices];
+  if(seat===onlineSeat&&predicted.length&&sameAct(predicted[0],act)){
+    // 房主確認了我的預演：畫面早就播過了，什麼都不用動。
+    confirmed.push(predicted.shift());
+    void checkEnd();
+    return;
+  }
+  confirmed.push(act);
+  if(seat===onlineSeat)predicted.length=0;
+  if(predicted.length||seat===onlineSeat){
+    // 別人的指令排在我的預演前面：先照到達順序套上去，再用房主的順序重算並比對。
+    applyAct(seat,kind,indices);
+    reconcile();
+  }else applyAct(seat,kind,indices);
+  void checkEnd();
+}
+// 房主沒收我的預演（例如牌已被別人先動過）。
+function denied(){
+  if(!predicted.length)return;
+  predicted.shift();
+  reconcile();
+  void checkEnd();
+}
+// 規則狀態的摘要：兩份狀態摘要相同，代表畫面不用修正。
+const ruleKeys=seatKeys.filter(key=>!['hint','selected','aim','cursor'].includes(key));
+function digest(){
+  return JSON.stringify([boss,total,best,aid,brokenBy,scattered,burnt,oldCount,dragonCards,encounter,[...landed.keys()],
+    players.map(p=>[ruleKeys.map(key=>p[key]),p.moves.length,p.continuing,p.fireRemoved,p.frostIce])]);
+}
+// 從這一波的起點依序重算，不播演出，也不動玩家正在做的選牌與拖曳。
+function rebuild(log){
+  const keep=players.map(p=>({gesture:p.gesture,selected:p.selected,cursor:p.cursor,hint:p.hint,aim:p.aim,
+    path:p.path.getAttribute('d')}));
+  silent=true;
+  try{
+    resetWave(false);
+    phase='play';ending=false;
+    for(const p of players)p.state='free';
+    for(const [seat,kind,indices] of log)applyAct(seat,kind,indices);
+  }finally{
+    silent=false;
+    players.forEach((p,i)=>{
+      const {path,...ui}=keep[i];
+      Object.assign(p,ui);
+      if(path===null)p.path.removeAttribute('d');else p.path.setAttribute('d',path);
+    });
+  }
+}
+// 以房主的順序為準重算；結果與畫面上的狀態不同，就換掉整條時間線並重畫。
+function reconcile(){
+  // 已經在結算的波不重算：結算要等預演全部確認，這時畫面與房主一致。
+  if(phase!=='play'||ending)return;
+  const live=digest();
+  rebuild([...confirmed,...predicted]);
+  if(digest()!==live){
+    epoch++;
+    for(const p of players){p.playing=0;p.show=Promise.resolve()}
+    repaintAll();
+  }
+  void checkEnd();
+}
+function repaintAll(){
+  shown.boss=boss;shown.total=total;shown.best=best;
+  stage.classList.toggle('cracked',landed.size>0&&!brokenBy);
+  stage.classList.toggle('charging',raging());
+  // 被中止的演出留下的暫時特效一併清掉；牌列換了，舊的選牌位置也不再有意義。
+  $('magic').replaceChildren();$('scatterFx').replaceChildren();
+  for(const p of players){
+    resetCursor(p);
+    $('meter'+p.id).toggleAttribute('data-landed',landed.has(p.id));
+    $('avatar'+p.id).classList.toggle('fallen',!p.health);
+    draw(p);
+  }
+  drawRival(dragonCards,liveDraws());
+  document.documentElement.dataset.repaints=String(Number(document.documentElement.dataset.repaints??0)+1);
+  refresh();
+}
 // 規則層套用一道指令，成立傳回 true。不看這一席的畫面狀態（演出、拖曳、選牌），只看規則。
 function applyAct(seat,kind,indices){
   const p=players[seat];
   if(!p||phase!=='play'||!Array.isArray(indices)||!unlocked(p))return false;
-  if(p.gesture)cancelInput(p);
+  if(p.gesture){if(silent)p.gesture=null;else cancelInput(p)}
   const had=p.aim;
   p.aim=kind==='aid'?'aid':'';
   const fail=()=>{p.aim=had;return false};
@@ -1580,7 +1684,8 @@ function applyAct(seat,kind,indices){
   }else if(kind==='continue'){
     if(!canPursue(p))return fail();
     p.continuing=true;
-    resetCursor(p);mark(p);refresh();
+    resetCursor(p);
+    if(!silent){mark(p);refresh()}
   }else return fail();
   return true;
 }
@@ -1588,6 +1693,7 @@ if(online)window.addEventListener('message',e=>{
   if(e.source!==parent||e.origin!==location.origin)return;
   const m=e.data;
   if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices);
+  else if(m?.type==='online-denied')denied();
 });
 // 通知房間頁：這個畫面已經在聽指令了，之前壓著的指令可以送來。
 if(online)parent.postMessage({type:'online-ready'},'*');
@@ -1774,7 +1880,7 @@ function finishRule(p,tick){
 // 玩家或電腦自己決定不再出招時，由這裡結束這一席的出招階段。
 function finishAction(p){
   const tick=ledger(),next=finishRule(p,tick);
-  if(!next){refresh();void checkEnd();return}
+  if(!next){refresh();if(!silent)void checkEnd();return}
   const task=show(p,()=>lockView(p,next));
   afterRule();
   return task;
@@ -1841,7 +1947,8 @@ async function lockView(p,script){
   paintFrame(p,script.view);
 }
 async function checkEnd(){
-  if(ending||phase!=='play')return;
+  // 訪客還有預演沒被房主確認時先不結算，免得這一波被推翻後已經收尾。
+  if(silent||ending||phase!=='play'||predicted.length)return;
   if(boss>0&&encounter.pending.length)resolvePending();
   if(boss>0&&(encounter.pending.length||!players.every(p=>p.state==='ready')))return;
   if(acting())return;
