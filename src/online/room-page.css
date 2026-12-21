@@ -60,6 +60,14 @@ li .state{margin-left:0}
 #chat{position:fixed;right:12px;bottom:12px;width:min(320px,calc(100vw - 24px));display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#071a30ee;z-index:5}
 #chatPanel{display:grid;gap:6px}
 /* 戰鬥中聊天預設摺疊成角落的小圖示，不遮住牌陣；展開後才是完整面板。 */
+#pause{position:fixed;inset:0;z-index:4;display:grid;place-content:center;gap:10px;text-align:center;background:#020a14c4}
+#pause p{margin:0}
+#pauseText{font-size:clamp(18px,3vw,28px);color:var(--gold);padding:0 16px}
+#pauseCount{font-size:clamp(56px,12vw,120px);font-weight:900;color:#fff9db;min-height:1.1em}
+#chatBar{display:flex;gap:6px;justify-content:center}
+#chat[data-mode=room] #chatBar{display:none}
+#exitBattle{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;opacity:.85;background:#0d2c44}
+#chat[data-open=true] #exitBattle{width:32px;height:32px;font-size:16px}
 #chat[data-mode=battle]{top:8px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:auto;padding:0;border:0;background:none;justify-items:center}
 #chat[data-mode=battle][data-open=true]{width:min(300px,calc(100vw - 24px));padding:8px;border:1px solid var(--line);background:#071a30f2}
 #chatToggle{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;opacity:.85;background:#0d2c44}

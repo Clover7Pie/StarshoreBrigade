@@ -6,7 +6,8 @@ import { clampName, clampText, colorNames, fallbackName, maxChatLines } from './
 // 配裝只是玩家自己存檔裡的選擇宣告，房主不核對內容，只確認格式。
 export type Loadout = { hero: string; weapon: string; passive: string | null };
 export type Profile = { name: string; color?: number; loadout?: Loadout };
-export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout };
+// away：戰鬥中斷線或退出，席位保留，等原玩家用重連憑證回來。
+export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout; away: boolean };
 // 發話者的名字與顏色跟著改名、改色更新；離開的人留下最後的名字。
 export type ChatLine = { from: number; name: string; color: number; text: string };
 
@@ -34,12 +35,18 @@ export type Room = {
   count: number;
   // 開始時由房主抽出的種子，所有人用它重現同一場戰鬥的牌與抽選。開始前為 0。
   seed: number;
+  // 暫停後席位補齊、恢復前的倒數；不在恢復倒數時為 0。
+  resume: number;
+  // 各席位的重連憑證（成員編號 → 憑證），只留在房主這邊，不會廣播（見 view）。
+  credentials: Record<string, string>;
   // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
   attempts: Record<string, { fails: number; until: number; at: number }>;
 };
 
 export type Command =
-  | { type: 'join'; profile: Profile; version: string; password?: string; from?: string; now?: number }
+  | { type: 'join'; profile: Profile; version: string; password?: string; from?: string; now?: number; credential?: string }
+  // 戰鬥中，原玩家用重連憑證回來接回席位，不必密碼。
+  | { type: 'rejoin'; credential: string; version: string }
   | { type: 'ready'; id: number }
   | { type: 'unready'; id: number }
   // 房主每秒送一次，推進倒數；倒數結束時帶上這場戰鬥的種子。
@@ -56,7 +63,7 @@ export type Command =
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target' | 'chat';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target' | 'chat' | 'credential';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
@@ -72,10 +79,10 @@ export function createRoom(setup: {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
   const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false,
-    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout() };
+    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout(), away: false };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, resume: 0, credentials: {}, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
   };
 }
 
@@ -140,8 +147,11 @@ function checkPassword(room: Room, command: Extract<Command, { type: 'join' }>):
 
 /** 給成員看的房間狀態：去掉只有房主需要的錯誤紀錄。 */
 export function view(room: Room): Room {
-  return { ...room, attempts: {} };
+  return { ...room, attempts: {}, credentials: {} };
 }
+
+/** 戰鬥是否暫停：有席位斷線，或補齊後還在恢復倒數。 */
+export const paused = (room: Room) => room.phase === 'started' && (room.resume > 0 || room.members.some(m => m.away));
 
 function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   if (room.closed) return { ok: false, reason: 'closed', message: '房間已關閉。' };
@@ -157,8 +167,9 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const wanted = command.profile.color;
   const color = validColor(wanted) && !used.has(wanted) ? wanted : colorNames.findIndex((_, i) => !used.has(i));
   const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false,
-    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout() };
+    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout(), away: false };
   room.members.push(member);
+  if (command.credential) room.credentials[member.id] = command.credential;
   return { ok: true, id: member.id };
 }
 
@@ -167,6 +178,7 @@ function leave(room: Room, id: number): Result {
   const index = room.members.findIndex(member => member.id === id);
   if (index < 0) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
   room.members.splice(index, 1);
+  delete room.credentials[id];
   if (id === room.host) room.closed = true;
   // 有人離開或斷線，大家重新確認陣容。開始之後的局面由後續流程處理。
   if (room.phase !== 'started') stand(room);
@@ -174,6 +186,34 @@ function leave(room: Room, id: number): Result {
 }
 
 // 清除所有人的準備並停止倒數。
+// 戰鬥中斷線或退出：席位保留，戰鬥暫停，等原玩家回來。房主不在了就沒有房間，照一般離開處理。
+function drop(room: Room, id: number): Result {
+  const member = room.members.find(m => m.id === id);
+  if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (room.phase !== 'started' || id === room.host) return leave(room, id);
+  member.away = true;
+  member.ready = false;
+  room.resume = 0;
+  return { ok: true, id };
+}
+
+// 原玩家用憑證回來。所有斷線席位都補齊後，先倒數 3、2、1 才恢復戰鬥。
+function rejoin(room: Room, command: Extract<Command, { type: 'rejoin' }>): Result {
+  if (room.closed) return { ok: false, reason: 'closed', message: '房間已關閉。' };
+  const mismatch = versionProblem(room, command.version);
+  if (mismatch) return { ok: false, reason: 'version', message: mismatch };
+  const entry = typeof command.credential === 'string' && command.credential !== ''
+    ? Object.entries(room.credentials).find(([, secret]) => secret === command.credential) : undefined;
+  const member = entry && room.members.find(m => m.id === Number(entry[0]));
+  if (room.phase !== 'started' || !member) {
+    return { ok: false, reason: 'credential', message: '重連憑證已失效，這個席位已不在了。' };
+  }
+  member.away = false;
+  // 房主還沒發現斷線就換了新連線（重新整理、網路閃斷）也要先暫停，重連者才接得上戰況。
+  if (!room.members.some(m => m.away)) room.resume = 3;
+  return { ok: true, id: member.id };
+}
+
 function stand(room: Room) {
   for (const member of room.members) member.ready = false;
   room.phase = 'room';
@@ -232,12 +272,21 @@ function finish(room: Room, command: Extract<Command, { type: 'finish' }>): Resu
   if (!room.members.some(m => m.id === command.id)) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
   if (command.id !== room.host) return { ok: false, reason: 'host', message: '只有房主能結束戰鬥。' };
   if (room.phase !== 'started') return { ok: false, reason: 'busy', message: '戰鬥還沒開始。' };
+  // 沒有回來的席位到這裡釋出，憑證一併作廢。
+  for (const gone of room.members.filter(m => m.away)) delete room.credentials[gone.id];
+  room.members = room.members.filter(m => !m.away);
   stand(room);
+  room.resume = 0;
   room.seed = 0;
   return { ok: true, id: command.id };
 }
 
 function tick(room: Room, seed?: number): Result {
+  if (room.phase === 'started' && room.resume > 0) {
+    if (room.members.some(m => m.away)) room.resume = 0;
+    else room.resume--;
+    return { ok: true, id: 0 };
+  }
   if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
   if (--room.count <= 0) {
     room.count = 0;
@@ -268,11 +317,13 @@ function edit(room: Room, command: Extract<Command, { type: 'rename' | 'color' }
 
 export function apply(room: Room, command: Command): Result {
   if (command.type === 'join') return join(room, command);
+  if (command.type === 'rejoin') return rejoin(room, command);
   if (command.type === 'rename' || command.type === 'color') return edit(room, command);
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
   if (command.type === 'tick') return tick(room, command.seed);
   if (command.type === 'chat') return chat(room, command);
   if (command.type === 'finish') return finish(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
+  if (command.type === 'disconnect') return drop(room, command.id);
   return leave(room, command.id);
 }

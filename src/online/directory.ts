@@ -10,10 +10,15 @@ export type Listing = RoomEntry & { token: string; seq: number; peer: string };
 
 const timeout = () => AbortSignal.timeout(8000);
 
-export async function listRooms(): Promise<RoomEntry[]> {
-  const response = await fetch(new URL(endpoint, location.href), { signal: timeout() });
+// reconnect 是這個瀏覽器持有重連憑證的進行中房間；大廳只對帶著房間 ID 的人顯示它們。
+export type Reconnect = { id: string; name: string };
+export async function listRooms(reconnectIds: string[] = []): Promise<{ rooms: RoomEntry[]; reconnect: Reconnect[] }> {
+  const url = new URL(endpoint, location.href);
+  for (const id of reconnectIds.slice(0, 10)) url.searchParams.append('reconnect', id);
+  const response = await fetch(url, { signal: timeout() });
   if (!response.ok) throw Error('無法載入大廳');
-  return (await response.json()).rooms;
+  const body = await response.json();
+  return { rooms: body.rooms, reconnect: Array.isArray(body.reconnect) ? body.reconnect : [] };
 }
 
 // 房間不在大廳（已關閉或過期）回傳 null，其他失敗才丟出錯誤。

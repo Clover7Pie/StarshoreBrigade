@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, createRoom, view } from '../../src/online/room';
+import { apply, createRoom, paused, view } from '../../src/online/room';
 
 const open = (capacity = 4, version = '0.0.1') =>
   createRoom({ code: 'ROOM', name: '星岸房', host: { name: '房主' }, capacity, version });
@@ -585,5 +585,93 @@ describe('聊天室', () => {
     while (room.phase === 'countdown') apply(room, { type: 'tick' });
     expect(say(room, b.id, '開始了').ok).toBe(true);
     expect(view(room).chat.map(line => line.text)).toEqual(['先說', '倒數中', '開始了']);
+  });
+});
+
+describe('戰鬥中斷線與憑證重連', () => {
+  const started = (guests = 2) => {
+    const room = open();
+    const ids = [room.host];
+    for (let i = 0; i < guests - 1; i++) {
+      const result = apply(room, { type: 'join', profile: { name: '甲' + i }, version: '0.0.1', credential: 'secret-' + i });
+      if (result.ok) ids.push(result.id);
+    }
+    for (const id of ids) apply(room, { type: 'ready', id });
+    while (room.phase === 'countdown') apply(room, { type: 'tick', seed: 5 });
+    return { room, host: ids[0], guests: ids.slice(1) };
+  };
+
+  it('戰鬥中訪客斷線，席位保留並暫停戰鬥，憑證不出現在廣播給大家的狀態裡', () => {
+    const { room, guests } = started(3);
+    expect(paused(room)).toBe(false);
+    expect(apply(room, { type: 'disconnect', id: guests[0] })).toMatchObject({ ok: true });
+    expect(room.members.map(m => m.away)).toEqual([false, true, false]);
+    expect(room.phase).toBe('started');
+    expect(paused(room)).toBe(true);
+    expect(JSON.stringify(view(room))).not.toContain('secret-');
+    expect(Object.values(room.credentials)).toContain('secret-0');
+  });
+
+  it('原玩家用憑證回來，免密碼；補齊後先倒數 3、2、1 才恢復', () => {
+    const { room, guests } = started(2);
+    room.password = 'AB12';
+    apply(room, { type: 'disconnect', id: guests[0] });
+    expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' })).toMatchObject({ ok: true, id: guests[0] });
+    expect(room.members.some(m => m.away)).toBe(false);
+    expect(room.resume).toBe(3);
+    expect(paused(room)).toBe(true);
+    for (const left of [2, 1, 0]) {
+      apply(room, { type: 'tick' });
+      expect(room.resume).toBe(left);
+    }
+    expect(paused(room)).toBe(false);
+    expect(room.phase).toBe('started');
+  });
+
+  it('還有別的席位沒回來時不倒數；恢復倒數中又有人斷線，倒數取消', () => {
+    const { room, guests } = started(3);
+    apply(room, { type: 'disconnect', id: guests[0] });
+    apply(room, { type: 'disconnect', id: guests[1] });
+    apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' });
+    expect(room.resume).toBe(0);
+    expect(paused(room)).toBe(true);
+    apply(room, { type: 'rejoin', credential: 'secret-1', version: '0.0.1' });
+    expect(room.resume).toBe(3);
+    apply(room, { type: 'disconnect', id: guests[0] });
+    expect(room.resume).toBe(0);
+    apply(room, { type: 'tick' });
+    expect(room.resume).toBe(0);
+    expect(paused(room)).toBe(true);
+  });
+
+  it('憑證錯誤、不是戰鬥中、席位已釋出都不能重連', () => {
+    const { room, guests } = started(2);
+    apply(room, { type: 'disconnect', id: guests[0] });
+    expect(apply(room, { type: 'rejoin', credential: 'wrong', version: '0.0.1' })).toMatchObject({ ok: false, reason: 'credential' });
+    expect(apply(room, { type: 'rejoin', credential: '', version: '0.0.1' })).toMatchObject({ ok: false, reason: 'credential' });
+    expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.2' })).toMatchObject({ ok: false, reason: 'version' });
+    // 房主帶大家回房間時，沒回來的席位釋出，憑證作廢。
+    apply(room, { type: 'finish', id: room.host });
+    expect(room.members).toHaveLength(1);
+    expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' })).toMatchObject({ ok: false, reason: 'credential' });
+  });
+
+  it('等待與倒數階段斷線仍是離開；戰鬥中房主斷線房間解散', () => {
+    const lobby = open();
+    const join = apply(lobby, { type: 'join', profile: { name: '甲' }, version: '0.0.1', credential: 'x' });
+    expect(join.ok && apply(lobby, { type: 'disconnect', id: join.id }).ok).toBe(true);
+    expect(lobby.members).toHaveLength(1);
+    expect(lobby.credentials).toEqual({});
+    const { room } = started(2);
+    apply(room, { type: 'disconnect', id: room.host });
+    expect(room.closed).toBe(true);
+  });
+
+  it('重連的人沒斷線也能用憑證換新連線（舊連線尚未被發現中斷）', () => {
+    const { room, guests } = started(2);
+    expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' })).toMatchObject({ ok: true, id: guests[0] });
+    // 房主還沒發現斷線也要先暫停，重連者才接得上戰況。
+    expect(room.resume).toBe(3);
+    expect(paused(room)).toBe(true);
   });
 });

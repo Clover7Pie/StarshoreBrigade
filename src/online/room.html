@@ -53,9 +53,16 @@
   </section>
 </main>
 <div id="battle" hidden></div>
+<div id="pause" hidden role="status" aria-live="polite">
+  <p id="pauseText"></p>
+  <p id="pauseCount"></p>
+</div>
 <div id="cursors" aria-hidden="true"></div>
 <section id="chat" aria-label="聊天室" data-mode="room" hidden>
+  <div id="chatBar">
   <button id="chatToggle" type="button" aria-label="展開聊天室" aria-expanded="false" hidden>💬</button>
+  <button id="exitBattle" type="button" aria-label="退出房間" title="退出房間（可用重連憑證回來）" hidden>⎋</button>
+  </div>
   <div id="chatPanel">
     <ol id="chatLog" role="log" aria-label="聊天室訊息"></ol>
     <form id="chatForm" aria-label="送出聊天訊息">

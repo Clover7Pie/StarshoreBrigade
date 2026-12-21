@@ -1,8 +1,8 @@
 import './room-page.css';
-import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
+import { listRooms, lobbyAvailable, type Reconnect, type RoomEntry } from './directory';
 import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
 import { RoomLink, type Act } from './net';
-import type { Room } from './room';
+import { paused, type Room } from './room';
 import { commissions } from '../hunt/commissions';
 import { openProgress, type HuntRecord } from '../hunt/progress';
 import { recordHunt, startHunt } from '../hunt/records';
@@ -112,6 +112,7 @@ function paintChatMode() {
   box.dataset.open = String(!folded);
   $('chatPanel').hidden = folded;
   $('chatToggle').hidden = !fighting;
+  $('exitBattle').hidden = !fighting;
   $('chatToggle').setAttribute('aria-expanded', String(!folded));
   $('chatToggle').setAttribute('aria-label', folded ? '展開聊天室' : '收合聊天室');
   if (!folded) $('chatToggle').classList.remove('flash');
@@ -194,6 +195,7 @@ function syncCursors(room: Room) {
       cursors.delete(id);
       continue;
     }
+    if (member.away) item.hidden = true;
     item.querySelector('.arrow')!.className = 'arrow c' + member.color;
     item.querySelector('span')!.textContent = names.get(id) ?? member.name;
   }
@@ -248,6 +250,9 @@ function showLobby(reason = '') {
   }
   link = undefined;
   current = undefined;
+  $('pause').hidden = true;
+  pausedNow = false;
+  lastResume = 0;
   clearCursors();
   chatSignature = '';
   chatOpen = false;
@@ -287,8 +292,45 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 // ── 戰鬥 ──
 // 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
 type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
-  | { type: 'online-wave-host'; snapshot: unknown };
-type Hunt = { boss: string; trip: ReturnType<typeof startHunt> };
+  | { type: 'online-wave-host'; snapshot: unknown }
+  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean };
+type Hunt = { boss: string; code: string; trip: ReturnType<typeof startHunt> };
+
+// ── 重連憑證 ──
+// 只存在這個瀏覽器，以房間為單位；席位被別人接手或房間結束後作廢。討伐收穫的進度一併記著，
+// 重連回來才不會把已經領過的素材再領一次。
+const seatPrefix = 'starshore-online-seat:';
+type Seat = { credential: string; paid: number; won: boolean; at: number };
+function loadSeat(code: string): Seat | undefined {
+  try {
+    const value = JSON.parse(localStorage.getItem(seatPrefix + code) ?? 'null');
+    if (value && typeof value.credential === 'string' && value.credential) {
+      return { credential: value.credential, paid: Number.isInteger(value.paid) ? value.paid : 0, won: value.won === true, at: Number(value.at) || 0 };
+    }
+  } catch { /* 讀不到就當作沒有憑證 */ }
+  return undefined;
+}
+function saveSeat(code: string, seat: Seat) {
+  try { localStorage.setItem(seatPrefix + code, JSON.stringify(seat)); } catch { /* 存不了就只有這一次連線有效 */ }
+}
+function forgetSeat(code: string) {
+  try { localStorage.removeItem(seatPrefix + code); } catch { /* 沒有可清的 */ }
+}
+function heldSeats(): string[] {
+  const found: [string, number][] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) ?? '';
+      if (!key.startsWith(seatPrefix)) continue;
+      const seat = loadSeat(key.slice(seatPrefix.length));
+      if (seat) found.push([key.slice(seatPrefix.length), seat.at]);
+    }
+  } catch { /* 沒有可讀的 */ }
+  return found.sort((a, b) => b[1] - a[1]).slice(0, 10).map(([code]) => code);
+}
+// 正在加入的房間；重連時要記得是回來接席位，不是新加入。
+let joining = '';
+let rejoining = false;
 let battle: {
   frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[];
   hunt: Hunt;
@@ -296,6 +338,8 @@ let battle: {
   over: boolean;
   // 房主已經帶大家回房間，正在等自己的結算寫完。
   leaving?: ReturnType<typeof setTimeout>;
+  /** 重連的人在收到房主補的戰況之前，先到的指令都已包含在裡面，要丟掉。 */
+  catching?: boolean;
 } | undefined;
 // 送給戰鬥畫面；它還在載入時先壓著。
 function post(order: Order) {
@@ -308,7 +352,10 @@ function startBattle(room: Room, me: number) {
   if (battle) return;
   const seats = room.members.map(m => m.id);
   const host = me === room.host;
+  const returning = rejoining;
+  rejoining = false;
   const params = new URLSearchParams({
+    ...(returning ? { restore: '1' } : {}),
     online: '1', host: host ? '1' : '0', seat: String(seats.indexOf(me)), seed: String(room.seed),
     boss: room.target, crew: String(seats.length), manual: '1234', mute: '0',
     party: room.members.map(m => m.loadout.hero).join(','),
@@ -320,15 +367,26 @@ function startBattle(room: Room, me: number) {
   frame.dataset.options = params.toString();
   frame.src = './hunt.html';
   // 素材、核心與討伐紀錄由各人的瀏覽器寫進各自的存檔，規則與單機共鬥相同。
-  const hunt: Hunt = { boss: room.target, trip: { paid: 0, won: false, skip: false } };
-  writeHunt(hunt, record => { hunt.trip = startHunt(record); });
-  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false };
+  const saved = returning ? loadSeat(room.code) : undefined;
+  const hunt: Hunt = { boss: room.target, code: room.code, trip: { paid: saved?.paid ?? 0, won: saved?.won ?? false, skip: false } };
+  if (returning) link?.requestCatchup();
+  else {
+    writeHunt(hunt, record => { hunt.trip = startHunt(record); });
+    keepTrip(hunt);
+  }
+  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: returning };
   $('app').hidden = true;
   $('battle').hidden = false;
   $('battle').replaceChildren(frame);
   chatOpen = false;
   paintChatMode();
   frame.focus();
+}
+
+// 把這一場已領的進度記在憑證旁邊。沒有憑證的人（房主）不需要。
+function keepTrip(hunt: Hunt) {
+  const seat = loadSeat(hunt.code);
+  if (seat) saveSeat(hunt.code, { ...seat, paid: hunt.trip.paid, won: hunt.trip.won });
 }
 
 // 存檔狀態沿用單機的說法：寫不進去時這一場的收穫只在本次有效。
@@ -357,6 +415,31 @@ function takeProgress(m: Record<string, unknown>) {
   writeHunt(battle.hunt, record => {
     recordHunt(record, battle!.hunt.trip, { paid, won: !!m.won, skip: !!m.skip, wave, peak, flawless: !!m.flawless });
   });
+  keepTrip(battle.hunt);
+}
+
+// ── 暫停 ──
+// 有人斷線或補齊後的恢復倒數：畫面蓋上遮罩並通知戰鬥畫面停止收操作；倒數用嘟聲提示。
+let pausedNow = false;
+let lastResume = 0;
+function paintPause(room: Room) {
+  const stopped = !!battle && paused(room);
+  const away = room.members.filter(m => m.away);
+  const names = new Map(displayNames(room.members).map(row => [row.id, row.name]));
+  $('pause').hidden = !stopped;
+  if (stopped) {
+    $('pauseText').textContent = away.length
+      ? away.map(m => names.get(m.id) ?? m.name).join('、') + ' 斷線了，戰鬥暫停，等待重連…'
+      : '大家都回來了，準備繼續';
+    $('pauseCount').textContent = room.resume > 0 ? String(room.resume) : '';
+  }
+  if (room.resume > 0 && room.resume !== lastResume) beep(660);
+  if (lastResume > 0 && room.resume === 0 && !away.length && !!battle) beep(990, 260);
+  lastResume = room.resume;
+  if (stopped !== pausedNow) {
+    pausedNow = stopped;
+    post({ type: 'online-pause', on: stopped });
+  }
 }
 
 // 房主帶大家回房間後，等自己的結算寫完才換畫面；最多等 8 秒。
@@ -366,6 +449,9 @@ function leaveWhenSettled() {
 }
 function endBattle() {
   if (!battle) return;
+  $('pause').hidden = true;
+  pausedNow = false;
+  lastResume = 0;
   clearTimeout(battle.leaving);
   battle = undefined;
   $('battle').replaceChildren();
@@ -395,6 +481,7 @@ function heldWave(snapshot: unknown) {
 
 // 房主收到訪客的指令，或訪客收到房主排好順序的指令：交給自己的戰鬥照做。
 function toBattle(from: number, act: Act) {
+  if (battle?.catching) return;
   const seat = battle?.seats.indexOf(from) ?? -1;
   if (seat < 0) { link?.refuse(from); return; }
   post({ type: 'online-apply', seat, kind: act.kind, indices: act.indices, round: act.round });
@@ -406,6 +493,11 @@ addEventListener('message', event => {
   if (m?.type === 'online-ready') {
     battle.ready = true;
     for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
+    return;
+  }
+  if (m?.type === 'online-dump') {
+    const { to, dump } = m as unknown as { to: unknown; dump: unknown };
+    if (battle.host && typeof to === 'number' && Number.isInteger(to)) link?.sendCatchup(to, dump);
     return;
   }
   if (m?.type === 'online-over') {
@@ -475,6 +567,7 @@ function showRoom(room: Room, me: number) {
   }
   paintPassword(room.password);
   paintCountdown(room, before);
+  paintPause(room);
   noticeChat(room, me);
   paintChat(room);
   paintChatMode();
@@ -540,11 +633,31 @@ function begin() {
   link?.leave();
   const mineLink: RoomLink = new RoomLink({
     update: (room, me) => { if (link === mineLink) showRoom(room, me); },
-    failed: reason => { if (link === mineLink) showLobby(reason); },
+    failed: reason => {
+      if (link !== mineLink) return;
+      // 憑證被房主拒絕，代表席位已經不在了。
+      if (rejoining && reason.includes('憑證已失效') && joining) forgetSeat(joining);
+      // 房間解散或關閉了，憑證也跟著沒用。回房間再戰時憑證要留著，下一場斷線才回得來。
+      else if (/已解散|已關閉/.test(reason)) { const code = current?.room.code ?? joining; if (code) forgetSeat(code); }
+      rejoining = false;
+      showLobby(reason);
+    },
     notice: text => { if (link === mineLink) alertText(text); },
     cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
     wave: snapshot => { if (link === mineLink) heldWave(snapshot); },
+    seat: credential => {
+      if (link !== mineLink || !joining) return;
+      const old = loadSeat(joining);
+      if (old?.credential !== credential) saveSeat(joining, { credential, paid: 0, won: false, at: Date.now() });
+    },
+    catchupRequest: id => { if (link === mineLink) post({ type: 'online-dump-request', to: id }); },
+    catchup: dump => {
+      if (link !== mineLink) return;
+      // 房主依順序先送指令、再送這份戰況；這份之後到的指令才是接上去的。
+      if (battle) battle.catching = false;
+      post({ type: 'online-restore', dump });
+    },
     refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, location.origin); },
   });
   return link = mineLink;
@@ -573,6 +686,8 @@ function row(entry: RoomEntry) {
       alertText('這間房有密碼，請先輸入密碼。');
       return;
     }
+    joining = entry.id;
+    rejoining = false;
     void begin().join(profile(), entry.id, password);
   });
   if (entry.locked) {
@@ -584,14 +699,32 @@ function row(entry: RoomEntry) {
   return item;
 }
 
+// 這個瀏覽器曾在這間進行中的房間斷線或退出：顯示「等待重連」，憑證直接加入，不必密碼。
+function reconnectRow(entry: Reconnect) {
+  const seat = loadSeat(entry.id);
+  const item = document.createElement('li');
+  const name = Object.assign(document.createElement('span'), { textContent: entry.name });
+  const note = Object.assign(document.createElement('small'), { textContent: '等待重連' });
+  const back = Object.assign(document.createElement('button'), { type: 'button', textContent: '重新連線' });
+  back.addEventListener('click', () => {
+    if (!seat) return;
+    alertText('');
+    joining = entry.id;
+    rejoining = true;
+    void begin().join(profile(), entry.id, '', seat.credential);
+  });
+  item.append(name, note, back);
+  return item;
+}
+
 async function refresh() {
   const ticket = ++refreshing;
   $('rooms').setAttribute('aria-busy', 'true');
   try {
-    const entries = await listRooms();
+    const { rooms, reconnect } = await listRooms(heldSeats());
     if (ticket !== refreshing) return;
-    $('rooms').replaceChildren(...entries.map(row));
-    $('empty').hidden = entries.length > 0;
+    $('rooms').replaceChildren(...reconnect.filter(entry => loadSeat(entry.id)).map(reconnectRow), ...rooms.map(row));
+    $('empty').hidden = rooms.length + reconnect.length > 0;
   } catch {
     if (ticket === refreshing) alertText('無法載入大廳，請檢查網路後再試。');
   } finally {
@@ -619,7 +752,18 @@ $('ready').addEventListener('click', () => {
   const mineReady = current?.room.members.find(m => m.id === current!.me)?.ready ?? false;
   link?.setReady(!mineReady);
 });
-$('leave').addEventListener('click', () => { link?.leave(); showLobby(); });
+$('leave').addEventListener('click', () => {
+  // 在房間裡主動離開，席位就釋出了，不留憑證。
+  if (current) forgetSeat(current.room.code);
+  link?.leave();
+  showLobby();
+});
+// 戰鬥中退出房間與斷線同樣處理：席位保留，原玩家可以用憑證回來。房主退出則房間解散。
+$('exitBattle').addEventListener('click', () => {
+  if (battle?.host && !confirm('你是房主，退出會解散房間，確定要退出嗎？')) return;
+  link?.leave();
+  showLobby();
+});
 // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。
 addEventListener('pagehide', () => link?.leave());
 shieldTyping();

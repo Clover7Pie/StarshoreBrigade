@@ -39,6 +39,10 @@ const wardBonus=3;
 const online=settings.get('online')==='1';
 const onlineSeat=Number(settings.get('seat')),onlineHost=settings.get('host')==='1';
 const onlineSeed=Number(settings.get('seed'))>>>0;
+// 斷線重連的玩家：不從第一波開始，等房主補給目前這一波的戰況再接上。
+const onlineRestore=online&&settings.get('restore')==='1';
+// 房間暫停（有人斷線或恢復倒數）：不收本機操作，房主也不收指令。
+let onlinePaused=false;
 const stage=$('stage'),call=$('callout');
 const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
@@ -299,7 +303,7 @@ const paused=()=>$('gridDialog').open||$('guidebook').open||$('lab').open;
 // 規則上這一席能不能出招，與演出是否播完無關。
 const unlocked=p=>phase==='play'&&boss>0&&['free','offer'].includes(p.state);
 // 畫面上這一席能不能操作：規則允許，而且上一段演出已播完。
-const idle=p=>unlocked(p)&&!p.playing&&(!online||p.id===onlineSeat);
+const idle=p=>unlocked(p)&&!p.playing&&!onlinePaused&&(!online||p.id===onlineSeat);
 const bot=p=>p.auto;
 const changingBlocked=(p,toCPU)=>!!p.gesture||!!p.aim||toCPU&&p.selected>=0;
 const updatePartner=()=>{$('partner').disabled=online||peers.some(p=>changingBlocked(p,!peers.some(bot)))};
@@ -1329,7 +1333,7 @@ async function prepare(retry=false){
     epoch++;
     for(const p of players){p.playing=0;p.show=Promise.resolve()}
   }
-  confirmed.length=0;predicted.length=0;
+  confirmed.length=0;predicted.length=0;hostLog.length=0;
   if(online&&lastOver){lastOver=false;parent.postMessage({type:'online-over',over:false},'*')}
   if(!retry){
     waveStart=structuredClone({wave,rivalCards:dragonCards,
@@ -1579,7 +1583,7 @@ let silent=false;
 const confirmed=[],predicted=[];
 const sameAct=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2].join()===b[2].join();
 function command(p,kind,indices=[]){
-  if(!online||p.id!==onlineSeat)return;
+  if(!online||p.id!==onlineSeat||onlinePaused)return;
   if(onlineHost)return void onlineAct(p.id,kind,indices);
   if(!applyAct(p.id,kind,indices))return;
   const act=[p.id,kind,indices];
@@ -1591,14 +1595,23 @@ function command(p,kind,indices=[]){
 // 第一波開場演出還沒結束時收到的指令先排隊，演出結束再依序套用。
 let awaitingPlay=true;
 const onlineQueue=[];
+// 房主：這一波已成立並廣播的指令（依順序）。有人重連時連同波初狀態補給他，換波與重試時清空。
+const hostLog=[];
 // 這一波的編號：每次開波或重試加一，所有人數到同一個數字。舊的一波留下的指令不能套用到新的一波。
 let round=0;
 // 訪客：房主排好順序、但還沒輪到的指令。換波與重試要等這一端演出完才執行，後面的指令跟著等。
 const inbox=[];
+let restoring=false;
+const heldActs=[];
 function onlineAct(seat,kind,indices=[],actRound){
-  if(!onlineHost){inbox.push([seat,kind,indices]);pump();return true}
+  if(!onlineHost){
+    // 重連還原中：還原完成後再接上，免得被還原前的開場動作搶先套用。
+    if(restoring){heldActs.push([seat,kind,indices]);return true}
+    inbox.push([seat,kind,indices]);pump();return true;
+  }
   if(awaitingPlay){onlineQueue.push([seat,kind,indices,actRound]);return true}
-  const ok=(actRound===undefined||actRound===round)&&applyAct(seat,kind,indices);
+  const ok=!onlinePaused&&(actRound===undefined||actRound===round)&&applyAct(seat,kind,indices);
+  if(ok)hostLog.push([seat,kind,indices]);
   parent.postMessage({type:ok?'online-applied':'online-rejected',seat,kind,indices,round:actRound},'*');
   return ok;
 }
@@ -1756,7 +1769,33 @@ if(online)window.addEventListener('message',e=>{
   if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices,Number.isInteger(m.round)?m.round:undefined);
   else if(m?.type==='online-denied')denied(m.round);
   else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
+  else if(m?.type==='online-pause'){onlinePaused=m.on===true;refresh()}
+  else if(m?.type==='online-dump-request'&&onlineHost){
+    parent.postMessage({type:'online-dump',to:m.to,dump:{snapshot:waveStart,round,log:hostLog.slice()}},'*');
+  }else if(m?.type==='online-restore'&&onlineRestore&&m.dump)void restoreWave(m.dump);
 });
+// 重連的玩家：用房主補給的波初狀態開這一波，再把這一波已成立的指令靜默重算一遍，接回目前的戰況。
+async function restoreWave(dump){
+  const {snapshot,log,round:hostRound}=dump;
+  if(!snapshot||!Array.isArray(log))return;
+  restoring=true;
+  wave=snapshot.wave;dragonCards=snapshot.rivalCards.slice();
+  ({boss,aid,best,bestOpening,flawless}=snapshot.progress);
+  players.forEach((p,i)=>Object.assign(p,snapshot.seats[i]));
+  // 房主的波次編號減一：prepare 會加一，之後送出的指令才對得上房主。
+  round=Number.isInteger(hostRound)?hostRound-1:0;
+  await prepare();
+  confirmed.length=0;
+  for(const act of log)confirmed.push(act);
+  rebuild(confirmed);
+  epoch++;
+  for(const p of players){p.playing=0;p.show=Promise.resolve()}
+  repaintAll();
+  void checkEnd();
+  restoring=false;
+  for(const act of heldActs.splice(0))inbox.push(act);
+  pump();
+}
 // 隊友的游標：房間頁收不到 iframe 內的滑鼠，由戰鬥畫面回報位置（畫面比例，房間頁負責限速）。
 if(online){
   const cursorTo=(x,y)=>parent.postMessage({type:'online-cursor',x,y},'*');
@@ -2302,6 +2341,7 @@ $('sound').onclick=()=>{
 };
 // 連線時只有房主能換波或重試；結果隨指令廣播給所有人。
 $('retry').onclick=()=>{
+  if(online&&onlinePaused)return;
   if(online){
     if(!onlineHost||now()||settled)return;
     void prepare(true);
@@ -2311,7 +2351,7 @@ $('retry').onclick=()=>{
   if(!now()&&!settled)void prepare(true);
 };
 $('advance').onclick=()=>{
-  if(phase!=='end')return;
+  if(phase!=='end'||online&&onlinePaused)return;
   if(online){
     if(!onlineHost)return;
     if(!boss||players.some(p=>p.health<=0)){parent.postMessage({type:'online-finish'},'*');return}
@@ -2355,4 +2395,4 @@ if(simulation)simulation.attach({
   },
 });
 if(!simulation?.headless)enemy.stage?.mount?.($('duo'));
-void restart();
+if(!onlineRestore)void restart();

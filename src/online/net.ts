@@ -2,7 +2,7 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, view, type Command, type Loadout, type Profile, type Room } from './room';
+import { apply, createRoom, paused, view, type Command, type Loadout, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 // 戰鬥中的一道玩家指令。種類與牌的位置由戰鬥畫面檢查，這一層只負責搬運。
@@ -33,21 +33,28 @@ export type Callbacks = {
   refused(round?: number): void;
   // 訪客：房主在每波開始時廣播的波初狀態。
   wave(snapshot: unknown): void;
+  // 訪客：拿到席位，附上重連憑證（只存在這個瀏覽器）。
+  seat(credential: string): void;
+  // 房主：有人重連，要一份目前這一波的戰況補給他。
+  catchupRequest(id: number): void;
+  // 訪客：房主補給的戰況（波初狀態與這一波已排定的指令）。
+  catchup(dump: unknown): void;
 };
 
 type ToHost =
-  | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string } | { type: 'bye' } | { type: 'ping' }
+  | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string; credential?: string } | { type: 'bye' } | { type: 'ping' }
+  | { type: 'catchup' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
   | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
   | { type: 'cursor'; x: number | null; y: number | null }
   | { type: 'act'; act: Act };
 type ToGuest =
-  | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
+  | { type: 'welcome'; id: number; credential?: string } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
   | { type: 'cursor'; id: number; x: number | null; y: number | null }
   | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused'; round?: number }
-  | { type: 'wave'; snapshot: unknown };
+  | { type: 'wave'; snapshot: unknown } | { type: 'catchup'; dump: unknown };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -120,6 +127,7 @@ export class RoomLink {
   // 訪客專用
   private host?: DataConnection;
   private password = '';
+  private credential = '';
 
   constructor(private ui: Callbacks) {}
 
@@ -145,8 +153,9 @@ export class RoomLink {
   }
 
   /** 加入大廳裡的房間：先向大廳取得房主的連線識別碼。 */
-  async join(profile: Profile, roomId: string, password = '') {
+  async join(profile: Profile, roomId: string, password = '', credential = '') {
     this.password = password;
+    this.credential = credential;
     const timedOut = '連線逾時。可能是網路環境限制，或房主已離線，請重整大廳再試。';
     this.wait = setTimeout(() => this.fail(timedOut), connectTimeout);
     let hostPeer: string | null;
@@ -195,14 +204,22 @@ export class RoomLink {
         if (message.type !== 'hello' || !profile || typeof profile.name !== 'string'
           || typeof message.version !== 'string') return;
         clearTimeout(deadline);
-        const result = apply(this.room, { type: 'join', version: message.version,
-          profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined, loadout: profile.loadout },
-          password: typeof message.password === 'string' ? message.password : undefined,
-          from: typeof message.client === 'string' ? message.client.slice(0, 64) : conn.peer, now: Date.now() });
+        // 帶著重連憑證的是戰鬥中回來的原玩家，不走加入流程；其他人拿到新發的憑證。
+        const returning = typeof message.credential === 'string' && message.credential !== '';
+        const credential = returning ? message.credential! : hex(24);
+        const result = returning
+          ? apply(this.room, { type: 'rejoin', credential, version: message.version })
+          : apply(this.room, { type: 'join', version: message.version,
+            profile: { name: profile.name, color: typeof profile.color === 'number' ? profile.color : undefined, loadout: profile.loadout },
+            password: typeof message.password === 'string' ? message.password : undefined,
+            from: typeof message.client === 'string' ? message.client.slice(0, 64) : conn.peer, now: Date.now(), credential });
         if (!result.ok) return reject(result.message);
         id = result.id;
+        // 舊連線可能還沒被發現中斷：換成新連線，舊的關掉時不再算斷線。
+        const stale = this.guests.get(id);
         this.guests.set(id, conn);
-        send(conn, { type: 'welcome', id });
+        if (stale && stale !== conn) stale.close();
+        send(conn, { type: 'welcome', id, credential });
         this.publish();
       } else if (this.guests.get(id) !== conn) return;
       else if (message.type === 'bye') this.drop(id, conn);
@@ -212,6 +229,8 @@ export class RoomLink {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
       } else if (message.type === 'cursor') {
         this.relayCursor(id, message.x, message.y, conn);
+      } else if (message.type === 'catchup') {
+        this.ui.catchupRequest(id);
       } else if (message.type === 'act') {
         this.takeAct(id, message.act, conn);
       } else if (message.type === 'chat' && typeof message.text === 'string' && this.allow(conn, true)) {
@@ -283,7 +302,8 @@ export class RoomLink {
     if (this.closed) return;
     // 不採用的指令一律回覆，訪客才能收回預演。
     const round = Number.isInteger((act as Act | null)?.round) ? (act as Act).round : undefined;
-    if (this.room?.phase !== 'started' || !validAct(act, true)) return void send(from, { type: 'refused', round });
+    // 暫停中（有人斷線或恢復倒數）不收指令，訪客的預演會收回。
+    if (this.room?.phase !== 'started' || paused(this.room) || !validAct(act, true)) return void send(from, { type: 'refused', round });
     const now = performance.now();
     const recent = (this.acts.get(from) ?? []).filter(at => now - at < 1000);
     this.acts.set(from, recent);
@@ -295,6 +315,16 @@ export class RoomLink {
   /** 房主：討伐結束，帶全員回到房間（只清除準備狀態）。 */
   finishBattle() {
     if (this.isHost()) this.edit(this.me, { type: 'finish', id: this.me });
+  }
+
+  /** 房主：把目前這一波的戰況補給剛重連的人。 */
+  sendCatchup(id: number, dump: unknown) {
+    if (!this.closed && this.isHost()) send(this.guests.get(id), { type: 'catchup', dump });
+  }
+
+  /** 訪客：重連後向房主要目前這一波的戰況。 */
+  requestCatchup() {
+    if (!this.closed && !this.isHost() && this.ready) send(this.host, { type: 'catchup' });
   }
 
   /** 房主：戰鬥已裁決成立的指令，編上順序號後廣播給所有訪客。 */
@@ -390,10 +420,11 @@ export class RoomLink {
 
   // 倒數由房主計時，每秒推進一格；倒數被取消或結束就停。
   private runCountdown() {
-    const counting = this.room?.phase === 'countdown';
+    // 開局倒數與暫停後的恢復倒數都由房主每秒推進一格。
+    const counting = this.room?.phase === 'countdown' || this.room?.phase === 'started' && this.room.resume > 0;
     if (counting && !this.countdown) {
       this.countdown = setInterval(() => {
-        if (this.room?.phase === 'countdown') this.edit(0, { type: 'tick', seed: crypto.getRandomValues(new Uint32Array(1))[0] });
+        if (this.room?.phase === 'countdown' || this.room?.phase === 'started' && this.room.resume > 0) this.edit(0, { type: 'tick', seed: crypto.getRandomValues(new Uint32Array(1))[0] });
       }, 1000);
     } else if (!counting && this.countdown) {
       clearInterval(this.countdown);
@@ -432,7 +463,8 @@ export class RoomLink {
   private connect(hostPeer: string, profile: Profile) {
     const conn = this.host = this.peer!.connect(hostPeer, { reliable: true });
     this.seen.set(conn, performance.now());
-    conn.on('open', () => send(conn, { type: 'hello', version: gameVersion(), profile, password: this.password, client: clientId() }));
+    conn.on('open', () => send(conn, { type: 'hello', version: gameVersion(), profile, password: this.password, client: clientId(),
+      credential: this.credential || undefined }));
     conn.on('data', data => {
       const message = data as ToGuest;
       if (this.closed || !message) return;
@@ -442,6 +474,7 @@ export class RoomLink {
         clearTimeout(this.wait);
         this.ready = true;
         this.me = message.id;
+        if (typeof message.credential === 'string') this.ui.seat(message.credential);
         if (this.want.name !== undefined) send(conn, { type: 'rename', name: this.want.name });
         if (this.want.color !== undefined) send(conn, { type: 'color', color: this.want.color });
         this.want = {};
@@ -453,6 +486,8 @@ export class RoomLink {
       else if (message.type === 'act' && validAct(message.act, false) && Number.isInteger(message.seq)) {
         this.ui.act(message.id, message.act, message.seq);
       } else if (message.type === 'refused') this.ui.refused(Number.isInteger(message.round) ? message.round : undefined);
+      else if (message.type === 'catchup' && message.dump && typeof message.dump === 'object'
+        && JSON.stringify(message.dump).length <= 400_000) this.ui.catchup(message.dump);
       else if (message.type === 'wave' && message.snapshot && typeof message.snapshot === 'object'
         && JSON.stringify(message.snapshot).length <= 200_000) this.ui.wave(message.snapshot);
       else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
