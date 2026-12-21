@@ -49,6 +49,8 @@ export type Command =
   | { type: 'target'; id: number; boss: string }
   | { type: 'rename'; id: number; name: string }
   | { type: 'color'; id: number; color: number }
+  // 房主在討伐結束後帶大家回到房間；準備狀態清除，成員、顏色、配裝與密碼保留。
+  | { type: 'finish'; id: number }
   | { type: 'leave'; id: number }
   | { type: 'disconnect'; id: number };
 
@@ -226,6 +228,15 @@ function chat(room: Room, command: Extract<Command, { type: 'chat' }>): Result {
   return { ok: true, id: member.id };
 }
 
+function finish(room: Room, command: Extract<Command, { type: 'finish' }>): Result {
+  if (!room.members.some(m => m.id === command.id)) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (command.id !== room.host) return { ok: false, reason: 'host', message: '只有房主能結束戰鬥。' };
+  if (room.phase !== 'started') return { ok: false, reason: 'busy', message: '戰鬥還沒開始。' };
+  stand(room);
+  room.seed = 0;
+  return { ok: true, id: command.id };
+}
+
 function tick(room: Room, seed?: number): Result {
   if (room.phase !== 'countdown') return { ok: false, reason: 'busy', message: '現在不在倒數。' };
   if (--room.count <= 0) {
@@ -261,6 +272,7 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
   if (command.type === 'tick') return tick(room, command.seed);
   if (command.type === 'chat') return chat(room, command);
+  if (command.type === 'finish') return finish(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
   return leave(room, command.id);
 }

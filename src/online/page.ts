@@ -3,6 +3,9 @@ import { listRooms, lobbyAvailable, type RoomEntry } from './directory';
 import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
 import { RoomLink, type Act } from './net';
 import type { Room } from './room';
+import { commissions } from '../hunt/commissions';
+import { openProgress, type HuntRecord } from '../hunt/progress';
+import { recordHunt, startHunt } from '../hunt/records';
 import { describeBoss, describeLoadout, loadKit, type Choice } from './kit';
 import type { Loadout } from './room';
 import { beep, unlockAudio } from './sound';
@@ -237,6 +240,7 @@ bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.set
 // 回到大廳；沒有原因就是自己退出。
 function showLobby(reason = '') {
   if (battle) {
+    clearTimeout(battle.leaving);
     battle = undefined;
     $('battle').replaceChildren();
     $('battle').hidden = true;
@@ -284,7 +288,15 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 // 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
 type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
   | { type: 'online-wave-host'; snapshot: unknown };
-let battle: { frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[] } | undefined;
+type Hunt = { boss: string; trip: ReturnType<typeof startHunt> };
+let battle: {
+  frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[];
+  hunt: Hunt;
+  // 討伐已經打完（獲勝或有人倒下），並且這個畫面把最後的結果交給房間頁了。
+  over: boolean;
+  // 房主已經帶大家回房間，正在等自己的結算寫完。
+  leaving?: ReturnType<typeof setTimeout>;
+} | undefined;
 // 送給戰鬥畫面；它還在載入時先壓著。
 function post(order: Order) {
   if (!battle) return;
@@ -307,13 +319,72 @@ function startBattle(room: Room, me: number) {
   frame.title = '連線討伐戰';
   frame.dataset.options = params.toString();
   frame.src = './hunt.html';
-  battle = { frame, seats, host, mine: me, ready: false, backlog: [] };
+  // 素材、核心與討伐紀錄由各人的瀏覽器寫進各自的存檔，規則與單機共鬥相同。
+  const hunt: Hunt = { boss: room.target, trip: { paid: 0, won: false, skip: false } };
+  writeHunt(hunt, record => { hunt.trip = startHunt(record); });
+  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false };
   $('app').hidden = true;
   $('battle').hidden = false;
   $('battle').replaceChildren(frame);
   chatOpen = false;
   paintChatMode();
   frame.focus();
+}
+
+// 存檔狀態沿用單機的說法：寫不進去時這一場的收穫只在本次有效。
+function showSaved(lasting: boolean) {
+  const note = $('saveState');
+  note.hidden = false;
+  note.textContent = lasting ? '本機共用存檔' : '無法存檔，僅本次有效';
+  note.classList.toggle('error', !lasting);
+}
+
+// 每次寫入都重新讀存檔再寫回，免得蓋掉同一台機器上其他分頁在這段時間做的變更。
+function writeHunt(hunt: Hunt, change: (record: HuntRecord) => void) {
+  const progress = openProgress(commissions.ids);
+  const record = (progress.save as unknown as Record<string, HuntRecord | undefined>)[hunt.boss];
+  if (!record) return;
+  change(record);
+  showSaved(progress.persist());
+}
+
+// 戰鬥畫面回報這一場的進度（素材、通關、紀錄）；格式與單機相同。
+function takeProgress(m: Record<string, unknown>) {
+  if (!battle || m.boss !== battle.hunt.boss) return;
+  const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+  if (!whole(m.paid) || m.paid > 3 || !whole(m.peak) || !whole(m.wave)) return;
+  const { paid, peak, wave } = m;
+  writeHunt(battle.hunt, record => {
+    recordHunt(record, battle!.hunt.trip, { paid, won: !!m.won, skip: !!m.skip, wave, peak, flawless: !!m.flawless });
+  });
+}
+
+// 房主帶大家回房間後，等自己的結算寫完才換畫面；最多等 8 秒。
+function leaveWhenSettled() {
+  if (!battle?.leaving) return;
+  if (battle.over) endBattle();
+}
+function endBattle() {
+  if (!battle) return;
+  clearTimeout(battle.leaving);
+  battle = undefined;
+  $('battle').replaceChildren();
+  $('battle').hidden = true;
+  delete $('battle').dataset.wave;
+  $('app').hidden = false;
+  // 戰鬥畫面關掉就不會再送「游標離開」，隊友在戰鬥裡的最後位置要自己清掉。
+  clearCursors();
+  chatOpen = false;
+  paintChatMode();
+  // 打贏可能解鎖了新的被動；保留目前選的配裝，只更新可選的清單。
+  const kit = loadKit();
+  fill(passiveSelect, kit.passives, passiveSelect.value || null, '未裝備');
+  fill(weaponSelect, kit.weapons, weaponSelect.value);
+}
+function returnToRoom() {
+  if (!battle || battle.leaving) return;
+  battle.leaving = setTimeout(endBattle, 8000);
+  leaveWhenSettled();
 }
 
 // 每一波開始時全員都持有同一份波初狀態（之後斷線重連與房主轉移要靠它還原）。
@@ -335,6 +406,20 @@ addEventListener('message', event => {
   if (m?.type === 'online-ready') {
     battle.ready = true;
     for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
+    return;
+  }
+  if (m?.type === 'online-over') {
+    // 這個畫面是否已完整打完（含房主排的指令都處理完）；回房間時要等它結算寫完。
+    battle.over = (m as { over?: unknown }).over === true;
+    leaveWhenSettled();
+    return;
+  }
+  if (m?.type === 'online-finish') {
+    if (battle.host) link?.finishBattle();
+    return;
+  }
+  if ((m as { event?: string } | null)?.event === 'progress' || (m as { event?: string } | null)?.event === 'finish') {
+    takeProgress(m as unknown as Record<string, unknown>);
     return;
   }
   if (m?.type === 'online-cursor') {
@@ -375,6 +460,9 @@ function showRoom(room: Room, me: number) {
   const before = current?.room;
   current = { room, me };
   // 戰鬥至少要 2 席；只有一位真人時房間照常開始，但先不進戰鬥（單人開局留給後續票決定）。
+  // 房主帶大家回到房間：各自把結算寫完再換畫面。
+  if (room.phase === 'room' && battle) returnToRoom();
+  if (room.phase === 'started' && battle?.leaving) endBattle();
   if (room.phase === 'started') {
     if (room.members.length >= 2) startBattle(room, me);
     else alertText('戰鬥至少需要 2 位玩家。');

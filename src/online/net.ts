@@ -292,6 +292,11 @@ export class RoomLink {
     this.ui.act(id, { kind: act.kind, indices: act.indices.slice(), round: act.round }, 0);
   }
 
+  /** 房主：討伐結束，帶全員回到房間（只清除準備狀態）。 */
+  finishBattle() {
+    if (this.isHost()) this.edit(this.me, { type: 'finish', id: this.me });
+  }
+
   /** 房主：戰鬥已裁決成立的指令，編上順序號後廣播給所有訪客。 */
   relayAct(id: number, act: Act) {
     if (this.closed || !this.isHost() || this.room?.phase !== 'started') return;

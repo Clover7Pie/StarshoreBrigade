@@ -96,6 +96,7 @@ function notifyPort(event){
 }
 stage.setAttribute('aria-label',enemy.name+'討伐戰');
 if(online&&!onlineHost)$('retry').title='只有房主能重試這一波'
+if(online)$('training').hidden=true
 $('bossLife').setAttribute('aria-label',enemy.name+'生命');
 $('rival').setAttribute('aria-label',enemy.name+'牌陣');
 $('bookTitle').textContent=enemy.name+'・共鬥規則';
@@ -228,7 +229,7 @@ function setupHunt(){
   $('suitRule').textContent='只有第四階出招時，每張發出的牌才有 20% 機會變成綠色的'+fifthName+'牌，發牌總數不變。'+fifthName+'牌照常配對、連消，也能搭配引雷。';
   $('thresholdRule').textContent=crew+' 人局存滿 '+tiers[0]+' 張，每人追加 2 張牌。滿 '+tiers[1]+' 張改為追加 4 張。換人數會依比例調整門檻。';
   $('training').onclick=()=>{
-    if(now())return;
+    if(now()||online)return;
     if(phase==='end'&&(!boss||players.some(p=>!p.health)))return notifyPort('finish');
     $('lab').showModal();scheduleAI();
   };
@@ -1179,10 +1180,9 @@ function refreshView(){
   $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
   $('advance').hidden=phase!=='end';
   // 連線時：房主在波結束且全員還活著時才能進下一波，其他人看到灰色的等待房主。
-  if(online){
-    $('advance').disabled=!onlineHost||!boss||players.some(p=>p.health<=0);
-  }
-  $('advance').textContent=online&&!onlineHost?'等待房主':players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
+  // 打完（獲勝或有人倒下）時房主按「回房間」，全員一起回到房間；否則是進下一波。
+  if(online)$('advance').disabled=!onlineHost;
+  $('advance').textContent=online&&!onlineHost?'等待房主':online&&(players.some(p=>!p.health)||!boss)?'回房間':players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
   const locked=players.filter(p=>p.state==='ready').length;
   $('teamInfo').textContent=locked+' / '+crew+' 收招';
   $('teamInfo').hidden=phase==='end';
@@ -1326,6 +1326,7 @@ async function prepare(retry=false){
     for(const p of players){p.playing=0;p.show=Promise.resolve()}
   }
   confirmed.length=0;predicted.length=0;
+  if(online&&lastOver){lastOver=false;parent.postMessage({type:'online-over',over:false},'*')}
   if(!retry){
     waveStart=structuredClone({wave,rivalCards:dragonCards,
       progress:{boss,aid,best,bestOpening,flawless},
@@ -1603,7 +1604,17 @@ function drainOnline(){
   pump();
 }
 // 訪客依房主的順序處理收到的指令。
-function pump(){
+// 告訴房間頁：這個畫面是否已經完整打完（獲勝或有人倒下，而且房主排的指令都處理完了）。
+let lastOver=false;
+function reportOver(){
+  if(!online)return;
+  const over=phase==='end'&&!ending&&!inbox.length&&(!boss||players.some(p=>!p.health));
+  if(over===lastOver)return;
+  lastOver=over;
+  parent.postMessage({type:'online-over',over},'*');
+}
+function pump(){pumpInbox();reportOver()}
+function pumpInbox(){
   if(!online||onlineHost)return;
   while(inbox.length){
     if(awaitingPlay||ending)return;
@@ -2298,7 +2309,8 @@ $('retry').onclick=()=>{
 $('advance').onclick=()=>{
   if(phase!=='end')return;
   if(online){
-    if(!onlineHost||!boss||players.some(p=>p.health<=0))return;
+    if(!onlineHost)return;
+    if(!boss||players.some(p=>p.health<=0)){parent.postMessage({type:'online-finish'},'*');return}
     unlock();
     wave++;void prepare();
     parent.postMessage({type:'online-applied',seat:onlineSeat,kind:'advance',indices:[]},'*');

@@ -339,6 +339,37 @@ describe('準備與倒數', () => {
     expect(room.seed).toBeGreaterThan(0);
   });
 
+  it('討伐結束後房主帶大家回房間：準備清除，成員、顏色、配裝、密碼與委託保留，可以重選委託再開始', () => {
+    const { room, a, b } = duo();
+    apply(room, { type: 'target', id: room.host, boss: 'crab' });
+    const before = JSON.stringify(room.members.map(m => ({ ...m, ready: false })));
+    ready(room, a); ready(room, b);
+    while (room.phase === 'countdown') apply(room, { type: 'tick', seed: 77 });
+    expect(room.phase).toBe('started');
+    apply(room, { type: 'chat', id: b, text: '戰鬥中的話' });
+    expect(apply(room, { type: 'finish', id: room.host })).toMatchObject({ ok: true });
+    expect(room.phase).toBe('room');
+    expect(room.count).toBe(0);
+    expect(room.seed).toBe(0);
+    expect(room.target).toBe('crab');
+    expect(JSON.stringify(room.members)).toBe(before);
+    expect(room.chat.map(line => line.text)).toContain('戰鬥中的話');
+    expect(apply(room, { type: 'target', id: room.host, boss: 'spider' })).toMatchObject({ ok: true });
+    expect(room.target).toBe('spider');
+    ready(room, a); ready(room, b);
+    expect(room.phase).toBe('countdown');
+  });
+
+  it('只有房主能結束戰鬥，而且必須是戰鬥進行中', () => {
+    const { room, a, b } = duo();
+    expect(apply(room, { type: 'finish', id: room.host })).toMatchObject({ ok: false, reason: 'busy' });
+    ready(room, a); ready(room, b);
+    while (room.phase === 'countdown') apply(room, { type: 'tick' });
+    expect(apply(room, { type: 'finish', id: b })).toMatchObject({ ok: false, reason: 'host' });
+    expect(apply(room, { type: 'finish', id: 999 })).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(room.phase).toBe('started');
+  });
+
   it('不在倒數時，計時沒有作用', () => {
     const { room } = duo();
     apply(room, { type: 'tick' });
