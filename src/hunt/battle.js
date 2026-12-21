@@ -1742,6 +1742,12 @@ if(online)window.addEventListener('message',e=>{
   else if(m?.type==='online-denied')denied(m.round);
   else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
 });
+// 隊友的游標：房間頁收不到 iframe 內的滑鼠，由戰鬥畫面回報位置（畫面比例，房間頁負責限速）。
+if(online){
+  const cursorTo=(x,y)=>parent.postMessage({type:'online-cursor',x,y},'*');
+  window.addEventListener('pointermove',e=>cursorTo(e.clientX/innerWidth,e.clientY/innerHeight));
+  document.documentElement.addEventListener('pointerleave',()=>cursorTo(null,null));
+}
 // 通知房間頁：這個畫面已經在聽指令了，之前壓著的指令可以送來。
 if(online)parent.postMessage({type:'online-ready'},'*');
 // 房主在每波開始時廣播的波初狀態：訪客留一份，並與自己算出來的核對。

@@ -97,6 +97,43 @@ $('chatForm').addEventListener('submit', event => {
   if (link?.say(text)) chatInput.value = '';
   else alertText('目前無法送出訊息。');
 });
+// 戰鬥中聊天預設摺疊成小圖示；摺疊時收到別人的新訊息，圖示閃一下。
+let chatOpen = false;
+let chatSeen = { length: 0, key: '' };
+function paintChatMode() {
+  const fighting = !!battle;
+  const folded = fighting && !chatOpen;
+  const box = $('chat');
+  box.hidden = !current;
+  box.dataset.mode = fighting ? 'battle' : 'room';
+  box.dataset.open = String(!folded);
+  $('chatPanel').hidden = folded;
+  $('chatToggle').hidden = !fighting;
+  $('chatToggle').setAttribute('aria-expanded', String(!folded));
+  $('chatToggle').setAttribute('aria-label', folded ? '展開聊天室' : '收合聊天室');
+  if (!folded) $('chatToggle').classList.remove('flash');
+}
+function noticeChat(room: Room, me: number) {
+  const last = room.chat.at(-1);
+  const key = last ? last.from + '\n' + last.text : '';
+  const fresh = !!last && last.from !== me
+    && (room.chat.length > chatSeen.length || room.chat.length === chatSeen.length && key !== chatSeen.key);
+  chatSeen = { length: room.chat.length, key };
+  if (fresh && battle && !chatOpen) {
+    // 先移除再重新加上，動畫跑完後的下一則新訊息才會再閃一次。
+    const icon = $('chatToggle');
+    icon.classList.remove('flash');
+    void icon.offsetWidth;
+    icon.classList.add('flash');
+  }
+}
+$('chatToggle').addEventListener('click', () => {
+  chatOpen = !chatOpen;
+  paintChatMode();
+  // 收合後把鍵盤焦點還給戰鬥畫面，快捷鍵才繼續有效。
+  if (chatOpen) $<HTMLInputElement>('chatText').focus();
+  else battle?.frame.focus();
+});
 let chatSignature = '';
 function paintChat(room: Room) {
   const log = $('chatLog');
@@ -209,6 +246,9 @@ function showLobby(reason = '') {
   current = undefined;
   clearCursors();
   chatSignature = '';
+  chatOpen = false;
+  chatSeen = { length: 0, key: '' };
+  paintChatMode();
   pendingCopy = undefined;
   $('inside').hidden = true;
   $('lobby').hidden = false;
@@ -271,6 +311,8 @@ function startBattle(room: Room, me: number) {
   $('app').hidden = true;
   $('battle').hidden = false;
   $('battle').replaceChildren(frame);
+  chatOpen = false;
+  paintChatMode();
   frame.focus();
 }
 
@@ -293,6 +335,15 @@ addEventListener('message', event => {
   if (m?.type === 'online-ready') {
     battle.ready = true;
     for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
+    return;
+  }
+  if (m?.type === 'online-cursor') {
+    // 戰鬥畫面裡的滑鼠位置（畫面比例）；房間頁自己收不到 iframe 裡的 pointermove。
+    const { x, y } = m as unknown as { x: unknown; y: unknown };
+    if (x === null && y === null) link?.moveCursor(null, null);
+    else if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
+      link?.moveCursor(Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y)));
+    }
     return;
   }
   if (m?.type === 'online-wave') {
@@ -338,7 +389,9 @@ function showRoom(room: Room, me: number) {
   }
   paintPassword(room.password);
   paintCountdown(room, before);
+  noticeChat(room, me);
   paintChat(room);
+  paintChatMode();
   syncCursors(room);
   const me2 = room.members.find(m => m.id === me);
   const idle = room.phase === 'room';
