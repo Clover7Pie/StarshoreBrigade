@@ -6,12 +6,16 @@ import { apply, createRoom, view, type Command, type Loadout, type Profile, type
 import { gameVersion } from './version';
 
 // 戰鬥中的一道玩家指令。種類與牌的位置由戰鬥畫面檢查，這一層只負責搬運。
-export type Act = { kind: string; indices: number[] };
+// round 是訪客送出指令時所在的那一波的編號，房主用它擋掉上一波留下來的指令。
+export type Act = { kind: string; indices: number[]; round?: number };
 const actKinds = ['pair', 'aid', 'active', 'ward', 'finish', 'settle', 'continue'];
-const validAct = (value: unknown): value is Act => {
+// 換波與重試只有房主能下，由房主的指令廣播給大家，訪客不能送。
+const hostKinds = ['advance', 'retry'];
+const validAct = (value: unknown, fromGuest: boolean): value is Act => {
   const act = value as Act | null;
-  return !!act && typeof act.kind === 'string' && actKinds.includes(act.kind) && Array.isArray(act.indices)
-    && act.indices.length <= 2 && act.indices.every(n => Number.isInteger(n) && n >= 0 && n < 100);
+  return !!act && typeof act.kind === 'string' && (actKinds.includes(act.kind) || !fromGuest && hostKinds.includes(act.kind))
+    && Array.isArray(act.indices) && act.indices.length <= 2 && act.indices.every(n => Number.isInteger(n) && n >= 0 && n < 100)
+    && (fromGuest ? Number.isInteger(act.round) : act.round === undefined || Number.isInteger(act.round));
 };
 
 export type Callbacks = {
@@ -25,7 +29,10 @@ export type Callbacks = {
   // 戰鬥指令。房主收到訪客的指令時交給戰鬥裁決；訪客收到房主排好順序的指令時照做。
   act(from: number, act: Act, seq: number): void;
   // 訪客：房主沒有採用自己送出的指令，預演要收回。
-  refused(): void;
+  /** round 是被拒絕的指令當時所在的波；換波之前送出的舊指令被拒，不該收回新一波的預演。 */
+  refused(round?: number): void;
+  // 訪客：房主在每波開始時廣播的波初狀態。
+  wave(snapshot: unknown): void;
 };
 
 type ToHost =
@@ -39,7 +46,8 @@ type ToGuest =
   | { type: 'welcome'; id: number } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
   | { type: 'cursor'; id: number; x: number | null; y: number | null }
-  | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused' };
+  | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused'; round?: number }
+  | { type: 'wave'; snapshot: unknown };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -274,13 +282,14 @@ export class RoomLink {
   private takeAct(id: number, act: unknown, from: DataConnection) {
     if (this.closed) return;
     // 不採用的指令一律回覆，訪客才能收回預演。
-    if (this.room?.phase !== 'started' || !validAct(act)) return void send(from, { type: 'refused' });
+    const round = Number.isInteger((act as Act | null)?.round) ? (act as Act).round : undefined;
+    if (this.room?.phase !== 'started' || !validAct(act, true)) return void send(from, { type: 'refused', round });
     const now = performance.now();
     const recent = (this.acts.get(from) ?? []).filter(at => now - at < 1000);
     this.acts.set(from, recent);
-    if (recent.length >= actLimit) return void send(from, { type: 'refused' });
+    if (recent.length >= actLimit) return void send(from, { type: 'refused', round });
     recent.push(now);
-    this.ui.act(id, { kind: act.kind, indices: act.indices.slice() }, 0);
+    this.ui.act(id, { kind: act.kind, indices: act.indices.slice(), round: act.round }, 0);
   }
 
   /** 房主：戰鬥已裁決成立的指令，編上順序號後廣播給所有訪客。 */
@@ -290,9 +299,15 @@ export class RoomLink {
     for (const conn of this.guests.values()) send(conn, { type: 'act', id, seq, act });
   }
 
+  /** 房主：把這一波的波初狀態廣播給所有訪客。 */
+  relayWave(snapshot: unknown) {
+    if (this.closed || !this.isHost() || this.room?.phase !== 'started') return;
+    for (const conn of this.guests.values()) send(conn, { type: 'wave', snapshot });
+  }
+
   /** 房主：戰鬥判定某位訪客的指令不成立，通知他收回預演。 */
-  refuse(id: number) {
-    if (!this.closed && this.isHost()) send(this.guests.get(id), { type: 'refused' });
+  refuse(id: number, round?: number) {
+    if (!this.closed && this.isHost()) send(this.guests.get(id), { type: 'refused', round });
   }
 
   /** 訪客：把自己的戰鬥指令交給房主排順序。 */
@@ -430,9 +445,11 @@ export class RoomLink {
         this.ui.update(message.room, this.me);
       } else if (message.type === 'denied') this.ui.notice(message.message);
       else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y);
-      else if (message.type === 'act' && validAct(message.act) && Number.isInteger(message.seq)) {
+      else if (message.type === 'act' && validAct(message.act, false) && Number.isInteger(message.seq)) {
         this.ui.act(message.id, message.act, message.seq);
-      } else if (message.type === 'refused') this.ui.refused();
+      } else if (message.type === 'refused') this.ui.refused(Number.isInteger(message.round) ? message.round : undefined);
+      else if (message.type === 'wave' && message.snapshot && typeof message.snapshot === 'object'
+        && JSON.stringify(message.snapshot).length <= 200_000) this.ui.wave(message.snapshot);
       else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
     conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));

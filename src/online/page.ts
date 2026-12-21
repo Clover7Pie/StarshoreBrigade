@@ -242,8 +242,15 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 
 // ── 戰鬥 ──
 // 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
-type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[] };
+type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
+  | { type: 'online-wave-host'; snapshot: unknown };
 let battle: { frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[] } | undefined;
+// 送給戰鬥畫面；它還在載入時先壓著。
+function post(order: Order) {
+  if (!battle) return;
+  if (battle.ready) battle.frame.contentWindow?.postMessage(order, location.origin);
+  else battle.backlog.push(order);
+}
 
 function startBattle(room: Room, me: number) {
   if (battle) return;
@@ -267,14 +274,17 @@ function startBattle(room: Room, me: number) {
   frame.focus();
 }
 
+// 每一波開始時全員都持有同一份波初狀態（之後斷線重連與房主轉移要靠它還原）。
+function heldWave(snapshot: unknown) {
+  $('battle').dataset.wave = JSON.stringify(snapshot);
+  if (!battle?.host) post({ type: 'online-wave-host', snapshot });
+}
+
 // 房主收到訪客的指令，或訪客收到房主排好順序的指令：交給自己的戰鬥照做。
 function toBattle(from: number, act: Act) {
   const seat = battle?.seats.indexOf(from) ?? -1;
   if (seat < 0) { link?.refuse(from); return; }
-  const order: Order = { type: 'online-apply', seat, kind: act.kind, indices: act.indices };
-  // 戰鬥畫面還在載入時，指令先壓著，等它說準備好了再依序送。
-  if (battle!.ready) battle!.frame.contentWindow?.postMessage(order, location.origin);
-  else battle!.backlog.push(order);
+  post({ type: 'online-apply', seat, kind: act.kind, indices: act.indices, round: act.round });
 }
 
 addEventListener('message', event => {
@@ -285,15 +295,23 @@ addEventListener('message', event => {
     for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
     return;
   }
+  if (m?.type === 'online-wave') {
+    // 房主自己算出來的波初狀態：存一份，並廣播給所有訪客。
+    if (battle.host) {
+      heldWave((m as unknown as { snapshot: unknown }).snapshot);
+      link?.relayWave((m as unknown as { snapshot: unknown }).snapshot);
+    }
+    return;
+  }
   if (m?.type === 'online-rejected' && battle.host && Number.isInteger(m.seat)) {
     const id = battle.seats[m.seat!];
-    if (id !== undefined) link?.refuse(id);
+    if (id !== undefined) link?.refuse(id, (m as { round?: number }).round);
     return;
   }
   if (!m || typeof m.kind !== 'string' || !Array.isArray(m.indices)) return;
   if (m.type === 'online-command') {
     // 送不出去（連線已斷）時讓戰鬥收回這道預演。
-    if (!link?.sendAct({ kind: m.kind, indices: m.indices })) battle.frame.contentWindow?.postMessage({ type: 'online-denied' }, location.origin);
+    if (!link?.sendAct({ kind: m.kind, indices: m.indices, round: (m as { round?: number }).round })) battle.frame.contentWindow?.postMessage({ type: 'online-denied', round: (m as { round?: number }).round }, location.origin);
   }
   else if (m.type === 'online-applied' && battle.host && Number.isInteger(m.seat)) {
     const id = battle.seats[m.seat!];
@@ -387,7 +405,8 @@ function begin() {
     notice: text => { if (link === mineLink) alertText(text); },
     cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
-    refused: () => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied' }, location.origin); },
+    wave: snapshot => { if (link === mineLink) heldWave(snapshot); },
+    refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, location.origin); },
   });
   return link = mineLink;
 }

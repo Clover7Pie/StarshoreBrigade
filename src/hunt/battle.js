@@ -95,6 +95,7 @@ function notifyPort(event){
   parent.postMessage(message,'*');
 }
 stage.setAttribute('aria-label',enemy.name+'討伐戰');
+if(online&&!onlineHost)$('retry').title='只有房主能重試這一波'
 $('bossLife').setAttribute('aria-label',enemy.name+'生命');
 $('rival').setAttribute('aria-label',enemy.name+'牌陣');
 $('bookTitle').textContent=enemy.name+'・共鬥規則';
@@ -106,7 +107,7 @@ $('expandGrid').setAttribute('aria-label',$('expandGrid').title);
 const narrowMode=matchMedia('(max-width:600px)');
 function updateButtons(){
   for(const [id,full,small] of [['book','共鬥規則','規則'],['retry','重試這波','重試']]){
-    $(id).textContent=narrowMode.matches?small:full;
+    $(id).textContent=id==='retry'&&online&&!onlineHost?'等待房主':narrowMode.matches?small:full;
     $(id).setAttribute('aria-label',full);
   }
 }
@@ -1159,7 +1160,7 @@ function paintBoss(){
 // 演出開始或結束時，只更新「有人在播」會影響的按鈕，不重畫其他畫面。
 function paintBusy(){
   const busy=now();
-  $('retry').disabled=busy||settled||online;
+  $('retry').disabled=busy||settled||online&&!onlineHost;
   $('book').disabled=busy;
   $('training').disabled=busy;
   $('expandGrid').disabled=busy;
@@ -1177,8 +1178,11 @@ function refreshView(){
   $('partner').textContent=peers.some(bot)?'全員手動':'隊友交電腦';
   $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
   $('advance').hidden=phase!=='end';
-  $('advance').disabled=online;
-  $('advance').textContent=players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
+  // 連線時：房主在波結束且全員還活著時才能進下一波，其他人看到灰色的等待房主。
+  if(online){
+    $('advance').disabled=!onlineHost||!boss||players.some(p=>p.health<=0);
+  }
+  $('advance').textContent=online&&!onlineHost?'等待房主':players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
   const locked=players.filter(p=>p.state==='ready').length;
   $('teamInfo').textContent=locked+' / '+crew+' 收招';
   $('teamInfo').hidden=phase==='end';
@@ -1315,9 +1319,27 @@ function resetWave(dom=true){
 async function prepare(retry=false){
   for(const p of scheduledSeats){clearTimeout(p.timer);p.timer=0}
   phase='busy';ending=false;awaitingPlay=true;
+  round++;
+  if(online){
+    // 這一波重來：中止舊演出，還在路上的舊預演之後會被房主回覆不採用。
+    epoch++;
+    for(const p of players){p.playing=0;p.show=Promise.resolve()}
+  }
   confirmed.length=0;predicted.length=0;
+  if(!retry){
+    waveStart=structuredClone({wave,rivalCards:dragonCards,
+      progress:{boss,aid,best,bestOpening,flawless},
+      seats:players.map(({health,charge,ward,chances,progress,shellUsed,blessingStreak})=>
+        ({health,charge,ward,chances,progress,shellUsed,blessingStreak}))});
+    if(online){
+      document.documentElement.dataset.waveStart=JSON.stringify(waveStart);
+      parent.postMessage({type:'online-wave',snapshot:waveStart},'*');
+      checkWave();
+    }
+  }
   if(!retry)huntWave=startHuntWave(enemy,wave,dragonCards,{boss,aid,best,bestOpening,flawless},players,online?waveStreams(onlineSeed,wave):undefined);
   resetWave();
+  shown.boss=boss;shown.total=total;shown.best=best;
   $('scatterFx').replaceChildren();
   stage.classList.remove('casting','charging','aiming');
   stage.dataset.action=action.id;setForm(action.form);
@@ -1559,21 +1581,43 @@ function command(p,kind,indices=[]){
   predicted.push(act);
   // 房主一直沒有回覆（訊息遺失、斷線）時，預演不能永遠掛著，過一陣子就收回。
   setTimeout(()=>{if(predicted[0]===act)denied()},12000);
-  parent.postMessage({type:'online-command',kind,indices},'*');
+  parent.postMessage({type:'online-command',kind,indices,round},'*');
 }
 // 第一波開場演出還沒結束時收到的指令先排隊，演出結束再依序套用。
 let awaitingPlay=true;
 const onlineQueue=[];
-function onlineAct(seat,kind,indices=[]){
-  if(awaitingPlay){onlineQueue.push([seat,kind,indices]);return true}
-  if(!onlineHost)return void ordered(seat,kind,indices);
-  const ok=applyAct(seat,kind,indices);
-  parent.postMessage({type:ok?'online-applied':'online-rejected',seat,kind,indices},'*');
+// 這一波的編號：每次開波或重試加一，所有人數到同一個數字。舊的一波留下的指令不能套用到新的一波。
+let round=0;
+// 訪客：房主排好順序、但還沒輪到的指令。換波與重試要等這一端演出完才執行，後面的指令跟著等。
+const inbox=[];
+function onlineAct(seat,kind,indices=[],actRound){
+  if(!onlineHost){inbox.push([seat,kind,indices]);pump();return true}
+  if(awaitingPlay){onlineQueue.push([seat,kind,indices,actRound]);return true}
+  const ok=(actRound===undefined||actRound===round)&&applyAct(seat,kind,indices);
+  parent.postMessage({type:ok?'online-applied':'online-rejected',seat,kind,indices,round:actRound},'*');
   return ok;
 }
 function drainOnline(){
   awaitingPlay=false;
   while(onlineQueue.length&&!awaitingPlay)onlineAct(...onlineQueue.shift());
+  pump();
+}
+// 訪客依房主的順序處理收到的指令。
+function pump(){
+  if(!online||onlineHost)return;
+  while(inbox.length){
+    if(awaitingPlay||ending)return;
+    const [seat,kind,indices]=inbox[0];
+    if(kind==='advance'){
+      if(phase!=='end')return;
+      inbox.shift();wave++;void prepare();
+    }else if(kind==='retry'){
+      if(phase==='busy')return;
+      inbox.shift();void prepare(true);
+    }else{
+      inbox.shift();ordered(seat,kind,indices);
+    }
+  }
 }
 // 訪客收到房主排好順序的一道指令。
 function ordered(seat,kind,indices){
@@ -1594,7 +1638,9 @@ function ordered(seat,kind,indices){
   void checkEnd();
 }
 // 房主沒收我的預演（例如牌已被別人先動過）。
-function denied(){
+// 換波或重試前送出的舊指令被拒絕（帶著舊的 round）時，不能收回新一波的預演。
+function denied(deniedRound){
+  if(deniedRound!==undefined&&deniedRound!==round)return;
   if(!predicted.length)return;
   predicted.shift();
   reconcile();
@@ -1692,11 +1738,18 @@ function applyAct(seat,kind,indices){
 if(online)window.addEventListener('message',e=>{
   if(e.source!==parent||e.origin!==location.origin)return;
   const m=e.data;
-  if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices);
-  else if(m?.type==='online-denied')denied();
+  if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices,Number.isInteger(m.round)?m.round:undefined);
+  else if(m?.type==='online-denied')denied(m.round);
+  else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
 });
 // 通知房間頁：這個畫面已經在聽指令了，之前壓著的指令可以送來。
 if(online)parent.postMessage({type:'online-ready'},'*');
+// 房主在每波開始時廣播的波初狀態：訪客留一份，並與自己算出來的核對。
+let waveStart=null,hostWave=null;
+function checkWave(){
+  if(!hostWave||!waveStart||hostWave.wave!==waveStart.wave)return;
+  document.documentElement.dataset.waveCheck=JSON.stringify(hostWave)===JSON.stringify(waveStart)?'ok':'mismatch';
+}
 
 // 先完成當下的指標事件。就緒排可被牽動，不能因此再取得行動權。
 function resolvePending(){
@@ -1947,6 +2000,10 @@ async function lockView(p,script){
   paintFrame(p,script.view);
 }
 async function checkEnd(){
+  try{await settle()}
+  catch(error){if(error!==cancelled)throw error}
+}
+async function settle(){
   // 訪客還有預演沒被房主確認時先不結算，免得這一波被推翻後已經收尾。
   if(silent||ending||phase!=='play'||predicted.length)return;
   if(boss>0&&encounter.pending.length)resolvePending();
@@ -2013,6 +2070,7 @@ async function checkEnd(){
   if(!dead&&boss>0)evolve();
   refresh();
   simulation?.capture('settled',simulationState());
+  pump();
 }
 
 function aimAid(p){
@@ -2221,9 +2279,25 @@ $('sound').onclick=()=>{
   $('sound').setAttribute('aria-pressed',String(sound));
   if(sound){unlock();note(523)}
 };
-$('retry').onclick=()=>{if(!online&&!now()&&!settled)void prepare(true)};
+// 連線時只有房主能換波或重試；結果隨指令廣播給所有人。
+$('retry').onclick=()=>{
+  if(online){
+    if(!onlineHost||now()||settled)return;
+    void prepare(true);
+    parent.postMessage({type:'online-applied',seat:onlineSeat,kind:'retry',indices:[]},'*');
+    return;
+  }
+  if(!now()&&!settled)void prepare(true);
+};
 $('advance').onclick=()=>{
-  if(phase!=='end'||online)return;
+  if(phase!=='end')return;
+  if(online){
+    if(!onlineHost||!boss||players.some(p=>p.health<=0))return;
+    unlock();
+    wave++;void prepare();
+    parent.postMessage({type:'online-applied',seat:onlineSeat,kind:'advance',indices:[]},'*');
+    return;
+  }
   unlock();
   if(!boss||players.some(p=>p.health<=0)){notifyPort('finish');return}
   wave++;void prepare();
