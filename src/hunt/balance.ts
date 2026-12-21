@@ -2,7 +2,7 @@ import type { BossId } from './roster';
 
 export const maxCharge = 20;
 
-// 每席各階生命基準與固定增減。三欄依序為 2、3、4 人。
+// 每席各階生命基準與固定增減。三欄依序為 2、3、4 人；1 人沿用 2 人那一欄。
 const stages = [204, 162, 114, 60, 0];
 const perSeatOffsets: Partial<Record<BossId, readonly [number, number, number]>> = {
   crab: [7, 6, 0],
@@ -17,9 +17,12 @@ const perSeatOffsets: Partial<Record<BossId, readonly [number, number, number]>>
   eclipse: [0, 5, 3],
 };
 
+// 1 人局沿用 2 人那一欄；個別首領機制在一個人時明顯偏易或偏難，再另外調整。
+const soloAdjust: Partial<Record<BossId, number>> = { silk: 60 };
+
 export function formHP(form: number, crew: number, boss?: BossId) {
   if (form === 4) return 0;
-  const offset = boss ? perSeatOffsets[boss]?.[crew - 2] ?? 0 : 0;
+  const offset = boss ? (perSeatOffsets[boss]?.[Math.max(0, crew - 2)] ?? 0) + (crew === 1 ? soloAdjust[boss] ?? 0 : 0) : 0;
   return (stages[form] + offset) * crew;
 }
 

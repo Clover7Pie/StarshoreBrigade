@@ -787,38 +787,38 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
 #teamInfo{letter-spacing:.04em}
 #report .recap span{font-size:13px}
 @media(orientation:landscape) and (min-width:570px){
- html:not([data-crew="2"]) main{height:min(100dvh,1050px);grid-template-rows:auto minmax(115px,1fr) auto auto}
- html:not([data-crew="2"]) header{height:clamp(40px,6.95dvh,74px)}
+ html:is([data-crew="3"],[data-crew="4"]) main{height:min(100dvh,1050px);grid-template-rows:auto minmax(115px,1fr) auto auto}
+ html:is([data-crew="3"],[data-crew="4"]) header{height:clamp(40px,6.95dvh,74px)}
  .lanehead{gap:clamp(6px,.85vw,13px)}
  [data-crew="3"] .lane,[data-crew="4"] .lane{padding:clamp(3px,.52dvh,6px) 1.6% clamp(5px,.86dvh,10px)}
- html:not([data-crew="2"]) .lanehead{min-height:0;margin-bottom:clamp(3px,.66dvh,8px)}
- html:not([data-crew="2"]) .lanehead button{min-height:clamp(26px,3.8dvh,40px);padding:.08em .67em}
- html:not([data-crew="2"]) .lanehead .active{padding-bottom:.38em}
- html:not([data-crew="2"]) .squad{padding:.6dvh 1.6%}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead{min-height:0;margin-bottom:clamp(3px,.66dvh,8px)}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead button{min-height:clamp(26px,3.8dvh,40px);padding:.08em .67em}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead .active{padding-bottom:.38em}
+ html:is([data-crew="3"],[data-crew="4"]) .squad{padding:.6dvh 1.6%}
  [data-crew="3"] .palm{grid-auto-rows:clamp(45px,8.7dvh,88px)}
  [data-crew="4"] .palm{grid-auto-rows:clamp(39px,6.7dvh,76px)}
  [data-crew="4"] .palm .card>svg{height:4.4dvh;max-height:46px;width:2.5vw}
  [data-crew="4"] #lane0 .palm{grid-auto-rows:clamp(46px,8dvh,86px)}
  [data-crew="4"] .palm .card{margin:2.5px}
- html:not([data-crew="2"]) footer{min-height:clamp(25px,3.75dvh,44px);padding:3px 0;font-size:clamp(11px,1.03vw,14px)}
- html:not([data-crew="2"]) #stage #callout{left:49%;top:70%}
- html:not([data-crew="2"]) #stage #callout strong{font-size:clamp(18px,2.1vw,30px)}
+ html:is([data-crew="3"],[data-crew="4"]) footer{min-height:clamp(25px,3.75dvh,44px);padding:3px 0;font-size:clamp(11px,1.03vw,14px)}
+ html:is([data-crew="3"],[data-crew="4"]) #stage #callout{left:49%;top:70%}
+ html:is([data-crew="3"],[data-crew="4"]) #stage #callout strong{font-size:clamp(18px,2.1vw,30px)}
 }
 @media(max-width:1000px){.brand small{display:none}#keys{display:none}}
 @media(orientation:landscape) and (max-height:630px){
  #sizes{padding:2px}
  #sizes button{min-height:22px;padding:0 .78em}
- html:not([data-crew="2"]) header{height:clamp(30px,8.25dvh,45px)}
- html:not([data-crew="2"]) main{grid-template-rows:auto minmax(94px,1fr) auto auto}
- html:not([data-crew="2"]) .lane{padding:2px 1.45% 4px}
- html:not([data-crew="2"]) .lanehead{margin-bottom:2px;gap:5px}
- html:not([data-crew="2"]) .lanehead button,html:not([data-crew="2"]) .squad button{min-height:clamp(20px,5.6dvh,32px);padding:1px .56em}
- html:not([data-crew="2"]) .squad{padding:2px 1.5%}
- html:not([data-crew="2"]) .lanehead .active{padding-bottom:3px}
+ html:is([data-crew="3"],[data-crew="4"]) header{height:clamp(30px,8.25dvh,45px)}
+ html:is([data-crew="3"],[data-crew="4"]) main{grid-template-rows:auto minmax(94px,1fr) auto auto}
+ html:is([data-crew="3"],[data-crew="4"]) .lane{padding:2px 1.45% 4px}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead{margin-bottom:2px;gap:5px}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead button,html:is([data-crew="3"],[data-crew="4"]) .squad button{min-height:clamp(20px,5.6dvh,32px);padding:1px .56em}
+ html:is([data-crew="3"],[data-crew="4"]) .squad{padding:2px 1.5%}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead .active{padding-bottom:3px}
  .active i{height:2px}
  #duo .lanehead .who{padding:.09em .47em;min-height:1.67em}
- html:not([data-crew="2"]) footer{min-height:15px;padding:1px}
- html:not([data-crew="2"]) .palm .card{margin:1.75px}
+ html:is([data-crew="3"],[data-crew="4"]) footer{min-height:15px;padding:1px}
+ html:is([data-crew="3"],[data-crew="4"]) .palm .card{margin:1.75px}
  [data-crew="3"] .palm{grid-auto-rows:clamp(30px,9.2dvh,55px)}
  [data-crew="4"] .palm,[data-crew="4"] #lane0 .palm{grid-auto-rows:clamp(25px,7.4dvh,47px)}
  [data-crew="4"] .palm .card>svg{height:5.2dvh;width:2.5vw}
@@ -826,7 +826,7 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
  #stage .party .meter,#stage .party .meter span{font-size:10px}
  #stage #round{max-width:43%}
  #stage .number.partner{font-size:14px}
- html:not([data-crew="2"]) #stage #callout strong{font-size:16px}
+ html:is([data-crew="3"],[data-crew="4"]) #stage #callout strong{font-size:16px}
  #stage #callout small{font-size:11px}
  [data-crew="4"] #stage #round span{display:none}
  [data-crew="4"] #rivalHead{padding:2px 0}
@@ -862,16 +862,16 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
  #stage .party .meter,#stage .party .meter span{font-size:10px}
  #stage #round{max-width:92%}
  #stage #round span{display:none}
- html:not([data-crew="2"]) #stage{height:clamp(112px,15.5dvh,181px)}
- html:not([data-crew="2"]) #rival{height:clamp(117px,15dvh,178px)}
- html:not([data-crew="2"]) .lane{padding:2px 6px 5px}
- html:not([data-crew="2"]) .lanehead{min-height:39px;gap:2px 3px;margin-bottom:3px}
- html:not([data-crew="2"]) .lanehead button{min-height:23px}
+ html:is([data-crew="3"],[data-crew="4"]) #stage{height:clamp(112px,15.5dvh,181px)}
+ html:is([data-crew="3"],[data-crew="4"]) #rival{height:clamp(117px,15dvh,178px)}
+ html:is([data-crew="3"],[data-crew="4"]) .lane{padding:2px 6px 5px}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead{min-height:39px;gap:2px 3px;margin-bottom:3px}
+ html:is([data-crew="3"],[data-crew="4"]) .lanehead button{min-height:23px}
  [data-crew="3"] .palm{grid-auto-rows:clamp(34px,5.15dvh,52px)}
  [data-crew="4"] .palm{grid-auto-rows:clamp(30px,4dvh,48px)}
- html:not([data-crew="2"]) .palm .card>svg{height:clamp(20px,3dvh,34px)}
- html:not([data-crew="2"]) .palm{grid-row-gap:1px}
- html:not([data-crew="2"]) .palm:before{top:-1px;bottom:50%}
+ html:is([data-crew="3"],[data-crew="4"]) .palm .card>svg{height:clamp(20px,3dvh,34px)}
+ html:is([data-crew="3"],[data-crew="4"]) .palm{grid-row-gap:1px}
+ html:is([data-crew="3"],[data-crew="4"]) .palm:before{top:-1px;bottom:50%}
  .lanehead .help{min-width:0}
  .lanehead .accept{min-width:0}
  #keys{display:none}
@@ -923,7 +923,7 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
 }
 @media(orientation:landscape) and (max-height:352px){
  html[data-crew="4"] .lanehead .message{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- html:not([data-crew="2"]) header{height:30px}
+ html:is([data-crew="3"],[data-crew="4"]) header{height:30px}
 }
 @media(orientation:landscape) and (max-width:569px){
  #arena{height:115px}

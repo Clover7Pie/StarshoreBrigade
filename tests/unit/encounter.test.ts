@@ -11,7 +11,7 @@ import { bossIds, bosses } from '../../src/hunt/roster';
 import { maxCharge } from '../../src/hunt/balance';
 
 it('十隻首領的四招預告使用實際發牌路徑，補抽和追加都不重複使用牌位', () => {
-  for (const id of bossIds) for (const crew of [2, 3, 4]) {
+  for (const id of bossIds) for (const crew of [1, 2, 3, 4]) {
     bosses[id].moves.forEach((move, form) => {
       const baseSize = [18, 20, 22, 24][form];
       for (const [bonus, available] of [[0, 1], [2, 40 * crew], [4, 70 * crew]]) {
@@ -29,7 +29,7 @@ it('十隻首領的四招預告使用實際發牌路徑，補抽和追加都不�
 it('起始生命、階段及追加量只取決於出招前牌局，20% 終階轉牌不改剩牌', () => {
   expect([0, 1, 2, 3].map(i => formHP(i, 2))).toEqual([408, 324, 228, 120]);
   expect([408, 325, 324, 228, 120].map(hp => formAt(hp, 2))).toEqual([0, 0, 1, 2, 3]);
-  for (const id of bossIds) for (const crew of [2, 3, 4]) {
+  for (const id of bossIds) for (const crew of [1, 2, 3, 4]) {
     expect(formHP(4, crew, id)).toBe(0);
     for (const form of [1, 2, 3]) {
       const threshold = formHP(form, crew, id);
@@ -48,6 +48,16 @@ it('起始生命、階段及追加量只取決於出招前牌局，20% 終階轉
   const empty = planTurn('dragon', 3, 2, [], () => .2, n => Array(n).fill(3));
   expect(empty.hands[0]).toEqual(Array(24).fill(3));
   expect(empty.topUp).toBe(48);
+});
+
+it('一個人打時，各階生命是兩人局每席的數值（蛛后另加），總量隨人數成比例', () => {
+  for (const id of bossIds) {
+    const [solo, duo] = [1, 2].map(crew => [0, 1, 2, 3].map(form => formHP(form, crew, id)));
+    solo.forEach((hp, form) => {
+      const extra = id === 'silk' ? 60 : 0;
+      expect(hp).toBe(duo[form] / 2 + extra);
+    });
+  }
 });
 
 it('冰封後保留合法同色起手，迅雷斬從合法目標挑選，保留被凍結雷牌供連消和援護', () => {

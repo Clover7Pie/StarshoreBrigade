@@ -42,7 +42,7 @@ export function attackPath(spell: Spell, crew: number, available: number) {
   }else if(spell.id==='ice'){
     const batch:number[]=[],startRow=Math.max(0,Math.floor((rows-crew*3)/2));
     for(let seat=0;seat<crew;seat++){
-      const single=crew===3&&seat===2;
+      const single=crew===1||crew===3&&seat===2;
       const widths=single?[3,7,10]:[1,2,3,4,5,5];
       const top=startRow+Math.floor(seat/2)*6;
       widths.forEach((width,y)=>{
@@ -54,8 +54,9 @@ export function attackPath(spell: Spell, crew: number, available: number) {
   }else if(spell.id==='moon'){
     const batch:number[]=[];
     const widths=spell.baseSize===24?{
-      2:[4,6,9,10,9,6,4],3:[4,6,8,8,10,10,8,8,6,4],4:[4,6,8,10,10,10,10,10,10,8,6,4]
+      1:[4,6,8,6],2:[4,6,9,10,9,6,4],3:[4,6,8,8,10,10,8,8,6,4],4:[4,6,8,10,10,10,10,10,10,8,6,4]
     }[crew]!:{
+      1:[4,6,8,4],
       2:[4,8,10,10,8,4],
       3:[4,6,8,10,10,10,8,6,4],
       4:[4,6,8,8,8,10,10,8,8,8,6,4]

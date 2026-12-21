@@ -108,5 +108,7 @@ test('一位真人也能獨立開始，房間裡沒有電腦席位', async ({ pl
   await press(host, '準備開始');
   await expect(countdown(host)).toHaveText('3');
   await expect(countdown(host)).toHaveText('開始！');
-  await expect(members(host)).toHaveCount(1);
+  // 一位真人就進戰鬥，只有自己一排，沒有補電腦席位。
+  await expect(host.frameLocator('#battle iframe').locator('#lane0 .card').first()).toBeVisible({ timeout: 20_000 });
+  await expect(host.frameLocator('#battle iframe').locator('#lane1')).toHaveCount(0);
 });

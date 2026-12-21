@@ -49,7 +49,7 @@ export async function createSimulator(compiled) {
     if (input.team !== undefined && !Array.isArray(input.team)) throw Error('編成必須為席位陣列');
     if (input.retryWaves !== undefined && !Array.isArray(input.retryWaves)) throw Error('重試波數必須為陣列');
     if (input.actions !== undefined && !Array.isArray(input.actions)) throw Error('手動指令必須為陣列');
-    const crew = integer(input.team?.length ?? input.crew ?? 2, 2, 4, '人數');
+    const crew = integer(input.team?.length ?? input.crew ?? 2, 1, 4, '人數');
     const availableStyles = Object.keys(catalog.cpuStyles);
     const defaultParty = ['chidori', 'homura', 'yukino', 'yozuki'];
     const team = Array.from({ length: crew }, (_, i) => {
@@ -159,7 +159,7 @@ export async function createSimulator(compiled) {
       ...(status === 'stuck' || status === 'limit' ? { reason: error ?? limit, last: log.at(-1) ?? null } : {}),
     };
     return includeTrace || status === 'stuck' || status === 'limit' || rewardErrors
-      ? { ...result, trace: log, waves, messages, final: handler?.state() }
+      ? { ...result, trace: log, waves, messages, final: (() => { try { return handler?.state(); } catch { return null; } })() }
       : result;
   }
 

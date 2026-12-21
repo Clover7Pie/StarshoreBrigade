@@ -7,7 +7,7 @@ const markers = ['①', '②', '③', '④'];
 export function bindWeb(ctx: Encounter, link: number, first: Position, second: Position) {
   const a = ctx.rows[first[0]]?.[first[1]], b = ctx.rows[second[0]]?.[second[1]];
   const icon = markers[link - 1];
-  if (!icon || !a || !b || first[0] === second[0] || a.mark || b.mark ||
+  if (!icon || !a || !b || (first[0] === second[0] && ctx.rows.length > 1) || first[0] === second[0] && first[1] === second[1] || a.mark || b.mark ||
       ctx.rows.some(row => row.some(card => card.mark?.link === link))) {
     throw Error('蛛絲端點、排別或編號無效');
   }

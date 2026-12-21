@@ -109,6 +109,7 @@ test('摺疊時收到新訊息圖示閃爍，展開後停止；自己的訊息�
 test('在聊天輸入框打字不會觸發戰鬥快捷鍵', async ({ player }) => {
   const { host } = await battle(player);
   // 只看戰況本身（牌、剩餘配對、技能充能、血量），不含會隨時間出現的提示文字。
+  await expect(field(host).locator('#lane0 .card').first()).toBeVisible();
   const state = async () => [
     await field(host).locator('#lane0 .card').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.c).join('')),
     await field(host).locator('#lane0 .pairs').innerText(), await field(host).locator('#lane0 .active').innerText(),

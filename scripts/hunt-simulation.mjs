@@ -17,7 +17,7 @@ if (values.help) {
     'npm run test:hunt-sim -- --boss crab --crew 2 --seed 1 --count 3',
     'npm run test:hunt-sim -- --config 設定.json',
     'npm run test:hunt-sim -- --replay 紀錄.json --index 0',
-    '可重複指定 --boss 與 --crew；預設每隻自動收錄的首領各跑 2、3、4 人一場。',
+    '可重複指定 --boss 與 --crew；預設每隻自動收錄的首領各跑 1、2、3、4 人一場。',
     '百場以上預設用至多四個工作執行緒；可用 --jobs 1 逐場執行。',
   ].join('\n'));
   process.exit(0);
@@ -39,7 +39,7 @@ if (values.replay) {
   inputs = config.cases;
 } else {
   const bosses = values.boss ?? config.bosses ?? simulator.bosses;
-  const crews = values.crew?.map(Number) ?? config.crews ?? [2, 3, 4];
+  const crews = values.crew?.map(Number) ?? config.crews ?? [1, 2, 3, 4];
   const count = Number(values.count ?? config.count ?? 1), seed = Number(values.seed ?? config.seed ?? 1);
   if (!Number.isInteger(count) || count < 1 || count > 100_000) throw Error('單組場數須介於 1 到 100000');
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error('種子須為 0 到 4294967295 的整數');

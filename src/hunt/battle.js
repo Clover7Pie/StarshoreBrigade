@@ -33,7 +33,7 @@ const symbols=[...elements], glow=['#ff8861','#54e4ff','#ffd45d','#db8aff'];
 
 // 討伐參數只在港口與當前戰鬥之間傳遞，重新整理不會重領報酬。
 const settings = new URLSearchParams(window.frameElement?.dataset.options);
-const crew=[2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
+const crew=[1,2,3,4].includes(Number(settings.get('crew')))?Number(settings.get('crew')):3;
 const wardBonus=3;
 // 連線共鬥：每個人跑同一份戰鬥程式，房主替指令排順序，大家依同一個順序套用。
 const online=settings.get('online')==='1';
@@ -119,6 +119,7 @@ let audio,sound=settings.get('mute')!=='1',ending=false;
 document.documentElement.dataset.crew=crew;
 const playerColors=['#85fff0','#d6bfff','#ffca8e','#a7ed97'];
 const poses={
+  1:[[40,52,.92]],
   2:[[93,54,.87],[-52,44,.77]],
   3:[[104,61,.81],[-60,76,.73],[50,28,.64]],
   4:[[134,79,.78],[-10,83,.72],[-64,40,.60],[78,34,.60]]
@@ -157,7 +158,7 @@ const players=Array.from({length:crew},(_,id)=>{
 const peers=players.slice(1);
 const scheduledSeats=simulation?.autoLead?players:peers;
 
-const required=2;
+const required=Math.min(2,crew);
 let moonBannerUntil=0;
 const landed=new Map();
 const named=()=>[...landed.keys()].map(id=>players[id].name).join('＋');
@@ -1140,6 +1141,7 @@ function tipText(){
   if(isCrab)return scattered?'已震碎 '+scattered+' 張　'+scatterImpact():'單招第 4 連起，每連震碎巨蟹 10 張牌';
   if(raging())return moonHint();
   if(brokenBy)return brokenBy+'打斷咆哮，全隊免受咆哮';
+  if(crew===1)return '配對消牌，擊倒'+enemy.short;
   const waiting=players.filter(p=>p.state!=='ready');
   if(waiting.length===1)return '等 '+waiting[0].name+' 收招，一起結算';
   if(!peers.some(bot))return '各自配對，同時出招';
@@ -1176,6 +1178,7 @@ function refreshView(){
   for(const p of players)if(!p.playing)updatePlayer(p);
   paintBusy();
   updatePartner();
+  $('partner').hidden=crew===1;
   $('partner').textContent=peers.some(bot)?'全員手動':'隊友交電腦';
   $('partner').setAttribute('aria-pressed',String(peers.some(bot)));
   $('advance').hidden=phase!=='end';
@@ -1184,12 +1187,13 @@ function refreshView(){
   if(online)$('advance').disabled=!onlineHost;
   $('advance').textContent=online&&!onlineHost?'等待房主':online&&(players.some(p=>!p.health)||!boss)?'回房間':players.some(p=>!p.health)||!boss?'回港結算':enemy.short+'出招';
   const locked=players.filter(p=>p.state==='ready').length;
-  $('teamInfo').textContent=locked+' / '+crew+' 收招';
+  $('teamInfo').textContent=crew===1?'':locked+' / '+crew+' 收招';
   $('teamInfo').hidden=phase==='end';
   const keep=$('keepAid');
   keep.hidden=phase!=='play'||!!pendingAid()||!peers.some(p=>bot(p)&&eligible(p))||!players.every(p=>p.state==='ready'||bot(p)&&eligible(p));
   keep.disabled=now();
   if(!keep.hidden)$('teamInfo').hidden=true;
+  $('aidState').hidden=crew===1;
   $('aidState').textContent=aid?'援護斬　全隊 1 次':'援護斬　已使用';
   if(phase!=='busy')$('tip').textContent=tipText();
   showIntent();rivalNote();
@@ -2324,7 +2328,7 @@ $('demos').onclick=e=>{
   const b=e.target.closest('button[data-demo]');
   if(b&&!b.disabled){unlock();void demo(patterns[+b.dataset.demo])}
 };
-$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 1～'+crew+' 出招';
+$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 '+(crew===1?'1':'1～'+crew)+' 出招';
 function simulationState(){
   return {
     wave,phase,boss,total,aid,paid,settled,flawless,rival:dragonCards.length,

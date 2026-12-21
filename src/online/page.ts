@@ -459,13 +459,11 @@ function showRoom(room: Room, me: number) {
   const entering = !current;
   const before = current?.room;
   current = { room, me };
-  // 戰鬥至少要 2 席；只有一位真人時房間照常開始，但先不進戰鬥（單人開局留給後續票決定）。
   // 房主帶大家回到房間：各自把結算寫完再換畫面。
   if (room.phase === 'room' && battle) returnToRoom();
   if (room.phase === 'started' && battle?.leaving) endBattle();
   if (room.phase === 'started') {
-    if (room.members.length >= 2) startBattle(room, me);
-    else alertText('戰鬥至少需要 2 位玩家。');
+    startBattle(room, me);
   }
   if (entering) {
     revealed = false;
