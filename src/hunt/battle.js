@@ -1235,6 +1235,7 @@ function refresh(){
   if(silent)return;
   if(!simulation?.headless)refreshView();
   scheduleAI();
+  scheduleProxy();
   if(phase==='play'&&encounter.pending.length)queueMicrotask(resolvePending);
 }
 
@@ -1770,6 +1771,10 @@ if(online)window.addEventListener('message',e=>{
   else if(m?.type==='online-denied')denied(m.round);
   else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
   else if(m?.type==='online-pause'){onlinePaused=m.on===true;refresh()}
+  else if(m?.type==='online-proxy'&&onlineHost&&Array.isArray(m.seats)){
+    proxied.clear();for(const i of m.seats)if(Number.isInteger(i))proxied.add(i);
+    refresh();
+  }
   else if(m?.type==='online-dump-request'&&onlineHost){
     parent.postMessage({type:'online-dump',to:m.to,dump:{snapshot:waveStart,round,log:hostLog.slice()}},'*');
   }else if(m?.type==='online-restore'&&onlineRestore&&m.dump)void restoreWave(m.dump);
@@ -2240,14 +2245,19 @@ function wantsActive(p){
 }
 const canThink=p=>bot(p)&&idle(p)&&!changingBlocked(p,true)&&!paused();
 
-function requestCpuAid(p){
-  if(!canAid(p)||outsideDamage(p)===0)return false;
-  if(p.cpuStyle!=='support'&&!players.every(q=>q.state==='ready'||q.state==='offer'&&bot(q)))return false;
+// 電腦想求援時選哪張牌；不求援傳回 -1。botLike 判斷「這一席是不是電腦（或 AI 代理）」。
+function cpuAidTarget(p,botLike){
+  if(!canAid(p)||outsideDamage(p)===0)return -1;
+  if(p.cpuStyle!=='support'&&!players.every(q=>q.state==='ready'||q.state==='offer'&&botLike(q)))return -1;
   let best=-1, most=0;
   for(let i=0;i<p.row.length;i++){
     const count=cascade(p.row,i).reduce((total,step)=>total+step.length,0);
     if(count>most){best=i;most=count}
   }
+  return best;
+}
+function requestCpuAid(p){
+  const best=cpuAidTarget(p,bot);
   if(best<0)return false;
   p.aim='aid';
   void execute(p,'aid',best);
@@ -2292,6 +2302,46 @@ function scheduleAI(){
       if(best?.type==='pair')return void execute(p,'pair',...best.steps[0]);
       void finishAction(p);
     },motion.matches?110+45*p.id:tempo);
+  }
+}
+// ── 連線：AI 代理 ──
+// 斷線的席位被大家選了 AI 代理（或房主強制）後，由房主這端用電腦的判斷替他出招，
+// 每一招都像真人的指令一樣編號廣播，所有人照同一順序套用。規則層與真人完全相同。
+const proxied=new Set();
+const proxyTimers=new Map();
+const proxyLike=q=>bot(q)||proxied.has(q.id);
+function proxyMove(p){
+  if(wantsActive(p))return ['active',[]];
+  if(wardOK(p)&&(p.cpuStyle==='guard'||p.left===1||outside(p)>=2||outside(p)>=p.health))return ['ward',[]];
+  if(p.state==='offer'){
+    const target=cpuAidTarget(p,proxyLike);
+    if(target>=0)return ['aid',[target]];
+    // 隊員全都擋不住時不能互相等待。只等仍有機會守住的真人隊員。
+    const possible=players.some(q=>q!==p&&(
+      q.state==='free'||safe(q)||
+      q.state==='offer'&&!proxyLike(q)&&(canCast(q)||wardOK(q)&&outside(q)<=wardBonus)
+    ));
+    if(outsideDamage(p)>0&&aid&&possible)return null;
+    return ['finish',[]];
+  }
+  const best=cpuChoice(p);
+  if(best?.type==='follow')return ['finish',[]];
+  if(best?.type==='pair')return ['pair',best.steps[0]];
+  return ['settle',[]];
+}
+const canProxy=p=>onlineHost&&proxied.has(p.id)&&unlocked(p)&&!p.playing&&!onlinePaused&&!awaitingPlay&&!ending&&!settled;
+function scheduleProxy(){
+  if(!onlineHost)return;
+  for(const p of players){
+    if(!canProxy(p)){clearTimeout(proxyTimers.get(p.id));proxyTimers.delete(p.id);continue}
+    if(proxyTimers.has(p.id))continue;
+    proxyTimers.set(p.id,setTimeout(()=>{
+      proxyTimers.delete(p.id);
+      if(!canProxy(p))return;
+      const move=proxyMove(p);
+      if(move)onlineAct(p.id,move[0],move[1]);
+      // 沒有可行的招（例如等隊友）時，等下一次畫面更新再看。
+    },motion.matches?150:650+120*p.id));
   }
 }
 function declineBots(){

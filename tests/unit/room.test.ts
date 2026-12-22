@@ -674,4 +674,102 @@ describe('戰鬥中斷線與憑證重連', () => {
     expect(room.resume).toBe(3);
     expect(paused(room)).toBe(true);
   });
+  describe('斷線席位的投票與 AI 代理', () => {
+    const vote = (room: ReturnType<typeof started>['room'], id: number, seat: number, choice: 'wait' | 'ai' | 'open') =>
+      apply(room, { type: 'vote', id, seat, choice });
+
+    it('所有在線真人同時選 AI 代理，席位由 AI 接管，戰鬥倒數後繼續', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      expect(vote(room, host, guests[0], 'ai')).toMatchObject({ ok: true });
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(false);
+      expect(paused(room)).toBe(true);
+      vote(room, guests[1], guests[0], 'ai');
+      expect(room.members.find(m => m.id === guests[0])).toMatchObject({ away: true, proxy: true });
+      expect(room.resume).toBe(3);
+      expect(paused(room)).toBe(true);
+      for (let i = 0; i < 3; i++) apply(room, { type: 'tick' });
+      expect(paused(room)).toBe(false);
+    });
+
+    it('有人選等待或開放席位，就不成立；改選後立即重新計算', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      vote(room, host, guests[0], 'ai');
+      vote(room, guests[1], guests[0], 'wait');
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(false);
+      vote(room, guests[1], guests[0], 'open');
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(false);
+      vote(room, guests[1], guests[0], 'ai');
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(true);
+    });
+
+    it('兩個席位同時斷線，各自獨立投票；一個被代理另一個還在等就仍暫停', () => {
+      const { room, host, guests } = started(4);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'disconnect', id: guests[1] });
+      vote(room, host, guests[0], 'ai');
+      vote(room, guests[2], guests[0], 'ai');
+      vote(room, host, guests[1], 'ai');
+      const [a, b] = guests.map(id => room.members.find(m => m.id === id)!);
+      expect([a.proxy, b.proxy]).toEqual([true, false]);
+      expect(paused(room)).toBe(true);
+      expect(room.resume).toBe(0);
+      apply(room, { type: 'force', id: host, seat: guests[1], choice: 'ai' });
+      expect(b.proxy).toBe(true);
+      expect(room.resume).toBe(3);
+    });
+
+    it('投票者自己斷線後，剩下的人重新計算', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      vote(room, host, guests[0], 'ai');
+      apply(room, { type: 'disconnect', id: guests[1] });
+      // 在線的只剩房主，而他選了 AI 代理。
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(true);
+    });
+
+    it('房主強制 AI 代理，不管別人怎麼選；別人不能強制', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      vote(room, guests[1], guests[0], 'wait');
+      expect(apply(room, { type: 'force', id: guests[1], seat: guests[0], choice: 'ai' })).toMatchObject({ ok: false, reason: 'host' });
+      expect(apply(room, { type: 'force', id: host, seat: guests[0], choice: 'ai' })).toMatchObject({ ok: true });
+      expect(room.members.find(m => m.id === guests[0])!.proxy).toBe(true);
+      expect(room.resume).toBe(3);
+    });
+
+    it('只能替斷線且還沒被代理的席位投票；斷線的人不能投', () => {
+      const { room, host, guests } = started(3);
+      expect(vote(room, host, guests[0], 'ai')).toMatchObject({ ok: false, reason: 'vote' });
+      apply(room, { type: 'disconnect', id: guests[0] });
+      expect(vote(room, guests[0], guests[0], 'ai')).toMatchObject({ ok: false });
+      expect(apply(room, { type: 'vote', id: host, seat: guests[0], choice: 'x' as 'ai' })).toMatchObject({ ok: false, reason: 'vote' });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'ai' });
+      expect(vote(room, host, guests[0], 'wait')).toMatchObject({ ok: false, reason: 'vote' });
+    });
+
+    it('被代理期間原玩家用憑證回來，立刻取回席位並先倒數', () => {
+      const { room, host, guests } = started(2);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'ai' });
+      for (let i = 0; i < 3; i++) apply(room, { type: 'tick' });
+      expect(paused(room)).toBe(false);
+      expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' })).toMatchObject({ ok: true, id: guests[0] });
+      expect(room.members.find(m => m.id === guests[0])).toMatchObject({ away: false, proxy: false });
+      expect(room.resume).toBe(3);
+      expect(paused(room)).toBe(true);
+    });
+
+    it('回房間時沒回來的席位（含被代理的）釋出，投票清空', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      vote(room, host, guests[0], 'wait');
+      apply(room, { type: 'disconnect', id: guests[1] });
+      apply(room, { type: 'force', id: host, seat: guests[1], choice: 'ai' });
+      apply(room, { type: 'finish', id: host });
+      expect(room.members.map(m => m.id)).toEqual([host]);
+      expect(room.votes).toEqual({});
+    });
+  });
 });

@@ -2,7 +2,7 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, paused, view, type Command, type Loadout, type Profile, type Room } from './room';
+import { apply, createRoom, paused, view, type Choice, type Command, type Loadout, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 // 戰鬥中的一道玩家指令。種類與牌的位置由戰鬥畫面檢查，這一層只負責搬運。
@@ -44,6 +44,7 @@ export type Callbacks = {
 type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string; credential?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'catchup' }
+  | { type: 'vote'; seat: number; choice: Choice } | { type: 'force'; seat: number }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
   | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
@@ -229,6 +230,10 @@ export class RoomLink {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
       } else if (message.type === 'cursor') {
         this.relayCursor(id, message.x, message.y, conn);
+      } else if (message.type === 'vote' && Number.isInteger(message.seat) && typeof message.choice === 'string' && this.allow(conn)) {
+        this.edit(id, { type: 'vote', id, seat: message.seat, choice: message.choice }, conn);
+      } else if (message.type === 'force' && Number.isInteger(message.seat) && this.allow(conn)) {
+        this.edit(id, { type: 'force', id, seat: message.seat, choice: 'ai' }, conn);
       } else if (message.type === 'catchup') {
         this.ui.catchupRequest(id);
       } else if (message.type === 'act') {
@@ -375,6 +380,18 @@ export class RoomLink {
     else if (this.ready && this.host?.open) send(this.host, { type: 'chat', text });
     else return false;
     return true;
+  }
+
+  /** 為斷線的席位投票（等待、AI 代理、開放席位），隨時可改。 */
+  vote(seat: number, choice: Choice) {
+    if (this.isHost()) this.edit(this.me, { type: 'vote', id: this.me, seat, choice });
+    else if (this.ready && this.host?.open) send(this.host, { type: 'vote', seat, choice });
+  }
+
+  /** 房主：不管別人怎麼選，直接讓斷線的席位由 AI 代理。 */
+  force(seat: number) {
+    if (this.isHost()) this.edit(this.me, { type: 'force', id: this.me, seat, choice: 'ai' });
+    else if (this.ready && this.host?.open) send(this.host, { type: 'force', seat });
   }
 
   /** 更換自己的英雄、武器與被動。 */

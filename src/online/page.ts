@@ -252,6 +252,9 @@ function showLobby(reason = '') {
   current = undefined;
   $('pause').hidden = true;
   pausedNow = false;
+  votesSignature = '';
+  proxySignature = '';
+  $('proxyNote').hidden = true;
   lastResume = 0;
   clearCursors();
   chatSignature = '';
@@ -293,7 +296,7 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 // 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
 type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
   | { type: 'online-wave-host'; snapshot: unknown }
-  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean };
+  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean } | { type: 'online-proxy'; seats: number[] };
 type Hunt = { boss: string; code: string; trip: ReturnType<typeof startHunt> };
 
 // ── 重連憑證 ──
@@ -422,9 +425,12 @@ function takeProgress(m: Record<string, unknown>) {
 // 有人斷線或補齊後的恢復倒數：畫面蓋上遮罩並通知戰鬥畫面停止收操作；倒數用嘟聲提示。
 let pausedNow = false;
 let lastResume = 0;
-function paintPause(room: Room) {
+let votesSignature = '';
+let proxySignature = '';
+function paintPause(room: Room, me: number) {
   const stopped = !!battle && paused(room);
-  const away = room.members.filter(m => m.away);
+  const away = room.members.filter(m => m.away && !m.proxy);
+  const proxied = room.members.filter(m => m.away && m.proxy);
   const names = new Map(displayNames(room.members).map(row => [row.id, row.name]));
   $('pause').hidden = !stopped;
   if (stopped) {
@@ -433,6 +439,16 @@ function paintPause(room: Room) {
       : '大家都回來了，準備繼續';
     $('pauseCount').textContent = room.resume > 0 ? String(room.resume) : '';
   }
+  paintVotes(room, me, stopped ? away : [], names);
+  // 被 AI 代理的席位不擋戰鬥，只留一行提醒。
+  $('proxyNote').hidden = !battle || proxied.length === 0;
+  $('proxyNote').textContent = proxied.map(m => names.get(m.id) ?? m.name).join('、') + ' 由 AI 代理中，可隨時用憑證回來接手';
+  // 房主的戰鬥畫面負責替被代理的席位出招。
+  const seats = battle ? proxied.map(m => battle!.seats.indexOf(m.id)).filter(i => i >= 0) : [];
+  if (battle?.host && JSON.stringify(seats) !== proxySignature) {
+    proxySignature = JSON.stringify(seats);
+    post({ type: 'online-proxy', seats });
+  }
   if (room.resume > 0 && room.resume !== lastResume) beep(660);
   if (lastResume > 0 && room.resume === 0 && !away.length && !!battle) beep(990, 260);
   lastResume = room.resume;
@@ -440,6 +456,37 @@ function paintPause(room: Room) {
     pausedNow = stopped;
     post({ type: 'online-pause', on: stopped });
   }
+}
+
+// 每個斷線的席位各自一份投票：在線的人選等待或 AI 代理，房主另有強制。
+function paintVotes(room: Room, me: number, away: Room['members'], names: Map<number, string>) {
+  const voters = room.members.filter(m => !m.away);
+  const mine = (seat: number) => room.votes[seat]?.[me] ?? 'wait';
+  const signature = JSON.stringify([away.map(m => [m.id, mine(m.id), voters.filter(v => room.votes[m.id]?.[v.id] === 'ai').length]), voters.length, me === room.host]);
+  if (signature === votesSignature) return;
+  votesSignature = signature;
+  $('votes').replaceChildren(...away.map(seat => {
+    const item = document.createElement('li');
+    const who = Object.assign(document.createElement('span'), { className: 'who', textContent: names.get(seat.id) ?? seat.name });
+    const agreed = voters.filter(v => room.votes[seat.id]?.[v.id] === 'ai').length;
+    const tally = Object.assign(document.createElement('span'), { className: 'tally', textContent: `AI 代理 ${agreed}／${voters.length} 人同意；要全部在線的人都選才成立` });
+    const row = Object.assign(document.createElement('span'), { className: 'choices' });
+    for (const [choice, label] of [['wait', '等待'], ['ai', 'AI 代理']] as const) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+      button.setAttribute('aria-pressed', String(mine(seat.id) === choice));
+      button.setAttribute('aria-label', `${label}（${names.get(seat.id) ?? seat.name}）`);
+      button.addEventListener('click', () => link?.vote(seat.id, choice));
+      row.append(button);
+    }
+    if (me === room.host) {
+      const force = Object.assign(document.createElement('button'), { type: 'button', textContent: '強制 AI 代理' });
+      force.setAttribute('aria-label', `強制 AI 代理（${names.get(seat.id) ?? seat.name}）`);
+      force.addEventListener('click', () => link?.force(seat.id));
+      row.append(force);
+    }
+    item.append(who, tally, row);
+    return item;
+  }));
 }
 
 // 房主帶大家回房間後，等自己的結算寫完才換畫面；最多等 8 秒。
@@ -451,6 +498,9 @@ function endBattle() {
   if (!battle) return;
   $('pause').hidden = true;
   pausedNow = false;
+  votesSignature = '';
+  proxySignature = '';
+  $('proxyNote').hidden = true;
   lastResume = 0;
   clearTimeout(battle.leaving);
   battle = undefined;
@@ -567,7 +617,7 @@ function showRoom(room: Room, me: number) {
   }
   paintPassword(room.password);
   paintCountdown(room, before);
-  paintPause(room);
+  paintPause(room, me);
   noticeChat(room, me);
   paintChat(room);
   paintChatMode();

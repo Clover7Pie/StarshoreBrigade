@@ -7,7 +7,11 @@ import { clampName, clampText, colorNames, fallbackName, maxChatLines } from './
 export type Loadout = { hero: string; weapon: string; passive: string | null };
 export type Profile = { name: string; color?: number; loadout?: Loadout };
 // away：戰鬥中斷線或退出，席位保留，等原玩家用重連憑證回來。
-export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout; away: boolean };
+// proxy：斷線的席位已由 AI 代理，戰鬥不再等他；原玩家仍可用憑證回來接回。
+export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout; away: boolean; proxy: boolean };
+// 斷線席位的投票選項。等待是預設，什麼都不改。
+export type Choice = 'wait' | 'ai' | 'open';
+const choices: Choice[] = ['wait', 'ai', 'open'];
 // 發話者的名字與顏色跟著改名、改色更新；離開的人留下最後的名字。
 export type ChatLine = { from: number; name: string; color: number; text: string };
 
@@ -39,6 +43,8 @@ export type Room = {
   resume: number;
   // 各席位的重連憑證（成員編號 → 憑證），只留在房主這邊，不會廣播（見 view）。
   credentials: Record<string, string>;
+  // 斷線席位的投票：席位編號 → 在線成員編號 → 選擇。沒投的人視為等待。
+  votes: Record<string, Record<string, Choice>>;
   // 各連線者的密碼錯誤紀錄，只留在房主這邊，不會廣播（見 view）。
   attempts: Record<string, { fails: number; until: number; at: number }>;
 };
@@ -58,12 +64,16 @@ export type Command =
   | { type: 'color'; id: number; color: number }
   // 房主在討伐結束後帶大家回到房間；準備狀態清除，成員、顏色、配裝與密碼保留。
   | { type: 'finish'; id: number }
+  // 在線成員替斷線的席位投票；隨時可改。
+  | { type: 'vote'; id: number; seat: number; choice: Choice }
+  // 房主不管別人怎麼選，直接讓斷線的席位由 AI 代理。
+  | { type: 'force'; id: number; seat: number; choice: 'ai' }
   | { type: 'leave'; id: number }
   | { type: 'disconnect'; id: number };
 
 export type Failure = {
   ok: false;
-  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target' | 'chat' | 'credential';
+  reason: 'full' | 'version' | 'closed' | 'unknown' | 'color' | 'name' | 'password' | 'locked' | 'countdown' | 'started' | 'busy' | 'loadout' | 'host' | 'target' | 'chat' | 'credential' | 'vote';
   message: string;
 };
 export type Result = { ok: true; id: number } | Failure;
@@ -79,10 +89,10 @@ export function createRoom(setup: {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
   const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false,
-    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout(), away: false };
+    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout(), away: false, proxy: false };
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, resume: 0, credentials: {}, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, resume: 0, credentials: {}, votes: {}, closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
   };
 }
 
@@ -151,7 +161,7 @@ export function view(room: Room): Room {
 }
 
 /** 戰鬥是否暫停：有席位斷線，或補齊後還在恢復倒數。 */
-export const paused = (room: Room) => room.phase === 'started' && (room.resume > 0 || room.members.some(m => m.away));
+export const paused = (room: Room) => room.phase === 'started' && (room.resume > 0 || room.members.some(m => m.away && !m.proxy));
 
 function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   if (room.closed) return { ok: false, reason: 'closed', message: '房間已關閉。' };
@@ -167,7 +177,7 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const wanted = command.profile.color;
   const color = validColor(wanted) && !used.has(wanted) ? wanted : colorNames.findIndex((_, i) => !used.has(i));
   const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false,
-    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout(), away: false };
+    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout(), away: false, proxy: false };
   room.members.push(member);
   if (command.credential) room.credentials[member.id] = command.credential;
   return { ok: true, id: member.id };
@@ -179,6 +189,8 @@ function leave(room: Room, id: number): Result {
   if (index < 0) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
   room.members.splice(index, 1);
   delete room.credentials[id];
+  delete room.votes[id];
+  for (const ballots of Object.values(room.votes)) delete ballots[id];
   if (id === room.host) room.closed = true;
   // 有人離開或斷線，大家重新確認陣容。開始之後的局面由後續流程處理。
   if (room.phase !== 'started') stand(room);
@@ -194,6 +206,9 @@ function drop(room: Room, id: number): Result {
   member.away = true;
   member.ready = false;
   room.resume = 0;
+  // 斷線的人不能再投票，剩下的人重新計算每個斷線席位。
+  for (const ballots of Object.values(room.votes)) delete ballots[id];
+  settle(room);
   return { ok: true, id };
 }
 
@@ -209,9 +224,45 @@ function rejoin(room: Room, command: Extract<Command, { type: 'rejoin' }>): Resu
     return { ok: false, reason: 'credential', message: '重連憑證已失效，這個席位已不在了。' };
   }
   member.away = false;
+  member.proxy = false;
+  delete room.votes[member.id];
   // 房主還沒發現斷線就換了新連線（重新整理、網路閃斷）也要先暫停，重連者才接得上戰況。
-  if (!room.members.some(m => m.away)) room.resume = 3;
+  if (!room.members.some(m => m.away && !m.proxy)) room.resume = 3;
   return { ok: true, id: member.id };
+}
+
+// 每個斷線、還沒被代理的席位：所有在線真人同時選 AI 代理，就由 AI 接管。
+function settle(room: Room) {
+  if (room.phase !== 'started') return;
+  const voters = room.members.filter(m => !m.away).map(m => m.id);
+  for (const seat of room.members.filter(m => m.away && !m.proxy)) {
+    const ballots = room.votes[seat.id] ?? {};
+    if (voters.length > 0 && voters.every(id => ballots[id] === 'ai')) takeOver(room, seat);
+  }
+}
+function takeOver(room: Room, seat: Member) {
+  seat.proxy = true;
+  delete room.votes[seat.id];
+  // 不再有人要等的時候，同樣先倒數 3、2、1 再繼續。
+  if (!room.members.some(m => m.away && !m.proxy)) room.resume = 3;
+}
+
+function vote(room: Room, command: Extract<Command, { type: 'vote' | 'force' }>): Result {
+  const voter = room.members.find(m => m.id === command.id);
+  if (!voter || voter.away) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  if (room.phase !== 'started') return { ok: false, reason: 'busy', message: '戰鬥還沒開始。' };
+  const seat = room.members.find(m => m.id === command.seat);
+  if (!seat || !seat.away || seat.proxy) return { ok: false, reason: 'vote', message: '這個席位現在不需要投票。' };
+  if (command.type === 'force') {
+    if (command.id !== room.host) return { ok: false, reason: 'host', message: '只有房主能強制。' };
+    if (command.choice !== 'ai') return { ok: false, reason: 'vote', message: '不支援這個選項。' };
+    takeOver(room, seat);
+    return { ok: true, id: command.id };
+  }
+  if (!choices.includes(command.choice)) return { ok: false, reason: 'vote', message: '不支援這個選項。' };
+  (room.votes[seat.id] ??= {})[voter.id] = command.choice;
+  settle(room);
+  return { ok: true, id: command.id };
 }
 
 function stand(room: Room) {
@@ -275,6 +326,7 @@ function finish(room: Room, command: Extract<Command, { type: 'finish' }>): Resu
   // 沒有回來的席位到這裡釋出，憑證一併作廢。
   for (const gone of room.members.filter(m => m.away)) delete room.credentials[gone.id];
   room.members = room.members.filter(m => !m.away);
+  room.votes = {};
   stand(room);
   room.resume = 0;
   room.seed = 0;
@@ -283,7 +335,7 @@ function finish(room: Room, command: Extract<Command, { type: 'finish' }>): Resu
 
 function tick(room: Room, seed?: number): Result {
   if (room.phase === 'started' && room.resume > 0) {
-    if (room.members.some(m => m.away)) room.resume = 0;
+    if (room.members.some(m => m.away && !m.proxy)) room.resume = 0;
     else room.resume--;
     return { ok: true, id: 0 };
   }
@@ -323,6 +375,7 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'tick') return tick(room, command.seed);
   if (command.type === 'chat') return chat(room, command);
   if (command.type === 'finish') return finish(room, command);
+  if (command.type === 'vote' || command.type === 'force') return vote(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);
   if (command.type === 'disconnect') return drop(room, command.id);
   return leave(room, command.id);

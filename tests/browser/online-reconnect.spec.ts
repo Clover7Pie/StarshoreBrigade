@@ -53,11 +53,12 @@ async function snapshot(page: Page) {
 }
 // 房主與訪客各出一招，製造非初始的戰況。
 async function play(host: Page, guest: Page) {
+  const start = await snapshot(host);
   await pairUp(host, 0);
   await pairUp(guest, 1);
-  await expect(field(host).locator('#lane1 .pairs')).toHaveText('◆◇');
-  await expect(field(guest).locator('#lane0 .pairs')).toHaveText('◆◇');
-  await expect.poll(async () => (await snapshot(host)) === (await snapshot(guest))).toBe(true);
+  // 隨機牌型一招可能連出不只一對，所以只確認戰況變了、而且兩端一致。
+  await expect.poll(async () => (await snapshot(host)) !== start, { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => (await snapshot(host)) === (await snapshot(guest)), { timeout: 10_000 }).toBe(true);
 }
 const rejoinButton = (page: Page) => rooms(page).getByRole('button', { name: '重新連線' });
 

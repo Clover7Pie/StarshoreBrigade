@@ -63,6 +63,14 @@ li .state{margin-left:0}
 #pause{position:fixed;inset:0;z-index:4;display:grid;place-content:center;gap:10px;text-align:center;background:#020a14c4}
 #pause p{margin:0}
 #pauseText{font-size:clamp(18px,3vw,28px);color:var(--gold);padding:0 16px}
+#votes{list-style:none;margin:0 auto;padding:0 16px;display:grid;gap:10px;max-width:min(92vw,520px)}
+#votes li{display:grid;gap:6px;padding:10px 12px;border:1px solid #f4cf7a55;border-radius:10px;background:#071a2ccc}
+#votes .who{color:#fff9db;font-weight:700}
+#votes .tally{font-size:13px;color:#b9d5e8}
+#votes .choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#votes button{min-height:40px;padding:6px 14px}
+#votes button[aria-pressed="true"]{outline:2px solid var(--gold)}
+#proxyNote{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;margin:0;padding:6px 14px;border-radius:999px;background:#071a2cdd;color:var(--gold);font-size:14px;pointer-events:none}
 #pauseCount{font-size:clamp(56px,12vw,120px);font-weight:900;color:#fff9db;min-height:1.1em}
 #chatBar{display:flex;gap:6px;justify-content:center}
 #chat[data-mode=room] #chatBar{display:none}
