@@ -1,5 +1,7 @@
 name: 星岸破魔團驗收與發布
 
+# 推送到 main：驗收一次，通過就直接更新試玩頁，沒通過則保留舊版。其他分支只驗收，不發布。
+# 手動執行只在需要重新發布時使用，平常不必。
 on:
   push:
     branches: ['**']
@@ -19,6 +21,10 @@ jobs:
     name: 規則、網站與瀏覽器驗收
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # 同一分支有新的推送就取消還在驗收的舊版，免得舊版較晚跑完、蓋掉新版。
+    concurrency:
+      group: verify-${{ github.ref }}
+      cancel-in-progress: true
     outputs:
       index_sha: ${{ steps.site.outputs.index_sha }}
     steps:
@@ -51,7 +57,7 @@ jobs:
         run: npm run test:browser -- --retries=1
       - name: 再次核對待發布目錄
         id: site
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         env:
           VITE_LOBBY_URL: ${{ env.LOBBY_URL }}
         run: |
@@ -66,7 +72,7 @@ jobs:
 
   deploy:
     name: 發布到 GitHub Pages
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 15

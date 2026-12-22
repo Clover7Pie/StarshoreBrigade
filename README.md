@@ -9,9 +9,8 @@
 ### 用手機修改與發布
 
 1. 在 GitHub 或雲端開發工具選 `Clover7Pie/StarshoreBrigade`。目前的遊戲在 [src/hunt](src/hunt/)，可從[港口](src/hunt/port.js)、[討伐戰](src/hunt/battle.js)、[首領](src/hunt/bosses/)或[配牌規則](src/hunt/rules.ts)開始改。
-2. 儲存修改並提交到 `main`，使用分支時先合併。推送會自動驗收，可以累積多次修改再一起發布。
-3. 用手機瀏覽器開啟[星岸破魔團驗收與發布](https://github.com/Clover7Pie/StarshoreBrigade/actions/workflows/ci.yml)，按 **Run workflow**，選 **main**，再按 **Run workflow** 確認。雲端會重新驗收、發布並核對首頁，電腦可以關機。
-4. 等「發布到 GitHub Pages」顯示綠色勾號，再開啟[試玩頁](https://clover7pie.github.io/StarshoreBrigade/)查看。若驗收失敗，點開失敗的步驟查看原因，修正後再發布。
+2. 儲存修改並提交到 `main`，使用分支時先合併。推送到 `main` 後，雲端會自動驗收、發布並核對首頁，電腦可以關機。還沒做完的修改先放在其他分支，只會驗收，不會發布。
+3. 在[星岸破魔團驗收與發布](https://github.com/Clover7Pie/StarshoreBrigade/actions/workflows/ci.yml)等「發布到 GitHub Pages」顯示綠色勾號，再開啟[試玩頁](https://clover7pie.github.io/StarshoreBrigade/)查看。若驗收失敗，試玩頁會保留舊版，點開失敗的步驟查看原因，修正後再推送。
 
 ### 第 25 版・十獸征討
 
@@ -84,7 +83,7 @@ npm run test:all
 | `npm run test:browser` | 執行 Playwright 桌面滑鼠與橫向觸控模擬，含連線共鬥的雙瀏覽器測試（本機模擬大廳與配對，不連外部網路） |
 | `npm run test:all` | 依序執行 `npm test`、`npm run build`、`npm run test:browser` |
 | `npm run preview` | 本機預覽上次建置的 `dist/` |
-| `npm run deploy` | 透過已登入的 GitHub CLI 觸發雲端驗收與發布。使用 GitHub 上的 `main`，本機修改須先提交並推送 |
+| `npm run deploy` | 推送 `main` 就會自動發布，平常不需要。只在要重新發布 GitHub 上現有的 `main` 時，透過已登入的 GitHub CLI 執行 |
 
 原始碼、規格、測試與發布流程都在這個公開專案。Pages 的來源設為 **GitHub Actions**，只上傳通過 [網站清單](scripts/check-pages.mjs) 的 `dist/`，建置產物不提交到分支。新增網站資產時須同步更新清單。發布結果見[執行紀錄](https://github.com/Clover7Pie/StarshoreBrigade/actions/workflows/ci.yml)。
 
