@@ -51,6 +51,17 @@ async function snapshot(page: Page) {
   }
   return [await text('#dh'), await text('#score'), ...lanes].join('\n');
 }
+// 演出（消牌、補牌）播完、畫面不再變化之後的戰況。
+async function settled(page: Page) {
+  let last = await snapshot(page);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(500);
+    const now = await snapshot(page);
+    if (now === last) return now;
+    last = now;
+  }
+  return last;
+}
 // 房主與訪客各出一招，製造非初始的戰況。
 async function play(host: Page, guest: Page) {
   const start = await snapshot(host);
@@ -66,7 +77,7 @@ test('訪客斷線後所有人暫停並看到是誰；原玩家用憑證重連�
   test.setTimeout(120_000);
   const { host, guest } = await battle(player);
   await play(host, guest);
-  const before = await snapshot(host);
+  const before = await settled(host);
   const context = guest.context();
   await guest.close();
   await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
@@ -100,7 +111,7 @@ test('主動按退出與斷線處理相同，原玩家仍可用憑證從大廳�
   test.setTimeout(120_000);
   const { host, guest } = await battle(player);
   await play(host, guest);
-  const before = await snapshot(host);
+  const before = await settled(host);
   await guest.locator('#exitBattle').click();
   await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(guest.getByRole('heading', { name: '星岸破魔團' }).or(guest.locator('#lobby'))).toBeVisible();
