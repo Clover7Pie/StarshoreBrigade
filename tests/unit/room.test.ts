@@ -772,4 +772,93 @@ describe('戰鬥中斷線與憑證重連', () => {
       expect(room.votes).toEqual({});
     });
   });
+  describe('開放席位與接手', () => {
+    const vote = (room: ReturnType<typeof started>['room'], id: number, seat: number, choice: 'wait' | 'ai' | 'open') =>
+      apply(room, { type: 'vote', id, seat, choice });
+    const newcomer = (name: string, extra: { password?: string; credential?: string } = {}) =>
+      ({ type: 'join' as const, profile: { name }, version: '0.0.1', credential: 'new-' + name, ...extra });
+
+    it('所有在線真人同時選開放席位，席位變成已開放；有人選別的就不成立', () => {
+      const { room, host, guests } = started(3);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      vote(room, host, guests[0], 'open');
+      vote(room, guests[1], guests[0], 'ai');
+      expect(room.members.find(m => m.id === guests[0])!.open).toBe(false);
+      vote(room, guests[1], guests[0], 'open');
+      expect(room.members.find(m => m.id === guests[0])).toMatchObject({ away: true, open: true, proxy: false });
+      expect(paused(room)).toBe(true);
+    });
+
+    it('已開放後，這個席位的投票與房主強制都不能再用', () => {
+      const { room, host, guests } = started(2);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      expect(apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' })).toMatchObject({ ok: true });
+      expect(room.members.find(m => m.id === guests[0])!.open).toBe(true);
+      expect(vote(room, host, guests[0], 'ai')).toMatchObject({ ok: false, reason: 'vote' });
+      expect(apply(room, { type: 'force', id: host, seat: guests[0], choice: 'ai' })).toMatchObject({ ok: false, reason: 'vote' });
+    });
+
+    it('新玩家免密碼接手開放席位：沿用席位編號與配裝，換成新名字，先倒數再繼續', () => {
+      const { room, host, guests } = started(3);
+      room.password = 'AB12';
+      const seat = room.members.find(m => m.id === guests[0])!;
+      const { color, loadout } = seat;
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' });
+      expect(apply(room, newcomer('新手'))).toMatchObject({ ok: true, id: guests[0] });
+      expect(seat).toMatchObject({ name: '新手', color, loadout, away: false, open: false, proxy: false });
+      expect(room.members).toHaveLength(3);
+      expect(room.credentials[guests[0]]).toBe('new-新手');
+      expect(room.resume).toBe(3);
+      expect(paused(room)).toBe(true);
+      for (let i = 0; i < 3; i++) apply(room, { type: 'tick' });
+      expect(paused(room)).toBe(false);
+    });
+
+    it('沒有開放的席位，戰鬥中加入仍被拒絕；其他席位不因此免密碼', () => {
+      const { room, host, guests } = started(3);
+      room.password = 'AB12';
+      expect(apply(room, newcomer('路人'))).toMatchObject({ ok: false, reason: 'started' });
+      apply(room, { type: 'disconnect', id: guests[0] });
+      expect(apply(room, newcomer('路人'))).toMatchObject({ ok: false, reason: 'started' });
+      apply(room, { type: 'disconnect', id: guests[1] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' });
+      // 只補上開放的那一席；另一席仍在等，戰鬥繼續暫停。
+      expect(apply(room, newcomer('路人'))).toMatchObject({ ok: true, id: guests[0] });
+      expect(room.members.find(m => m.id === guests[1])).toMatchObject({ away: true, open: false });
+      expect(paused(room)).toBe(true);
+      expect(room.resume).toBe(0);
+      expect(apply(room, newcomer('路人二'))).toMatchObject({ ok: false, reason: 'started' });
+    });
+
+    it('接手後原玩家的舊憑證失效，並說明席位已被接手', () => {
+      const { room, host, guests } = started(2);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' });
+      apply(room, newcomer('新手'));
+      const result = apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' });
+      expect(result).toMatchObject({ ok: false, reason: 'credential' });
+      expect(result.ok ? '' : result.message).toContain('接手');
+      expect(apply(room, { type: 'rejoin', credential: 'new-新手', version: '0.0.1' })).toMatchObject({ ok: true, id: guests[0] });
+      expect(JSON.stringify(view(room))).not.toContain('secret-0');
+    });
+
+    it('席位已開放但還沒人接手時，原玩家用憑證回來會取消開放', () => {
+      const { room, host, guests } = started(2);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' });
+      expect(apply(room, { type: 'rejoin', credential: 'secret-0', version: '0.0.1' })).toMatchObject({ ok: true });
+      expect(room.members.find(m => m.id === guests[0])).toMatchObject({ away: false, open: false });
+      expect(apply(room, newcomer('路人'))).toMatchObject({ ok: false, reason: 'started' });
+    });
+
+    it('回房間時沒人接手的開放席位釋出', () => {
+      const { room, host, guests } = started(2);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      apply(room, { type: 'force', id: host, seat: guests[0], choice: 'open' });
+      apply(room, { type: 'finish', id: host });
+      expect(room.members.map(m => m.id)).toEqual([host]);
+      expect(room.phase).toBe('room');
+    });
+  });
 });

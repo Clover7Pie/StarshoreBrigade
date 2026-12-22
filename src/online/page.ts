@@ -334,6 +334,8 @@ function heldSeats(): string[] {
 // 正在加入的房間；重連時要記得是回來接席位，不是新加入。
 let joining = '';
 let rejoining = false;
+// 接手別人開放的席位：像新加入一樣領自己的討伐進度，但戰況要從房主那裡補。
+let takingOver = false;
 let battle: {
   frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[];
   hunt: Hunt;
@@ -356,9 +358,12 @@ function startBattle(room: Room, me: number) {
   const seats = room.members.map(m => m.id);
   const host = me === room.host;
   const returning = rejoining;
+  const taking = takingOver;
   rejoining = false;
+  takingOver = false;
+  const restoring = returning || taking;
   const params = new URLSearchParams({
-    ...(returning ? { restore: '1' } : {}),
+    ...(restoring ? { restore: '1' } : {}),
     online: '1', host: host ? '1' : '0', seat: String(seats.indexOf(me)), seed: String(room.seed),
     boss: room.target, crew: String(seats.length), manual: '1234', mute: '0',
     party: room.members.map(m => m.loadout.hero).join(','),
@@ -372,12 +377,12 @@ function startBattle(room: Room, me: number) {
   // 素材、核心與討伐紀錄由各人的瀏覽器寫進各自的存檔，規則與單機共鬥相同。
   const saved = returning ? loadSeat(room.code) : undefined;
   const hunt: Hunt = { boss: room.target, code: room.code, trip: { paid: saved?.paid ?? 0, won: saved?.won ?? false, skip: false } };
-  if (returning) link?.requestCatchup();
-  else {
+  if (!returning) {
     writeHunt(hunt, record => { hunt.trip = startHunt(record); });
     keepTrip(hunt);
   }
-  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: returning };
+  if (restoring) link?.requestCatchup();
+  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: restoring };
   $('app').hidden = true;
   $('battle').hidden = false;
   $('battle').replaceChildren(frame);
@@ -462,29 +467,39 @@ function paintPause(room: Room, me: number) {
 function paintVotes(room: Room, me: number, away: Room['members'], names: Map<number, string>) {
   const voters = room.members.filter(m => !m.away);
   const mine = (seat: number) => room.votes[seat]?.[me] ?? 'wait';
-  const signature = JSON.stringify([away.map(m => [m.id, mine(m.id), voters.filter(v => room.votes[m.id]?.[v.id] === 'ai').length]), voters.length, me === room.host]);
+  const count = (seat: number, choice: string) => voters.filter(v => room.votes[seat]?.[v.id] === choice).length;
+  const signature = JSON.stringify([away.map(m => [m.id, m.open, mine(m.id), count(m.id, 'ai'), count(m.id, 'open')]), voters.length, me === room.host]);
   if (signature === votesSignature) return;
   votesSignature = signature;
   $('votes').replaceChildren(...away.map(seat => {
     const item = document.createElement('li');
-    const who = Object.assign(document.createElement('span'), { className: 'who', textContent: names.get(seat.id) ?? seat.name });
-    const agreed = voters.filter(v => room.votes[seat.id]?.[v.id] === 'ai').length;
-    const tally = Object.assign(document.createElement('span'), { className: 'tally', textContent: `AI 代理 ${agreed}／${voters.length} 人同意；要全部在線的人都選才成立` });
+    const label = names.get(seat.id) ?? seat.name;
+    const who = Object.assign(document.createElement('span'), { className: 'who', textContent: label });
+    item.append(who);
+    if (seat.open) {
+      // 已開放：不能再選，等新玩家接手（原玩家仍可用憑證回來）。
+      item.append(Object.assign(document.createElement('span'), { className: 'tally', textContent: '已開放，等待新玩家加入' }));
+      return item;
+    }
+    const tally = Object.assign(document.createElement('span'), { className: 'tally',
+      textContent: `AI 代理 ${count(seat.id, 'ai')}／${voters.length} 人、開放席位 ${count(seat.id, 'open')}／${voters.length} 人；要全部在線的人選同一項才成立` });
     const row = Object.assign(document.createElement('span'), { className: 'choices' });
-    for (const [choice, label] of [['wait', '等待'], ['ai', 'AI 代理']] as const) {
-      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    for (const [choice, text] of [['wait', '等待'], ['ai', 'AI 代理'], ['open', '開放席位']] as const) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
       button.setAttribute('aria-pressed', String(mine(seat.id) === choice));
-      button.setAttribute('aria-label', `${label}（${names.get(seat.id) ?? seat.name}）`);
+      button.setAttribute('aria-label', `${text}（${label}）`);
       button.addEventListener('click', () => link?.vote(seat.id, choice));
       row.append(button);
     }
     if (me === room.host) {
-      const force = Object.assign(document.createElement('button'), { type: 'button', textContent: '強制 AI 代理' });
-      force.setAttribute('aria-label', `強制 AI 代理（${names.get(seat.id) ?? seat.name}）`);
-      force.addEventListener('click', () => link?.force(seat.id));
-      row.append(force);
+      for (const [choice, text] of [['ai', '強制 AI 代理'], ['open', '強制開放席位']] as const) {
+        const force = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+        force.setAttribute('aria-label', `${text}（${label}）`);
+        force.addEventListener('click', () => link?.force(seat.id, choice));
+        row.append(force);
+      }
     }
-    item.append(who, tally, row);
+    item.append(tally, row);
     return item;
   }));
 }
@@ -601,6 +616,8 @@ function showRoom(room: Room, me: number) {
   const entering = !current;
   const before = current?.room;
   current = { room, me };
+  // 房間不在戰鬥中：舊列表上的「接手席位」或重連其實是一般加入，旗標不能留到下一場全新的戰鬥。
+  if (room.phase !== 'started') { takingOver = false; rejoining = false; }
   // 房主帶大家回到房間：各自把結算寫完再換畫面。
   if (room.phase === 'room' && battle) returnToRoom();
   if (room.phase === 'started' && battle?.leaving) endBattle();
@@ -690,6 +707,7 @@ function begin() {
       // 房間解散或關閉了，憑證也跟著沒用。回房間再戰時憑證要留著，下一場斷線才回得來。
       else if (/已解散|已關閉/.test(reason)) { const code = current?.room.code ?? joining; if (code) forgetSeat(code); }
       rejoining = false;
+      takingOver = false;
       showLobby(reason);
     },
     notice: text => { if (link === mineLink) alertText(text); },
@@ -723,7 +741,8 @@ function row(entry: RoomEntry) {
   count.textContent = `${entry.occupied} / ${entry.capacity}`;
   const join = document.createElement('button');
   join.type = 'button';
-  join.textContent = '加入';
+  const open = entry.status === 'replacement';
+  join.textContent = open ? '接手席位' : '加入';
   const typed = document.createElement('input');
   typed.type = 'password';
   typed.autocomplete = 'off';
@@ -738,9 +757,14 @@ function row(entry: RoomEntry) {
     }
     joining = entry.id;
     rejoining = false;
+    takingOver = entry.status === 'replacement';
     void begin().join(profile(), entry.id, password);
   });
-  if (entry.locked) {
+  if (open) {
+    // 戰鬥中開放的席位：免密碼，接手那個席位目前的狀態。
+    const note = Object.assign(document.createElement('small'), { className: 'open', textContent: '開放席位' });
+    item.append(name, note, count, join);
+  } else if (entry.locked) {
     const lock = Object.assign(document.createElement('span'), { className: 'lock', textContent: '🔒' });
     lock.setAttribute('role', 'img');
     lock.setAttribute('aria-label', '有密碼');
@@ -761,6 +785,7 @@ function reconnectRow(entry: Reconnect) {
     alertText('');
     joining = entry.id;
     rejoining = true;
+    takingOver = false;
     void begin().join(profile(), entry.id, '', seat.credential);
   });
   item.append(name, note, back);

@@ -44,7 +44,7 @@ export type Callbacks = {
 type ToHost =
   | { type: 'hello'; version: string; profile: Profile; password?: string; client?: string; credential?: string } | { type: 'bye' } | { type: 'ping' }
   | { type: 'catchup' }
-  | { type: 'vote'; seat: number; choice: Choice } | { type: 'force'; seat: number }
+  | { type: 'vote'; seat: number; choice: Choice } | { type: 'force'; seat: number; choice: 'ai' | 'open' }
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
   | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
@@ -233,7 +233,7 @@ export class RoomLink {
       } else if (message.type === 'vote' && Number.isInteger(message.seat) && typeof message.choice === 'string' && this.allow(conn)) {
         this.edit(id, { type: 'vote', id, seat: message.seat, choice: message.choice }, conn);
       } else if (message.type === 'force' && Number.isInteger(message.seat) && this.allow(conn)) {
-        this.edit(id, { type: 'force', id, seat: message.seat, choice: 'ai' }, conn);
+        this.edit(id, { type: 'force', id, seat: message.seat, choice: message.choice === 'open' ? 'open' : 'ai' }, conn);
       } else if (message.type === 'catchup') {
         this.ui.catchupRequest(id);
       } else if (message.type === 'act') {
@@ -388,10 +388,10 @@ export class RoomLink {
     else if (this.ready && this.host?.open) send(this.host, { type: 'vote', seat, choice });
   }
 
-  /** 房主：不管別人怎麼選，直接讓斷線的席位由 AI 代理。 */
-  force(seat: number) {
-    if (this.isHost()) this.edit(this.me, { type: 'force', id: this.me, seat, choice: 'ai' });
-    else if (this.ready && this.host?.open) send(this.host, { type: 'force', seat });
+  /** 房主：不管別人怎麼選，直接讓斷線的席位由 AI 代理，或開放給新玩家。 */
+  force(seat: number, choice: 'ai' | 'open') {
+    if (this.isHost()) this.edit(this.me, { type: 'force', id: this.me, seat, choice });
+    else if (this.ready && this.host?.open) send(this.host, { type: 'force', seat, choice });
   }
 
   /** 更換自己的英雄、武器與被動。 */
@@ -451,11 +451,13 @@ export class RoomLink {
 
   private listing(seq: number): Listing {
     const room = this.room!;
+    // 戰鬥中有開放席位的房間會出現在公開大廳，新玩家免密碼接手；沒有就只對持憑證的原玩家顯示。
+    const open = room.phase === 'started' ? room.members.filter(m => m.open).length : 0;
     return {
       id: room.code, token: this.token, seq, peer: this.peerId, name: room.name,
-      occupied: room.members.length, capacity: room.capacity, locked: room.password !== '',
+      occupied: room.members.length - open, capacity: room.capacity, locked: open === 0 && room.password !== '',
       // 滿員與倒數中的房間不再出現在大廳；開始後算進行中。
-      status: room.phase === 'started' ? 'playing'
+      status: room.phase === 'started' ? (open > 0 ? 'replacement' : 'playing')
         : room.phase === 'countdown' || room.members.length >= room.capacity ? 'hidden' : 'waiting',
     };
   }
@@ -463,7 +465,7 @@ export class RoomLink {
   // 內容沒變時，只在快過期前補一次心跳。
   private announce(force = false) {
     const room = this.room!;
-    const key = room.members.length + '/' + room.capacity + room.phase;
+    const key = room.members.length + '/' + room.capacity + room.phase + room.members.filter(m => m.open).length;
     const now = Date.now();
     if (!force && key === this.announcedKey && now - this.announcedAt < lobbyRefresh) return;
     this.announcedKey = key;
