@@ -59,3 +59,10 @@ export function displayNames(members: { id: number; name: string }[]) {
     return { id, name, suffix: count > 1 ? count + 'P' : '' };
   });
 }
+
+/** 戰鬥畫面每一席要顯示的玩家：完整 ID（含同名編號）、顏色，以及是否由 AI 代理。 */
+export type SeatTag = { name: string; color: number; ai: boolean };
+export const seatTags = (members: { id: number; name: string; color: number; away: boolean; proxy: boolean }[]): SeatTag[] => {
+  const labels = displayNames(members);
+  return members.map((m, i) => ({ name: m.name + labels[i]!.suffix, color: m.color, ai: m.away && m.proxy }));
+};

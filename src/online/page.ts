@@ -1,6 +1,6 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type Reconnect, type RoomEntry } from './directory';
-import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
+import { clampName, clampText, colorNames, displayNames, randomName, seatTags, type SeatTag } from './identity';
 import { RoomLink, type Act, type Heir } from './net';
 import { heirs, paused, type Room } from './room';
 import { commissions } from '../hunt/commissions';
@@ -167,10 +167,15 @@ function paintChat(room: Room) {
 // ── 其他玩家的游標 ──
 const cursorLayer = $('cursors');
 const cursors = new Map<number, HTMLElement>();
-function showCursor(id: number, x: number | null, y: number | null) {
+function showCursor(id: number, x: number | null, y: number | null, lane?: number) {
   const member = current?.room.members.find(m => m.id === id);
   if (!current || !member || id === current.me) return;
   let item = cursors.get(id);
+  if (lane !== undefined && y !== null) {
+    // 對方指著某一席的手牌列：換算成那一列在自己畫面上的位置。
+    const row = battle?.frame.contentDocument?.getElementById('lane' + lane)?.getBoundingClientRect();
+    y = row ? (row.top + row.height * y) / innerHeight : null;
+  }
   if (x === null || y === null) {
     if (item) item.hidden = true;
     return;
@@ -301,7 +306,8 @@ $('password').addEventListener('click', () => { if (current) void copyPassword(c
 // 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
 type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
   | { type: 'online-wave-host'; snapshot: unknown }
-  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean } | { type: 'online-proxy'; seats: number[] };
+  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean } | { type: 'online-proxy'; seats: number[] }
+  | { type: 'online-seats'; seats: SeatTag[] };
 type Hunt = { boss: string; code: string; trip: ReturnType<typeof startHunt> };
 
 // ── 重連憑證 ──
@@ -358,6 +364,16 @@ function post(order: Order) {
   else battle.backlog.push(order);
 }
 
+// 席位中途換人接手或改由 AI 代理時，戰鬥畫面上的 ID 跟著換。
+let seatsSignature = '';
+function syncSeats(room: Room) {
+  if (!battle || room.phase !== 'started') return;
+  const seats = seatTags(room.members);
+  if (JSON.stringify(seats) === seatsSignature) return;
+  seatsSignature = JSON.stringify(seats);
+  post({ type: 'online-seats', seats });
+}
+
 function startBattle(room: Room, me: number) {
   if (battle) return;
   const seats = room.members.map(m => m.id);
@@ -379,7 +395,9 @@ function startBattle(room: Room, me: number) {
     party: room.members.map(m => m.loadout.hero).join(','),
     weapons: room.members.map(m => m.loadout.weapon).join(','),
     passives: room.members.map(m => m.loadout.passive ?? '').join(','),
+    seats: JSON.stringify(seatTags(room.members)),
   });
+  seatsSignature = params.get('seats')!;
   const frame = document.createElement('iframe');
   frame.title = '連線討伐戰';
   frame.dataset.options = params.toString();
@@ -669,10 +687,10 @@ addEventListener('message', event => {
   }
   if (m?.type === 'online-cursor') {
     // 戰鬥畫面裡的滑鼠位置（畫面比例）；房間頁自己收不到 iframe 裡的 pointermove。
-    const { x, y } = m as unknown as { x: unknown; y: unknown };
+    const { x, y, lane } = m as unknown as { x: unknown; y: unknown; lane?: number };
     if (x === null && y === null) link?.moveCursor(null, null);
     else if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
-      link?.moveCursor(Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y)));
+      link?.moveCursor(Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y)), lane);
     }
     return;
   }
@@ -711,6 +729,7 @@ function showRoom(room: Room, me: number) {
   if (room.phase === 'started' && battle?.leaving) endBattle();
   if (room.phase === 'started') {
     startBattle(room, me);
+    syncSeats(room);
   }
   if (entering) {
     revealed = false;
@@ -806,7 +825,7 @@ function begin() {
       showLobby(reason);
     },
     notice: text => { if (link === mineLink) alertText(text); },
-    cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
+    cursor: (id, x, y, lane) => { if (link === mineLink) showCursor(id, x, y, lane); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
     wave: snapshot => { if (link === mineLink) heldWave(snapshot); },
     seat: (credential, code) => {

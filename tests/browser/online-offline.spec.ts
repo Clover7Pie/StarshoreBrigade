@@ -59,6 +59,8 @@ test('兩個瀏覽器用離線檔建房、加入、準備，進入同一場戰�
   await guest.getByRole('button', { name: '準備開始' }).click();
   await expect(field(host).locator('#lane0 .palm')).not.toHaveClass(/locked/, { timeout: 30_000 });
   await expect(field(guest).locator('#lane1 .palm')).not.toHaveClass(/locked/, { timeout: 30_000 });
-  const lanes = (page: Page) => page.frameLocator('#battle iframe').locator('.card').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.c).join(''));
+  const lanes = (page: Page) => page.frameLocator('#battle iframe').locator('.lane').evaluateAll(rows => rows
+    .sort((a, b) => a.id.localeCompare(b.id)) // 每個人的畫面都是自己排第一列，照席位比對。
+    .map(row => [...row.querySelectorAll<HTMLElement>('.card')].map(card => card.dataset.c).join('')).join('|'));
   expect(await lanes(guest)).toBe(await lanes(host));
 });

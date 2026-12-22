@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { animalNames, clampName, colorNames, displayNames, nameWidth, randomName } from '../../src/online/identity';
+import { readFileSync } from 'node:fs';
+import { animalNames, clampName, colorNames, displayNames, nameWidth, randomName, seatTags } from '../../src/online/identity';
 
 describe('ID 的字元寬度', () => {
   it('半形算 1，全形算 2', () => {
@@ -64,5 +65,38 @@ describe('看不見的字元', () => {
   it('常見的符號表情算全形', () => {
     expect(nameWidth('⭐')).toBe(2);
     expect(nameWidth('❤')).toBe(2);
+  });
+});
+
+describe('戰鬥畫面的席位標籤', () => {
+  const seat = (id: number, name: string, more = {}) => ({ id, name, color: id, away: false, proxy: false, ...more });
+  it('帶完整 ID、同名編號與顏色，順序與席位相同', () => {
+    expect(seatTags([seat(1, '小熊'), seat(4, '星岸最強破魔師王'), seat(5, '小熊')])).toEqual([
+      { name: '小熊', color: 1, ai: false }, { name: '星岸最強破魔師王', color: 4, ai: false }, { name: '小熊2P', color: 5, ai: false },
+    ]);
+  });
+  it('斷線且由 AI 代理才標 AI，單純斷線不標', () => {
+    expect(seatTags([seat(1, '甲', { away: true }), seat(2, '乙', { away: true, proxy: true })]).map(tag => tag.ai)).toEqual([false, true]);
+  });
+});
+
+describe('玩家顏色在深色底上讀得到', () => {
+  const css = readFileSync('src/online/colors.css', 'utf8');
+  const light = (hex: string) => {
+    const full = hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(full.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+    return (high! + 0.05) / (low! + 0.05);
+  };
+  it.each(colorNames.map((name, i) => [name, i] as const))('%s', (_, i) => {
+    const rule = css.match(new RegExp(`\\.c${i}\\{--c:(.+?);--on:(#\\w+);--bright:(#\\w+)\\}`));
+    expect(rule).not.toBeNull();
+    const [, plate, on, bright] = rule!;
+    expect(contrast(bright!, '#112b44')).toBeGreaterThan(6);
+    // 純色名牌直接比對；漸層名牌靠深色描邊，數值比不出來，不在這裡檢查。
+    if (plate!.startsWith('#')) expect(contrast(plate!, on!)).toBeGreaterThan(4.4);
   });
 });

@@ -30,7 +30,7 @@ export type Callbacks = {
   // 不影響連線的提醒，例如改選的顏色被別人先選走。
   notice(text: string): void;
   // 其他成員的游標位置（畫面比例 0～1）；離開畫面時 x、y 為 null。
-  cursor(id: number, x: number | null, y: number | null): void;
+  cursor(id: number, x: number | null, y: number | null, lane?: number): void;
   // 戰鬥指令。房主收到訪客的指令時交給戰鬥裁決；訪客收到房主排好順序的指令時照做。
   act(from: number, act: Act, seq: number): void;
   // 訪客：房主沒有採用自己送出的指令，預演要收回。
@@ -56,12 +56,12 @@ type ToHost =
   | { type: 'rename'; name: string } | { type: 'color'; color: number }
   | { type: 'ready' } | { type: 'unready' }
   | { type: 'loadout'; loadout: Loadout } | { type: 'target'; boss: string } | { type: 'chat'; text: string }
-  | { type: 'cursor'; x: number | null; y: number | null }
+  | { type: 'cursor'; x: number | null; y: number | null; lane?: number }
   | { type: 'act'; act: Act };
 type ToGuest =
   | { type: 'welcome'; id: number; credential?: string } | { type: 'reject'; message: string }
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
-  | { type: 'cursor'; id: number; x: number | null; y: number | null }
+  | { type: 'cursor'; id: number; x: number | null; y: number | null; lane?: number }
   | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused'; round?: number }
   | { type: 'wave'; snapshot: unknown } | { type: 'catchup'; dump: unknown } | { type: 'heir'; pkg: Heir };
 
@@ -121,7 +121,7 @@ export class RoomLink {
   private moves = new WeakMap<DataConnection, number[]>();
   private acts = new WeakMap<DataConnection, number[]>();
   private order = 0;
-  private cursorLatest?: { x: number | null; y: number | null };
+  private cursorLatest?: { x: number | null; y: number | null; lane?: number };
   private cursorTimer?: ReturnType<typeof setTimeout>;
   private cursorSentAt = 0;
   // 訪客在拿到席位前改的身分，拿到席位後補送。
@@ -281,7 +281,7 @@ export class RoomLink {
       } else if (message.type === 'color' && typeof message.color === 'number' && this.allow(conn)) {
         this.edit(id, { type: 'color', id, color: message.color }, conn);
       } else if (message.type === 'cursor') {
-        this.relayCursor(id, message.x, message.y, conn);
+        this.relayCursor(id, message.x, message.y, message.lane, conn);
       } else if (message.type === 'vote' && Number.isInteger(message.seat) && typeof message.choice === 'string' && this.allow(conn)) {
         this.edit(id, { type: 'vote', id, seat: message.seat, choice: message.choice }, conn);
       } else if (message.type === 'force' && Number.isInteger(message.seat) && this.allow(conn)) {
@@ -335,7 +335,7 @@ export class RoomLink {
   }
 
   // 游標是暫時的位置，不進房間狀態：房主收到後直接轉給其他人。
-  private relayCursor(id: number, x: unknown, y: unknown, from?: DataConnection) {
+  private relayCursor(id: number, x: unknown, y: unknown, on: unknown, from?: DataConnection) {
     if (this.closed) return;
     const hidden = x === null && y === null;
     const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -350,8 +350,9 @@ export class RoomLink {
     }
     const sx = hidden ? null : Math.min(1, Math.max(0, x as number));
     const sy = hidden ? null : Math.min(1, Math.max(0, y as number));
-    for (const [other, conn] of this.guests) if (conn !== from) send(conn, { type: 'cursor', id, x: sx, y: sy });
-    if (from) this.ui.cursor(id, sx, sy);
+    const lane = typeof on === 'number' && Number.isInteger(on) && on >= 0 && on < 4 ? on : undefined;
+    for (const [other, conn] of this.guests) if (conn !== from) send(conn, { type: 'cursor', id, x: sx, y: sy, lane });
+    if (from) this.ui.cursor(id, sx, sy, lane);
   }
 
   // 房主依到達順序處理訪客的戰鬥指令：先交給戰鬥裁決，成立才排進順序並廣播。
@@ -409,10 +410,13 @@ export class RoomLink {
     return true;
   }
 
-  /** 回報自己的游標位置（畫面比例）。送出端自己限速，最後一個位置一定會送到。 */
-  moveCursor(x: number | null, y: number | null) {
+  /**
+   * 回報自己的游標位置（畫面比例）。送出端自己限速，最後一個位置一定會送到。
+   * 指著某一席的手牌列時帶上席位 lane，y 改成在那一列裡的比例：每個人的手牌列順序不同，不能只傳畫面高度。
+   */
+  moveCursor(x: number | null, y: number | null, lane?: number) {
     if (this.closed || !this.room || !(this.isHost() || this.ready)) return;
-    this.cursorLatest = { x, y };
+    this.cursorLatest = { x, y, lane };
     if (this.cursorTimer) return;
     const wait = Math.max(0, this.cursorSentAt + cursorGap - performance.now());
     this.cursorTimer = setTimeout(() => {
@@ -420,8 +424,8 @@ export class RoomLink {
       const latest = this.cursorLatest;
       if (this.closed || !latest) return;
       this.cursorSentAt = performance.now();
-      if (this.isHost()) this.relayCursor(this.me, latest.x, latest.y);
-      else send(this.host, { type: 'cursor', x: latest.x, y: latest.y });
+      if (this.isHost()) this.relayCursor(this.me, latest.x, latest.y, latest.lane);
+      else send(this.host, { type: 'cursor', x: latest.x, y: latest.y, lane: latest.lane });
     }, wait);
   }
 
@@ -576,7 +580,7 @@ export class RoomLink {
         this.room = message.room;
         this.ui.update(message.room, this.me);
       } else if (message.type === 'denied') this.ui.notice(message.message);
-      else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y);
+      else if (message.type === 'cursor') this.ui.cursor(message.id, message.x, message.y, message.lane ?? undefined); // 傳輸層會把 undefined 變成 null
       else if (message.type === 'act' && validAct(message.act, false) && Number.isInteger(message.seq)) {
         this.ui.act(message.id, message.act, message.seq);
       } else if (message.type === 'refused') this.ui.refused(Number.isInteger(message.round) ? message.round : undefined);

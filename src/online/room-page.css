@@ -1,3 +1,4 @@
+@import './colors.css';
 *{box-sizing:border-box}
 :root{font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;--gold:#ffe2a0;--light:#f8f3e6;--sub:#b1c7d6;--line:#31516b;color:var(--light);background:radial-gradient(ellipse at 80% 0%,#184665,transparent 60%),linear-gradient(132deg,#0c293e,#071529 80%) fixed;color-scheme:dark}
 body{margin:0;min-height:100dvh}
@@ -40,10 +41,6 @@ li small{color:var(--sub);white-space:nowrap}
 .banned{filter:saturate(.5)}
 .dot{width:18px;height:18px;border-radius:50%;background:var(--c);flex:none;border:1px solid #0a1d30}
 .twin{background:#f8f3e6;color:#000!important;border-radius:5px;padding:0 5px;font-size:11px}
-.c0{--c:#d6403f}.c1{--c:#3b6fd9}.c2{--c:#3aa15a}.c3{--c:#e5c43a}.c4{--c:#8a52c8}.c5{--c:#8a5a36}
-.c6{--c:linear-gradient(135deg,#ffd9a0,#c8423a 55%,#f4b66a)}.c7{--c:linear-gradient(135deg,#ffe9a8,#3b6fd9 55%,#f4d078)}
-.c8{--c:linear-gradient(135deg,#ffe9a8,#3aa15a 55%,#f4d078)}.c9{--c:linear-gradient(135deg,#fff3c4,#e5b92a 55%,#c98f1a)}
-.c10{--c:linear-gradient(135deg,#ffe9a8,#e27bb8 55%,#f4d078)}.c11{--c:linear-gradient(135deg,#ffe9a8,#8a5a36 55%,#f4d078)}
 #passwordBox{display:flex;align-items:center;gap:8px}
 #passwordBox button{padding:4px 12px;letter-spacing:.2em}
 .lock{flex:none}

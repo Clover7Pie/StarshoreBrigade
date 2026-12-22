@@ -1,3 +1,4 @@
+@import '../online/colors.css';
 :root{color-scheme:dark;--gold:#ffe6a1;--cyan:#83fcf1;--red:#ff9384;
 font:16px/1.4 system-ui,"Microsoft JhengHei",sans-serif;color:#edf9ff;font-variant-numeric:tabular-nums}
 *{box-sizing:border-box}
@@ -798,7 +799,7 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
  [data-crew="3"] .palm{grid-auto-rows:clamp(45px,8.7dvh,88px)}
  [data-crew="4"] .palm{grid-auto-rows:clamp(39px,6.7dvh,76px)}
  [data-crew="4"] .palm .card>svg{height:4.4dvh;max-height:46px;width:2.5vw}
- [data-crew="4"] #lane0 .palm{grid-auto-rows:clamp(46px,8dvh,86px)}
+ [data-crew="4"] .lead .palm{grid-auto-rows:clamp(46px,8dvh,86px)}
  [data-crew="4"] .palm .card{margin:2.5px}
  html:is([data-crew="3"],[data-crew="4"]) footer{min-height:clamp(25px,3.75dvh,44px);padding:3px 0;font-size:clamp(11px,1.03vw,14px)}
  html:is([data-crew="3"],[data-crew="4"]) #stage #callout{left:49%;top:70%}
@@ -820,7 +821,7 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
  html:is([data-crew="3"],[data-crew="4"]) footer{min-height:15px;padding:1px}
  html:is([data-crew="3"],[data-crew="4"]) .palm .card{margin:1.75px}
  [data-crew="3"] .palm{grid-auto-rows:clamp(30px,9.2dvh,55px)}
- [data-crew="4"] .palm,[data-crew="4"] #lane0 .palm{grid-auto-rows:clamp(25px,7.4dvh,47px)}
+ [data-crew="4"] .palm,[data-crew="4"] .lead .palm{grid-auto-rows:clamp(25px,7.4dvh,47px)}
  [data-crew="4"] .palm .card>svg{height:5.2dvh;width:2.5vw}
  #stage .party{gap:2px 4px}
  #stage .party .meter,#stage .party .meter span{font-size:10px}
@@ -902,7 +903,7 @@ footer{min-height:clamp(33px,5dvh,52px);padding:5px 2px}
  html[data-crew="4"] main{grid-template-rows:auto minmax(82px,1fr) auto}
  html[data-crew="4"] .lane{padding-block:1px 3px}
  html[data-crew="4"] .lanehead{margin-bottom:1px}
- html[data-crew="4"] .palm,html[data-crew="4"] #lane0 .palm{grid-auto-rows:clamp(24px,7.2dvh,33px)}
+ html[data-crew="4"] .palm,html[data-crew="4"] .lead .palm{grid-auto-rows:clamp(24px,7.2dvh,33px)}
  #stage .party .meter span,#stage .party .meter{font-size:9px}
  #stage .party{max-width:96px}
  #stage .party .meter{line-height:1.25}
@@ -1201,3 +1202,46 @@ html[data-boss="crab"] #rival{--shine:#ffd191}
  border-radius:4px;font:800 clamp(10px,1vw,15px)/1 system-ui;width:auto;min-width:1em;height:1.15em
 }
 #duo .palm .card[aria-disabled="true"]{outline:1px dashed #bafaff;outline-offset:-2px;cursor:not-allowed}
+
+/* 連線共鬥：每一席顯示玩家 ID 與房間選的顏色，自己固定在第一列。
+   顏色來自 online/colors.css，由 battle.js 把 c0～c11 掛在手牌列與血條上。 */
+html[data-online] #duo .lane{--accent:var(--bright);border-top:1px solid color-mix(in srgb,var(--bright) 32%,#0a1d34)}
+html[data-online] #duo .lane.lead{border-top:0}
+html[data-online] #duo .lane:not([data-skin]){background:linear-gradient(105deg,color-mix(in srgb,var(--bright) 17%,transparent),transparent 57%)}
+html[data-online] #duo .lane[data-skin]{background:linear-gradient(110deg,color-mix(in srgb,var(--silk) 18%,transparent),transparent 56%)}
+html[data-online] #duo .lanehead .who{background:var(--c);color:var(--on);opacity:1;text-align:left}
+html[data-online] #duo .lanehead .who:is(.c6 *,.c7 *,.c8 *,.c10 *,.c11 *){text-shadow:0 0 2px #1a0d08,0 0 2px #1a0d08,0 0 3px #1a0d08,0 1px 2px #1a0d08}
+html[data-online] #duo .lanehead .who:after{content:none}
+html[data-online] .lanehead .who small{margin-left:.45em;padding:0 .35em;border-radius:4px;background:#04101c;color:#fff;font-size:.82em;text-shadow:none}
+html[data-online] .lanehead .job{color:var(--bright)}
+.lanehead .tagline{display:contents}
+html[data-online] .lanehead>*{order:1}
+html[data-online] .lanehead .who{order:-5}
+html[data-online] .lanehead .job{order:-4}
+html[data-online] .lanehead :is(.hearts,.pairs){order:-3}
+html[data-online] .lanehead .passive{order:-2}
+html[data-online] .lanehead :is(.active,.charm){order:-1}
+html[data-online] .lanehead .message{order:0}
+html[data-online] .lanehead .danger{order:2}
+html[data-online] #stage .party{grid-template-columns:max-content;width:max-content;max-width:34%;gap:3px}
+html[data-online] #stage .party .meter{color:var(--bright);background:#09182ec7;padding:2px 7px 4px;border-radius:5px;gap:1px 8px;overflow-wrap:anywhere}
+html[data-online] #stage .party .meter span{min-width:3.4em;text-align:right;white-space:nowrap}
+html[data-online] #stage .party .track i{background:linear-gradient(90deg,color-mix(in srgb,var(--bright) 62%,#0a1d34),var(--bright))}
+html[data-online] #rivalCards>i.lit:not(.second,.third,.fourth,.bonus,.shard){outline-color:var(--seat0)!important}
+html[data-online] #rivalCards>i.second{outline-color:var(--seat1)!important}
+html[data-online] #rivalCards>i.third{outline-color:var(--seat2)!important}
+html[data-online] #rivalCards>i.fourth{outline-color:var(--seat3)!important}
+@media(max-width:920px),(max-height:550px){
+ html[data-online] #stage .party{gap:1px}
+ html[data-online] #stage .party .meter{padding:0 4px;border-radius:3px}
+ html[data-online] #stage .party .meter span{min-width:1.3em}
+}
+@media(orientation:portrait) and (max-width:700px){
+ html[data-online] #stage .party{max-width:38%}
+ html[data-online] #duo .lanehead .job,html[data-online] #duo .lanehead .hearts{grid-row:1}
+ html[data-online] #duo .lanehead .job{grid-column:1}
+ html[data-online] #duo .lanehead .hearts{grid-column:2}
+ html[data-online] #duo .lanehead .tagline{display:flex;align-items:center;gap:5px;min-width:0;grid-row:2;grid-column:1/-1}
+ /* 完整 ID 會讓提示變成兩行：固定保留兩行，提示變長時手牌才不會往下跳。 */
+ html[data-online] .squad #tip{min-height:2.48em;display:flex;align-items:center;justify-content:center}
+}

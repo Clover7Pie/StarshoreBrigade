@@ -104,7 +104,10 @@ test('房主關閉頁面：順位第二的玩家接手，戰況回到本波開�
   await back.getByRole('textbox', { name: '玩家 ID' }).fill('房主');
   await back.getByRole('button', { name: '重整大廳' }).click();
   await rejoin(back).click();
-  await expect(field(back).locator('#lane0 .palm')).not.toHaveClass(/locked/, { timeout: 40_000 });
+  await expect(back.locator('#pause')).toBeHidden({ timeout: 40_000 });
+  // AI 可能已替這個席位收招，手牌鎖著是正常的；只要牌出現、席位還是自己的、戰況一致。
+  await expect(field(back).locator('#lane0 .card').first()).toBeVisible({ timeout: 40_000 });
+  await expect(field(back).locator('.lane').first()).toHaveAttribute('id', 'lane0');
   await expect(back.getByRole('button', { name: /強制/ })).toHaveCount(0);
   await expect.poll(async () => (await snapshot(back)) === (await snapshot(two)), { timeout: 15_000 }).toBe(true);
 });

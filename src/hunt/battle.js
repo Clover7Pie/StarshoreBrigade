@@ -43,6 +43,11 @@ const onlineSeed=Number(settings.get('seed'))>>>0;
 const onlineRestore=online&&settings.get('restore')==='1';
 // 房間暫停（有人斷線或恢復倒數）：不收本機操作，房主也不收指令。
 let onlinePaused=false;
+// 連線時每一席的玩家 ID、顏色與 AI 代理狀態，由房間頁提供；中途換人接手時會再送一次。
+let onlineTags=online?JSON.parse(settings.get('seats')??'[]'):[];
+if(online)document.documentElement.dataset.online='';
+// 玩家 ID 是別人輸入的文字，放進 HTML 前要跳脫。
+const plain=text=>String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const stage=$('stage'),call=$('callout');
 const enemy=commissions.get(settings.get('boss')??commissions.ids[0]);
 if(!enemy){
@@ -149,9 +154,9 @@ const players=Array.from({length:crew},(_,id)=>{
     if(id===0)document.documentElement.dataset.skin=weapon;
   }
   get('who').title=profile+'・'+swords[weapon].name+'・'+swords[weapon].rule+
-    (id?'・'+cpuStyles[drivers[id]]+'作戰・切換手動或電腦':'');
+    (id&&!online?'・'+cpuStyles[drivers[id]]+'作戰・切換手動或電腦':'');
   get('active').dataset.hero=hero;
-  get('active').title=spec.active+'・'+spec.activeEffect+'（快捷鍵 '+(id+1)+'）';
+  get('active').title=spec.active+'・'+spec.activeEffect+(online?id===onlineSeat?'（快捷鍵 1）':'':'（快捷鍵 '+(id+1)+'）');
   get('passive').textContent=spec.passive;
   get('passive').title=spec.passiveEffect;
   const passive=passiveFor(passives[id])?.id??null;
@@ -161,6 +166,49 @@ const players=Array.from({length:crew},(_,id)=>{
 });
 const peers=players.slice(1);
 const scheduledSeats=simulation?.autoLead?players:peers;
+// 第一列是自己操作的席位。只搬畫面上的順序，席位編號（指令、血量、元素 id）都不變。
+const lead=online?players[onlineSeat]:players[0];
+lead.pane.classList.add('lead');
+if(online){
+  if(lead.id>0){
+    $('lane0').before(lead.pane);
+    $('meter0').before($('meter'+lead.id));
+  }
+  for(const p of players){
+    const job=document.createElement('b'),line=document.createElement('div');
+    job.className='job';job.textContent=heroes[p.hero].name;
+    // 直向手機把 ID、被動與訊息放在第二行，第一行留給按鈕；其他畫面攤平成同一行。
+    line.className='tagline';line.append(...['who','passive','message','danger'].map(p.get));
+    p.pane.querySelector('.lanehead').prepend(job);
+    p.pane.querySelector('.lanehead').append(line);
+  }
+  dressSeats();
+  $('crewRule').textContent='每個人操作自己那一排，自己的手牌和血條固定排在最前面，隊友依席位順序排在後面。名牌顏色是各人在房間裡選的顏色，標著 AI 的席位暫時由電腦代打。';
+  $('keysRule').textContent='用 A、D 或 ←、→ 移動，空白鍵或 Enter 選牌。Esc 取消選取。按數字鍵 1 施放自己的主動技，也可用 Tab 選到技能按鈕，按空白鍵或 Enter 出招。';
+}
+// 把玩家 ID 與顏色套到手牌列、血條與特效。
+function dressSeats(){
+  for(const p of players){
+    const tag=onlineTags[p.id];
+    if(!tag)continue;
+    const spec=heroes[p.hero],meter=$('meter'+p.id),who=p.get('who');
+    p.name=tag.name;
+    p.profile=p.name+' '+spec.name+'・'+spec.job+'（'+(p.hero==='chidori'?'電／雷牌':symbols[spec.element])+'）';
+    p.pane.setAttribute('aria-label',p.profile+' 手牌');
+    p.hand.setAttribute('aria-label',p.name+' 配對手牌');
+    who.textContent=p.name;
+    if(tag.ai)who.append(Object.assign(document.createElement('small'),{textContent:'AI'}));
+    who.title=p.profile+(tag.ai?'・AI 代理中':'')+'・'+swords[p.weapon].name+'・'+swords[p.weapon].rule;
+    meter.firstChild.data=p.name;
+    for(const el of [p.pane,meter]){
+      el.classList.remove(...Array.from(el.classList).filter(name=>/^c\d+$/.test(name)));
+      el.classList.add('c'+tag.color);
+    }
+    playerColors[p.id]=getComputedStyle(p.pane).getPropertyValue('--bright').trim();
+    document.documentElement.style.setProperty('--seat'+p.id,playerColors[p.id]);
+    p.path.style.stroke=playerColors[p.id];
+  }
+}
 
 const required=Math.min(2,crew);
 let moonBannerUntil=0;
@@ -329,15 +377,18 @@ const badge=c=>'<svg aria-hidden="true" viewBox="0 0 40 44" style="color:'+glow[
 const hasSurge=p=>surgeAllowed(p.hero,p.left);
 const openingSword=p=>p.left===2?p.weapon:'basic';
 const mayPair=(p,a,b)=>!p.aim&&canPair(encounter,p.id,a,b,hasSurge(p),openingSword(p),p.row);
-$('weaponRule').textContent=players.map(p=>{
-  const blade=swords[p.weapon];
-  return p.name+' '+blade.name+'・'+blade.rule+'。';
-}).join(' ');
-$('activeRule').textContent=players.map(p=>{
-  const spec=heroes[p.hero];
-  const gear=passiveFor(p.passive);
-  return p.profile+'・'+spec.active+'・'+spec.passive+(gear?'　'+passiveName(p.passive)+'・'+gear.effect:'');
-}).join('　／　');
+function describeSeats(){
+  $('weaponRule').textContent=players.map(p=>{
+    const blade=swords[p.weapon];
+    return p.name+' '+blade.name+'・'+blade.rule+'。';
+  }).join(' ');
+  $('activeRule').textContent=players.map(p=>{
+    const spec=heroes[p.hero];
+    const gear=passiveFor(p.passive);
+    return p.profile+'・'+spec.active+'・'+spec.passive+(gear?'　'+passiveName(p.passive)+'・'+gear.effect:'');
+  }).join('　／　');
+}
+describeSeats();
 const choices=p=>pairChoices(battle,encounter,p.id,hasSurge(p),openingSword(p));
 new ResizeObserver(()=>{
   const scale=stage.clientHeight/stage.clientWidth*1000/350;
@@ -466,7 +517,7 @@ function banner(title,line,big=false,hold=0) {
   if(hold)moonBannerUntil=performance.now()+(motion.matches?30:hold);
   else if(phase==='play'&&performance.now()<moonBannerUntil)return;
   call.classList.toggle('big',big);
-  call.firstElementChild.innerHTML=title;
+  call.firstElementChild.textContent=title;
   call.lastElementChild.textContent=line;
   animate(call.firstElementChild,[{transform:'scale(1.24)'},{transform:'scale(1)'}],185);
 }
@@ -985,7 +1036,7 @@ function showIntent(){
     else line=boss===0?'討伐成功':'隊伍倒下';
   }
   const r=$('round');r.dataset.kind=kind;
-  const text=('第 '+wave+' 波')+'<b>'+label+'</b><span>'+line+'</span>';
+  const text=('第 '+wave+' 波')+'<b>'+plain(label)+'</b><span>'+plain(line)+'</span>';
   if(text!==r.innerHTML)r.innerHTML=text;
   document.querySelectorAll('#lunarOrbit .seal').forEach((el,i)=>el.classList.toggle('lit',players.some(p=>p.chain>i)));
 }
@@ -1070,9 +1121,9 @@ function updatePlayer(p){
   const healthMax=healthLimit(p.passive);
   $('bar'+p.id).style.width=(100*p.health/healthMax)+'%';
   const spec=heroes[p.hero],toggle=get('who');
-  toggle.textContent=p.name+' '+spec.name+(p.id?(thinking?' 電腦':' 手動'):'');
+  if(!online)toggle.textContent=p.name+' '+spec.name+(p.id?(thinking?' 電腦':' 手動'):'');
   if(p.id){
-    toggle.setAttribute('aria-pressed',String(thinking));
+    if(!online)toggle.setAttribute('aria-pressed',String(thinking));
     toggle.disabled=online||changingBlocked(p,!thinking);
   }
   p.pane.classList.toggle('waiting',open&&canAid(p));
@@ -1137,7 +1188,7 @@ function tipText(){
   const reserved=pendingAid();
   if(reserved)return '請點 '+reserved.name+' 的一張牌，接續連消';
   const targets=players.filter(eligible);
-  if(targets.length)return targets.map(p=>p.name).join('、')+' 可求援，全隊共用一次';
+  if(targets.length)return targets.map(p=>p.name).join('、')+(online&&targets.length>1?' 可求援':' 可求援，全隊共用一次');
   const hint=battle.hint?.(encounter);
   if(hint)return hint;
   if(canFinishEarly())return '這波擊倒'+enemy.short+'，就能跳過第四階！';
@@ -1270,7 +1321,7 @@ function describeMove(m,hero,passive){
         (hit.effective?'（有效'+(hit.healed?'，回復 '+hit.healed+' 血':'')+'）':'（無吸血次數）');
     }
   }
-  return '<p>'+m.name+'　'+line+'</p>';
+  return '<p>'+plain(m.name)+'　'+line+'</p>';
 }
 function book(){
   if(now())return;
@@ -1282,9 +1333,9 @@ function book(){
     (battle.forecast?'<p>'+mechanicForecast()+'</p>':'')+
     (teamHit?'<p>全隊合擊 '+teamHit+' 點</p>':'')+
     '<p>'+affinityText(enemy)+'。分色顯示燃燒、狂暴後的傷害 → 實際威力。每排各色的小數留到本波下一次命中。</p>'+
-    (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>players[id].name+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
+    (action.id==='moon'?'<p>'+ (required===2?'合力 2 人':'原版 1 人')+'　'+(landed.size?[...landed].map(([id,why])=>plain(players[id].name)+' '+why).join('、'):'還沒有人擊中月亮')+'</p>':'')+players.map(p=>{
     const state=phase==='end'?damageTaken(p):p.state==='ready'?'已收招':'剩 '+p.left+' 次配對';
-    const head='<div class="recap"><b>'+p.name+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
+    const head='<div class="recap"><b>'+plain(p.name)+' '+heroes[p.hero].name+'　'+p.power+' 點'+(p.broken?'　震碎 '+p.broken+' 張':'')+'</b><span>'+p.peak+' 連　'+p.health+' 血　'+state+'</span></div>';
     const counter=p.hero!=='yukino'?'':p.counter!=null?'冰晶反擊 '+p.counter+' 點':
       phase==='end'?'出招中已擊倒首領，未反擊':'預計反擊 '+iceCounter(counterSeat(battle,encounter,p.id,p))+' 點';
     const guard='<p>防禦 '+p.defense+' 格，剩牌 '+p.row.length+' 張，框外 '+outside(p)+' 張。'+counter+'</p>';
@@ -1301,7 +1352,7 @@ function book(){
     if(extraPercent)stateText='　傷害 ＋'+extraPercent+'%';
     const gear=p.passive?'<p>討伐被動　'+passiveName(p.passive)+stateText+'</p>':'';
     return head+(effect?'<p>'+effect+'</p>':'')+p.moves.map(m=>describeMove(m,p.hero,p.passive)).join('')+guard+gear+blood;
-  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+huntWave.plan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?brokenBy+'打斷咆哮。':'')+'</p>';
+  }).join('')+'<p>'+labelFor(action)+'・'+action.title+'。出招前 '+huntWave.plan.source.length+' 張，每人接到 '+action.baseSize+' 張'+(action.bonus?'，再追加 '+action.bonus+' 張':'')+'。'+rivalChanges()+'，現有 '+dragonCards.length+' 張。'+(brokenBy?plain(brokenBy)+'打斷咆哮。':'')+'</p>';
   $('guidebook').showModal();$('guidebook').scrollTop=0;
 }
 
@@ -1771,6 +1822,13 @@ if(online)window.addEventListener('message',e=>{
   else if(m?.type==='online-denied')denied(m.round);
   else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
   else if(m?.type==='online-pause'){onlinePaused=m.on===true;if(action)refresh()}
+  else if(m?.type==='online-seats'&&Array.isArray(m.seats)&&m.seats.length===crew){
+    onlineTags=m.seats;dressSeats();describeSeats();
+    // 破月與援護斬的人名是當時記下的文字，跟著換成新的 ID。
+    if(brokenBy)brokenBy=named();
+    for(const p of players)for(const move of p.moves)if(move.aidedBy!==undefined)move.name=players[move.aidedBy].name+' 援護斬';
+    if(action){for(const p of players)if(!p.playing)mark(p);refresh()}
+  }
   else if(m?.type==='online-proxy'&&onlineHost&&Array.isArray(m.seats)){
     proxied.clear();for(const i of m.seats)if(Number.isInteger(i))proxied.add(i);
     if(action)refresh();
@@ -1809,8 +1867,15 @@ async function restoreWave(dump){
 }
 // 隊友的游標：房間頁收不到 iframe 內的滑鼠，由戰鬥畫面回報位置（畫面比例，房間頁負責限速）。
 if(online){
-  const cursorTo=(x,y)=>parent.postMessage({type:'online-cursor',x,y},'*');
-  window.addEventListener('pointermove',e=>cursorTo(e.clientX/innerWidth,e.clientY/innerHeight));
+  const cursorTo=(x,y,lane)=>parent.postMessage({type:'online-cursor',x,y,lane},'*');
+  window.addEventListener('pointermove',e=>{
+    // 每個人的手牌列順序不同：指著手牌列時回報席位與在那一列裡的高度，隊友才看得到指著同一排。
+    // 拖曳時事件會固定送給起點的牌，所以用座標找，不看 e.target。
+    const row=players.find(p=>{const box=p.pane.getBoundingClientRect();return e.clientY>=box.top&&e.clientY<box.bottom});
+    if(!row)return cursorTo(e.clientX/innerWidth,e.clientY/innerHeight);
+    const box=row.pane.getBoundingClientRect();
+    cursorTo(e.clientX/innerWidth,(e.clientY-box.top)/box.height,row.id);
+  });
   document.documentElement.addEventListener('pointerleave',()=>cursorTo(null,null));
 }
 // 通知房間頁：這個畫面已經在聽指令了，之前壓著的指令可以送來。
@@ -1866,7 +1931,7 @@ function execute(p,kind,a,b){
   if(linked)move.name=art+'・'+move.name;
   if(kind==='active')move.name=heroes[p.hero].active;
   if(crossed){move.name='跨排連動';move.crossed=true}
-  if(helper){move.name=actor.name+' 援護斬';aid=false}
+  if(helper){move.name=actor.name+' 援護斬';move.aidedBy=actor.id;aid=false}
   // 規則先算完整招。演出照這份結果重播，所以兩席同時出招時，結果只取決於哪個指令先到。
   const tick=ledger();
   const startRow=p.row.slice(),startCards=structuredClone(encounter.rows[p.id]);
@@ -2363,7 +2428,9 @@ window.addEventListener('blur',()=>{for(const p of players)if(p.gesture)cancelIn
 window.addEventListener('keydown',e=>{
   if(paused()||phase!=='play'||e.altKey||e.ctrlKey||e.metaKey)return;
   if(/^Digit[1-4]$/.test(e.code)){
-    if(!e.repeat)players[Number(e.code.at(-1))-1]?.get('active').click();
+    const seat=Number(e.code.at(-1))-1;
+    // 連線時只有自己的席位能操作，固定用第一組按鍵。
+    if(!e.repeat)(online?seat?undefined:lead:players[seat])?.get('active').click();
     return;
   }
   if(e.key==='Escape'){
@@ -2372,7 +2439,7 @@ window.addEventListener('keydown',e=>{
   }
   const keys=['KeyA','KeyD','Space','ArrowLeft','ArrowRight','Enter','KeyJ','KeyL','KeyK','KeyF','KeyH','KeyG'];
   const n=keys.indexOf(e.code);if(n<0)return;
-  const p=players[Math.floor(n/3)];if(!p||!canInput(p)||p.gesture)return;
+  const p=online?n<6?lead:undefined:players[Math.floor(n/3)];if(!p||!canInput(p)||p.gesture)return;
   if(n%3===2&&n<6&&document.activeElement?.matches('button:focus-visible'))return;
   e.preventDefault();
   // 切到手牌操作時移走按鈕焦點，避免放開空白鍵再次啟動按鈕。
@@ -2424,7 +2491,7 @@ $('demos').onclick=e=>{
   const b=e.target.closest('button[data-demo]');
   if(b&&!b.disabled){unlock();void demo(patterns[+b.dataset.demo])}
 };
-$('keys').textContent=['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 '+(crew===1?'1':'1～'+crew)+' 出招';
+$('keys').textContent=online?'A／D 或 ←／→ 移動　　空白或 Enter 選牌　　數字 1 出招':['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 '+(crew===1?'1':'1～'+crew)+' 出招';
 function simulationState(){
   return {
     wave,phase,boss,total,aid,paid,settled,flawless,rival:dragonCards.length,

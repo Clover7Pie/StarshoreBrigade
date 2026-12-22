@@ -79,6 +79,12 @@ test('所有在線真人選開放席位：席位顯示已開放，新玩家免�
   await rooms(stranger).getByRole('button', { name: '接手席位' }).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });
   await expect(field(stranger).locator('#lane2 .palm')).not.toHaveClass(/locked/, { timeout: 25_000 });
+  // 三個人的畫面都立刻換成新玩家的 ID，席位與顏色不變；新玩家自己排第一列。
+  for (const page of [host, one, stranger]) {
+    await expect(field(page).locator('#lane2 .who')).toHaveText('新人');
+    await expect(field(page).locator('#meter2')).toContainText('新人');
+  }
+  await expect(field(stranger).locator('.lane').first()).toHaveAttribute('id', 'lane2');
   // 新玩家接手時，戰況與暫停前一致，而且之後兩端仍一致。
   expect(await snapshot(stranger)).toBe(before);
   await expect.poll(async () => (await snapshot(host)) === (await snapshot(stranger)), { timeout: 15_000 }).toBe(true);

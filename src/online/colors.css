@@ -1,0 +1,15 @@
+/* 玩家的 12 種顏色，房間與戰鬥共用，順序同 identity.ts 的 colorNames。
+   --c 是原色（後六種是漸層，只能當底色），--on 是壓在原色上的字（漸層中段偏暗，用白字，由使用處加深色描邊），
+   --bright 是深色底上的文字、框線與特效。 */
+.c0{--c:#d6403f;--on:#fff;--bright:#ff9c96}
+.c1{--c:#3b6fd9;--on:#fff;--bright:#98b9ff}
+.c2{--c:#3aa15a;--on:#04170b;--bright:#83e39d}
+.c3{--c:#e5c43a;--on:#241c02;--bright:#ffe26e}
+.c4{--c:#8a52c8;--on:#fff;--bright:#cfa6ff}
+.c5{--c:#8a5a36;--on:#fff;--bright:#dda47a}
+.c6{--c:linear-gradient(135deg,#ffd9a0,#c8423a 55%,#f4b66a);--on:#fff;--bright:#ffbf9d}
+.c7{--c:linear-gradient(135deg,#ffe9a8,#3b6fd9 55%,#f4d078);--on:#fff;--bright:#bcd6ff}
+.c8{--c:linear-gradient(135deg,#ffe9a8,#3aa15a 55%,#f4d078);--on:#fff;--bright:#c9f0a4}
+.c9{--c:linear-gradient(135deg,#fff3c4,#e5b92a 55%,#c98f1a);--on:#241c02;--bright:#fff0b3}
+.c10{--c:linear-gradient(135deg,#ffe9a8,#e27bb8 55%,#f4d078);--on:#fff;--bright:#ffb9de}
+.c11{--c:linear-gradient(135deg,#ffe9a8,#8a5a36 55%,#f4d078);--on:#fff;--bright:#f0cb9b}
