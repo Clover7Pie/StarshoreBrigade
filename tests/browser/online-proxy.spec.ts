@@ -75,7 +75,8 @@ test('每個斷線席位有自己的投票；所有在線真人都選 AI 代理�
   await back.getByRole('button', { name: '重整大廳' }).click();
   await rejoin(back).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });
-  await expect(field(back).locator('#lane2 .palm')).not.toHaveClass(/locked/, { timeout: 25_000 });
+  // AI 可能已替這個席位收招，手牌鎖著是正常的；只要牌出現、戰況一致。
+  await expect(field(back).locator('#lane2 .card').first()).toBeVisible({ timeout: 25_000 });
   await expect(host.locator('#proxyNote')).toBeHidden();
   await expect.poll(async () => (await snapshot(host)) === (await snapshot(back)), { timeout: 15_000 }).toBe(true);
 });
