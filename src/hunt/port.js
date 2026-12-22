@@ -24,7 +24,14 @@ $('town').src = town;
 // 連線共鬥在設定大廳網址的建置才開放，公開版沒有這個入口。
 if(import.meta.env.VITE_LOBBY_URL){
  $('online').hidden=false;
- $('online').addEventListener('click',()=>{location.href='./room.html'});
+ $('online').addEventListener('click',()=>{
+  // 離線單檔版：把連線頁面與戰鬥畫面都接在這個檔案裡，原地換成連線頁。
+  const room=$('embeddedRoom'),battle=$('embeddedBattle');
+  if(room&&battle){
+   const page=JSON.parse(room.textContent).replace('<!--battle-->',()=>'<script type="application/json" id="embeddedBattle">'+battle.textContent+'<\/script>');
+   document.open();document.write(page);document.close();
+  }else location.href='./room.html';
+ });
 }
 const data={...bosses,basic:{blade:swords.basic.name}};
 const keys=commissions.ids,weapons=Object.keys(swords);

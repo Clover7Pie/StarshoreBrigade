@@ -48,6 +48,10 @@
 
 用瀏覽器直接開啟 [出招操作示意](docs/payment.html)，同時保留旁邊的 `checks/payment.js`。選「破浪斬」，點冰、火、火。數值列會變成攻擊 9、盾 1、耗時 7，招式名稱發光。可以點費用格退牌，或點名稱出招。「放滿費用直接出招」預設關閉。這頁只預覽付款操作。
 
+### 連線共鬥
+
+公會的「連線共鬥」讓 2～4 位玩家各自用自己的瀏覽器進同一個房間合力討伐：大廳進房、準備倒數、戰鬥、結算與再戰，戰鬥中斷線可以暫停等原玩家用憑證回來、改由 AI 代理、開放席位給新玩家，房主離開時自動交給下一位。玩法、斷線處理、運作方式、已知限制（公共配對服務、沒有 TURN、離線檔憑證範圍）與測試重跑方式見[連線共鬥說明](docs/online-room.md)，大廳 Worker 的部署見 [worker/README.md](worker/README.md)。
+
 ## 原企劃與 M0 文件入口
 
 | 需要的資訊 | 文件 |
@@ -73,11 +77,11 @@ npm run test:all
 | 指令 | 用途 |
 |---|---|
 | `npm run dev` | 啟動 Vite 本機開發站 |
-| `npm run build:offline` | 產生可直接開啟的星岸港連消版，含插圖、試劍及討伐戰 |
+| `npm run build:offline` | 產生可直接開啟的星岸港連消版，含插圖、試劍及討伐戰；設定 `VITE_LOBBY_URL` 時一併內嵌連線共鬥 |
 | `npm test` | 執行連消、劍技與充能規則測試、原企劃的火電 19 步、白龍首擊、合本同步及 M0 戰鬥與付款測試 |
 | `npm run test:first` | 重跑 60 血勝敗兩場，產生可匯入的 `reports/m0/victory.json` 和 `reports/m0/defeat.json` |
 | `npm run build` | 檢查型別、建置、核對公開檔名及模擬出招操作 |
-| `npm run test:browser` | 在目前的建置版執行 Playwright 桌面滑鼠與橫向觸控模擬 |
+| `npm run test:browser` | 執行 Playwright 桌面滑鼠與橫向觸控模擬，含連線共鬥的雙瀏覽器測試（本機模擬大廳與配對，不連外部網路） |
 | `npm run test:all` | 依序執行 `npm test`、`npm run build`、`npm run test:browser` |
 | `npm run preview` | 本機預覽上次建置的 `dist/` |
 | `npm run deploy` | 透過已登入的 GitHub CLI 觸發雲端驗收與發布。使用 GitHub 上的 `main`，本機修改須先提交並推送 |

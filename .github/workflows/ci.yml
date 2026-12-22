@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# 連線共鬥的大廳（Cloudflare Worker，部署方式見 worker/README.md）。只給建置與清單檢查用；
+# 瀏覽器測試自己啟動本機模擬的大廳，不能帶這個設定，免得連到正式大廳。
+env:
+  LOBBY_URL: https://starshore-lobby.combo-master-tcg.workers.dev/api/rooms
+
 jobs:
   verify:
     name: 規則、網站與瀏覽器驗收
@@ -34,8 +39,12 @@ jobs:
         run: npm run test:unit
       - name: Vite 正式建置
         run: npm run build:site
+        env:
+          VITE_LOBBY_URL: ${{ env.LOBBY_URL }}
       - name: 網站檔案清單檢查、無 WebGL 單招模擬
         run: npm run test:simulated
+        env:
+          VITE_LOBBY_URL: ${{ env.LOBBY_URL }}
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Chromium 滑鼠與觸控模擬、首戰與離線回放
@@ -43,6 +52,8 @@ jobs:
       - name: 再次核對待發布目錄
         id: site
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          VITE_LOBBY_URL: ${{ env.LOBBY_URL }}
         run: |
           node scripts/check-pages.mjs
           echo "index_sha=$(sha256sum dist/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"

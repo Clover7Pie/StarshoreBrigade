@@ -11,6 +11,10 @@ import type { Loadout } from './room';
 import { beep, unlockAudio } from './sound';
 import { limitInput, shieldTyping } from './typing';
 
+// 離線單檔版：戰鬥畫面內嵌在檔案裡，用 srcdoc 開；file: 頁面的來源是 null，不能當 postMessage 的目標來源。
+const embeddedBattle = document.getElementById('embeddedBattle');
+const offline = !!embeddedBattle;
+const frameTarget = location.protocol === 'file:' ? '*' : location.origin;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let link: RoomLink | undefined;
 let refreshing = 0;
@@ -350,7 +354,7 @@ let battle: {
 // 送給戰鬥畫面；它還在載入時先壓著。
 function post(order: Order) {
   if (!battle) return;
-  if (battle.ready) battle.frame.contentWindow?.postMessage(order, location.origin);
+  if (battle.ready) battle.frame.contentWindow?.postMessage(order, frameTarget);
   else battle.backlog.push(order);
 }
 
@@ -379,7 +383,8 @@ function startBattle(room: Room, me: number) {
   const frame = document.createElement('iframe');
   frame.title = '連線討伐戰';
   frame.dataset.options = params.toString();
-  frame.src = './hunt.html';
+  if (embeddedBattle) frame.srcdoc = JSON.parse(embeddedBattle.textContent ?? '""');
+  else frame.src = './hunt.html';
   // 素材、核心與討伐紀錄由各人的瀏覽器寫進各自的存檔，規則與單機共鬥相同。
   const saved = returning ? loadSeat(room.code) : undefined;
   const hunt: Hunt = { boss: room.target, code: room.code, trip: { paid: saved?.paid ?? 0, won: saved?.won ?? false, skip: false } };
@@ -640,7 +645,7 @@ addEventListener('message', event => {
   const m = event.data as { type?: string; seat?: number; kind?: string; indices?: number[] } | null;
   if (m?.type === 'online-ready') {
     battle.ready = true;
-    for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, location.origin);
+    for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, frameTarget);
     return;
   }
   if (m?.type === 'online-dump') {
@@ -687,7 +692,7 @@ addEventListener('message', event => {
   if (!m || typeof m.kind !== 'string' || !Array.isArray(m.indices)) return;
   if (m.type === 'online-command') {
     // 送不出去（連線已斷）時讓戰鬥收回這道預演。
-    if (!link?.sendAct({ kind: m.kind, indices: m.indices, round: (m as { round?: number }).round })) battle.frame.contentWindow?.postMessage({ type: 'online-denied', round: (m as { round?: number }).round }, location.origin);
+    if (!link?.sendAct({ kind: m.kind, indices: m.indices, round: (m as { round?: number }).round })) battle.frame.contentWindow?.postMessage({ type: 'online-denied', round: (m as { round?: number }).round }, frameTarget);
   }
   else if (m.type === 'online-applied' && battle.host && Number.isInteger(m.seat)) {
     const id = battle.seats[m.seat!];
@@ -821,7 +826,7 @@ function begin() {
       if (snapshot && typeof snapshot === 'object') $('battle').dataset.wave = JSON.stringify(snapshot);
       post({ type: 'online-restore', dump });
     },
-    refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, location.origin); },
+    refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, frameTarget); },
   });
   return link = mineLink;
 }
@@ -938,6 +943,12 @@ $('exitBattle').addEventListener('click', () => {
 addEventListener('pagehide', () => link?.leave());
 shieldTyping();
 paintColors();
+if (offline) {
+  // 離線檔沒有相鄰的 index.html：回港口就是重新載入這個檔案。
+  $('home').addEventListener('click', event => { event.preventDefault(); location.reload(); });
+  // 重連憑證存在這個檔案所在位置的瀏覽器儲存，換個位置開同一份檔案就拿不到了。
+  $('offlineNote').hidden = false;
+}
 
 if (lobbyAvailable) void refresh();
 else {

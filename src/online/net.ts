@@ -90,7 +90,7 @@ const hex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(
 // 測試站使用本機配對服務；正式版用 PeerJS 公共配對與公共 STUN。
 function peerOptions(): PeerOptions {
   const port = import.meta.env.VITE_SIGNAL_PORT;
-  return port ? { host: location.hostname, port: Number(port), secure: location.protocol === 'https:',
+  return port ? { host: location.hostname || '127.0.0.1', port: Number(port), secure: location.protocol === 'https:',
     config: { iceServers: [] } } : {};
 }
 

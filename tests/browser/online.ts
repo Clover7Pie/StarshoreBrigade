@@ -69,10 +69,10 @@ async function startSite() {
   await vite.listen();
   const url = vite.resolvedUrls?.local[0];
   if (!url) throw Error('無法取得測試站網址');
-  return { url, reset: () => { lobby.directory = localDirectory(); }, close: async () => { await vite.close(); await signal.close(); } };
+  return { url, signal: signal.port, reset: () => { lobby.directory = localDirectory(); }, close: async () => { await vite.close(); await signal.close(); } };
 }
 
-export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: string; reset(): void } }>({
+export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: string; signal: number; reset(): void } }>({
   site: [async ({}, use) => {
     const site = await startSite();
     try { await use(site); } finally { await site.close(); }

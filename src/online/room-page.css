@@ -22,6 +22,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 li{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:#0a2237cc}
 li span{flex:1;min-width:0;overflow-wrap:anywhere}
 li small{color:var(--sub);white-space:nowrap}
+#offlineNote{margin:0;padding:8px 14px;border:1px solid #f4cf7a88;border-radius:9px;background:#3b2f1688;color:var(--gold);font-size:14px}
 #alert{padding:10px 14px;border:1px solid #e0795d;border-radius:9px;background:#3b1a1688;color:#ffd3c6}
 #inside{display:grid;gap:12px}
 #members li small{color:var(--gold)}

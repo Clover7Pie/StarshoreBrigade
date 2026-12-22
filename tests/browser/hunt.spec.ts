@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './site';
 import { formHP } from '../../src/hunt/balance';
@@ -18,7 +19,7 @@ test('同牌試劍可以試用未鍛造的劍，切換劍技不換手牌或消�
   await page.goto('/');
   await expect(page.locator('[data-n="3"]')).toHaveAttribute('aria-pressed', 'true');
   const nav = page.getByRole('navigation', { name: '港口公會' });
-  await expect(nav.getByRole('button')).toHaveText(['討伐委託', '武器工坊', '魔獸圖鑑']);
+  await expect(nav.getByRole('button')).toHaveText(['討伐委託', '武器工坊', '魔獸圖鑑', ...(existsSync('dist/room.html') ? ['連線共鬥'] : [])]);
   await expect(page.locator('#loadout button')).toHaveCount(1);
   await expect(page.locator('#worn')).toBeAttached();
   await expect.poll(() => page.locator('#town').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
