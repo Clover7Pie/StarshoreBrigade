@@ -6,7 +6,7 @@ export const lobbyAvailable = endpoint !== '';
 export type RoomEntry = {
   id: string; name: string; occupied: number; capacity: number; locked: boolean; status: string;
 };
-export type Listing = RoomEntry & { token: string; seq: number; peer: string };
+export type Listing = RoomEntry & { token: string; seq: number; peer: string; previous?: string };
 
 const timeout = () => AbortSignal.timeout(8000);
 
@@ -34,5 +34,5 @@ export async function writeRoom(listing: Listing | (Omit<Listing, 'status'> & { 
   const response = await fetch(new URL(endpoint, location.href), {
     method: 'POST', body: JSON.stringify(listing), ...(closing ? { keepalive: true } : { signal: timeout() }),
   });
-  if (!response.ok) throw Error('無法更新大廳');
+  if (!response.ok) throw Object.assign(Error('無法更新大廳'), { status: response.status });
 }

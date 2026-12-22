@@ -71,6 +71,7 @@ li .state{margin-left:0}
 #votes button{min-height:40px;padding:6px 14px}
 #votes button[aria-pressed="true"]{outline:2px solid var(--gold)}
 #proxyNote{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;margin:0;padding:6px 14px;border-radius:999px;background:#071a2cdd;color:var(--gold);font-size:14px;pointer-events:none}
+#transferNote{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:5;margin:0;padding:8px 16px;border-radius:12px;background:#071a2cf0;border:1px solid #f4cf7a88;color:var(--gold);font-size:15px;max-width:min(92vw,560px);text-align:center;pointer-events:none}
 #pauseCount{font-size:clamp(56px,12vw,120px);font-weight:900;color:#fff9db;min-height:1.1em}
 #chatBar{display:flex;gap:6px;justify-content:center}
 #chat[data-mode=room] #chatBar{display:none}

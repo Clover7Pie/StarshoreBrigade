@@ -163,6 +163,9 @@ export function view(room: Room): Room {
   return { ...room, attempts: {}, credentials: {}, retired: [] };
 }
 
+/** 房主離開時依序接手的人：房間裡順序在後面、還在線的成員。 */
+export const heirs = (room: Room): number[] => room.members.filter(m => m.id !== room.host && !m.away).map(m => m.id);
+
 /** 戰鬥是否暫停：有席位斷線，或補齊後還在恢復倒數。 */
 export const paused = (room: Room) => room.phase === 'started' && (room.resume > 0 || room.members.some(m => m.away && !m.proxy));
 

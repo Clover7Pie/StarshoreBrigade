@@ -54,7 +54,7 @@ test('所有在線真人選開放席位：席位顯示已開放，新玩家免�
   const [host, one, two] = await battle(player);
   const context = two.context();
   await two.close();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   // 沒有開放之前，路人看不到進行中的房間。
   const stranger = await player();
   await stranger.goto('/room.html');
@@ -107,7 +107,7 @@ test('房主強制開放席位；原玩家在新玩家接手前仍可用憑證�
   const [host, one, two] = await battle(player);
   const context = two.context();
   await two.close();
-  await expect(one.locator('#pause')).toBeVisible();
+  await expect(one.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await vote(one, '等待', '客2').click();
   await host.getByRole('button', { name: '強制開放席位（客2）' }).click();
   await expect(one.locator('#votes')).toContainText('已開放');

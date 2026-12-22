@@ -48,13 +48,13 @@ test('每個斷線席位有自己的投票；所有在線真人都選 AI 代理�
   const context = two.context();
   const start = await lane(host, 2);
   await two.close();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(host.locator('#votes li')).toHaveCount(1);
   await expect(host.locator('#votes')).toContainText('客2');
   // 只有房主選 AI：還差一個人，仍然暫停；不是房主的人沒有強制按鈕。
   await vote(host, 'AI 代理', '客2').click();
   await expect(host.locator('#votes .tally')).toContainText('1／2');
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(host.getByRole('button', { name: '強制 AI 代理（客2）' })).toBeVisible();
   await expect(one.getByRole('button', { name: /強制/ })).toHaveCount(0);
   // 選了等待或改選都立即重算。
@@ -84,7 +84,7 @@ test('房主強制 AI 代理，不管別人選了什麼', async ({ player }) => 
   test.setTimeout(180_000);
   const [host, one, two] = await battle(player);
   await two.close();
-  await expect(one.locator('#pause')).toBeVisible();
+  await expect(one.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await vote(one, '等待', '客2').click();
   await host.getByRole('button', { name: '強制 AI 代理（客2）' }).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 15_000 });

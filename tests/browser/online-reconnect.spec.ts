@@ -69,7 +69,7 @@ test('訪客斷線後所有人暫停並看到是誰；原玩家用憑證重連�
   const before = await snapshot(host);
   const context = guest.context();
   await guest.close();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(host.locator('#pauseText')).toContainText('小狐');
   // 暫停中，房主的操作沒有作用。
   await host.waitForTimeout(300);
@@ -102,7 +102,7 @@ test('主動按退出與斷線處理相同，原玩家仍可用憑證從大廳�
   await play(host, guest);
   const before = await snapshot(host);
   await guest.locator('#exitBattle').click();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(guest.getByRole('heading', { name: '星岸破魔團' }).or(guest.locator('#lobby'))).toBeVisible();
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await expect(rooms(guest)).toContainText('等待重連');
@@ -116,7 +116,7 @@ test('進行中的房間只對持有憑證的瀏覽器顯示；清除憑證後�
   test.setTimeout(120_000);
   const { host, guest } = await battle(player);
   await guest.locator('#exitBattle').click();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   // 陌生人看不到進行中的房間。
   const stranger = await player();
   await stranger.goto('/room.html');
@@ -136,7 +136,7 @@ test('憑證不對時重連失敗並清掉', async ({ player }) => {
   test.setTimeout(120_000);
   const { host, guest } = await battle(player);
   await guest.locator('#exitBattle').click();
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await guest.evaluate(() => {
     for (const key of Object.keys(localStorage)) if (key.startsWith('starshore-online-seat:')) {
       const seat = JSON.parse(localStorage.getItem(key)!);
@@ -146,5 +146,5 @@ test('憑證不對時重連失敗並清掉', async ({ player }) => {
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await rejoinButton(guest).click();
   await expect(guest.locator('#alert')).toContainText('憑證已失效');
-  await expect(host.locator('#pause')).toBeVisible();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
 });

@@ -2,7 +2,7 @@
 // 這一層只搬運指令與狀態並登記大廳，房間規則全在 room.ts。
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { findHost, writeRoom, type Listing } from './directory';
-import { apply, createRoom, paused, view, type Choice, type Command, type Loadout, type Profile, type Room } from './room';
+import { apply, createRoom, heirs, paused, view, type Choice, type Command, type Loadout, type Profile, type Room } from './room';
 import { gameVersion } from './version';
 
 // 戰鬥中的一道玩家指令。種類與牌的位置由戰鬥畫面檢查，這一層只負責搬運。
@@ -17,6 +17,11 @@ const validAct = (value: unknown, fromGuest: boolean): value is Act => {
     && Array.isArray(act.indices) && act.indices.length <= 2 && act.indices.every(n => Number.isInteger(n) && n >= 0 && n < 100)
     && (fromGuest ? Number.isInteger(act.round) : act.round === undefined || Number.isInteger(act.round));
 };
+
+// 房主離開時接手所需的一切：完整的房間狀態（含各席位的重連憑證）與大廳的更新權杖。
+// 房主只交給順位最前面的兩位玩家，他們本來就是同一場戰鬥的隊友。
+export type Heir = { room: Room; token: string };
+const heirCount = 2;
 
 export type Callbacks = {
   update(room: Room, me: number): void;
@@ -34,7 +39,10 @@ export type Callbacks = {
   // 訪客：房主在每波開始時廣播的波初狀態。
   wave(snapshot: unknown): void;
   // 訪客：拿到席位，附上重連憑證（只存在這個瀏覽器）。
-  seat(credential: string): void;
+  // code 是房主自己的房間代碼；訪客傳空字串（他加入時已經知道）。
+  seat(credential: string, code: string): void;
+  // 訪客：戰鬥中房主不見了。順位在前的人帶著 heir 接手，其他人自動重連到新房主；沒有提供就當成房間解散。
+  lost?(info: { room: Room; me: number; heir?: Heir }): void;
   // 房主：有人重連，要一份目前這一波的戰況補給他。
   catchupRequest(id: number): void;
   // 訪客：房主補給的戰況（波初狀態與這一波已排定的指令）。
@@ -55,7 +63,7 @@ type ToGuest =
   | { type: 'state'; room: Room } | { type: 'bye' } | { type: 'ping' } | { type: 'denied'; message: string }
   | { type: 'cursor'; id: number; x: number | null; y: number | null }
   | { type: 'act'; id: number; seq: number; act: Act } | { type: 'refused'; round?: number }
-  | { type: 'wave'; snapshot: unknown } | { type: 'catchup'; dump: unknown };
+  | { type: 'wave'; snapshot: unknown } | { type: 'catchup'; dump: unknown } | { type: 'heir'; pkg: Heir };
 
 const connectTimeout = 15_000;
 const staleAfter = 15_000;
@@ -122,6 +130,9 @@ export class RoomLink {
   private guests = new Map<number, DataConnection>();
   private token = hex(24);
   private seq = 0;
+  // 房主轉移後第一次登記要帶著舊房主的權杖，成功後清掉。
+  private previous = '';
+  private heirSent = new Map<number, { conn: DataConnection; digest: string }>();
   private announcedKey = '';
   private announcedAt = 0;
   private peerId = '';
@@ -129,6 +140,7 @@ export class RoomLink {
   private host?: DataConnection;
   private password = '';
   private credential = '';
+  private heir?: Heir;
 
   constructor(private ui: Callbacks) {}
 
@@ -139,6 +151,9 @@ export class RoomLink {
     this.room = createRoom({ code: hex(24), name: setup.name, host, capacity: setup.capacity, version: gameVersion(), password: setup.password,
       target: setup.target });
     this.me = this.room.host;
+    // 房主也有重連憑證：被轉移掉房主之後，他像一般成員一樣用它回來。
+    const credential = hex(24);
+    this.room.credentials[this.me] = credential;
     this.start(this.peerId, '連線逾時。可能是網路環境限制，請檢查網路後再試。', async () => {
       try {
         await this.announce(true);
@@ -148,6 +163,43 @@ export class RoomLink {
       if (this.closed) return;
       clearTimeout(this.wait);
       this.ready = true;
+      this.ui.seat(credential, this.room!.code);
+      this.ui.update(this.room!, this.me);
+    });
+    this.peer!.on('connection', conn => this.accept(conn));
+  }
+
+  /**
+   * 房主不見了，順位在前的人接手：沿用房間代碼與房間狀態，換新的連線識別碼與大廳權杖。
+   * 其他成員一律當成斷線席位，等他們用憑證自動回來（回來的流程與戰鬥中斷線重連相同）。
+   */
+  resume(heir: Heir, me: number) {
+    this.role = 'host';
+    this.me = me;
+    const room = this.room = structuredClone(heir.room);
+    room.host = me;
+    room.attempts = {};
+    room.resume = 0;
+    for (const member of room.members) {
+      if (member.id === me) continue;
+      member.away = true;
+      member.ready = false;
+    }
+    this.previous = heir.token;
+    this.token = hex(24);
+    this.seq = 1;
+    this.peerId = 'ss-' + hex(16);
+    this.start(this.peerId, '連線逾時。可能是網路環境限制，請檢查網路後再試。', async () => {
+      try {
+        await this.announce(true);
+      } catch {
+        // 另一位接手者先登記了，或大廳連不上：這次接手不成立。
+        return this.fail('房主轉移沒有成功。');
+      }
+      if (this.closed) return;
+      clearTimeout(this.wait);
+      this.ready = true;
+      this.previous = '';
       this.ui.update(this.room!, this.me);
     });
     this.peer!.on('connection', conn => this.accept(conn));
@@ -432,7 +484,26 @@ export class RoomLink {
     const room = view(this.room!);
     this.ui.update(room, this.me);
     for (const conn of this.guests.values()) send(conn, { type: 'state', room });
+    this.syncHeirs();
     this.syncLobby();
+  }
+
+  // 把接手所需的資料交給順位最前面的兩位；內容沒變就不重送。
+  private syncHeirs() {
+    const room = this.room;
+    if (!room || room.phase !== 'started') return;
+    const targets = heirs(room).slice(0, heirCount);
+    for (const id of [...this.heirSent.keys()]) if (!targets.includes(id)) this.heirSent.delete(id);
+    if (!targets.length) return;
+    const pkg: Heir = { room: { ...room, attempts: {} }, token: this.token };
+    const digest = JSON.stringify(pkg);
+    for (const id of targets) {
+      const conn = this.guests.get(id);
+      const sent = this.heirSent.get(id);
+      if (!conn?.open || sent?.conn === conn && sent.digest === digest) continue;
+      this.heirSent.set(id, { conn, digest });
+      send(conn, { type: 'heir', pkg });
+    }
   }
 
   // 倒數由房主計時，每秒推進一格；倒數被取消或結束就停。
@@ -454,7 +525,7 @@ export class RoomLink {
     // 戰鬥中有開放席位的房間會出現在公開大廳，新玩家免密碼接手；沒有就只對持憑證的原玩家顯示。
     const open = room.phase === 'started' ? room.members.filter(m => m.open).length : 0;
     return {
-      id: room.code, token: this.token, seq, peer: this.peerId, name: room.name,
+      id: room.code, token: this.token, seq, peer: this.peerId, name: room.name, ...(this.previous ? { previous: this.previous } : {}),
       occupied: room.members.length - open, capacity: room.capacity, locked: open === 0 && room.password !== '',
       // 滿員與倒數中的房間不再出現在大廳；開始後算進行中。
       status: room.phase === 'started' ? (open > 0 ? 'replacement' : 'playing')
@@ -475,7 +546,11 @@ export class RoomLink {
 
   private syncLobby() {
     if (this.closed || !this.room || !this.isHost()) return;
-    this.announce()?.catch(() => { this.announcedAt -= lobbyRefresh - 5_000; });
+    this.announce()?.catch(error => {
+      // 大廳說更新權杖已換人：有人接手了房主（例如繼承人誤判我斷線）。這裡不再是房主，改用憑證回到新房主那邊。
+      if ((error as { status?: number }).status === 403) return this.superseded();
+      this.announcedAt -= lobbyRefresh - 5_000;
+    });
   }
 
   // ── 訪客 ──
@@ -493,7 +568,7 @@ export class RoomLink {
         clearTimeout(this.wait);
         this.ready = true;
         this.me = message.id;
-        if (typeof message.credential === 'string') this.ui.seat(message.credential);
+        if (typeof message.credential === 'string') this.ui.seat(message.credential, '');
         if (this.want.name !== undefined) send(conn, { type: 'rename', name: this.want.name });
         if (this.want.color !== undefined) send(conn, { type: 'color', color: this.want.color });
         this.want = {};
@@ -509,9 +584,11 @@ export class RoomLink {
         && JSON.stringify(message.dump).length <= 400_000) this.ui.catchup(message.dump);
       else if (message.type === 'wave' && message.snapshot && typeof message.snapshot === 'object'
         && JSON.stringify(message.snapshot).length <= 200_000) this.ui.wave(message.snapshot);
+      else if (message.type === 'heir' && message.pkg && typeof message.pkg === 'object' && Array.isArray(message.pkg.room?.members)
+        && typeof message.pkg.token === 'string' && JSON.stringify(message.pkg).length <= 400_000) this.heir = message.pkg;
       else if (message.type === 'bye') this.fail('房主已離開，房間已解散。');
     });
-    conn.on('close', () => this.fail(this.room ? '與房主的連線中斷，房間已解散。' : '無法與房主建立連線。'));
+    conn.on('close', () => this.hostGone('與房主的連線中斷，房間已解散。'));
     conn.on('error', () => this.fail(describeError('webrtc')));
   }
 
@@ -526,9 +603,26 @@ export class RoomLink {
         else send(conn, { type: 'ping' });
       }
     } else if (this.host && this.room) {
-      if (stale(this.host)) this.fail('與房主的連線中斷，房間已解散。');
+      if (stale(this.host)) this.hostGone('與房主的連線中斷，房間已解散。');
       else send(this.host, { type: 'ping' });
     }
+  }
+
+  private superseded() {
+    if (this.closed || !this.room || !this.ui.lost || this.room.phase !== 'started') return;
+    const info = { room: view(this.room), me: this.me };
+    this.shutdown();
+    this.ui.lost(info);
+  }
+
+  // 戰鬥進行中房主不見了：交給頁面做房主轉移；其他情況照舊視為房間解散。
+  private hostGone(reason: string) {
+    if (this.closed) return;
+    const room = this.room;
+    if (!room || !this.ready || room.phase !== 'started' || !this.ui.lost) return this.fail(room ? reason : '無法與房主建立連線。');
+    const info = { room, me: this.me, heir: this.heir };
+    this.shutdown();
+    this.ui.lost(info);
   }
 
   private fail(reason: string) {
@@ -548,7 +642,10 @@ export class RoomLink {
     clearInterval(this.countdown);
     clearTimeout(this.cursorTimer);
     this.cursorTimer = undefined;
-    if (this.isHost() && this.seq) {
+    // 戰鬥中還有人在線時，房主離開不是解散：房間交給下一位，大廳登記留給他接手，所以不寫關閉也不通知解散。
+    const handover = this.room?.phase === 'started' && !this.room.closed && heirs(this.room).length > 0;
+    // 接手還沒登記成功（previous 還在）就失敗，房間仍屬於舊房主那條線，不能寫關閉。
+    if (this.isHost() && this.seq && !handover && !this.previous) {
       writeRoom({ ...this.listing(++this.seq), status: 'closed' }, true).catch(() => {});
       for (const conn of this.guests.values()) send(conn, { type: 'bye' });
     }

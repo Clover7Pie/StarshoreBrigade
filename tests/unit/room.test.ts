@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, createRoom, paused, view } from '../../src/online/room';
+import { apply, createRoom, heirs, paused, view } from '../../src/online/room';
 
 const open = (capacity = 4, version = '0.0.1') =>
   createRoom({ code: 'ROOM', name: '星岸房', host: { name: '房主' }, capacity, version });
@@ -859,6 +859,18 @@ describe('戰鬥中斷線與憑證重連', () => {
       apply(room, { type: 'finish', id: host });
       expect(room.members.map(m => m.id)).toEqual([host]);
       expect(room.phase).toBe('room');
+    });
+  });
+  describe('房主轉移的接手順位', () => {
+    it('順位是房間裡排在後面、還在線的成員；斷線的與房主自己不算', () => {
+      const { room, host, guests } = started(4);
+      expect(heirs(room)).toEqual(guests);
+      apply(room, { type: 'disconnect', id: guests[0] });
+      expect(heirs(room)).toEqual([guests[1], guests[2]]);
+      // 轉移之後：原房主是斷線席位，新房主自己不算。
+      room.host = guests[1];
+      room.members.find(m => m.id === host)!.away = true;
+      expect(heirs(room)).toEqual([guests[2]]);
     });
   });
 });

@@ -241,3 +241,37 @@ describe('審查補強', () => {
     expect((await list()).body.rooms).toHaveLength(100);
   });
 });
+
+describe('房主轉移', () => {
+  const peerOf = async () => (await (await lobbyResponse(new Request(`${url}/${room.id}`), directory)).json() as { peer: string }).peer;
+
+  it('新房主帶著舊權杖換上自己的權杖：房間的連線識別碼改成新的，舊房主之後的更新被拒絕', async () => {
+    await write({ status: 'playing' });
+    const next = { token: hex(), peer: 'starshore-host-successor00', previous: room.token, seq: 1, status: 'playing' };
+    expect((await write(next)).status).toBe(200);
+    expect(await peerOf()).toBe('starshore-host-successor00');
+    // 舊房主（含還沒被關掉的分頁）再更新或關房都被拒絕。
+    expect((await write({ seq: 99, peer: 'starshore-host-oldoldold00' })).status).toBe(403);
+    expect((await write({ seq: 100, status: 'closed' })).status).toBe(403);
+    expect(await peerOf()).toBe('starshore-host-successor00');
+    // 新房主用新權杖正常更新。
+    expect((await write({ ...next, previous: undefined, seq: 2, peer: 'starshore-host-successor00' })).status).toBe(200);
+  });
+
+  it('沒帶或帶錯舊權杖的人不能接手；先到的接手者讓後來的落空', async () => {
+    await write({ status: 'playing' });
+    expect((await write({ token: hex(), peer: 'starshore-host-stranger0000' })).status).toBe(403);
+    expect((await write({ token: hex(), peer: 'starshore-host-stranger0000', previous: hex() })).status).toBe(403);
+    expect((await write({ token: hex(), peer: 'starshore-host-first0000000', previous: room.token })).status).toBe(200);
+    expect((await write({ token: hex(), peer: 'starshore-host-second000000', previous: room.token })).status).toBe(403);
+    expect(await peerOf()).toBe('starshore-host-first0000000');
+  });
+
+  it('已關閉的房間不能用轉移復活；格式不對的舊權杖被擋', async () => {
+    await write({ status: 'playing' });
+    await write({ seq: 2, status: 'closed' });
+    expect((await write({ token: hex(), peer: 'starshore-host-revive000000', previous: room.token, seq: 3, status: 'playing' })).status).toBe(403);
+    expect((await write({ previous: 'short' })).status).toBe(400);
+  });
+});
+

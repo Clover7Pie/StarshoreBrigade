@@ -17,6 +17,8 @@ const maxListed = 100;
 type Listing = {
   id: string; token: string; seq: number; peer: string; name: string;
   occupied: number; capacity: number; locked: boolean; status: string;
+  // 房主轉移：新房主帶著舊房主的更新權杖換上自己的新權杖，之後舊房主的更新一律被拒絕。
+  previous?: string;
 };
 
 export class RoomDirectory {
@@ -55,13 +57,15 @@ export class RoomDirectory {
     const now = Date.now();
     this.sql.exec('DELETE FROM rooms WHERE expires <= ?', now);
     const current = this.sql.exec('SELECT token,seq,status FROM rooms WHERE id = ?', room.id).toArray()[0];
-    if (current && current.token !== room.token) return false;
+    // 轉移只在帶著目前權杖時成立，而且一次有效：換過之後，舊權杖與先到的另一位接手者都會被拒絕。
+    const takeover = !!current && current.token !== room.token && room.previous === current.token && current.status !== 'closed';
+    if (current && current.token !== room.token && !takeover) return false;
     // 關閉記錄保留到逾期，在途的舊更新不能讓房間重新出現。
     if (!current && Number(this.sql.exec('SELECT COUNT(*) AS n FROM rooms').toArray()[0].n) >= maxRooms) return 'full';
-    if (current && (current.status === 'closed' || Number(current.seq) >= room.seq)) return true;
+    if (current && !takeover && (current.status === 'closed' || Number(current.seq) >= room.seq)) return true;
     this.sql.exec(`INSERT INTO rooms (id,token,seq,peer,name,occupied,capacity,locked,status,expires)
       VALUES (?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET seq=excluded.seq,peer=excluded.peer,name=excluded.name,occupied=excluded.occupied,
+      ON CONFLICT(id) DO UPDATE SET token=excluded.token,seq=excluded.seq,peer=excluded.peer,name=excluded.name,occupied=excluded.occupied,
       capacity=excluded.capacity,locked=excluded.locked,status=excluded.status,expires=excluded.expires`,
     room.id, room.token, room.seq, room.peer, room.name, room.occupied, room.capacity,
     room.locked ? 1 : 0, room.status, now + expiry);
@@ -83,6 +87,7 @@ function valid(data: Partial<Listing> | null): data is Listing {
     && typeof name === 'string' && name.trim() !== '' && name.length <= 32
     && Number.isInteger(capacity) && capacity! >= 2 && capacity! <= 4
     && Number.isInteger(occupied) && occupied! >= 1 && occupied! <= capacity!
+    && (data.previous === undefined || typeof data.previous === 'string' && secret.test(data.previous))
     && typeof locked === 'boolean'
     && typeof status === 'string' && states.includes(status)
     && !(['waiting', 'replacement'].includes(status) && occupied === capacity);

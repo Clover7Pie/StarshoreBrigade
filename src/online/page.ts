@@ -1,8 +1,8 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type Reconnect, type RoomEntry } from './directory';
 import { clampName, clampText, colorNames, displayNames, randomName } from './identity';
-import { RoomLink, type Act } from './net';
-import { paused, type Room } from './room';
+import { RoomLink, type Act, type Heir } from './net';
+import { heirs, paused, type Room } from './room';
 import { commissions } from '../hunt/commissions';
 import { openProgress, type HuntRecord } from '../hunt/progress';
 import { recordHunt, startHunt } from '../hunt/records';
@@ -250,6 +250,7 @@ function showLobby(reason = '') {
   }
   link = undefined;
   current = undefined;
+  if (transfer) { clearTimeout(transfer.timer); transfer = undefined; }
   $('pause').hidden = true;
   pausedNow = false;
   votesSignature = '';
@@ -359,9 +360,14 @@ function startBattle(room: Room, me: number) {
   const host = me === room.host;
   const returning = rejoining;
   const taking = takingOver;
+  const moved = transfer;
+  transfer = undefined;
   rejoining = false;
   takingOver = false;
-  const restoring = returning || taking;
+  // 房主轉移後，新房主自己從最近一波的波初狀態開始；沒有波初狀態（還沒開打）就從頭開始。
+  const snapshot = moved?.wave ? JSON.parse(moved.wave) : undefined;
+  // 房主轉移後的新房主只在手上有波初狀態時才還原，否則從頭開始；其他人向新房主要戰況。
+  const restoring = moved && host ? !!snapshot : returning || taking;
   const params = new URLSearchParams({
     ...(restoring ? { restore: '1' } : {}),
     online: '1', host: host ? '1' : '0', seat: String(seats.indexOf(me)), seed: String(room.seed),
@@ -381,8 +387,11 @@ function startBattle(room: Room, me: number) {
     writeHunt(hunt, record => { hunt.trip = startHunt(record); });
     keepTrip(hunt);
   }
-  if (restoring) link?.requestCatchup();
-  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: restoring };
+  // 訪客向房主要戰況；房主轉移後的新房主則用自己手上最近一波的波初狀態，本波進度作廢。
+  if (restoring && !host) link?.requestCatchup();
+  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: restoring && !host };
+  if (moved && host && snapshot) post({ type: 'online-restore', dump: { snapshot, round: 1, log: [] } });
+  if (moved) noteTransfer(moved.room, room);
   $('app').hidden = true;
   $('battle').hidden = false;
   $('battle').replaceChildren(frame);
@@ -461,6 +470,80 @@ function paintPause(room: Room, me: number) {
     pausedNow = stopped;
     post({ type: 'online-pause', on: stopped });
   }
+}
+
+// ── 房主轉移 ──
+// 戰鬥中房主不見了：順位前兩名帶著房主交給他們的房間資料接手，其他人用重連憑證自動連到新房主。
+// 每個人的戰鬥畫面都關掉重開，從最近一波的波初狀態接上（本波進度作廢）。
+type Transfer = {
+  room: Room; me: number; heir?: Heir; code: string; at: number; wave?: string;
+  hosting: boolean; lostRace: boolean; timer?: ReturnType<typeof setTimeout>;
+};
+let transfer: Transfer | undefined;
+const transferSeconds = 45;
+// 順位第二的人先等房主第一順位 8 秒，沒接手才換他。
+const heirPatience = 8000;
+function startTransfer(info: { room: Room; me: number; heir?: Heir }) {
+  const code = info.room.code;
+  if (!loadSeat(code)) { showLobby('與房主的連線中斷，房間已解散。'); return; }
+  // 討伐已經打完（獎勵早在結算時寫進各自的存檔）：房主走了就不再重打，直接收場。
+  if (battle?.over) {
+    endBattle();
+    forgetSeat(code);
+    showLobby('房主離開了，房間已解散。這場討伐的獎勵已存入你的存檔。');
+    return;
+  }
+  const wave = $('battle').dataset.wave;
+  if (battle) {
+    clearTimeout(battle.leaving);
+    battle = undefined;
+    $('battle').replaceChildren();
+    $('battle').hidden = true;
+    delete $('battle').dataset.wave;
+    $('app').hidden = false;
+  }
+  clearCursors();
+  chatOpen = false;
+  paintChatMode();
+  votesSignature = '';
+  proxySignature = '';
+  $('proxyNote').hidden = true;
+  $('votes').replaceChildren();
+  pausedNow = false;
+  $('pauseText').textContent = '房主斷線了，正在轉移房主…';
+  $('pauseCount').textContent = '';
+  $('pause').hidden = false;
+  transfer = { room: info.room, me: info.me, heir: info.heir, code, at: Date.now(), wave, hosting: false, lostRace: false };
+  tryTransfer();
+}
+function tryTransfer() {
+  const t = transfer;
+  if (!t) return;
+  const elapsed = Date.now() - t.at;
+  const seat = loadSeat(t.code);
+  if (elapsed > transferSeconds * 1000 || !seat) {
+    transfer = undefined;
+    showLobby('房主轉移沒有成功。可以稍後從大廳用「等待重連」回來。');
+    return;
+  }
+  const rank = heirs(t.room).indexOf(t.me);
+  joining = t.code;
+  rejoining = true;
+  takingOver = false;
+  if (t.heir && rank >= 0 && rank < 2 && !t.lostRace && elapsed >= rank * heirPatience) {
+    t.hosting = true;
+    begin().resume(t.heir, t.me);
+  } else void begin().join(profile(), t.code, '', seat.credential);
+}
+// 說明發生了什麼事：原房主、新房主，以及這一波回到開頭。
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+function noteTransfer(before: Room, now: Room) {
+  const name = (room: Room, id: number) => room.members.find(m => m.id === id)?.name ?? '房主';
+  const note = $('transferNote');
+  note.textContent = `房主 ${name(before, before.host)} 斷線了，由 ${name(now, now.host)} 接手房主。這一波的進度作廢，回到本波開頭。`;
+  note.hidden = false;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { note.hidden = true; }, 9000);
 }
 
 // 每個斷線的席位各自一份投票：在線的人選等待或 AI 代理，房主另有強制。
@@ -702,6 +785,13 @@ function begin() {
     update: (room, me) => { if (link === mineLink) showRoom(room, me); },
     failed: reason => {
       if (link !== mineLink) return;
+      // 房主轉移中：這一次沒接上（新房主還沒登記、或另一位先接手），稍後再試。
+      if (transfer && !reason.includes('憑證已失效')) {
+        if (transfer.hosting) { transfer.hosting = false; transfer.lostRace = true; }
+        transfer.timer = setTimeout(tryTransfer, 1500);
+        return;
+      }
+      transfer = undefined;
       // 憑證被房主拒絕，代表席位已經不在了。
       if (rejoining && reason.includes('憑證已失效') && joining) forgetSeat(joining);
       // 房間解散或關閉了，憑證也跟著沒用。回房間再戰時憑證要留著，下一場斷線才回得來。
@@ -714,16 +804,21 @@ function begin() {
     cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
     wave: snapshot => { if (link === mineLink) heldWave(snapshot); },
-    seat: credential => {
-      if (link !== mineLink || !joining) return;
-      const old = loadSeat(joining);
-      if (old?.credential !== credential) saveSeat(joining, { credential, paid: 0, won: false, at: Date.now() });
+    seat: (credential, code) => {
+      const room = code || joining;
+      if (link !== mineLink || !room) return;
+      const old = loadSeat(room);
+      if (old?.credential !== credential) saveSeat(room, { credential, paid: 0, won: false, at: Date.now() });
     },
+    lost: info => { if (link === mineLink) startTransfer(info); },
     catchupRequest: id => { if (link === mineLink) post({ type: 'online-dump-request', to: id }); },
     catchup: dump => {
       if (link !== mineLink) return;
       // 房主依順序先送指令、再送這份戰況；這份之後到的指令才是接上去的。
       if (battle) battle.catching = false;
+      // 這一波的波初狀態也留一份，之後輪到我接手房主時才有東西可以還原。
+      const snapshot = (dump as { snapshot?: unknown } | null)?.snapshot;
+      if (snapshot && typeof snapshot === 'object') $('battle').dataset.wave = JSON.stringify(snapshot);
       post({ type: 'online-restore', dump });
     },
     refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, location.origin); },
@@ -835,7 +930,7 @@ $('leave').addEventListener('click', () => {
 });
 // 戰鬥中退出房間與斷線同樣處理：席位保留，原玩家可以用憑證回來。房主退出則房間解散。
 $('exitBattle').addEventListener('click', () => {
-  if (battle?.host && !confirm('你是房主，退出會解散房間，確定要退出嗎？')) return;
+  if (battle?.host && !confirm('你是房主，退出後房主會交給下一位玩家，你之後可以用憑證回來。確定要退出嗎？')) return;
   link?.leave();
   showLobby();
 });

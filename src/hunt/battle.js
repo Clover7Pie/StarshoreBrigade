@@ -1770,15 +1770,20 @@ if(online)window.addEventListener('message',e=>{
   if(m?.type==='online-apply'&&Number.isInteger(m.seat)&&typeof m.kind==='string')onlineAct(m.seat,m.kind,m.indices,Number.isInteger(m.round)?m.round:undefined);
   else if(m?.type==='online-denied')denied(m.round);
   else if(m?.type==='online-wave-host'){hostWave=m.snapshot;checkWave()}
-  else if(m?.type==='online-pause'){onlinePaused=m.on===true;refresh()}
+  else if(m?.type==='online-pause'){onlinePaused=m.on===true;if(action)refresh()}
   else if(m?.type==='online-proxy'&&onlineHost&&Array.isArray(m.seats)){
     proxied.clear();for(const i of m.seats)if(Number.isInteger(i))proxied.add(i);
-    refresh();
+    if(action)refresh();
   }
   else if(m?.type==='online-dump-request'&&onlineHost){
-    parent.postMessage({type:'online-dump',to:m.to,dump:{snapshot:waveStart,round,log:hostLog.slice()}},'*');
+    // 房主轉移後新房主還在從波初狀態還原：等還原完再回答，免得補給重連者一份空的戰況。
+    if(restoring)pendingDumps.push(m.to);else sendDump(m.to);
   }else if(m?.type==='online-restore'&&onlineRestore&&m.dump)void restoreWave(m.dump);
 });
+const pendingDumps=[];
+function sendDump(to){
+  parent.postMessage({type:'online-dump',to,dump:{snapshot:waveStart,round,log:hostLog.slice()}},'*');
+}
 // 重連的玩家：用房主補給的波初狀態開這一波，再把這一波已成立的指令靜默重算一遍，接回目前的戰況。
 async function restoreWave(dump){
   const {snapshot,log,round:hostRound}=dump;
@@ -1800,6 +1805,7 @@ async function restoreWave(dump){
   restoring=false;
   for(const act of heldActs.splice(0))inbox.push(act);
   pump();
+  for(const to of pendingDumps.splice(0))sendDump(to);
 }
 // 隊友的游標：房間頁收不到 iframe 內的滑鼠，由戰鬥畫面回報位置（畫面比例，房間頁負責限速）。
 if(online){
