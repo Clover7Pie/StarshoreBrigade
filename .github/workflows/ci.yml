@@ -62,8 +62,11 @@ jobs:
       - name: 把建置結果交給瀏覽器驗收
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist
-          path: dist
+          name: site
+          # .preview 是建置時產生的入口頁，模擬測試會用它再建置一次。
+          path: |
+            dist
+            .preview
           include-hidden-files: true
           retention-days: 1
       - name: 備妥待發布的網站
@@ -80,6 +83,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
+      # 一份失敗時其他份照樣跑完，一次看到所有問題。
+      fail-fast: false
       matrix:
         part: [1, 2, 3, 4]
     concurrency:
@@ -98,8 +103,7 @@ jobs:
       - name: 取得建置結果
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dist
-          path: dist
+          name: site
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Chromium 滑鼠與觸控模擬、首戰與離線回放
