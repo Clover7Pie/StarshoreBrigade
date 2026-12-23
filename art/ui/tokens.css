@@ -1,0 +1,58 @@
+/* 星岸破魔團：介面設計變數。所有畫面只從這裡取色、字級、尺寸和節奏。
+   語言：航海旅團的「琺瑯牌＋黃銅邊＋帆布」。平行四邊形斜切，不用圓角卡片。 */
+:root {
+  /* 材質 */
+  --ink: #161c46;            /* 最深的描邊與深色字 */
+  --enamel: #3450c0;         /* 琺瑯藍（亮） */
+  --enamel-lo: #1c2870;      /* 琺瑯藍（暗） */
+  --brass-hi: #fff2b8;
+  --brass: #f2b637;
+  --brass-lo: #9a5a14;
+  --sail: #fff9e8;           /* 帆布白，淺底面板與深底上的字 */
+  --sail-lo: #f1dfb8;
+
+  /* 用途 */
+  --go: #f0591c;             /* 主要按鈕，一個畫面只有一顆 */
+  --go-lo: #c42d0d;
+  --go-ink: #6b1405;
+  --safe: #17c69a;           /* 守住 */
+  --safe-lo: #076b5c;
+  --hurt: #ff4d5e;           /* 會扣血 */
+  --hurt-lo: #a80f2c;
+  --life: #ff6b7d;
+  --focus: #ffffff;
+
+  /* 四種牌與首領的第五種牌：主色、暗部、亮部。暗到亮依序是暗、火、冰、雷，轉成灰階也分得開 */
+  --fire: #f4502f;    --fire-lo: #9c1710;    --fire-hi: #ffc59a;
+  --ice: #56c4f7;     --ice-lo: #1765b8;     --ice-hi: #e9fbff;
+  --thunder: #ffce1f; --thunder-lo: #c27a00; --thunder-hi: #fffad0;
+  --dark: #7440cf;    --dark-lo: #290f5e;    --dark-hi: #dcbcff;
+  --fifth: #12b7a4;   --fifth-lo: #055a63;   --fifth-hi: #d3fff3;
+
+  /* 字：只用系統字型。數字和中文用同一套粗體，靠描邊跳出畫面 */
+  --font: "Noto Sans TC", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+  --t-label: 12px;           /* 次要標籤，最小 */
+  --t-body: 14px;            /* 內文，最小 */
+  --t-button: 16px;
+  --t-title: 20px;
+  --t-shout: 34px;           /* 連數、守住、換階 */
+  --w-body: 700;
+  --w-heavy: 900;
+
+  /* 尺寸（以 844×390 為基準，較大的畫面整體等比放大） */
+  --hit: 44px;               /* 任何可點物的最小邊長 */
+  --card-min-w: 44px;
+  --card-min-h: 52px;
+  --slot-main: 78px;         /* 右下角主按鈕（戰鬥） */
+  --slot-side: 54px;         /* 主按鈕上方的次要按鈕 */
+  --slant: 10px;             /* 斜切量，所有牌子同一個方向 */
+  --rim: 2px;                /* 黃銅邊粗細 */
+
+  /* 動效 */
+  --snap: cubic-bezier(.16, 1.2, .3, 1);   /* 彈出 */
+  --glide: cubic-bezier(.22, .9, .25, 1);  /* 合攏、滑入 */
+  --fast: 120ms;             /* 按下、選取 */
+  --step: 220ms;             /* 每一連的間隔 */
+  --slow: 420ms;             /* 面板進出 */
+  --idle: 2.4s;              /* 可以點的東西呼吸一次 */
+}

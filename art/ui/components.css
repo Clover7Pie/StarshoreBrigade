@@ -1,0 +1,61 @@
+/* 共用元件：牌子、圓徽按鈕、主按鈕、牌、連數標、帆布面板、描邊字。變數在 tokens.css。 */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ic { width: 1em; height: 1em; display: block; flex: none; overflow: visible; }
+
+/* 描邊字：蓋在場景上的字都用這個 */
+.ol { color: var(--sail); -webkit-text-stroke: 4px var(--stroke, var(--ink)); paint-order: stroke fill; font-weight: var(--w-heavy); letter-spacing: .02em; }
+
+/* 牌子：斜切琺瑯＋黃銅邊 */
+.plate { position: relative; isolation: isolate; filter: drop-shadow(0 2px 2px #0a103866); }
+.plate::before, .plate::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+.plate::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 60%, var(--brass)); }
+.plate::after { inset: var(--rim) calc(var(--rim) * 1.5); background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); }
+.plate.sail::after { background: linear-gradient(175deg, var(--sail), var(--sail-lo)); }
+.plate.on::after { background: linear-gradient(175deg, #ffe98d, #f7a823); }
+.plate.on { color: var(--ink); }
+button.plate { min-width: var(--hit); min-height: var(--hit); color: var(--sail); display: grid; place-items: center; transition: translate var(--fast), scale var(--fast) var(--snap); }
+button.plate:active { translate: 0 2px; scale: .95; }
+
+/* 圓徽按鈕：黃銅舵輪框，中間是琺瑯底和圖示。技能、護符、援護共用 */
+.medal { position: relative; width: var(--size, var(--slot-side)); height: var(--size, var(--slot-side)); display: grid; place-items: center; color: var(--sail); --m: var(--enamel); --m-lo: var(--enamel-lo); filter: drop-shadow(0 3px 2px #0a103880); transition: scale var(--fast) var(--snap), translate var(--fast); }
+.medal > .frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.medal > .ic { position: relative; font-size: calc(var(--size, var(--slot-side)) * .46); margin-top: -8px; --cut: var(--m-lo); }
+.medal > .name { position: absolute; left: 50%; bottom: -1px; translate: -50% 0; white-space: nowrap; font-size: var(--t-label); line-height: 1.2; -webkit-text-stroke-width: 3.500px; }
+.medal:active { scale: .92; }
+.medal[aria-disabled=true] { --m: #7d87a8; --m-lo: #4b5478; }
+.medal.main { --size: var(--slot-main); }
+.medal.main > .name { font-size: 15px; bottom: -2px; -webkit-text-stroke-width: 4.500px; }
+.medal.ready { animation: ready 1.1s var(--glide) infinite alternate; }
+/* 只動光，不動按鈕本身的位置和大小，手指才按得準 */
+@keyframes ready { to { filter: drop-shadow(0 3px 2px #0a103880) drop-shadow(0 0 11px var(--glow, #fff3a0)) brightness(1.12); } }
+
+/* 主按鈕：整個畫面只有一顆，朝陽橘 */
+.go { position: relative; isolation: isolate; color: #fff; filter: drop-shadow(0 4px 0 var(--go-ink)) drop-shadow(0 6px 5px #0a103866); transition: translate var(--fast), scale var(--fast) var(--snap); --stroke: var(--go-ink); }
+.go::before, .go::after { content: ""; position: absolute; z-index: -1; --s: calc(var(--slant) * 1.8); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s) * .5) 100%, 0 100%); }
+.go::before { inset: 0; background: linear-gradient(170deg, #fff, var(--brass-hi) 30%, var(--brass) 60%, var(--brass-lo)); }
+.go::after { inset: 3px 5px; background: linear-gradient(176deg, #ff9a4d, var(--go) 34%, var(--go-lo)); }
+.go:active { translate: 0 3px; }
+
+/* 牌 */
+.card { touch-action: none; position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); transition: transform var(--step) var(--glide), opacity var(--fast), filter var(--fast); filter: drop-shadow(0 2px 1px #0a103866); }
+.card > .face { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform var(--fast) var(--snap); }
+.card.dim { filter: brightness(.5) saturate(.55); }
+.card.lit > .face { transform: translateY(-3px); filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #fff); }
+.card.best { z-index: 3; }
+.card.best > .face { transform: translateY(-5px) scale(1.1); filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ffd84a); }
+.card.pick { z-index: 4; }
+.card.pick > .face { transform: translateY(-10px) scale(1.12) rotate(-4deg); filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 7px 4px #0a1038aa); }
+.card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 連數標：貼在能配的牌下緣，越高越熱 */
+.link { position: absolute; left: 50%; bottom: -3px; translate: -50% 0; z-index: 2; min-width: 34px; padding: 0 5px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 19px; font-weight: 900; color: var(--ink); isolation: isolate; }
+.link::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sail); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.link.hot::before { background: linear-gradient(#ffe36e, #ffb21f); }
+.best > .link { -webkit-text-stroke: 3.500px var(--go-ink); paint-order: stroke fill; font-size: 18px; line-height: 23px; min-width: 46px; color: #fff; bottom: -7px; }
+.best > .link::before { background: linear-gradient(var(--go), var(--go-lo)); outline: 0; }
+
+/* 帆布牌：提示、對話、說明，一句話為限 */
+.note { position: relative; isolation: isolate; color: var(--ink); font-weight: 700; font-size: var(--t-body); line-height: 1.35; padding: 7px 18px; filter: drop-shadow(0 2px 3px #0a103855); }
+.note::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; } }
