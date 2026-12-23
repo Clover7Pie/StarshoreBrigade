@@ -1,0 +1,26 @@
+aspect: landscape 3:2
+transparent: false
+refs:
+- refs/enka-grid.png: the sheet to edit: six identical copies of the same face in a grid of 3 columns and 2 rows
+
+TASK: facial expression sheet. Image 1 is a grid of 3 columns and 2 rows with six IDENTICAL copies of one woman's face. Edit it so that each cell shows a different expression, changing ONLY the brows, the eyes, the mouth and the blush inside the face.
+
+CELLS (reading order)
+1. top left: unchanged, exactly as in image 1.
+2. top middle: hearty happy laugh: huge wide open laughing mouth showing the upper teeth, eyes open and sparkling with lower lids pushed up, strong brows raised, rosier cheeks.
+3. top right: angry and powerful: strong brows slammed down toward the nose, eyes blazing, mouth open in a battle roar with clenched upper and lower teeth visible.
+4. bottom left: surprised: eyes wide open and round with slightly smaller irises, brows raised high, round open mouth.
+5. bottom middle: sad: inner ends of the strong brows raised, eyes half lowered and looking down, moist lower lids, lips pressed together with corners turned down.
+6. bottom right: eyes gently CLOSED: both eyes are simple downward curved lash lines as in a calm blink, brows and small closed-lip smile exactly as in cell 1.
+All six expressions are clearly different from each other even at a small size.
+
+KEEP PIXEL-EXACT IN EVERY CELL (very important, the cells will be laid over each other)
+- Size, position and angle of the head; the outline of the cheeks, jaw and chin; nose; ear; neck; every hair strand, including the strands of the fringe that fall over the brows and eyes, with the same strands in front of the eyes; hair ornament; collar; clothing; background; skin color; line thickness; shading and light.
+- The chin does not move down when the mouth opens. The head does not tilt.
+- Six cells of equal size at the same places as in image 1, no gaps, no borders.
+
+STYLE: identical to image 1, cute soft bright anime, thin colored outlines, eyes with the same iris color and design. She stays an adult woman in her twenties.
+
+AVOID: text, numbers, labels, symbols, sweat drops, anger marks, tears running down, frames, moved or restyled hair, changed face shape, missing brows.
+
+The soot smudge on the cheek stays at the same place with the same shape in every cell.

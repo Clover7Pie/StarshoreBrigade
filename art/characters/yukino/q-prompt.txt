@@ -1,0 +1,45 @@
+aspect: square 1:1
+transparent: true
+refs:
+- refs/chidori-q.png: authority for pose, camera angle, head-to-body proportions, line weight and shading (a different teammate, already in use)
+- yukino-p.png: authority for WHO she is: face, hair, costume, colors and accessories
+
+PURPOSE: neutral reference pose of a battle character for a jointed 2D puppet animation in an original fantasy RPG. The limbs will be animated separately later, so every limb has to be clearly readable and unobstructed.
+
+TASK
+- Image 1 is a finished battle character, a teammate. Copy from it: the exact pose, the camera angle, the size of the head compared with the body, the leg length, the line weight, the shading and the finish. The new picture must look like the next character of the same set.
+- Image 2 is the woman to draw. Translate her into that super-deformed style: same face, hair, costume pieces, colors and accessories. Do not copy the teammate's hair, clothes, scarf, bag or hair clip.
+
+CHARACTER
+- Adult woman in her mid-twenties, guard officer and knight of a snowy kingdom. Correct, dutiful, far too serious.
+- Hair: pale icy blue, a ruler-straight one-length bob ending just above the shoulders, full blunt bangs in one straight line, near side tucked behind the ear.
+- Eyes: clear ice-blue irises, straight brows.
+- Tailored white double-breasted officer's long coat to the knees, two rows of silver buttons, high stiff collar closed up to the throat, ice-blue lapel edges and front edges, coat skirt split in front so both legs are visible; silver epaulettes with short fringe on both shoulders; one ice-blue braided cord looped from the near shoulder to the chest; narrow white belt with silver buckle; slate-blue trousers; tall white boots with slim silver greaves; white gloves.
+- BOTH forearms wear the same matching pair: a slim polished silver forearm guard and directly below it a wide ice-blue cuff with two silver buttons, then the white glove. Left and right are identical.
+- Exactly one silver six-pointed snowflake badge on HER LEFT chest (the far side, right half of the chest in the picture).
+
+PROPORTIONS
+- About 4 heads tall including the hair, the same as image 1. The head is exactly as large as the head in image 1, not smaller: the body from chin to soles is three times the height of the head. Slim adult build with long legs. A grown woman in her twenties, never a child or toddler.
+
+POSE AND VIEW (very important, identical to image 1)
+- One single full-body figure standing upright, weight evenly on both feet. Three-quarter view facing the RIGHT side of the picture. Her own right side is the near side. Eye-level camera.
+- LEGS: both legs straight, feet placed apart with a wide, clearly empty gap between the legs from the crotch to the ground. Near leg on the left, far leg on the right. Both boots flat on the same ground line, toes pointing right.
+- NEAR ARM (her right arm): straight, stretched away from the body down and to the left at about 45 degrees, clear empty gap between arm and torso. The hand is an EMPTY closed fist, fingers curled as if around an invisible handle.
+- FAR ARM (her left arm): straight, stretched away from the body down and to the right at about 45 degrees, clear empty gap between arm and torso. The hand is open and relaxed.
+- The bob hangs straight with only a slight lift at the ends, not covering the shoulders' epaulettes.
+- The coat skirt is wide open in front from the belt down: its two halves hang to the left and to the right behind the hips, so that both trouser legs and the clearly empty gap between the legs are visible from the thighs down to the boots. The coat skirt does not touch the arms or hands.
+- Both forearms show the silver guard and the ice-blue cuff. The cord, both epaulettes and the snowflake badge are fully visible.
+- Expression: stern and earnest, small firmly closed mouth, straight brows slightly drawn together, eyes fully open and big. Strict, but with the same soft cheeks. Eyes open and looking to the right.
+- The whole figure is inside the frame with a small margin and fills the height of the picture.
+
+RENDERING STYLE: identical to image 1
+- Cute, bright anime look. Thin colored outlines, slightly stronger on the outer contour. Two-step cel shading with smooth gradients, light from the upper left front, clean highlights. Bold, simple, easily readable costume shapes; small details of image 2 may be simplified but none may be missing.
+- White areas carry clearly visible lavender-blue shadow shapes so that they separate from a light background.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel. The gaps between arms and body and between the legs are transparent too. Clean anti-aliased edges, no glow, no colored fringe, no ground shadow.
+
+AVOID
+- Any weapon or object in the hands, bent elbows, bent knees, crossed or overlapping limbs, extra fingers, mirrored or swapped sides, realistic tall proportions, a childlike look, bare midriff, bust emphasis.
+- A closed skirt or dress shape that hides the legs, a cape, a hat, two badges, a forearm without the silver guard.
+- Text, labels, logos, signature, watermark, border, other characters.

@@ -1,0 +1,54 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/yukino-full2.png: the figure to redraw: authority for body proportions, head size, pose, camera and costume
+- refs/yukino-bust.png: close-up of the same woman: authority for costume details, accessories and colors only, NOT for head size or framing
+- refs/style-bust.png: close-up of a different teammate: authority for rendering style and face construction only
+
+PURPOSE: final full-body standing portrait of one hero for an original fantasy RPG.
+
+TASK
+- Redraw the full-body figure of image 1 as a clean, highly detailed final picture. Keep its composition: same standing pose, same camera, same position in the frame, same body proportions and the same SMALL head size.
+- Image 2 shows the same woman up close. Use it for the exact costume details and accessories.
+- Image 3 is a different teammate. Use her only for the rendering style and the way the face is built. Do not copy her hair, clothing, scarf or accessories.
+- ONE single figure in the picture. No close-up, no second figure.
+
+PROPORTIONS (most important, will be measured)
+- Tall, slender, elegant adult: the total height is EIGHT times the height of the head measured from the top of the skull to the chin. In this 1536 pixel tall picture the figure is about 1390 pixels tall and the head only about 165 pixels.
+- Head width clearly narrower than the shoulders, long legs that make up more than half of the height. Slim arms, natural sized hands. Do not enlarge the head to show the face. Not chibi, not stylized short.
+
+CHARACTER
+- Adult woman in her mid-twenties, guard officer and knight of a snowy kingdom. Correct, dutiful, far too serious.
+- Hair: pale icy blue, a ruler-straight one-length bob ending just above the shoulders, full blunt bangs in one straight line, near side tucked behind the ear.
+- Eyes: clear ice-blue irises, straight brows.
+- Tailored white double-breasted officer's long coat to the knees, two rows of silver buttons, high stiff collar closed up to the throat, ice-blue lapel edges and front edges, coat skirt split in front so both legs are visible; silver epaulettes with short fringe on both shoulders; one ice-blue braided cord looped from the near shoulder to the chest; narrow white belt with silver buckle; slate-blue trousers; tall white boots with slim silver greaves; white gloves.
+- BOTH forearms wear the same matching pair: a slim polished silver forearm guard and directly below it a wide ice-blue cuff with two silver buttons, then the white glove. Left and right are identical.
+- Exactly one silver six-pointed snowflake badge on HER LEFT chest (the far side, right half of the chest in the picture).
+
+CHANGES COMPARED WITH IMAGE 1
+- HER LEFT forearm (the far arm, hand on the hip) now also wears the slim polished silver forearm guard above the ice-blue cuff, exactly matching the near forearm. It is clearly visible between the elbow and the cuff.
+- Rounder, softer face and bigger, rounder eyes, still stern.
+- Hair, coat, epaulettes, cord and snowflake badge stay as they are.
+
+FACE (small in the picture but cleanly drawn), built like the close-up in image 3
+- Round soft face with gently full cheeks and a small soft rounded chin, BIG bright round eyes with clear iris detail and round highlights, tiny nose, faint warm blush. An adult woman in her twenties.
+- Expression: stern and earnest, small firmly closed mouth, straight brows slightly drawn together, eyes fully open and big. Strict, but with the same soft cheeks.
+
+POSE AND CAMERA
+- Three-quarter view facing the RIGHT side of the picture; her own right arm is the near arm on the left. Straight eye-level camera without perspective distortion.
+- Strict upright military bearing, feet slightly apart, back straight. Far hand resting on the hip at the belt, near arm straight down at her side with a small gap to the coat, open relaxed hand.
+- Both hands are EMPTY and well drawn: four fingers and one thumb each. Both arms, both hands, both legs and both boots are clearly visible.
+
+FRAMING
+- Everything from the highest strand of hair to the soles of both boots is inside the frame, with clear empty margin on all four sides. 
+- Perfectly plain flat light grey background. No ground, no ground shadow.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 3
+- Thin, soft, colored outlines. Two-step cel shading with smooth pastel gradients. Soft key light from the upper LEFT front, light airy colors, clean highlights.
+- White areas carry clearly visible lavender-blue shadow shapes so that they separate from a light background.
+
+AVOID
+- Any weapon, tool or object in the hands, any sword or scabbard. Cropped hair or boots, extra fingers, extra limbs, duplicated or missing accessories.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, bare thighs, skin-tight clothing, sexualized pose, childlike look.
+- A forearm without the silver guard, two snowflake badges, a cape, a hat.
+- Text, letters, logos, signature, watermark, border, second figure.

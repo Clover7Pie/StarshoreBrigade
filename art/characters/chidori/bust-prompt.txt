@@ -1,0 +1,14 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- chidori-bust.png: the picture to edit; keep everything in it except the hair color
+- refs/chidori-half.png: color sample: the approved golden blonde hair color of the same woman
+
+TASK: color correction of image 1.
+- Change ONLY the color of her hair. In image 1 the hair is cream white; it must become the warm light GOLDEN blonde of image 2: golden honey yellow in the middle tones, pale gold highlights, amber brown shadows. Clearly golden, not cream, not peach, not orange.
+- This applies to all hair: fringe, side strands, back hair, the upper part of the braid, and also the thin brows (slightly darker gold brown). The braid still fades into the same teal green toward the end.
+
+KEEP EXACTLY AS IN IMAGE 1
+- Composition, framing, size and position of the figure, pose, face, expression, eyes, every single hair strand and its outline, skin color, clothing, scarf, satchel, forearm guard, hands, line quality, shading, plain light grey background.
+
+AVOID: redrawing or moving anything, changed skin tone, text, logos, watermark, extra objects.

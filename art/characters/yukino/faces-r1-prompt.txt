@@ -1,0 +1,26 @@
+aspect: landscape 3:2
+transparent: false
+refs:
+- refs/yukino-grid.png: the sheet to edit: six identical copies of the same face in a grid of 3 columns and 2 rows
+
+TASK: facial expression sheet. Image 1 is a grid of 3 columns and 2 rows with six IDENTICAL copies of one woman's face. Edit it so that each cell shows a different expression, changing ONLY the brows, the eyes, the mouth and the blush inside the face.
+
+CELLS (reading order)
+1. top left: unchanged, exactly as in image 1.
+2. top middle: quietly happy: a clearly visible, wider CLOSED-lip smile curving up at both corners, brows high and softly arched, eyes softened with the lower lids pushed up, distinctly pink cheeks.
+3. top right: happy and touched: warm CLOSED-lip smile, eyes narrowed to gentle smiling crescents that are still open with the iris visible, brows raised and arched, distinctly pink cheeks.
+4. bottom left: sad: brows strongly slanted with the inner ends high and close together, big wet eyes looking DOWN, upper lids half lowered, mouth clearly bent down in an unhappy arc.
+5. bottom middle: very sad, holding back tears: brows strongly slanted with the inner ends high, eyes wide and glistening with moisture along the lower lids, small trembling mouth clearly bent down at both corners.
+6. bottom right: unchanged, exactly as in image 1.
+Cells 2 to 5 must be easy to tell apart from cell 1 even when the face is only 60 pixels wide. No open mouth, no teeth, no grin in any cell.
+
+KEEP PIXEL-EXACT IN EVERY CELL (very important, the cells will be laid over each other)
+- Size, position and angle of the head; the outline of the cheeks, jaw and chin; nose; ear; neck; every hair strand, including the strands of the fringe that fall over the brows and eyes, with the same strands in front of the eyes; hair ornament; collar; clothing; background; skin color; line thickness; shading and light.
+- The chin does not move down when the mouth opens. The head does not tilt.
+- Six cells of equal size at the same places as in image 1, no gaps, no borders.
+
+STYLE: identical to image 1, cute soft bright anime, thin colored outlines, eyes with the same iris color and design. She stays an adult woman in her twenties.
+
+AVOID: text, numbers, labels, symbols, sweat drops, anger marks, tears running down, frames, moved or restyled hair, changed face shape, missing brows.
+
+FRINGE: the straight blunt fringe keeps exactly the same lower edge, the same gaps and the same strands in every cell. Where a brow moves up it disappears behind the fringe and is only faintly visible through it, exactly the way the brows in image 1 are drawn. The fringe is never cut, lifted or parted.

@@ -1,0 +1,15 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/enka-recrop.png: the picture to redraw at full detail, authority for everything: composition, size of the head, face, hair, costume, colors
+
+TASK: redraw image 1 as a crisp, clean, highly detailed final picture with the same composition, the same large head at the same place, the same face and expression, the same hair, costume, accessories, colors, light and plain light grey background.
+
+ONLY THESE CHANGES
+- The top of the flame-like ponytail is complete: every hair tip ends inside the picture, with a narrow empty margin above.
+- Her near arm (left side of the picture) is bent slightly more at the elbow so that the WHOLE gloved hand, relaxed and empty, is visible in front of her hip beside the pouch, clearly above the lower picture edge. Four fingers and one thumb, brass knuckle plates.
+- The lower picture edge cuts the figure at the upper thigh through the leather apron. No knees, no boots.
+
+STYLE: cute, soft and bright anime, thin colored outlines, two-step cel shading with smooth pastel gradients, light from the upper left front, exactly as in image 1. Adult woman in her twenties, practical fully covering clothes, modest flat chest line under the apron.
+
+AVOID: weapon or tool in the hands, extra fingers, changed face, smaller head, missing hammer charm, missing goggles, missing soot smudge, text, logos, watermark, border, second figure.

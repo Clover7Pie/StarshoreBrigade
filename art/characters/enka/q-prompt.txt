@@ -1,0 +1,44 @@
+aspect: square 1:1
+transparent: true
+refs:
+- refs/chidori-q.png: authority for pose, camera angle, head-to-body proportions, line weight and shading (a different teammate, already in use)
+- enka-p.png: authority for WHO she is: face, hair, costume, colors and accessories
+
+PURPOSE: neutral reference pose of a battle character for a jointed 2D puppet animation in an original fantasy RPG. The limbs will be animated separately later, so every limb has to be clearly readable and unobstructed.
+
+TASK
+- Image 1 is a finished battle character, a teammate. Copy from it: the exact pose, the camera angle, the size of the head compared with the body, the leg length, the line weight, the shading and the finish. The new picture must look like the next character of the same set.
+- Image 2 is the woman to draw. Translate her into that super-deformed style: same face, hair, costume pieces, colors and accessories. Do not copy the teammate's hair, clothes, scarf, bag or hair clip.
+
+CHARACTER
+- Adult woman in her mid-twenties, workshop blacksmith and fighter. Hearty, loud, generous. Athletic but slender.
+- Hair: bright crimson, pulled up into one high ponytail at the back of the head that fans out in spiky tufts like a small flame; loose strands at the temples. One light smudge of soot on her near cheek.
+- Eyes: bright orange-gold irises, strong brows.
+- Round brass-rimmed forge goggles with amber lenses pushed up on the forehead.
+- Crimson work jacket with stand collar, brass trim, charcoal lining, both sleeves rolled up to the elbows; charcoal high-neck undershirt closed up to the throat; over it a brown leather blacksmith apron with brass rivets and two buckled shoulder straps, its skirt split in the middle and ending at mid-thigh; charcoal work trousers; heavy charcoal boots with steel toe caps and brass shin plates.
+- Big charcoal leather gloves with brass knuckle plates on both hands. Tool belt with a square brass buckle, one larger pouch on the near hip, one small pouch on the far hip, small tongs and two files hanging at the front.
+- Exactly one thumb-sized iron hammer charm on a short brass chain on the near chest strap of the apron.
+
+PROPORTIONS
+- About 4 heads tall including the hair, the same as image 1: the body from chin to soles is three times the height of the head. Slim adult build with long legs. A grown woman in her twenties, never a child or toddler.
+
+POSE AND VIEW (very important, identical to image 1)
+- One single full-body figure standing upright, weight evenly on both feet. Three-quarter view facing the RIGHT side of the picture. Her own right side is the near side. Eye-level camera.
+- LEGS: both legs straight, feet placed apart with a wide, clearly empty gap between the legs from the crotch to the ground. Near leg on the left, far leg on the right. Both boots flat on the same ground line, toes pointing right.
+- NEAR ARM (her right arm): straight, stretched away from the body down and to the left at about 45 degrees, clear empty gap between arm and torso. The hand is an EMPTY closed fist, fingers curled as if around an invisible handle.
+- FAR ARM (her left arm): straight, stretched away from the body down and to the right at about 45 degrees, clear empty gap between arm and torso. The hand is open and relaxed.
+- Wind blows from the right to the left: the flame-like ponytail streams to the left behind the head, as one compact group of spiky tufts, not covering the face, the shoulder or the arm.
+- The apron skirt hangs in two flat panels to mid-thigh with a clear split in the middle; below its hem both legs and the empty gap between them are fully visible. Both pouches sit close to the hips and do not touch the arms. The hammer charm hangs fully visible on the chest.
+- Expression: a huge hearty laugh, wide open mouth with the upper teeth visible, sparkling lively eyes, strong confident brows. Warm and boisterous. Eyes open and looking to the right.
+- The whole figure is inside the frame with a small margin and fills the height of the picture.
+
+RENDERING STYLE: identical to image 1
+- Cute, bright anime look. Thin colored outlines, slightly stronger on the outer contour. Two-step cel shading with smooth gradients, light from the upper left front, clean highlights. Bold, simple, easily readable costume shapes; small details of image 2 may be simplified but none may be missing.
+- Keep the whole picture clearly BRIGHTER and warmer and light: vivid warm crimson with coral highlights, apron in light warm chestnut brown with honey highlights, charcoal parts in a soft medium warm grey-violet. No muddy, dirty or near-black areas.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel. The gaps between arms and body and between the legs are transparent too. Clean anti-aliased edges, no glow, no colored fringe, no ground shadow.
+
+AVOID
+- Any weapon or object in the hands, bent elbows, bent knees, crossed or overlapping limbs, extra fingers, mirrored or swapped sides, realistic tall proportions, a childlike look, bare midriff, bust emphasis.
+- Text, labels, logos, signature, watermark, border, other characters.

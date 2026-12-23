@@ -1,0 +1,52 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/chidori-full2.png: the figure to redraw: authority for body proportions, head size, pose, camera and costume
+- refs/style-bust.png: close-up of the same woman: authority for face, rendering style, costume details and accessories, NOT for head size, framing or hair color
+- refs/chidori-hair.png: color sample: ONLY for the warm golden blonde hair color, ignore everything else
+
+PURPOSE: final full-body standing portrait of one hero for an original fantasy RPG.
+
+TASK
+- Redraw the full-body figure of image 1 as a clean, highly detailed final picture. Keep its composition: same standing pose, same camera, same position in the frame, same body proportions and the same SMALL head size.
+- Image 2 shows the same woman up close. Use it for the exact costume details and accessories.
+- ONE single figure in the picture. No close-up, no second figure.
+
+PROPORTIONS (most important, will be measured)
+- Tall, slender, elegant adult: the total height is EIGHT times the height of the head measured from the top of the skull to the chin. In this 1536 pixel tall picture the figure is about 1390 pixels tall and the head only about 165 pixels.
+- Head width clearly narrower than the shoulders, long legs that make up more than half of the height. Slim arms, natural sized hands. Do not enlarge the head to show the face. Not chibi, not stylized short.
+
+CHARACTER
+- Adult woman in her mid-twenties, courier and swordswoman of a harbor guild. Cheerful, impatient, brave.
+- Hair: warm light golden blonde, short and asymmetrical with pointed strands, jaw length on HER LEFT side. On HER RIGHT side (near side) one single long braid from behind the ear down over the front of the shoulder, fading into teal green toward the end, tied with a gold ring. One gold lightning-bolt hair clip above the near ear.
+- Eyes: large amber gold irises.
+- Cropped white courier jacket with lavender shadows and gold piping, high standing collar with navy lining; navy high-neck vest with small gold buttons; dark navy trousers; brown leather knee-high boots, each with one buckled strap; one polished steel forearm guard with gold rims on HER LEFT forearm only (the far arm); brown leather satchel at her near hip on a strap across the chest; brown belt with a round cyan-glowing communicator and a square gold buckle.
+- One bright yellow scarf around the neck with exactly two long tails that stream to the left, each tail end cut into lightning zigzags.
+
+CHANGES COMPARED WITH IMAGE 1
+- The sword is completely gone. Her near hand is empty and relaxed, open, a little away from the thigh.
+- The hair color is the warm golden blonde of image 3, in a light and airy version, instead of cream white. The braid still fades into teal green.
+- Everything else about her design stays exactly as it is.
+
+FACE (small in the picture but cleanly drawn), built like the close-up in image 2
+- Round soft face with gently full cheeks and a small soft rounded chin, BIG bright round eyes with clear iris detail and round highlights, tiny nose, faint warm blush. An adult woman in her twenties.
+- Expression: bright cheerful open smile, lively eyes.
+
+POSE AND CAMERA
+- Three-quarter view facing the RIGHT side of the picture; her own right arm is the near arm on the left. Straight eye-level camera without perspective distortion.
+- Relaxed confident stance, feet slightly apart, far hand on her hip, near arm hanging relaxed with an open empty hand.
+- Both hands are EMPTY and well drawn: four fingers and one thumb each. Both arms, both hands, both legs and both boots are clearly visible.
+
+FRAMING
+- Everything from the highest strand of hair to the soles of both boots is inside the frame, with clear empty margin on all four sides. Both long scarf tails and their zigzag ends are completely inside the frame on the left.
+- Perfectly plain flat light grey background. No ground, no ground shadow.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 2
+- Thin, soft, colored outlines. Two-step cel shading with smooth pastel gradients. Soft key light from the upper LEFT front, light airy colors, clean highlights.
+- Light, clean, sunny colors.
+
+AVOID
+- Any weapon, tool or object in the hands, any sword or scabbard. Cropped hair or boots, extra fingers, extra limbs, duplicated or missing accessories.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, bare thighs, skin-tight clothing, sexualized pose, childlike look.
+- A second forearm guard, a second braid, more than two scarf tails.
+- Text, letters, logos, signature, watermark, border, second figure.

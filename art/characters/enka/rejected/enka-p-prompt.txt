@@ -1,0 +1,53 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/style.png: authority for rendering style, face construction, line weight and body proportions (a different teammate)
+- refs/enka-design.png: authority for WHO she is: her hair, costume, colors and accessories
+
+PURPOSE: final full-body standing portrait of one hero for an original fantasy RPG.
+
+TASK
+- Image 2 is the approved design sheet of the woman to draw. Keep her identity, hairstyle, every costume piece and every accessory from image 2, with the improvements listed below.
+- Image 1 is a finished teammate. Take the rendering style from it: face construction, line weight, shading, brightness, body proportions. She is a different person, do not copy her hair, clothing, scarf, bag or sword.
+- Draw ONE single full-body figure. Do not repeat the sheet layout: no bust close-up, no second figure.
+
+CHARACTER
+- Adult woman in her mid-twenties, workshop blacksmith and fighter. Hearty, loud, generous. Athletic but slender.
+- Hair: bright crimson, pulled up into one high ponytail at the back of the head that fans out in spiky tufts like a small flame; loose strands at the temples. One light smudge of soot on her near cheek.
+- Eyes: bright orange-gold irises, strong brows.
+- Round brass-rimmed forge goggles with amber lenses pushed up on the forehead.
+- Crimson work jacket with stand collar, brass trim, charcoal lining, both sleeves rolled up to the elbows; charcoal high-neck undershirt closed up to the throat; over it a brown leather blacksmith apron with brass rivets and two buckled shoulder straps, its skirt split in the middle and ending at mid-thigh; charcoal work trousers; heavy charcoal boots with steel toe caps and brass shin plates.
+- Big charcoal leather gloves with brass knuckle plates on both hands. Tool belt with a square brass buckle, one larger pouch on the near hip, one small pouch on the far hip, small tongs and two files hanging at the front.
+- Exactly one thumb-sized iron hammer charm on a short brass chain on the near chest strap of the apron.
+
+IMPROVEMENTS COMPARED WITH IMAGE 2
+- Rounder, softer face and bigger eyes, as in image 1. The laugh and the strong brows stay.
+- Much brighter and lighter colors overall.
+- The complete ponytail is inside the picture, with empty space above it and beside it.
+
+FACE: same face construction as the close-up in image 1
+- Round soft face with gently full cheeks and a small soft chin, big bright eyes with clear iris detail and round highlights, tiny nose, faint warm blush. She clearly reads as an adult woman in her twenties.
+- Her own expression: a huge hearty laugh, wide open mouth with the upper teeth visible, sparkling lively eyes, strong confident brows. Warm and boisterous.
+
+BODY
+- Slender, elegant adult, about 8 heads tall, exactly like the full-body figure in image 1: small head, long legs, natural shoulders. Not chibi.
+- The chest is modest and the clothing over it is cut flat and plain, no bust emphasis. Everything is practical, cool-looking and fully covering.
+
+POSE AND CAMERA
+- Three-quarter view facing the RIGHT side of the picture, so her own right arm is the near arm on the left of the picture. Straight eye-level camera, no perspective distortion, the same camera as the full-body figure in image 1.
+- Feet planted wide apart, far hand on her hip, near arm hanging relaxed and slightly away from the body with an open hand, chest proud.
+- Both hands are EMPTY and well drawn: four fingers and one thumb each.
+- Both arms, both hands, both legs and both boots are clearly visible.
+
+FRAMING
+- The whole figure from the highest strand of hair to the soles of both boots is inside the frame. She takes up about 88 percent of the picture height, with clear empty margin on all four sides. 
+- Perfectly plain flat light grey background, exactly like image 1. No ground, no shadow on the ground.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 1
+- Thin, soft, colored outlines of the same thickness as image 1. Two-step cel shading with smooth pastel gradients. Soft key light from the upper LEFT front, light airy colors, clean highlights.
+- Keep the whole picture clearly BRIGHTER and warmer than image 2: vivid warm crimson with coral highlights, apron in light warm chestnut brown with honey highlights, charcoal parts in a soft medium warm grey-violet. No muddy, dirty or near-black areas.
+
+AVOID
+- Any weapon, tool or object in the hands, any sword, scabbard or hammer weapon. Cropped hair, cropped boots, extra fingers, extra limbs, duplicated or mirrored accessories.
+- Bare cleavage, bare midriff, bare thighs, skin-tight clothing, sexualized pose, childlike look, big bobble head.
+- Text, letters, labels, logos, signature, watermark, border, second figure, close-up.
