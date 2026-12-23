@@ -1,0 +1,20 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1672 x 941)
+transparent: true
+refs:
+- refs/base-flat.png: the picture to edit; its plain grey background stands for transparency
+
+PURPOSE: layer without the weapon for the animation of input image 1. The new picture will be laid exactly on top of input image 1, and a program will put other swords into the hand, so everything must line up to the pixel.
+
+EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face and expression, the same hair strands, braid, scarf tails, clothing, belt, satchel and steel guard, the same line thickness, the same colors and the same light.
+
+THE ONLY CHANGE: the sword is completely gone.
+- Remove the blade, the zigzag gold guard, the navy grip above the index finger, the navy grip below the little finger and the gold pommel.
+- HER BIG FIST stays exactly as it is: same four curled fingers, same thumb, same nails, same outline, same position. It is now closed around nothing, as if it held an invisible stick. At the top, where the grip came out between index finger and thumb, there is now simply the skin of the hand: the back edge of the curled index finger and the palm behind it, with soft shadow. At the bottom, below the little finger, there is the normal lower edge of the fist with its outline.
+- Paint what the sword was hiding, continuing the existing lines and folds: the gold-trimmed cuff and the white sleeve behind the fist, and the brown satchel with its strap and buckle and the navy trousers behind the pommel at the bottom.
+- Where the blade was in front of nothing, there is only transparency.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, the same cut-out silhouette as in input image 1.
+
+AVOID
+- Any change of pose, crop, scale, position, hair, face, clothing or color. Any rest of the sword, a stick, a tube, a hole through the fist, an open hand, extra fingers, an object in the hand, light effects, text, watermark, border, white outline, halo.

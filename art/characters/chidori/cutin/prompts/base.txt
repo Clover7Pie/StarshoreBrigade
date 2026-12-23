@@ -1,0 +1,41 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/face.png: the approved heroine: authority for face, hair, costume, accessories, colors, linework and rendering style; do not copy its pose or its background
+- refs/full.png: the same heroine full body: authority for body proportions and for which accessory is on which side; do not copy its pose
+- refs/sword1.png: her sword seen from the side: authority for the design of the sword
+
+PURPOSE: dramatic close-up picture shown for a moment when the heroine of an original fantasy RPG releases her strongest sword technique. Later the sword will be exchanged by a program, so the sword must stay clear of her face and body.
+
+TASK: draw the woman of image 1 in the new action pose described below, from the hips up, wide landscape picture, strong dynamic perspective.
+
+CHARACTER (design is fixed)
+- Adult woman in her mid-twenties, courier and swordswoman of a harbor guild. Brave, impatient, bright.
+- Warm light golden blonde short asymmetrical hair with pointed strands, big amber gold eyes. On HER RIGHT side (left in the picture) one long braid from behind the ear, fading into teal green, tied with a gold ring, and one gold lightning-bolt hair clip above the ear.
+- Cropped white courier jacket with lavender shadows and gold piping, high standing collar with navy lining, navy high-neck vest with small gold buttons, brown strap across the chest, brown belt with a round cyan-glowing communicator and a square gold buckle, brown leather satchel at her right hip, dark navy trousers. One polished steel forearm guard with gold rims on HER LEFT forearm only (right in the picture).
+- One bright yellow scarf around the neck with exactly two long tails, each tail end cut into lightning zigzags.
+
+POSE (most important)
+- She lunges toward the viewer, upper body leaning forward and tilted, shoulders diagonal, coiled energy just before the strike.
+- HER RIGHT ARM (left in the picture) is thrust forward toward the viewer and down to the lower left. The camera is close to this hand, so the FIST IS LARGE in the foreground, about as large as her face, while the shoulder is smaller and further back.
+- The right fist holds ONE sword, one-handed, upright and diagonal: the pommel points to the lower right, the blade rises from the fist to the UPPER LEFT corner of the picture. The blade tip leans toward the viewer, so the blade becomes slightly wider toward the tip. The whole sword from pommel to tip is inside the frame.
+- We look at the FRONT OF THE FIST: the four fingers are wrapped around the grip side by side IN FRONT of it, all four knuckles and fingers clearly visible, the thumb closes over them from the right side. The grip is visible only as a short piece above the index finger, below the guard, and the pommel below the little finger.
+- The blade stands completely free against the empty background in the left third of the picture. It does not touch or cover the face, hair, braid, scarf or torso. Clear empty space around the guard and the blade.
+- HER LEFT ARM (right in the picture) is pulled back and bent, hand open with tense spread fingers, the steel guard clearly visible.
+- Head slightly right of the picture center in the upper half, completely unobstructed, face turned toward the viewer, three-quarter view, chin low.
+- Strong wind blows from the left to the right: hair strands, braid and both scarf tails stream to the RIGHT. The two scarf tails fly in big clear S-curves into the empty upper right area, separated from each other and from the hair. The braid swings to the right in front of her chest, well below the chin.
+
+EXPRESSION: fierce and confident. Sharp focused amber eyes looking straight at the viewer, brows drawn down, determined small grin with closed teeth.
+
+SWORD: exactly the design of image 3: straight slim polished steel blade with one glowing cyan line along the middle, gold guard shaped like a zigzag lightning bolt, grip wrapped in dark navy leather, small gold pommel. The blade is about four times as long as the fist is wide.
+
+RENDERING STYLE: identical to image 1. Cute, soft and bright anime. Thin, soft, colored outlines, two-step cel shading with smooth pastel gradients, soft key light from the upper LEFT, light airy sunny colors, clean highlights. Very clean, highly detailed face and hands.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between arm and body, between hair strands and between the scarf tails. Clean anti-aliased edges, no glow, no colored fringe, no white outline, no shadow, no speed lines, no effects.
+
+AVOID
+- Sword in front of face or body, second weapon, scabbard, two-handed grip, broken or bent blade, cropped blade tip, blurred parts, motion blur.
+- Extra fingers, missing fingers, thumb on the wrong side, extra limbs, second braid, more than two scarf tails, forearm guard on the wrong arm.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, sexualized pose, childlike look.
+- Text, letters, logos, signature, watermark, border, second figure.
