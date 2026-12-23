@@ -2,8 +2,8 @@
   "名字": "焰華",
   "階段": "第一階段（大立繪、Q 版母圖）主控已通過；第二階段（半身立繪、六種表情）等待確認",
   "原圖": {
-    "大立繪": ".scratch/anime-overhaul/art-src/characters/final/enka-portrait.png",
-    "Q版": ".scratch/anime-overhaul/art-src/characters/final/enka-q.png"
+    "大立繪": ".scratch/anime-overhaul/art-src/characters/final/homura-portrait.png",
+    "Q版": ".scratch/anime-overhaul/art-src/characters/final/homura-q.png"
   },
   "量測方法": "（鞋底最低點－頭骨頂）÷（下巴－頭骨頂），放大標尺規後人工判讀；頭骨頂含貼頭的頭髮，不含馬尾、翹起的髮絲和護目鏡",
   "大立繪": {
@@ -52,7 +52,7 @@
     "Q 版比千鳥高 0.2 頭身，頭略小；主控決定不重畫。"
   ],
   "第二階段": {
-    "成品": ".scratch/anime-overhaul/art-src/characters/final/enka-bust-<normal|happy|angry|surprised|sad|closed>.png",
+    "成品": ".scratch/anime-overhaul/art-src/characters/final/homura-bust-<normal|happy|angry|surprised|sad|closed>.png",
     "尺寸": "1024x1536",
     "半身頭高約px": 420,
     "做法": "六格相同的臉一次改成表情表，逐格對位校色後，只把五官範圍羽化貼回半身底圖；一般表情就是底圖。對位資料在 faces-align.json。",
