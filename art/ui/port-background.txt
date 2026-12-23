@@ -1,0 +1,18 @@
+港口背景（1672×941，1 張，第一次就採用）。參考圖：巨蟹海灘背景，只參考畫法和光線。
+
+PURPOSE: home-base background for an original bright fantasy adventure RPG. The interface and a large character will be layered on top later.
+
+SCENE
+- A lively seaside harbor town on a sunny morning, seen at eye level from a wide pale stone plaza. Four clearly different landmark buildings stand around the plaza, two on the left and two on the right, all of them completely inside the picture, large, easy to recognize as silhouettes, and not overlapping each other much.
+- FAR LEFT: an adventurers' guild hall. Tall white plaster and dark timber house, steep deep-blue tiled roof, big arched double door with warm light inside, long plain blue cloth pennants, a big brass crossed-swords ornament above the door.
+- LEFT OF CENTER, a little farther back: a blacksmith workshop. Low sturdy red-brick house, rounded orange-red roof, fat stone chimney with soft white smoke, wide open front with a glowing orange furnace, an anvil outside.
+- RIGHT OF CENTER, a little farther back: a small museum library. Round cream stone building with a green copper dome and tall arched windows, an open-book ornament of brass above the door.
+- FAR RIGHT: a wooden dock with an elegant white and teal sailing ship moored at it, cream sails half furled, a wooden crane, coils of rope, brass lanterns.
+- CENTER: the gap between the left and right buildings is open. Through it we see calm turquoise sea, a small white lighthouse far away and big soft clouds. Keep the center simple and bright.
+- The lower quarter of the picture is only the empty pale stone plaza with a few broad soft shadows. The top sixth is only sky.
+
+RENDERING STYLE
+- Clean bright anime game background, clear painted shapes, crisp but thin colored outlines on the buildings, soft gradients, cheerful saturated roofs, light from the upper left, gentle depth haze on far things.
+
+AVOID
+- Any person, animal, or creature, any letters, numbers, writing or readable signs, logos, signature, watermark, border, interface elements, dark mood, photorealism.

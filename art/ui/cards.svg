@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<!-- 由 make-cards.mjs 產生，請改產生器。牌面 88×106，圖案取自 icons.svg。 -->
+<defs>
+<clipPath id="c-face"><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z"/></clipPath>
+<linearGradient id="c-rim" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#ffeec2"/><stop offset="1" stop-color="#d79a3a"/></linearGradient>
+<linearGradient id="c-gold" x2=".3" y2="1"><stop stop-color="#fffbd8"/><stop offset=".4" stop-color="#ffc93d"/><stop offset=".6" stop-color="#a65b10"/><stop offset="1" stop-color="#ffe184"/></linearGradient>
+<linearGradient id="c-gloss" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+<linearGradient id="c-fire" x2=".25" y2="1"><stop stop-color="var(--fire-hi)"/><stop offset=".28" stop-color="var(--fire)"/><stop offset="1" stop-color="var(--fire-lo)"/></linearGradient>
+<linearGradient id="c-ice" x2=".25" y2="1"><stop stop-color="var(--ice-hi)"/><stop offset=".28" stop-color="var(--ice)"/><stop offset="1" stop-color="var(--ice-lo)"/></linearGradient>
+<linearGradient id="c-thunder" x2=".25" y2="1"><stop stop-color="var(--thunder-hi)"/><stop offset=".28" stop-color="var(--thunder)"/><stop offset="1" stop-color="var(--thunder-lo)"/></linearGradient>
+<linearGradient id="c-dark" x2=".25" y2="1"><stop stop-color="var(--dark-hi)"/><stop offset=".28" stop-color="var(--dark)"/><stop offset="1" stop-color="var(--dark-lo)"/></linearGradient>
+<linearGradient id="c-fifth" x2=".25" y2="1"><stop stop-color="var(--fifth-hi)"/><stop offset=".28" stop-color="var(--fifth)"/><stop offset="1" stop-color="var(--fifth-lo)"/></linearGradient>
+</defs>
+<symbol id="card-fire" viewBox="1 1 86 105">
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--fire-lo)"/><path d="M10 2H78L86 10V92L78 100H10L2 92V10Z" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#c-rim)"/><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z" fill="url(#c-fire)"/>
+<g clip-path="url(#c-face)"><path d="M4 88Q14 70 24 86 34 66 44 86 54 66 64 86 74 70 84 88V100H4Z" fill="var(--fire-hi)" opacity=".42"/></g>
+<path d="M44 17C60 17 71 30 71 47 71 64 59 76 44 76S17 64 17 47C17 30 28 17 44 17Z" fill="var(--fire-lo)" opacity=".6"/><path d="M44 17C60 17 71 30 71 47 71 64 59 76 44 76S17 64 17 47C17 30 28 17 44 17Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-fire" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--fire)"><use href="#i-fire" x="15" y="18" width="58" height="58"/></g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>
+<symbol id="card-ice" viewBox="1 1 86 105">
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--ice-lo)"/><path d="M10 2H78L86 10V92L78 100H10L2 92V10Z" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#c-rim)"/><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z" fill="url(#c-ice)"/>
+<g clip-path="url(#c-face)"><path d="M4 4H36L4 44ZM84 98V56L50 98ZM4 98 20 74 28 98Z" fill="var(--ice-hi)" opacity=".5"/></g>
+<path d="M44 14 72 30V63L44 79 16 63V30Z" fill="var(--ice-lo)" opacity=".6"/><path d="M44 14 72 30V63L44 79 16 63V30Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-ice" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--ice)"><use href="#i-ice" x="15" y="18" width="58" height="58"/></g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>
+<symbol id="card-thunder" viewBox="1 1 86 105">
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--thunder-lo)"/><path d="M10 2H78L86 10V92L78 100H10L2 92V10Z" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#c-rim)"/><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z" fill="url(#c-thunder)"/>
+<g clip-path="url(#c-face)"><path d="M4 20 16 12 12 24 28 14 24 4H4ZM84 74 70 84 74 72 58 88 62 98H84Z" fill="#fff" opacity=".55"/></g>
+<path d="M44 11 79 46.500 44 82 9 46.500Z" fill="var(--thunder-lo)" opacity=".62"/><path d="M44 11 79 46.500 44 82 9 46.500Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-thunder" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--thunder)"><use href="#i-thunder" x="15" y="18" width="58" height="58"/></g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>
+<symbol id="card-dark" viewBox="1 1 86 105">
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--dark-lo)"/><path d="M10 2H78L86 10V92L78 100H10L2 92V10Z" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#c-rim)"/><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z" fill="url(#c-dark)"/>
+<g clip-path="url(#c-face)"><g fill="none" stroke="var(--dark-hi)" stroke-width="2.500" opacity=".5"><circle cx="8" cy="96" r="14"/><circle cx="8" cy="96" r="24"/><circle cx="8" cy="96" r="34"/><circle cx="80" cy="8" r="12"/><circle cx="80" cy="8" r="21"/></g></g>
+<path d="M18 20H70V72H18Z" fill="var(--dark-lo)" opacity=".6"/><path d="M18 20H70V72H18Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-dark" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--dark)"><use href="#i-dark" x="15" y="18" width="58" height="58"/></g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>
+<symbol id="card-fifth" viewBox="1 1 86 105">
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--fifth-lo)"/><path d="M10 2H78L86 10V92L78 100H10L2 92V10Z" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#c-gold)"/><path d="M13 6H75L82 13V88L75 95H13L6 88V13Z" fill="url(#c-fifth)"/>
+<g clip-path="url(#c-face)"><path d="M4 80Q14 72 24 80T44 80 64 80 84 80V86Q74 94 64 86T44 86 24 86 4 86ZM4 92Q14 84 24 92T44 92 64 92 84 92V100H4Z" fill="var(--fifth-hi)" opacity=".5"/></g>
+<path d="M10 46C18 26 30 16 44 16S70 26 78 46C70 66 58 77 44 77S18 66 10 46Z" fill="var(--fifth-lo)" opacity=".6"/><path d="M10 46C18 26 30 16 44 16S70 26 78 46C70 66 58 77 44 77S18 66 10 46Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-tide" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--fifth)"><use href="#i-tide" x="15" y="18" width="58" height="58"/></g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>
+</svg>
