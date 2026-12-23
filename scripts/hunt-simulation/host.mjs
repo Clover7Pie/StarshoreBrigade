@@ -84,21 +84,32 @@ function documentForSimulation() {
 export function seatControls(document, seat) {
   const pane = document.getElementById('lane' + seat), hand = pane.querySelector('.palm');
   const path = document.querySelectorAll('#link path')[seat];
+  const click = index => hand.dispatch('click', { detail: 0, target: { closest: () => ({ dataset: { i: String(index) } }) } });
+  // 可以求援時，按鈕會清掉選牌線並等玩家點牌。
+  function aim() {
+    const before = path.cleared;
+    pane.querySelector('.help').onclick();
+    return path.cleared !== before;
+  }
   return {
+    aim,
+    // 正在出招時點牌沒有反應，不會留下選到一半的牌。
+    pair(a, b) { click(a); click(b); },
+    active() { pane.querySelector('.active').onclick(); },
+    ward() { pane.querySelector('.charm').onclick(); },
+    finish() { pane.querySelector('.accept').onclick(); },
     // 戰鬥程式接受後會把焦點移回手牌，以此判斷是否成立。
     continuePairing() {
       const before = hand.focused;
       pane.querySelector('.continue').onclick();
       return hand.focused > before;
     },
-    // 可以求援時，按鈕會清掉選牌線並等玩家點牌。點了不存在的牌就再按一次取消。
-    aid(index, done) {
-      const before = path.cleared, help = pane.querySelector('.help');
-      help.onclick();
-      if (path.cleared === before) return false;
-      hand.dispatch('click', { detail: 0, target: { closest: () => ({ dataset: { i: String(index) } }) } });
+    // 點了不存在的牌就再按一次取消。
+    aid(index, done, aimed = false) {
+      if (!aimed && !aim()) return false;
+      click(index);
       if (done()) return true;
-      help.onclick();
+      if (!aimed) aim();
       return false;
     },
     settle() { pane.querySelector('.hint').onclick(); },
@@ -112,6 +123,8 @@ export function virtualClock() {
   const tasks = new Map();
   return {
     get time() { return now; },
+    // 還有這一刻到期、尚未執行的排程。
+    get due() { return [...tasks.values()].some(task => task.at <= now); },
     setTimeout(task, ms = 0) {
       const key = ++id;
       tasks.set(key, { at: now + Math.max(0, ms), task });

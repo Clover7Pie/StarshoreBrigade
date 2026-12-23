@@ -20,7 +20,7 @@ if (values.help) {
     'npm run test:hunt-sim -- --config 設定.json',
     'npm run test:hunt-sim -- --replay 紀錄.json --index 0',
     'npm run test:hunt-sim -- --baseline　和舊版打法基準逐局比對，指出第一個不同的局、波次與指令',
-    '　加 --only retry/ 只比對名稱以此開頭的局，加 --engine frozen 改用凍結版重跑，加 --record 由凍結版重新錄製',
+    '　加 --only retry/ 只比對名稱以此開頭的局，加 --engine core 比對新戰鬥核心，加 --engine frozen 改用凍結版重跑，加 --record 由凍結版重新錄製',
     '可重複指定 --boss 與 --crew；預設每隻自動收錄的首領各跑 1、2、3、4 人一場。',
     '百場以上預設用至多四個工作執行緒；可用 --jobs 1 逐場執行。',
   ].join('\n'));
@@ -30,7 +30,7 @@ if (values.help) {
 if (values.baseline) {
   if (values.record) console.log(JSON.stringify(await recordBaseline(console.log), null, 2));
   const engine = values.engine ?? (values.record ? 'frozen' : 'current');
-  if (!['current', 'frozen'].includes(engine)) throw Error('比對對象須為 current 或 frozen');
+  if (!['current', 'core', 'frozen'].includes(engine)) throw Error('比對對象須為 current、core 或 frozen');
   const result = await checkBaseline({ engine, only: values.only, ...(values.jobs ? { jobs: Number(values.jobs) } : {}) });
   console.log(result.games + ' 局，' + result.different.length + ' 局不同，' + result.millis + ' ms');
   if (result.difference) console.log(result.difference.text);

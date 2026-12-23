@@ -12,6 +12,7 @@ const groups = ['matrix', 'loadouts', 'styles', 'manual', 'aid', 'continue', 're
 // 凍結版連同模擬器一起保存，之後改 src 或改模擬器都不影響它。
 const runners = {
   current: new URL('./runner.mjs', import.meta.url).href,
+  core: new URL('./core-runner.mjs', import.meta.url).href,
   frozen: new URL('frozen/scripts/hunt-simulation/runner.mjs', folder).href,
 };
 const groupOf = id => id.split('/')[0];
@@ -68,7 +69,7 @@ async function runAll({ engine, compiled, items, jobs = Math.min(4, availablePar
   return ready;
 }
 
-// 逐局重跑並比對。engine 可選目前的 src 或凍結版，compiled 可換成測試用的改動版本。
+// 逐局重跑並比對。engine 可選目前的戰鬥頁、新戰鬥核心或凍結版，compiled 可換成測試用的改動版本。
 export async function compareBaseline({ engine = 'current', compiled, records, jobs } = {}) {
   const began = performance.now(), items = records ?? await readRecords();
   if (!items.length) throw Error('沒有相符的基準');
