@@ -170,7 +170,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   // ── 演出清單 ──
   let entries: Show = [], seen: BattleState, rival = noRivalChange();
   function takeChange() {
-    const now = state(), change = changeBetween(seen, now, rival);
+    // 傳出去的是複本。畫面就地修改也不會影響下一次比對。
+    const now = state(), change = structuredClone(changeBetween(seen, now, rival));
     seen = now; rival = noRivalChange();
     return change;
   }
@@ -842,10 +843,14 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       const accepted = perform(command);
       return { accepted, show: flush() };
     },
-    /** 推進規則時間，傳回這段期間發生的事。不給長度就只做下一件排定的事。 */
+    /**
+     * 推進規則時間，傳回這段期間發生的事。不給長度就推進到下一件排定的事。
+     * 同一時刻到期的一次做完，指令才一定排在它們之後，只憑時刻就能重播。
+     */
     advance(ms?: number): Show {
+      if (ms !== undefined && !Number.isFinite(ms)) throw RangeError('推進的時間須為有限的數字');
       const end = ms === undefined ? nextTask()?.at ?? time : time + Math.max(0, ms);
-      for (let task = nextTask(); task && task.at <= end; task = ms === undefined ? undefined : nextTask()) runTask(task);
+      for (let task = nextTask(); task && task.at <= end; task = nextTask()) runTask(task);
       time = end;
       return flush();
     },

@@ -175,6 +175,14 @@ describe('規則時間', () => {
     expect(battle.state()).toEqual(before);
     expect(battle.time).toBe(0);
   });
+
+  test('推進的時間不是有限數字就報錯，戰鬥還能繼續', () => {
+    const battle = createBattle(setupFor('crab', 2, 1, false)), before = battle.snapshot();
+    for (const ms of [NaN, Infinity, -Infinity]) expect(() => battle.advance(ms)).toThrow('有限的數字');
+    expect(battle.snapshot()).toEqual(before);
+    expect(() => restoreBattle(before, [{ kind: 'next' } as TimedCommand])).toThrow('有限的數字');
+    expect(finish(battle).state.phase).toBe('end');
+  });
 });
 
 describe('快照', () => {
@@ -218,6 +226,21 @@ describe('快照', () => {
     }
   });
 
+  // 好幾席常在同一毫秒播完。指令只記時刻，重做時必須停在同一個先後順序。
+  test.each(bossIds)('%s 每次停下時，用波初快照重做到同一刻，戰況與排程都相同', boss => {
+    const battle = createBattle(setupFor(boss, 3, 2)), snapshot = stored(battle), log: Log = { show: [], commands: [] };
+    let checked = 0;
+    finish(battle, { waveLimit: 2, log, between(now) {
+      expect(now.nextIn).not.toBe(0);
+      const rebuilt = restoreBattle(snapshot, log.commands);
+      rebuilt.advance(now.time - rebuilt.time);
+      expect(text(rebuilt.snapshot())).toBe(text(now.snapshot()));
+      checked++;
+      return now;
+    } });
+    expect(checked).toBeGreaterThan(10);
+  });
+
   test('版本不符的快照不能還原', () => {
     const snapshot = stored(createBattle(setupFor('crab', 1, 1)));
     expect(() => restoreBattle({ ...snapshot, version: 0 })).toThrow('版本不符');
@@ -245,6 +268,23 @@ describe('指令', () => {
     const battle = createBattle(setupFor('frost', 2, 1)), copy = battle.state();
     copy.rows[0].hand[0].color = 9; copy.rivalCards.length = 0; copy.encounter.flags.x = 1;
     expect(battle.state()).toEqual(createBattle(setupFor('frost', 2, 1)).state());
+  });
+
+  test('演出清單是複本，就地改動它不影響之後的清單', () => {
+    const wreck = (value: unknown) => {
+      if (Array.isArray(value)) { value.forEach(wreck); value.length = 0; }
+      else if (value && typeof value === 'object') for (const key of Object.keys(value)) {
+        const record = value as Record<string, unknown>;
+        wreck(record[key]); if (typeof record[key] !== 'object') delete record[key];
+      }
+    };
+    const play = (spoil: boolean) => {
+      const battle = createBattle(setupFor('crab', 4, 1, false)), seen: string[] = [];
+      if (spoil) wreck(battle.opening);
+      while (battle.state().phase !== 'end') { const show = battle.advance(); seen.push(text(show)); if (spoil) wreck(show); }
+      return seen;
+    };
+    expect(play(true)).toEqual(play(false));
   });
 
   test('換手和倒下後的重試都由指令決定，打贏後不能再下一波', () => {
