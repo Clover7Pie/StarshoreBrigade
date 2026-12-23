@@ -6,7 +6,7 @@ const simulator = await createSimulator(workerData.compiled);
 let explained = false;
 for (const [index, item] of workerData.items) {
   const result = await simulator.run(item.events ? inputOf(item) : item.input, { trace: false, events: true });
-  const record = packResult(item.id, result), counts = tally(result);
+  const record = packResult(item.id, result), counts = tally(result, simulator.catalog);
   if (!item.events) {
     parentPort.postMessage({ index, record, counts });
     continue;

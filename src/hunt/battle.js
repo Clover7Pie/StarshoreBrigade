@@ -2492,14 +2492,26 @@ $('demos').onclick=e=>{
   if(b&&!b.disabled){unlock();void demo(patterns[+b.dataset.demo])}
 };
 $('keys').textContent=online?'A／D 或 ←／→ 移動　　空白或 Enter 選牌　　數字 1 出招':['1P A／D 空白','2P ←／→ Enter','3P J／L K','4P F／H G'].slice(0,crew).join('　　')+'　　數字 '+(crew===1?'1':'1～'+crew)+' 出招';
+// 完整的規則狀態，供模擬器比對新舊戰鬥。只輸出具名的純資料，不含選牌、提示等畫面狀態。
 function simulationState(){
   return {
     wave,phase,boss,total,aid,paid,settled,flawless,rival:dragonCards.length,
     attack:{id:action.id,title:action.title,form:action.form,size:action.size,bonus:action.bonus},
     next:{id:nextSpell().id,form:nextSpell().form,size:nextSpell().size},
+    manualSeats:players.filter(p=>!p.auto).map(p=>p.id),busySeats:players.filter(p=>p.playing>0).map(p=>p.id),
+    best,brokenBy,moonHits:[...landed.keys()],scattered,burnt,teamHit,roarLoss,
+    rivalCards:dragonCards.slice(),rivalKept:oldCount,drawn:huntWave.drawn,
+    encounter:{form:encounter.form,wave:encounter.wave,pairs:encounter.pairs.slice(),counts:encounter.counts.slice(),
+      pending:encounter.pending.slice(),flags:{...encounter.flags}},
     rows:players.map(p=>({cards:p.row.slice(),marks:encounter.rows[p.id].map(card=>card.mark?.label??null),
       health:p.health,charge:p.charge,defense:p.defense,power:p.power,counter:p.counter,ward:p.ward,
-      state:p.state,pairs:p.left,loss:p.loss,cpuStyle:p.cpuStyle})),
+      state:p.state,pairs:p.left,loss:p.loss,cpuStyle:p.cpuStyle,
+      hand:encounter.rows[p.id].map(({id,color,mark})=>({id,color,mark:mark?{...mark}:null})),
+      continuing:p.continuing,chain:p.chain,peak:p.peak,line:p.line,moves:p.moves.length,
+      enraged:p.enraged,chances:p.chances,progress:p.progress,effective:p.effective,healed:p.healed,
+      frostIce:p.frostIce,fireRemoved:p.fireRemoved,broken:p.broken,extraLoss:p.extraLoss,blocked:p.blocked,
+      shellUsed:p.shellUsed,blessingStreak:p.blessingStreak,blessingHealed:p.blessingHealed,
+      resonanceGain:p.resonanceGain,carry:p.damageWave.carry.slice()})),
   };
 }
 if(simulation)simulation.attach({

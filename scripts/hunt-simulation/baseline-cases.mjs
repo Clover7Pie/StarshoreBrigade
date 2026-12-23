@@ -1,3 +1,4 @@
+import { tally } from './baseline-format.mjs';
 import { createPilot, mix } from './baseline-pilot.mjs';
 
 // 基準要錄哪些局。全部用「完整演出」：電腦席位等動畫播完才想下一步，節奏不同勝負就會不同。
@@ -50,14 +51,19 @@ const rescued = result => result.options.retryWaves.some(wave => {
   return after && fallen(before) && !fallen(after);
 });
 
-function* manual({ bosses, catalog }) {
-  const { heroIds, passiveIds } = catalog, swords = Object.keys(catalog.swords);
+// 劍與被動依序輪替。每一批情境各數各的，增加情境才不會改到前面已經錄好的編成。
+function seating({ heroIds, passiveIds, swords }) {
+  const weapons = Object.keys(swords);
   let n = 0;
-  const seats = (crew, seed, everyone) => Array.from({ length: crew }, (_, i) => {
+  return (crew, seed, everyone) => Array.from({ length: crew }, (_, i) => {
     n++;
-    return { hero: pick(heroIds, i + seed), weapon: pick(swords, n), passive: pick(passiveIds, n),
+    return { hero: pick(heroIds, i + seed), weapon: pick(weapons, n), passive: pick(passiveIds, n),
       control: everyone || i === seed % crew ? 'manual' : 'cpu' };
   });
+}
+
+function* manual({ bosses, catalog }) {
+  const seats = seating(catalog);
   const waves = [1, 2, 3, 4, 5, 6, 7, 8];
   for (const boss of bosses) for (const crew of crews) {
     for (const [k, name] of ['solo', 'team'].entries()) {
@@ -83,6 +89,34 @@ function* manual({ bosses, catalog }) {
   }
 }
 
+// 不該成立的指令、戰鬥中換手，以及沒有可配的牌時收招。
+function* judged({ bosses, catalog }) {
+  const seats = seating(catalog);
+  for (const [b, boss] of bosses.entries()) for (const crew of crews) {
+    // 一半的局有電腦席位，試著替它們下指令。
+    const everyone = crew === 1 || (b + crew) % 2 === 0;
+    yield { group: 'reject', boss, crew, first: 1001, team: seed => seats(crew, seed, everyone), autoFollow: b % 3 > 0,
+      probing: true, accept: (result, times) => times('試錯 條件不符 拒絕') > 5 && times('試錯 正在出招 拒絕') > 0 &&
+        (everyone || times('試錯 電腦席位 拒絕') > 0) &&
+        result.events.every(event => event.type !== 'probe' || !event.accepted) && !times('試錯 戰況改變') };
+  }
+  // 1P 不能換手，其他席位從電腦或手動開始，戰鬥中再換。
+  const drivers = (crew, seed, mates) => seats(crew, seed).map((seat, i) => ({ ...seat, control: i ? mates : 'manual' }));
+  for (const [b, boss] of bosses.entries()) {
+    const size = k => 2 + (b + k) % 3;
+    yield { group: 'handover', name: 'takeover', boss, crew: size(0), first: 1101, team: seed => drivers(size(0), seed, 'cpu'),
+      swapping: true, accept: (_, times) => times('換手 之後由玩家出招') > 0 };
+    yield { group: 'handover', name: 'delegate', boss, crew: size(1), first: 1201, team: seed => drivers(size(1), seed, 'manual'),
+      swapping: true, accept: (_, times) => times('換手 之後由電腦出招') > 0 };
+    yield { group: 'handover', name: 'swing', boss, crew: size(2), first: 1301, team: seed => drivers(size(2), seed, 'cpu'),
+      swapping: true, retryWaves: [1, 2], accept: (_, times) => times('換手 同一席來回') > 0 };
+    // 開場就有 16 充能，充滿後不放主動技，配到沒有牌可配時才會等玩家收招。
+    yield { group: 'stranded', boss, crew: 3, first: 1401, saving: true,
+      team: seed => seats(3, seed, true).map(seat => ({ ...seat, passive: 'thunder' })),
+      accept: (_, times) => times('無牌可配時手動收招') > 0 };
+  }
+}
+
 const idOf = ({ group, name, boss, crew }, seed) => [group, name, boss, crew + 'p', seed].filter(Boolean).join('/');
 
 // 手動席位的指令由 pilot 對著凍結版戰鬥試打，挑出真的觸發該情境、而且照寫定的指令重跑仍完全相同的局。
@@ -91,14 +125,15 @@ export async function createCases(sim) {
   for (const { group, name, boss, crew, seed, team } of automatic(sim)) {
     cases.push({ id: idOf({ group, name, boss, crew }, seed), input: { boss, seed, team, effects } });
   }
-  for (const plan of manual(sim)) {
+  for (const plan of [...manual(sim), ...judged(sim)]) {
     let found;
     for (let seed = plan.first; !found && seed < plan.first + 100; seed++) {
-      const { boss, autoFollow = true, retryWaves = [], keepPairing } = plan;
+      const { boss, autoFollow = true, retryWaves = [], keepPairing, saving, probing, swapping } = plan;
       const input = { boss, seed, team: plan.team(seed), autoFollow, retryWaves, effects };
-      const pilot = createPilot({ ...input, seed: mix(seed, plan.group), cascade: sim.catalog.cascade, keepPairing });
+      const pilot = createPilot({ ...input, seed: mix(seed, plan.group), catalog: sim.catalog, keepPairing, saving, probing, swapping });
       const drafted = await sim.run(input, { events: true, pilot });
-      if (drafted.status === 'stuck' || !plan.accept(drafted)) continue;
+      const counts = tally(drafted, sim.catalog);
+      if (drafted.status === 'stuck' || !plan.accept(drafted, key => counts[key] ?? 0)) continue;
       const scripted = { ...input, actions: drafted.commands };
       const replay = await sim.run(scripted, { events: true });
       if (JSON.stringify(replay.events) === JSON.stringify(drafted.events)) found = { id: idOf(plan, seed), input: scripted };

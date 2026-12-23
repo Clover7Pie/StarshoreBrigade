@@ -9,6 +9,7 @@ class Node {
   #selectors = new Map();
   #listeners = new Map();
   focused = 0;
+  cleared = 0;
   tags = new Set();
   dataset = {};
   style = { setProperty: idle };
@@ -46,7 +47,7 @@ class Node {
       : this.#kids.filter(child => child.kind === selector);
   }
   setAttribute() {}
-  removeAttribute() {}
+  removeAttribute() { this.cleared++; }
   addEventListener(type, listener) { this.#listeners.set(type, [...this.#listeners.get(type) ?? [], listener]); }
   dispatch(type, event) { for (const listener of this.#listeners.get(type) ?? []) listener(event); }
   focus() { this.focused++; }
@@ -78,9 +79,11 @@ function documentForSimulation() {
   };
 }
 
-// 援護斬與繼續配對沒有直接的指令入口，照玩家的操作按手牌列上的按鈕和牌。
+// 援護斬、繼續配對、無牌可配的收招與換手沒有直接的指令入口，照玩家的操作按手牌列上的按鈕和牌。
+// 能不能做一律由戰鬥程式判斷，這裡只看它有沒有反應。
 export function seatControls(document, seat) {
   const pane = document.getElementById('lane' + seat), hand = pane.querySelector('.palm');
+  const path = document.querySelectorAll('#link path')[seat];
   return {
     // 戰鬥程式接受後會把焦點移回手牌，以此判斷是否成立。
     continuePairing() {
@@ -88,10 +91,19 @@ export function seatControls(document, seat) {
       pane.querySelector('.continue').onclick();
       return hand.focused > before;
     },
-    aid(index) {
-      pane.querySelector('.help').onclick();
+    // 可以求援時，按鈕會清掉選牌線並等玩家點牌。點了不存在的牌就再按一次取消。
+    aid(index, done) {
+      const before = path.cleared, help = pane.querySelector('.help');
+      help.onclick();
+      if (path.cleared === before) return false;
       hand.dispatch('click', { detail: 0, target: { closest: () => ({ dataset: { i: String(index) } }) } });
+      if (done()) return true;
+      help.onclick();
+      return false;
     },
+    settle() { pane.querySelector('.hint').onclick(); },
+    // 1P 的編號不能換手，沒有按鈕動作。
+    swapDriver() { pane.querySelector('.who').onclick?.(); },
   };
 }
 

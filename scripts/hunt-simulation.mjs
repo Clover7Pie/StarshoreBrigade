@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
-import { compareBaseline, readRecords, recordBaseline } from './hunt-simulation/baseline.mjs';
+import { checkBaseline, recordBaseline } from './hunt-simulation/baseline.mjs';
 import { buildSimulation, createSimulator, summarize } from './hunt-simulation/runner.mjs';
 
 const { values } = parseArgs({ options: {
@@ -31,11 +31,11 @@ if (values.baseline) {
   if (values.record) console.log(JSON.stringify(await recordBaseline(console.log), null, 2));
   const engine = values.engine ?? (values.record ? 'frozen' : 'current');
   if (!['current', 'frozen'].includes(engine)) throw Error('比對對象須為 current 或 frozen');
-  const records = (await readRecords()).filter(record => record.id.startsWith(values.only ?? ''));
-  const result = await compareBaseline({ engine, records, ...(values.jobs ? { jobs: Number(values.jobs) } : {}) });
+  const result = await checkBaseline({ engine, only: values.only, ...(values.jobs ? { jobs: Number(values.jobs) } : {}) });
   console.log(result.games + ' 局，' + result.different.length + ' 局不同，' + result.millis + ' ms');
   if (result.difference) console.log(result.difference.text);
-  process.exit(result.different.length ? 1 : 0);
+  if (result.problems.length) console.log(['基準紀錄或涵蓋範圍不符', ...result.problems].join('\n'));
+  process.exit(result.ok ? 0 : 1);
 }
 
 const compiled = await buildSimulation();

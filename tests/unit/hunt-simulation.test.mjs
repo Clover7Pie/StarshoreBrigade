@@ -83,6 +83,44 @@ describe('手動指令', () => {
     }
   });
 
+  test('戰鬥中把電腦席位換成手動，再交還電腦', async () => {
+    const team = [{ control: 'manual' }, { control: 'cpu' }];
+    const input = { boss: 'crab', seed: 1, team, effects: 'full', waveLimit: 1 };
+    const opening = [[1, 'takeover'], [0, 'pair', 0, 7], [0, 'pair', 1, 5], [1, 'pair', 0, 7]];
+    const played = await sim.run({ ...input, actions: commands([...opening, [1, 'pair', 4, 8], [1, 'aid', 4]]) });
+    expect(kinds(played, 1)).toEqual(['takeover', 'pair', 'pair', 'aid', 'finish']);
+    expect(settled(played).manualSeats).toEqual([0, 1]);
+    const returned = await sim.run({ ...input, actions: commands([...opening, [1, 'delegate']]) });
+    expect(kinds(returned, 1).slice(0, 3)).toEqual(['takeover', 'pair', 'delegate']);
+    expect(kinds(returned, 1).length).toBeGreaterThan(3);
+    expect(settled(returned).manualSeats).toEqual([0]);
+  });
+
+  test('換手後才檢查席位由誰操作，1P 不能換手', () => {
+    const options = list => () => sim.optionsFor({ boss: 'crab', seed: 1, team: [{ control: 'manual' }, {}], actions: commands(list) });
+    expect(options([[1, 'finish']])).toThrow('手動指令須指定手動席位');
+    expect(options([[1, 'takeover'], [1, 'finish']])).not.toThrow();
+    expect(options([[1, 'takeover'], [1, 'delegate'], [1, 'finish']])).toThrow('手動指令須指定手動席位');
+    expect(options([[0, 'delegate']])).toThrow('1P 不能換手');
+  });
+
+  test('試錯的指令只試一次，記錄拒絕或接受，不影響後面的操作', async () => {
+    const input = { boss: 'crab', seed: 1, team: manual('chidori', 'homura'), effects: 'full', waveLimit: 1 };
+    const opening = commands([[0, 'pair', 0, 7], [0, 'pair', 1, 5], [1, 'pair', 0, 7], [1, 'pair', 4, 8], [1, 'finish']]);
+    const tries = commands([[0, 'finish'], [0, 'continue'], [0, 'settle'], [0, 'aid', 0], [0, 'pair', 0, 0], [1, 'ward']])
+      .map(action => ({ ...action, probe: true, when: 'idle' }));
+    const plain = await sim.run({ ...input, actions: opening });
+    const tried = await sim.run({ ...input, actions: [...tries, ...opening] }, { events: true });
+    const probes = tried.events.filter(event => event.type === 'probe');
+    expect(probes.map(event => event.accepted)).toEqual(Array(6).fill(false));
+    for (const { before, after } of probes) expect(after).toEqual(before);
+    expect(tried.trace).toEqual(plain.trace);
+    expect(tried.final).toEqual(plain.final);
+    const allowed = await sim.run({ ...input, actions: [{ ...opening[0], probe: true, when: 'idle' }, ...opening.slice(1)] }, { events: true });
+    expect(allowed.events.find(event => event.type === 'probe').accepted).toBe(true);
+    expect(allowed.trace).toEqual(plain.trace);
+  });
+
   test('援護斬需指定一張牌，繼續配對不指定', () => {
     const options = action => () => sim.optionsFor({ boss: 'crab', seed: 1, team: manual('chidori'), actions: commands([action]) });
     expect(options([0, 'aid'])).toThrow('援護斬需指定一張牌');
