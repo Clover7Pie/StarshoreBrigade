@@ -3,12 +3,17 @@ import { createHash } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createContext, Script } from 'node:vm';
+import { coreSession, loadCore } from './core-host.mjs';
 import { seatControls, simulationGlobals, virtualClock } from './host.mjs';
 import { simulationRandom } from './random.mjs';
 
 // 以這支程式所在的專案為準。凍結版保有同樣的目錄結構，因此只會讀到凍結的戰鬥程式。
 const root = new URL('../../', import.meta.url);
-const enginePath = 'src/hunt/battle.js';
+// battle 是舊版戰鬥頁，core 是不碰畫面的新戰鬥核心。兩者跑同一組對局、回報同樣的事件。
+const engines = {
+  battle: { entry: 'src/hunt/battle.js', name: 'HuntLogic' },
+  core: { entry: 'src/game/core/index.ts', name: 'HuntCore' },
+};
 const indexCount = { pair: 2, aid: 1 };
 // settle 是沒有可配的牌時收招，takeover 與 delegate 是把電腦席位換成手動、把手動席位交給電腦。
 const commandKinds = ['pair', 'active', 'ward', 'aid', 'continue', 'finish', 'settle', 'takeover', 'delegate'];
@@ -27,21 +32,52 @@ async function compile(entry, name) {
   return bundle.code;
 }
 
-export async function buildSimulation() {
+export async function buildSimulation(engine = 'battle') {
   const [logic, catalogCode] = await Promise.all([
-    compile(enginePath, 'HuntLogic'),
+    compile(engines[engine].entry, engines[engine].name),
     compile('tests/simulation/catalog.ts', 'HuntCatalog'),
   ]);
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  return { logic, catalogCode, revision };
+  return { engine, logic, catalogCode, revision };
 }
 
+// 舊版戰鬥頁：假畫面節點、虛擬時鐘和固定亂數。
+const legacySessions = executable => (options, { hook, receiver, log }) => {
+  const clock = virtualClock();
+  let handler;
+  const attached = { ...hook, attach(api) { handler = api; hook.attach(api); } };
+  const globals = simulationGlobals(options, simulationRandom(options.seed), clock, receiver, attached);
+  function perform({ seat, kind, indices = [] }) {
+    if (['pair', 'active', 'ward', 'finish'].includes(kind)) return handler.command(seat, kind, indices);
+    const before = handler.state(), count = log.length, controls = seatControls(globals.document, seat);
+    if (kind === 'aid') return controls.aid(indices[0], () => log.length > count);
+    if (kind === 'continue') {
+      if (!controls.continuePairing()) return false;
+    } else if (kind === 'settle') {
+      controls.settle();
+      if (handler.state().rows[seat].state === before.rows[seat].state) return false;
+    } else {
+      const manual = kind === 'takeover';
+      if (before.manualSeats.includes(seat) === manual) return false;
+      controls.swapDriver();
+      if (handler.state().manualSeats.includes(seat) !== manual) return false;
+    }
+    // 戰鬥程式只在出招時回報，這幾種由這裡補記。
+    if (log.length === count) hook.act(before.wave, seat, kind, [], before);
+    return true;
+  }
+  executable.runInContext(createContext(globals), { timeout: 10_000 });
+  return { get time() { return clock.time; }, step: clock.step, perform };
+};
+
 export async function createSimulator(compiled) {
-  const { logic, catalogCode, revision } = compiled ?? await buildSimulation();
+  const { engine = 'battle', logic, catalogCode, revision } = compiled ?? await buildSimulation();
   const context = createContext();
   new Script(catalogCode, { filename: 'hunt-catalog.js' }).runInContext(context);
   const catalog = context.HuntCatalog;
-  const executable = new Script(logic, { filename: 'hunt-simulation.js' });
+  const core = engine === 'core' && loadCore(logic);
+  const openSession = core ? (options, tools) => coreSession(core, options, tools) :
+    legacySessions(new Script(logic, { filename: 'hunt-simulation.js' }));
   const version = createHash('sha256').update(logic).update(catalogCode).digest('hex');
   const bosses = Array.from(catalog.commissions.ids);
   const select = (value, allowed, title) => {
@@ -109,12 +145,11 @@ export async function createSimulator(compiled) {
   // pilot 看戰況替手動席位提出候選指令，只用來編寫指令；重跑時一律使用寫定的 actions。
   async function run(input, { trace: includeTrace = true, events: includeEvents = false, pilot } = {}) {
     const options = optionsFor(input);
-    const clock = virtualClock();
     const wallet = { seen: false, ore: 0, core: 0, wins: 0, skips: 0, best: 0, fastest: null, flawless: null };
     const trip = catalog.startHunt(wallet);
     const log = [], waves = [], messages = [], events = [], commands = [];
-    const note = (type, detail) => { if (includeEvents) events.push({ type, at: clock.time, ...detail }); };
-    let handler, report, lastChange = 0, cursor = 0, finish, error, limit;
+    const note = (type, detail) => { if (includeEvents) events.push({ type, at: session.time, ...detail }); };
+    let session = { time: 0 }, handler, report, lastChange = 0, cursor = 0, finish, error, limit;
     let commanded = false;
     let expectedOre = 0, expectedWins = 0, rewardErrors = 0;
     const retries = new Set();
@@ -122,17 +157,17 @@ export async function createSimulator(compiled) {
       autoLead: options.team[0].control === 'cpu', headless: true,
       attach: api => { handler = api; },
       act(wave, seat, kind, indices = [], before = includeEvents ? handler.state() : null) {
-        log.push({ at: clock.time, wave, seat, kind, indices });
+        log.push({ at: session.time, wave, seat, kind, indices });
         // 一道指令可能連帶收招，只有第一個動作是指令本身。
         note('act', { wave, seat, kind, indices, before, commanded });
         commanded = false;
-        lastChange = clock.time;
+        lastChange = session.time;
       },
       capture(event, snapshot) {
-        waves.push({ event, at: clock.time, ...snapshot });
+        waves.push({ event, at: session.time, ...snapshot });
         note(event, { wave: snapshot.wave, state: snapshot });
         if (event === 'settled') report = snapshot;
-        lastChange = clock.time;
+        lastChange = session.time;
       },
     };
     const receiver = message => {
@@ -145,30 +180,9 @@ export async function createSimulator(compiled) {
       note('message', { wave: message.wave, message });
       if (message.event === 'finish') finish = message;
     };
-    const globals = simulationGlobals(options, simulationRandom(options.seed), clock, receiver, hook);
-    // 傳回這道指令是否成立。不成立時戰況不變，之後會再試。
-    function perform({ seat, kind, indices = [] }) {
-      if (['pair', 'active', 'ward', 'finish'].includes(kind)) return handler.command(seat, kind, indices);
-      const before = handler.state(), count = log.length, controls = seatControls(globals.document, seat);
-      if (kind === 'aid') return controls.aid(indices[0], () => log.length > count);
-      if (kind === 'continue') {
-        if (!controls.continuePairing()) return false;
-      } else if (kind === 'settle') {
-        controls.settle();
-        if (handler.state().rows[seat].state === before.rows[seat].state) return false;
-      } else {
-        const manual = kind === 'takeover';
-        if (before.manualSeats.includes(seat) === manual) return false;
-        controls.swapDriver();
-        if (handler.state().manualSeats.includes(seat) !== manual) return false;
-      }
-      // 戰鬥程式只在出招時回報，這幾種由這裡補記。
-      if (log.length === count) hook.act(before.wave, seat, kind, [], before);
-      return true;
-    }
     function command(action) {
       commanded = true;
-      try { return perform(action); } finally { commanded = false; }
+      try { return session.perform(action); } finally { commanded = false; }
     }
     function attempt(action) {
       const before = handler.state(), accepted = command(action), after = handler.state();
@@ -176,23 +190,24 @@ export async function createSimulator(compiled) {
       return true;
     }
     function due({ wave, when, at = 0 }) {
-      if (clock.time < at) return false;
+      if (session.time < at) return false;
       const state = handler.state();
       return (wave === undefined || wave === state.wave) && (!when || when === momentOf(state));
     }
     const fail = reason => { error = reason?.message ?? String(reason); };
     process.on('unhandledRejection', fail);
     try {
-      executable.runInContext(createContext(globals), { timeout: 10_000 });
+      session = openSession(options, { hook, receiver, log });
       while (!error && !finish && !limit) {
-        await setImmediate();
+        // 舊版戰鬥頁用非同步函式排演出，要等它們跑完。
+        if (engine === 'battle') await setImmediate();
         if (error) break;
         const next = options.actions[cursor];
         const candidates = next ? [next] : pilot?.(handler.state(), retries) ?? [];
         const chosen = candidates.find(item => due(item) && (item.probe ? attempt(item) : !report && command(item)));
         if (chosen) {
           if (next) cursor++;
-          else commands.push({ ...chosen, wave: handler.state().wave, ...(chosen.when ? { at: clock.time } : {}) });
+          else commands.push({ ...chosen, wave: handler.state().wave, ...(chosen.when ? { at: session.time } : {}) });
           continue;
         }
         if (report) {
@@ -208,11 +223,11 @@ export async function createSimulator(compiled) {
           else handler.advance();
           continue;
         }
-        if (!clock.step()) {
+        if (!session.step()) {
           error = '沒有可執行的操作或排程';
           break;
         }
-        if (clock.time - lastChange > 10_000) error = '10 秒虛擬時間未出招或結算';
+        if (session.time - lastChange > 10_000) error = '10 秒虛擬時間未出招或結算';
       }
     } catch (failure) {
       fail(failure);
