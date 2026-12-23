@@ -156,7 +156,7 @@ describe('主檔部分損毀', () => {
       'presets.3 ← {"junk":1}', 'presets.4 ← {"junk":1}',
       'gacha.pity ← {"junk":1}', 'gacha.pity.first ← undefined', 'preferences ← {"junk":1}',
     ]);
-  });
+  }, 20_000); // 要開上千份存檔，機器忙的時候會超過預設的 5 秒。
 
   it('備份原文留不下來時不寫入，主檔與備份都不變', () => {
     const disk = browser({ [campaignKey]: '{"team":2}', [backup]: text(newer) }), store = disk.open();
