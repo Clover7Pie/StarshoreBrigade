@@ -1,0 +1,31 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v1.png: the boss monster these add-on pieces will be attached to. Use it for materials, colors, line quality and light. Do not draw the monster itself
+
+PURPOSE: sheet of separate add-on pieces for an original fantasy RPG. They will be layered onto the shell and claws of the giant crab of image 1 when it becomes more dangerous.
+
+SHEET LAYOUT: exactly 9 separate pieces in two rows, evenly spread with wide empty space between them. No piece touches another one or the picture edge. Every piece has a broad flat base at the bottom and points straight upward.
+TOP ROW, from left to right:
+1. One small sharp coral spike, slightly curved.
+2. A cluster of three medium sharp coral spikes, the middle one longest.
+3. A big fan-shaped cluster of five long, sharp, blade-like coral spikes.
+4. One huge, long, single horn-like coral spike, thick at the base, curved to the left.
+BOTTOM ROW, from left to right:
+5. One massive jagged spire of dark reef stone, broad base, sharp top, with one glowing sea-blue crack.
+6. A pair of massive jagged dark reef stone spires grown together, taller and more aggressive, with glowing sea-blue cracks.
+7. A short glowing sea-blue crack with two branches, only the glowing jagged line shape itself, lying horizontally.
+8. A long glowing sea-blue crack with five branches, only the glowing jagged line shape itself, lying horizontally.
+9. A branching glowing sea-blue crack in the shape of a star with six jagged arms, only the glowing line shape itself.
+
+MATERIALS
+- The coral spikes are the same coral red as the plates in image 1 at the base and turn to pale bone-white, razor-sharp tips. The reef stone is the same dark violet-grey as the spires in image 1. The cracks have a bright white-cyan core and a thin dark maroon outline, like the cracks in image 1.
+
+RENDERING STYLE: identical to image 1: clean anime cel shading, thick dark outer contour, bold tapered inner lines, large clear shadow shapes, light from the upper left front. No noise, no tiny details.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- The monster, claws, legs, eyes, soft round branching coral, water, extra pieces, soft glow clouds.
+- Text, letters, numbers, labels, logos, signature, watermark, border, people.

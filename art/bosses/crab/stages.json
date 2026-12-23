@@ -1,0 +1,16 @@
+{ "note": "座標為定稿座標；at＝零件底邊中點（crack 為中心），scale 為零件圖倍率，rot 為度，flip＝左右翻面。behind 在巨蟹後面、front 在前面、crack 貼在殼上。grade：明度、飽和、偏紫；glow：裂縫與眼睛的亮度倍率和光暈強度",
+ "stages": [
+  { "id": 1, "name": "淺灘", "grade": [1.04, 0.88, 0], "glow": [0.62, 0.0], "behind": [ { "p": "ripple", "at": [740, 905], "scale": 0.8, "flip": true } ], "crack": [],
+    "front": [ { "p": "ripple", "at": [820, 952], "scale": 1.0 } ] },
+  { "id": 2, "name": "漲潮", "grade": [1.0, 1.0, 0], "glow": [1.0, 0.45],
+    "behind": [ { "p": "chop", "at": [760, 900], "scale": 1.02, "flip": true }, { "p": "spike1", "at": [235, 438], "scale": 0.62, "rot": -38 }, { "p": "spike1", "at": [318, 418], "scale": 0.72, "rot": -12 }, { "p": "spike1", "at": [1290, 440], "scale": 0.75, "rot": 48 } ], "crack": [],
+    "front": [ { "p": "chop", "at": [800, 985], "scale": 1.1 } ] },
+  { "id": 3, "name": "巨浪", "grade": [0.93, 1.12, 0.06], "glow": [1.12, 0.8],
+    "behind": [ { "p": "low", "at": [1330, 930], "scale": 1.15 }, { "p": "low", "at": [230, 930], "scale": 1.0, "flip": true }, { "p": "splash", "at": [1440, 960], "scale": 0.95, "flip": true }, { "p": "spike3", "at": [255, 440], "scale": 0.72, "rot": -24 }, { "p": "spike3", "at": [1262, 440], "scale": 0.95, "rot": 42 }, { "p": "horn", "at": [668, 372], "scale": 0.62, "rot": -4 }, { "p": "spike1", "at": [388, 432], "scale": 0.7, "rot": 14 } ],
+    "crack": [ { "p": "crackL", "at": [995, 420], "scale": 0.5, "rot": 14 }, { "p": "crackS", "at": [250, 440], "scale": 0.55, "rot": -24 } ],
+    "front": [ { "p": "chop", "at": [800, 1000], "scale": 1.18 }, { "p": "splash", "at": [150, 985], "scale": 0.62 } ] },
+  { "id": 4, "name": "怒海", "grade": [0.80, 1.16, 0.2], "glow": [1.25, 1.35],
+    "behind": [ { "p": "big", "at": [1240, 965], "scale": 1.55 }, { "p": "big", "at": [250, 965], "scale": 1.2, "flip": true }, { "p": "splash", "at": [470, 960], "scale": 1.2 }, { "p": "rock2", "at": [1120, 372], "scale": 1.12, "rot": 10 }, { "p": "fan", "at": [885, 330], "scale": 1.0, "rot": -3 }, { "p": "horn", "at": [650, 385], "scale": 0.95, "rot": -8 }, { "p": "fan", "at": [1255, 450], "scale": 0.8, "rot": 46 }, { "p": "fan", "at": [250, 450], "scale": 0.66, "rot": -22 }, { "p": "horn", "at": [400, 446], "scale": 0.5, "rot": 6 }, { "p": "spike1", "at": [268, 206], "scale": 0.55, "rot": -14 }, { "p": "spike1", "at": [345, 222], "scale": 0.6, "rot": 22 } ],
+    "crack": [ { "p": "crackL", "at": [985, 422], "scale": 0.58, "rot": 14 }, { "p": "crackS", "at": [1250, 430], "scale": 0.45, "rot": 40 }, { "p": "star", "at": [250, 452], "scale": 0.44, "rot": 10 }, { "p": "crackS", "at": [662, 330], "scale": 0.6, "rot": -38 }, { "p": "crackS", "at": [770, 575], "scale": 0.42, "rot": -14 } ],
+    "front": [ { "p": "chop", "at": [800, 1020], "scale": 1.22 }, { "p": "low", "at": [1430, 1020], "scale": 0.85 }, { "p": "splash", "at": [110, 1010], "scale": 0.8 } ] }
+ ] }

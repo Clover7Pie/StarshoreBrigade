@@ -1,0 +1,16 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-hero.png: a hero of the same game: authority ONLY for the bright anime coloring technique and the light direction. Do not draw this person
+
+PURPOSE: simple battle background for an original fantasy RPG.
+
+SCENE
+- An empty sandy beach at late afternoon, seen from the side at eye level. The horizon lies at about 45 percent of the picture height. The lower half is a wide, flat, empty stretch of pale sand that runs across the whole picture width, with a few broad soft shadow shapes and one thin line of foam where the sea begins. Behind it a calm turquoise sea, a few distant dark reef rocks at the far left and right, and a bright sky with large simple clouds.
+- The middle of the picture and the whole sand area stay empty, because characters will be placed there.
+
+RENDERING STYLE
+- Clean bright anime background, broad simple painted shapes, soft pastel colors, low contrast, light from the upper left front, fewer details than the characters so that they stand out.
+
+AVOID
+- Any person, animal, crab, boat, building, footprints, plants in the foreground, strong contrast, text, letters, logos, signature, watermark, border.

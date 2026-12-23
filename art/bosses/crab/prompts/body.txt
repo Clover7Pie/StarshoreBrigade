@@ -1,0 +1,28 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster. Authority for every shape, color, line, position and scale
+
+PURPOSE: body layer of a cut-out puppet for the 2D skeletal animation of the monster in image 1, for an original fantasy RPG. The limbs are separate layers that will be placed on top later.
+
+TASK: edit image 1. Remove all limbs and add-ons and leave ONLY the bare body, exactly at the same position, same size, same view angle and same drawing as in image 1, so that both pictures match when laid on top of each other.
+REMOVE completely:
+- the giant claw with its whole arm, including the round red shoulder ring;
+- the small claw with its whole arm;
+- all eight legs including their round hip joints;
+- all three dark stone spires, both red corals and both barnacle groups on the shell;
+- the glowing eyes: the two eye sockets stay as plain empty dark slanted hollows without any light.
+KEEP unchanged: the red shell plates with the glowing blue crack, the V-shaped red brow, the dark head with the jagged bone teeth, the dark belly.
+
+PAINT THE HIDDEN AREAS (important)
+- Everything that was covered in image 1 is now fully painted: the side of the dark head and jaw behind the arm with the row of teeth ending naturally, the lower edge of the red plate above the shoulder, a plain dark shoulder area where the arm was attached, the far side of the head where the small arm was attached, the smooth continuous dark belly with a clean rounded lower edge, and the smooth red upper outline of the shell where spires, corals and barnacles stood.
+- The attachment areas are smooth and closed: no holes, no stumps, no sockets, no rings, no cut marks.
+
+RENDERING STYLE: identical to image 1, same thick dark outer contour, same cel shading, same light.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- Any claw, arm, leg, spire, coral, barnacle or glowing eye. Any shift, rotation or change of size.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

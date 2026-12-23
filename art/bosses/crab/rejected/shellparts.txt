@@ -1,0 +1,22 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster. Authority for every shape, color, line and proportion
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) for the 2D animation of the monster in image 1, for an original fantasy RPG.
+
+TASK: redraw ONLY the seven add-ons that stand on the shell in image 1, each on its own and COMPLETE, including the lower part that is hidden behind the red shell plates. Exactly the same shape, view angle, rotation, colors, line thickness and shading as in image 1. All at one common scale, about 1.3 times the size in image 1.
+
+SHEET LAYOUT: exactly 7 separate pieces in two rows with wide empty space between them. No piece touches another one or the picture edge.
+TOP ROW, from left to right: 1. the small left stone spire with one small hole; 2. the middle stone spire with one hole; 3. the big right stone spire with one hole.
+BOTTOM ROW, from left to right: 4. the left red branching coral; 5. the right red branching coral; 6. the group of three barnacles; 7. the group of two barnacles.
+- Pieces 1 to 5 continue at the bottom far past the place where the shell covers them and end in a broad, smooth, fully painted base with outline.
+
+RENDERING STYLE: identical to image 1.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- The body, shell plates, claws, legs, eyes, extra pieces, mirrored pieces.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.
