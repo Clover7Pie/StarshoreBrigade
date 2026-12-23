@@ -1,0 +1,41 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/yazuki-half.png: the approved picture of this woman: authority for identity, hair, costume, colors, accessories, view angle and lighting
+- refs/style-bust.png: close-up of a different teammate: authority for rendering style, face construction and level of detail only
+
+PURPOSE: large half-body portrait of one hero for the dialogue screen of an original fantasy RPG.
+
+TASK
+- Draw the woman of image 1 again as a large, highly detailed half-body portrait. Same person, same hairstyle and hair color, same costume, same accessories on the same sides, same three-quarter view facing the RIGHT side of the picture, same light from the upper left front.
+- Image 2 shows the finish: line quality, face construction and detail of a large close-up. It is a different person, do not copy her hair, clothing, scarf or accessories.
+- ONE single figure.
+
+FRAMING (important)
+- From the top of the hair down to the UPPER THIGH, where the lower picture edge cuts the figure. Narrow empty margin above the hair.
+- The head is LARGE in the picture: from the top of the skull to the chin about 400 pixels in this 1536 pixel tall picture, a little more than one quarter of the height.
+- To fit into the narrow picture both arms stay close to the body: near arm hanging relaxed beside the hip, far hand resting lightly on the hip with the elbow close to the body. Nothing except the thighs is cut off by the picture edges. The long straight hair falls down behind her back, close to the body.
+
+CHARACTER
+- Adult woman in her mid-twenties, moonlight spellblade fighter, daughter of refugees from another world. Says little, sharp-tongued.
+- Hair: glossy black with violet highlights, very long and perfectly straight down to the waist, dark red inner layer showing between the strands; straight blunt bangs and blunt cheek-length side locks.
+- One silver crescent-moon hair ornament on HER RIGHT side above the ear (the near side).
+- Eyes: deep violet irises with a small dark red glint.
+- Black long coat with a tall stiff collar, silver buttons, purple lining, thin dark red piping, coat closed over the chest; strongly asymmetrical hem: on the near side the coat falls in one long point to the calf, on the far side it is cut short at the hip; slim charcoal-violet trousers; black knee-high boots with slim silver plates.
+- Black gloves with fine glowing violet circuit-like lines on the back of BOTH hands. Wide turned-back coat cuffs with two silver buttons.
+- Exactly one ivory wolf fang pendant with a silver cap on a dark cord on the chest over the coat.
+
+FACE
+- Round soft face with gently full cheeks and a small soft chin, big bright eyes with clear iris detail, tiny nose, faint warm blush. An adult woman in her twenties.
+- Expression: her everyday look: cool and unimpressed, upper lids slightly lowered over big eyes, one brow a little higher, small flat closed mouth. Both eyes, both brows and the mouth are clearly visible and cleanly drawn.
+- She looks toward the viewer.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 2
+- Thin, soft, colored outlines. Two-step cel shading with smooth pastel gradients. Light airy colors, clean highlights.
+- Hair and coat are clearly BLACK, a soft charcoal black with cool lavender highlights along folds and strands, the same depth of color as in images 1 and 2. They must not turn purple: purple appears only in the coat lining, the gloves' glow and the trousers. All seams and folds stay readable. Skin, silver parts and highlights are bright and clean.
+- Perfectly plain flat light grey background, no shadow on it.
+
+AVOID
+- Any weapon, tool or object in the hands. Extra fingers, duplicated or missing accessories, mirrored sides, cropped hair.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, skin-tight clothing, sexualized pose, childlike look.
+- Text, letters, logos, signature, watermark, border, second figure.

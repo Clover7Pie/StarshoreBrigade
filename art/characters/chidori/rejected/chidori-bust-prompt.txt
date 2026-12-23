@@ -1,0 +1,39 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/chidori-half.png: the approved picture of this woman: authority for identity, hair, costume, colors, accessories, view angle and lighting
+- refs/style-bust.png: close-up of the same woman: authority for face construction, line quality and level of detail, NOT for the hair color (use the golden blonde of image 1)
+
+PURPOSE: large half-body portrait of one hero for the dialogue screen of an original fantasy RPG.
+
+TASK
+- Draw the woman of image 1 again as a large, highly detailed half-body portrait. Same person, same hairstyle and hair color, same costume, same accessories on the same sides, same three-quarter view facing the RIGHT side of the picture, same light from the upper left front.
+- Image 2 shows the finish: line quality, face construction and detail of a large close-up.
+- ONE single figure.
+
+FRAMING (important)
+- From the top of the hair down to the UPPER THIGH, where the lower picture edge cuts the figure. Narrow empty margin above the hair.
+- The head is LARGE in the picture: from the top of the skull to the chin about 400 pixels in this 1536 pixel tall picture, a little more than one quarter of the height.
+- To fit into the narrow picture both arms stay close to the body: near arm hanging relaxed beside the hip, far hand resting lightly on the hip with the elbow close to the body. Nothing except the thighs is cut off by the picture edges. The two scarf tails hang down behind her back and drift only a little to the left; both zigzag ends stay inside the frame.
+
+CHARACTER
+- Adult woman in her mid-twenties, courier and swordswoman of a harbor guild. Cheerful, impatient, brave.
+- Hair: warm light golden blonde, short and asymmetrical with pointed strands, jaw length on HER LEFT side. On HER RIGHT side (near side) one single long braid from behind the ear down over the front of the shoulder, fading into teal green toward the end, tied with a gold ring. One gold lightning-bolt hair clip above the near ear.
+- Eyes: large amber gold irises.
+- Cropped white courier jacket with lavender shadows and gold piping, high standing collar with navy lining; navy high-neck vest with small gold buttons; dark navy trousers; brown leather knee-high boots, each with one buckled strap; one polished steel forearm guard with gold rims on HER LEFT forearm only (the far arm); brown leather satchel at her near hip on a strap across the chest; brown belt with a round cyan-glowing communicator and a square gold buckle.
+- One bright yellow scarf around the neck with exactly two long tails that stream to the left, each tail end cut into lightning zigzags.
+
+FACE
+- Round soft face with gently full cheeks and a small soft chin, big bright eyes with clear iris detail, tiny nose, faint warm blush. An adult woman in her twenties.
+- Expression: her everyday look: relaxed, friendly, attentive, eyes fully open, a small gentle smile with CLOSED lips. Both eyes, both brows and the mouth are clearly visible and cleanly drawn.
+- She looks toward the viewer.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 2
+- Thin, soft, colored outlines. Two-step cel shading with smooth pastel gradients. Light airy colors, clean highlights.
+- Light, clean, sunny colors.
+- Perfectly plain flat light grey background, no shadow on it.
+
+AVOID
+- Any weapon, tool or object in the hands. Extra fingers, duplicated or missing accessories, mirrored sides, cropped hair.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, skin-tight clothing, sexualized pose, childlike look.
+- Text, letters, logos, signature, watermark, border, second figure.
