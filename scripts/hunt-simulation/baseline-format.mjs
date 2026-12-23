@@ -172,7 +172,9 @@ export function tally(result, { swords }) {
     }
     if (event.type === 'retry') {
       const { rows } = result.events.slice(0, i).findLast(item => item.type === 'settled').state;
-      const after = result.events.slice(i).find(item => item.type === 'settled').state.rows;
+      // 規則改壞時這一局可能卡住、沒有結算。統計不能中斷，才能回報哪裡不同。
+      const after = result.events.slice(i).find(item => item.type === 'settled')?.state.rows;
+      if (!after) continue;
       add('重試 結果與前一次不同', JSON.stringify(rows) === JSON.stringify(after) ? 0 : 1);
       const dead = list => list.some(row => row.health === 0);
       add('重試 倒下後全員存活', dead(rows) && !dead(after) ? 1 : 0);
