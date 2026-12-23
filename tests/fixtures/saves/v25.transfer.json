@@ -1,0 +1,493 @@
+{
+  "format": "starshore.hunt.progress",
+  "version": 1,
+  "progress": {
+    "crab": {
+      "ore": 6,
+      "core": 2,
+      "owned": true,
+      "wins": 3,
+      "skips": 1,
+      "best": 11,
+      "seen": true,
+      "fastest": 4,
+      "flawless": 1
+    },
+    "dragon": {
+      "ore": 9,
+      "core": 3,
+      "owned": true,
+      "wins": 4,
+      "skips": 0,
+      "best": 7,
+      "seen": true,
+      "fastest": 4,
+      "flawless": 2
+    },
+    "lava": {
+      "ore": 0,
+      "core": 0,
+      "owned": true,
+      "wins": 1,
+      "skips": 0,
+      "best": 5,
+      "seen": true,
+      "fastest": 8,
+      "flawless": 0
+    },
+    "frost": {
+      "ore": 0,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": false,
+      "fastest": null,
+      "flawless": null
+    },
+    "forest": {
+      "ore": 0,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": false,
+      "fastest": null,
+      "flawless": null
+    },
+    "thunder": {
+      "ore": 0,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": true,
+      "fastest": null,
+      "flawless": null
+    },
+    "sand": {
+      "ore": 0,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": false,
+      "fastest": null,
+      "flawless": null
+    },
+    "silk": {
+      "ore": 0,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": false,
+      "fastest": null,
+      "flawless": null
+    },
+    "stone": {
+      "ore": 3,
+      "core": 1,
+      "owned": false,
+      "wins": 1,
+      "skips": 0,
+      "best": 5,
+      "seen": true,
+      "fastest": 6,
+      "flawless": 0
+    },
+    "eclipse": {
+      "ore": 1,
+      "core": 0,
+      "owned": false,
+      "wins": 0,
+      "skips": 0,
+      "best": 0,
+      "seen": true,
+      "fastest": null,
+      "flawless": null
+    },
+    "team": 3,
+    "maxTeam": 4,
+    "manual": "3",
+    "party": [
+      "yozuki",
+      "chidori",
+      "chidori",
+      "yozuki"
+    ],
+    "loadouts": [
+      {
+        "homura": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yukino": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "chidori": {
+          "weapon": "lava",
+          "passive": null
+        },
+        "yozuki": {
+          "weapon": "dragon",
+          "passive": "dragon"
+        }
+      },
+      {
+        "homura": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yukino": {
+          "weapon": "crab",
+          "passive": "crab"
+        },
+        "chidori": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yozuki": {
+          "weapon": "basic",
+          "passive": null
+        }
+      },
+      {
+        "homura": {
+          "weapon": "lava",
+          "passive": null
+        },
+        "yukino": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "chidori": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yozuki": {
+          "weapon": "basic",
+          "passive": null
+        }
+      },
+      {
+        "homura": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yukino": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "chidori": {
+          "weapon": "basic",
+          "passive": null
+        },
+        "yozuki": {
+          "weapon": "basic",
+          "passive": null
+        }
+      }
+    ],
+    "cpuStyles": [
+      "balanced",
+      "guard",
+      "balanced",
+      "assault"
+    ],
+    "presets": [
+      {
+        "name": "隊伍 1",
+        "team": 3,
+        "maxTeam": 2,
+        "manual": "",
+        "party": [
+          "chidori",
+          "homura",
+          "yukino",
+          "yozuki"
+        ],
+        "loadouts": [
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          }
+        ],
+        "cpuStyles": [
+          "balanced",
+          "balanced",
+          "balanced",
+          "balanced"
+        ]
+      },
+      {
+        "name": "四人齊全",
+        "team": 4,
+        "maxTeam": 4,
+        "manual": "3",
+        "party": [
+          "yozuki",
+          "yukino",
+          "homura",
+          "yozuki"
+        ],
+        "loadouts": [
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "lava",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "dragon",
+              "passive": "dragon"
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "crab",
+              "passive": "crab"
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "lava",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          }
+        ],
+        "cpuStyles": [
+          "balanced",
+          "guard",
+          "balanced",
+          "balanced"
+        ]
+      },
+      {
+        "name": "三位夜月",
+        "team": 4,
+        "maxTeam": 4,
+        "manual": "3",
+        "party": [
+          "yozuki",
+          "yozuki",
+          "homura",
+          "yozuki"
+        ],
+        "loadouts": [
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "lava",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "dragon",
+              "passive": "dragon"
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "crab",
+              "passive": "crab"
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "lava",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          },
+          {
+            "homura": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yukino": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "chidori": {
+              "weapon": "basic",
+              "passive": null
+            },
+            "yozuki": {
+              "weapon": "basic",
+              "passive": null
+            }
+          }
+        ],
+        "cpuStyles": [
+          "balanced",
+          "guard",
+          "balanced",
+          "assault"
+        ]
+      },
+      null,
+      null
+    ],
+    "version": 25,
+    "target": "lava",
+    "sound": true,
+    "preferences": {
+      "autoFollow": false,
+      "effects": "fast",
+      "questView": "map"
+    }
+  }
+}
