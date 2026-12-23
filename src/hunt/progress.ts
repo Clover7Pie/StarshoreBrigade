@@ -5,8 +5,8 @@ import { seatCpuStyles } from './cpu-styles';
 import { isSaveObject as isData, parseSaveObject, progressKey, storedBattlePreferences } from './progress-settings';
 
 export { progressKey } from './progress-settings';
-const backupKey = progressKey + '.backup';
-const legacyKeys = ['starshore.hunt.port.21', 'starshore.hunt.port.20'];
+export const backupKey = progressKey + '.backup';
+export const legacyKeys = ['starshore.hunt.port.21', 'starshore.hunt.port.20'];
 
 type Data = Record<string, unknown>;
 const data = (value: unknown): Data => isData(value) ? value : {};
