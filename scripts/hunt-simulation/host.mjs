@@ -7,6 +7,8 @@ class Node {
   #html = '';
   #kids = [];
   #selectors = new Map();
+  #listeners = new Map();
+  focused = 0;
   tags = new Set();
   dataset = {};
   style = { setProperty: idle };
@@ -45,8 +47,9 @@ class Node {
   }
   setAttribute() {}
   removeAttribute() {}
-  addEventListener() {}
-  focus() {}
+  addEventListener(type, listener) { this.#listeners.set(type, [...this.#listeners.get(type) ?? [], listener]); }
+  dispatch(type, event) { for (const listener of this.#listeners.get(type) ?? []) listener(event); }
+  focus() { this.focused++; }
   showModal() { this.open = true; }
   close() { this.open = false; }
   cloneNode() { return new Node(this.kind); }
@@ -72,6 +75,23 @@ function documentForSimulation() {
     documentElement: new Node('html'), body: new Node('body'), getElementById,
     createElement: kind => new Node(kind), createElementNS: (_, kind) => new Node(kind),
     querySelectorAll: selector => selector === '#link path' ? paths : [],
+  };
+}
+
+// 援護斬與繼續配對沒有直接的指令入口，照玩家的操作按手牌列上的按鈕和牌。
+export function seatControls(document, seat) {
+  const pane = document.getElementById('lane' + seat), hand = pane.querySelector('.palm');
+  return {
+    // 戰鬥程式接受後會把焦點移回手牌，以此判斷是否成立。
+    continuePairing() {
+      const before = hand.focused;
+      pane.querySelector('.continue').onclick();
+      return hand.focused > before;
+    },
+    aid(index) {
+      pane.querySelector('.help').onclick();
+      hand.dispatch('click', { detail: 0, target: { closest: () => ({ dataset: { i: String(index) } }) } });
+    },
   };
 }
 
