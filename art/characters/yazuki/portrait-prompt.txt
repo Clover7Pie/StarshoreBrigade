@@ -1,0 +1,55 @@
+aspect: portrait 2:3
+transparent: false
+refs:
+- refs/yazuki-full3.png: the figure to redraw: authority for body proportions, head size, pose, camera and costume
+- refs/yazuki-bust.png: close-up of the same woman: authority for costume details, accessories and colors only, NOT for head size or framing
+- refs/style-bust.png: close-up of a different teammate: authority for rendering style and face construction only
+
+PURPOSE: final full-body standing portrait of one hero for an original fantasy RPG.
+
+TASK
+- Redraw the full-body figure of image 1 as a clean, highly detailed final picture. Keep its composition: same standing pose, same camera, same position in the frame, same body proportions and the same SMALL head size.
+- Image 2 shows the same woman up close. Use it for the exact costume details and accessories.
+- Image 3 is a different teammate. Use her only for the rendering style and the way the face is built. Do not copy her hair, clothing, scarf or accessories.
+- ONE single figure in the picture. No close-up, no second figure.
+
+PROPORTIONS (most important, will be measured)
+- Tall, slender, elegant adult: the total height is EIGHT times the height of the head measured from the top of the skull to the chin. In this 1536 pixel tall picture the figure is about 1390 pixels tall and the head from skull to chin only about 160 pixels. She is as tall and long-legged as a runway model, and her head is noticeably small.
+- Head width clearly narrower than the shoulders, long legs that make up more than half of the height. Slim arms, natural sized hands. Do not enlarge the head to show the face. Not chibi, not stylized short.
+
+CHARACTER
+- Adult woman in her mid-twenties, moonlight spellblade fighter, daughter of refugees from another world. Says little, sharp-tongued.
+- Hair: glossy black with violet highlights, very long and perfectly straight down to the waist, dark red inner layer showing between the strands; straight blunt bangs and blunt cheek-length side locks.
+- One silver crescent-moon hair ornament on HER RIGHT side above the ear (the near side).
+- Eyes: deep violet irises with a clearly visible dark red glint around the pupil.
+- Black long coat with a tall stiff collar, silver buttons, purple lining, thin dark red piping, coat closed over the chest; strongly asymmetrical hem: on the near side the coat falls in one long point to the calf, on the far side it is cut short at the hip; slim charcoal-violet trousers; black knee-high boots with slim silver plates.
+- Black gloves with fine glowing violet circuit-like lines on the back of BOTH hands. Wide turned-back coat cuffs with two silver buttons.
+- Exactly one ivory wolf fang pendant with a silver cap on a dark cord on the chest over the coat.
+
+CHANGES COMPARED WITH IMAGE 1
+- Rounder, softer face with fuller cheeks and clearly bigger, rounder eyes. She still looks cool and unimpressed.
+- Skin, silver parts and highlights brighter and cleaner; the black stays black.
+- The complete hair and the complete long coat tail lie inside the picture.
+
+FACE (small in the picture but cleanly drawn), built like the close-up in image 3
+- Round soft face with gently full cheeks and a small soft rounded chin, BIG bright round eyes with clear iris detail and round highlights, tiny nose, faint warm blush. An adult woman in her twenties.
+- Expression: cool and unimpressed, one brow slightly raised, upper lids a little lowered over big eyes, small flat closed mouth. Dry and dismissive.
+
+POSE AND CAMERA
+- Three-quarter view facing the RIGHT side of the picture; her own right arm is the near arm on the left. Straight eye-level camera without perspective distortion.
+- Weight on one leg, far hand on her hip, near arm hanging loosely and slightly away from the body with an open hand, the glowing lines on the back of both gloves visible. Head tilted very slightly.
+- Both hands are EMPTY and well drawn: four fingers and one thumb each. Both arms, both hands, both legs and both boots are clearly visible.
+
+FRAMING
+- Everything from the highest strand of hair to the soles of both boots is inside the frame, with clear empty margin on all four sides. 
+- Perfectly plain flat light grey background. No ground, no ground shadow.
+
+RENDERING STYLE: cute, soft and bright anime, identical to image 3
+- Thin, soft, colored outlines. Two-step cel shading with smooth pastel gradients. Soft key light from the upper LEFT front, light airy colors, clean highlights.
+- Hair and coat are clearly BLACK, a soft charcoal black with cool lavender highlights along folds and strands, the same depth of color as in images 1 and 2. They must not turn purple: purple appears only in the coat lining, the gloves' glow and the trousers. All seams and folds stay readable. Skin, silver parts and highlights are bright and clean.
+
+AVOID
+- Any weapon, tool or object in the hands, any sword or scabbard. Cropped hair or boots, extra fingers, extra limbs, duplicated or missing accessories.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, bare thighs, skin-tight clothing, sexualized pose, childlike look.
+- A second fang, a second moon ornament, a symmetrical coat hem, a mask, a cape.
+- Text, letters, logos, signature, watermark, border, second figure.

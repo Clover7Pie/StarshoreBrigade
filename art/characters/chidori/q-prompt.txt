@@ -1,0 +1,36 @@
+aspect: square 1:1
+transparent: true
+refs:
+- ref-sd.png: the character to redraw (authority for face, hair color, proportions, costume, linework and shading; ignore its pose, its plain background and its sword)
+- ref-style.png: detail reference for the same costume (use only for details of the clothing; proportions and hair color come from image 1)
+
+PURPOSE: neutral reference pose of a battle character for a jointed 2D puppet animation in an original fantasy RPG. The limbs will be animated separately later, so every limb has to be clearly readable and unobstructed.
+
+TASK: redraw the very same character as in image 1, same face, same proportions, same costume, same linework and shading, but in the neutral rest pose described below and with EMPTY hands (no weapon at all).
+
+CHARACTER (the design is fixed, copy it from image 1, do not change it)
+- Adult woman in her mid-twenties, courier and swordswoman of a harbor guild. Cheerful, impatient, brave.
+- Hair: warm golden blonde exactly like image 1, short and asymmetrical, clear pointed strands. On HER LEFT side it falls to jaw length. On HER RIGHT side one single long braid that starts behind the ear, fades into teal green toward the end and is tied with a gold ring. One gold lightning-bolt hair clip above the ear on HER RIGHT side.
+- Eyes: large amber gold irises, thin brows.
+- Outfit: cropped white courier jacket with pale lavender shadows and gold piping, high standing collar with deep navy lining; navy high-neck vest with small gold buttons; dark navy fitted trousers; brown leather knee-high boots, each with one buckled strap near the top; one polished steel forearm guard with gold rims on HER LEFT forearm only; brown leather messenger satchel at HER RIGHT hip on a strap that crosses the chest; brown belt with a round communicator glowing cyan and a square gold buckle.
+- One bright yellow scarf wrapped around the neck with exactly two long tails, each tail end cut into lightning zigzags.
+
+POSE AND VIEW (very important)
+- One single full-body figure, standing upright and relaxed, weight evenly on both feet. Three-quarter view facing the RIGHT side of the picture, exactly the same view angle as image 1. Her own right side is the near side. Eye-level camera, no perspective distortion.
+- LEGS: both legs straight, feet placed apart with a wide, clearly empty gap between the legs from the crotch down to the ground. The near leg is on the left, the far leg is on the right. Both boots flat on the same ground line, toes pointing right.
+- NEAR ARM (her right arm): straight, stretched away from the body down and to the left at about 45 degrees, a clear empty gap between arm and torso, not covering the satchel. The hand is an EMPTY closed fist, fingers curled as if around an invisible handle.
+- FAR ARM (her left arm, with the steel guard): straight, stretched away from the body down and to the right at about 45 degrees, clear empty gap between arm and torso. The hand is open and relaxed.
+- Wind blows from the right to the left: the braid streams out to the left just below head height; the two scarf tails stream out to the left at shoulder height below the braid. Braid, scarf tail one and scarf tail two are clearly separated from each other with empty background in between, and none of them covers the torso, the arms, the face or the satchel.
+- The satchel hangs at her near hip, fully visible.
+- Friendly confident smile with closed or slightly open mouth, eyes open and looking to the right.
+- The whole figure including both scarf tails is inside the frame with a small margin. The figure fills the height of the picture.
+
+RENDERING STYLE: identical to image 1
+- Cute, bright anime look, super-deformed proportions, about 4 heads tall including the hair, slim adult build. Thin colored outlines, slightly stronger on the outer contour. Two-step cel shading with smooth gradients, light airy colors, clean highlights. Bold, simple, easily readable costume shapes.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel. The gaps between arms and body, between the legs, and between the scarf tails and the braid are transparent too. Clean anti-aliased edges, no glow, no colored fringe, no ground shadow.
+
+AVOID
+- Any sword or object in the hands, bent elbows, bent knees, crossed or overlapping limbs, extra fingers, a second braid, extra scarf tails, mirrored or swapped sides, a guard on the wrong arm, realistic tall proportions, a childlike or toddler look.
+- Text, labels, logos, signature, watermark, border, other characters.
