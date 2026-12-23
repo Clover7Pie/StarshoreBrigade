@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { virtualClock } from '../../scripts/hunt-simulation/host.mjs';
 import { simulationRandom } from '../../scripts/hunt-simulation/random.mjs';
-import { summarize } from '../../scripts/hunt-simulation/runner.mjs';
+import { createSimulator, summarize } from '../../scripts/hunt-simulation/runner.mjs';
 
 test('虛擬時鐘重現先排後跑、可取消、同時到期按排入順序', () => {
   const clock = virtualClock(), order = [];
@@ -37,4 +37,95 @@ test('依首領與人數分組，中位波數只用勝場，零勝、敗北、�
     { boss: 'crab', crew: 3, winRate: 0, medianWinningWave: null, zeroWins: true, stuck: 1, limits: 1 },
     { boss: 'dragon', crew: 4, winRate: 1, medianWinningWave: 6, zeroWins: false, rewardErrors: 1 },
   ]);
+});
+
+describe('手動指令', () => {
+  let sim;
+  beforeAll(async () => { sim = await createSimulator(); });
+  const commands = list => list.map(([seat, kind, ...indices]) => ({ wave: 1, seat, kind, indices }));
+  const manual = (...heroes) => heroes.map(hero => ({ hero, control: 'manual' }));
+  const kinds = (result, seat) => result.trace.filter(item => item.seat === seat).map(item => item.kind);
+  const settled = result => result.waves.find(item => item.event === 'settled');
+
+  test('援護斬由守住的隊友幫忙消牌，全隊只有一次', async () => {
+    const input = { boss: 'crab', seed: 1, team: manual('chidori', 'homura'), effects: 'full', waveLimit: 1 };
+    const opening = [[0, 'pair', 0, 7], [0, 'pair', 1, 5], [1, 'pair', 0, 7], [1, 'pair', 4, 8]];
+    const alone = await sim.run({ ...input, actions: commands([...opening, [1, 'finish']]) });
+    const helped = await sim.run({ ...input, actions: commands([...opening, [1, 'aid', 4]]) });
+    expect(helped.trace.filter(item => item.kind === 'aid')).toMatchObject([{ wave: 1, seat: 1, indices: [4] }]);
+    expect(settled(alone).aid).toBe(true);
+    expect(settled(helped).aid).toBe(false);
+    expect(settled(helped).rows[1].cards.length).toBeLessThan(settled(alone).rows[1].cards.length);
+    expect(settled(helped).rows[0]).toEqual(settled(alone).rows[0]);
+  });
+
+  test('繼續配對保留第二對，不會自動追擊', async () => {
+    const input = { boss: 'crab', seed: 1, team: manual('chidori', 'homura', 'yozuki'), effects: 'full',
+      autoFollow: false, waveLimit: 1 };
+    const opening = [[0, 'pair', 9, 10], [0, 'pair', 0, 5], [1, 'pair', 3, 7]];
+    const last = [[2, 'pair', 7, 16], [2, 'pair', 2, 9], [2, 'aid', 0]];
+    const kept = await sim.run({ ...input, actions: commands([...opening, [1, 'continue'], [1, 'pair', 1, 3], ...last]) });
+    const followed = await sim.run({ ...input, actions: commands([...opening, [1, 'finish'], ...last]) });
+    expect(kinds(kept, 1).slice(0, 3)).toEqual(['pair', 'continue', 'pair']);
+    expect(kinds(kept, 1)).not.toContain('follow');
+    expect(kinds(followed, 1)).toEqual(['pair', 'follow']);
+    expect(settled(kept).rows[1].pairs).toBe(0);
+  });
+
+  test('不能援護或繼續配對時不成立，戰況不變', async () => {
+    const input = { boss: 'crab', seed: 1, team: manual('chidori'), effects: 'full', waveLimit: 1 };
+    const untouched = await sim.run(input);
+    for (const action of [[0, 'aid', 0], [0, 'continue']]) {
+      const result = await sim.run({ ...input, actions: commands([action]) });
+      expect(result.status).toBe('stuck');
+      expect(result.trace).toEqual([]);
+      expect(result.final).toEqual(untouched.final);
+    }
+  });
+
+  test('戰鬥中把電腦席位換成手動，再交還電腦', async () => {
+    const team = [{ control: 'manual' }, { control: 'cpu' }];
+    const input = { boss: 'crab', seed: 1, team, effects: 'full', waveLimit: 1 };
+    const opening = [[1, 'takeover'], [0, 'pair', 0, 7], [0, 'pair', 1, 5], [1, 'pair', 0, 7]];
+    const played = await sim.run({ ...input, actions: commands([...opening, [1, 'pair', 4, 8], [1, 'aid', 4]]) });
+    expect(kinds(played, 1)).toEqual(['takeover', 'pair', 'pair', 'aid', 'finish']);
+    expect(settled(played).manualSeats).toEqual([0, 1]);
+    const returned = await sim.run({ ...input, actions: commands([...opening, [1, 'delegate']]) });
+    expect(kinds(returned, 1).slice(0, 3)).toEqual(['takeover', 'pair', 'delegate']);
+    expect(kinds(returned, 1).length).toBeGreaterThan(3);
+    expect(settled(returned).manualSeats).toEqual([0]);
+  });
+
+  test('換手後才檢查席位由誰操作，1P 不能換手', () => {
+    const options = list => () => sim.optionsFor({ boss: 'crab', seed: 1, team: [{ control: 'manual' }, {}], actions: commands(list) });
+    expect(options([[1, 'finish']])).toThrow('手動指令須指定手動席位');
+    expect(options([[1, 'takeover'], [1, 'finish']])).not.toThrow();
+    expect(options([[1, 'takeover'], [1, 'delegate'], [1, 'finish']])).toThrow('手動指令須指定手動席位');
+    expect(options([[0, 'delegate']])).toThrow('1P 不能換手');
+  });
+
+  test('試錯的指令只試一次，記錄拒絕或接受，不影響後面的操作', async () => {
+    const input = { boss: 'crab', seed: 1, team: manual('chidori', 'homura'), effects: 'full', waveLimit: 1 };
+    const opening = commands([[0, 'pair', 0, 7], [0, 'pair', 1, 5], [1, 'pair', 0, 7], [1, 'pair', 4, 8], [1, 'finish']]);
+    const tries = commands([[0, 'finish'], [0, 'continue'], [0, 'settle'], [0, 'aid', 0], [0, 'pair', 0, 0], [1, 'ward']])
+      .map(action => ({ ...action, probe: true, when: 'idle' }));
+    const plain = await sim.run({ ...input, actions: opening });
+    const tried = await sim.run({ ...input, actions: [...tries, ...opening] }, { events: true });
+    const probes = tried.events.filter(event => event.type === 'probe');
+    expect(probes.map(event => event.accepted)).toEqual(Array(6).fill(false));
+    for (const { before, after } of probes) expect(after).toEqual(before);
+    expect(tried.trace).toEqual(plain.trace);
+    expect(tried.final).toEqual(plain.final);
+    const allowed = await sim.run({ ...input, actions: [{ ...opening[0], probe: true, when: 'idle' }, ...opening.slice(1)] }, { events: true });
+    expect(allowed.events.find(event => event.type === 'probe').accepted).toBe(true);
+    expect(allowed.trace).toEqual(plain.trace);
+  });
+
+  test('援護斬需指定一張牌，繼續配對不指定', () => {
+    const options = action => () => sim.optionsFor({ boss: 'crab', seed: 1, team: manual('chidori'), actions: commands([action]) });
+    expect(options([0, 'aid'])).toThrow('援護斬需指定一張牌');
+    expect(options([0, 'aid', 1, 2])).toThrow('援護斬需指定一張牌');
+    expect(options([0, 'continue', 1])).toThrow('不指定牌位');
+    expect(options([0, 'aid', 1])).not.toThrow();
+  });
 });
