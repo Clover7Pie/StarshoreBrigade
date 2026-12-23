@@ -692,7 +692,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     rival = noRivalChange();
     refresh();
     seen = state();
-    entries.push({ type: 'wave', at: time, retry, cast: structuredClone(huntWave.plan), state: seen });
+    entries.push({ type: 'wave', at: time, retry, cast: structuredClone(huntWave.plan), state: state() });
   }
 
   // ── 指令 ──
