@@ -28,6 +28,8 @@ export type CampaignSave = Omit<Progress, 'version' | 'preferences'> & {
   costumes: { owned: Record<Hero, string[]>; worn: Record<Hero, string> };
   gacha: { tokens: number; pity: Record<string, number> };
   interrupted: { trip: Trip; wave: number; snapshot: string } | null;
+  /** 最近各場已領到哪裡，由舊到新。以場次 id 防止同一場重領。 */
+  claims: Trip[];
   notices: LineupNotice[];
   preferences: Record<string, unknown> & ReturnType<typeof normalizeBattlePreferences> & {
     speed: 1 | 2; musicVolume: number; soundVolume: number;
@@ -81,12 +83,32 @@ function noticeFrom(value: unknown): LineupNotice[] {
   return known && typeof name === 'string' && isHero(from) && isHero(to) ? [{ place, name, seat, from, to }] : [];
 }
 
-function interruptedFrom(value: unknown): CampaignSave['interrupted'] {
-  const { trip, wave, snapshot } = data(value);
-  const { id, boss, paid, won, skip } = data(trip);
-  if (!text(id) || !isBoss(boss) || !isCount(paid) || paid > 3 || won !== false) return null;
-  if (!isCount(wave) || !wave || !text(snapshot)) return null;
-  return { trip: { id, boss, paid, won, skip: skip === true }, wave, snapshot };
+function tripFrom(value: unknown): Trip | null {
+  const { id, boss, paid, won, skip } = data(value);
+  if (!text(id) || !isBoss(boss) || !isCount(paid) || paid > 3 || typeof won !== 'boolean') return null;
+  return { id, boss, paid, won, skip: skip === true };
+}
+
+const claimLimit = 32;
+
+/** 併入同一場已領的部分。呼叫端手上的行程可能是舊的，取兩邊領得較多的。 */
+export function claimedTrip(claims: readonly Trip[], trip: Trip): Trip {
+  const known = claims.find(({ id, boss }) => id === trip.id && boss === trip.boss);
+  return known ? { ...trip, paid: Math.max(known.paid, trip.paid), won: known.won || trip.won, skip: known.skip || trip.skip } : { ...trip };
+}
+
+/** 記下一場的領取狀態。只留最近幾場，但可續打的那一場一定保留。 */
+export function addClaim(claims: readonly Trip[], trip: Trip, resumable?: string): Trip[] {
+  const list = [...claims.filter(({ id, boss }) => id !== trip.id || boss !== trip.boss), claimedTrip(claims, trip)];
+  const extra = list.length - claimLimit;
+  return extra > 0 ? list.filter(({ id }, i) => i >= extra || id === resumable) : list;
+}
+
+function interruptedFrom(value: unknown, claims: readonly Trip[]): CampaignSave['interrupted'] {
+  const { trip: raw, wave, snapshot } = data(value);
+  const known = tripFrom(raw), trip = known && claimedTrip(claims, known);
+  if (!trip || trip.won || !isCount(wave) || !wave || !text(snapshot)) return null;
+  return { trip, wave, snapshot };
 }
 
 /**
@@ -108,12 +130,18 @@ export function restoreCampaign(value: Data): CampaignSave {
   const owned = data(data(value.costumes).owned), worn = data(data(value.costumes).worn);
   const costumes = perHero(hero => [...new Set([defaultCostume, ...texts(owned[hero])])]);
   const gacha = data(value.gacha);
+  const story = texts(value.story);
+  const paused = data(data(value.interrupted).trip).id;
+  const claims = list(value.claims).reduce<Trip[]>((kept, item) => {
+    const trip = tripFrom(item);
+    return trip ? addClaim(kept, trip, text(paused) ? paused : undefined) : kept;
+  }, []);
   const visited = bossIds.some(id => base[id].seen);
   return {
     ...active, presets, partners, notices, version: campaignVersion,
     target: isOpen(base, base.target as BossId) ? base.target : nextBoss(base) ?? base.target,
-    story: texts(value.story),
-    pending: texts(value.pending).filter(id => events.has(id)),
+    story, claims,
+    pending: texts(value.pending).filter(id => events.has(id) && !story.includes(id)),
     hints: texts(value.hints),
     scene: scenes.find(scene => scene === value.scene) ?? (veteran || visited ? 'port' : 'prologue'),
     costumes: {
@@ -124,7 +152,7 @@ export function restoreCampaign(value: Data): CampaignSave {
       tokens: count(gacha.tokens),
       pity: Object.fromEntries(Object.entries(data(gacha.pity)).filter((entry): entry is [string, number] => isCount(entry[1]))),
     },
-    interrupted: interruptedFrom(value.interrupted),
+    interrupted: interruptedFrom(value.interrupted, claims),
     preferences: {
       ...saved, ...battle,
       // 2 倍速取代舊的快速演出。
@@ -134,7 +162,8 @@ export function restoreCampaign(value: Data): CampaignSave {
   };
 }
 
-export const newCampaign = () => restoreCampaign({ version: campaignVersion, team: 2, maxTeam: 2 });
+export const newCampaign = (preferences: Data = {}) =>
+  restoreCampaign({ version: campaignVersion, team: 2, maxTeam: 2, preferences });
 
 export function noticeText({ place, name, seat, from, to }: LineupNotice) {
   const where = place === null ? '目前編成' : name ? `編成預設「${name}」` : `編成預設第 ${place + 1} 組`;

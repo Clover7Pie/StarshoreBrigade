@@ -234,7 +234,7 @@ describe('匯入取代', () => {
     expect(store.replace(importCampaign(exportCampaign(from.save)))).toBeNull();
     expect(store.save).toEqual(from.save);
     expect(disk.open().save).toEqual(from.save);
-    expect(JSON.parse(disk.get(backup)!)).toEqual(winner);
+    expect(JSON.parse(disk.get(campaignKey + '.replaced')!)).toEqual(winner);
   });
 
   it('寫入失敗時本機進度與使用中的進度都不變', () => {

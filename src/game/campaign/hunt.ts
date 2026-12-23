@@ -1,7 +1,7 @@
 import { recordHunt } from '../../hunt/records';
 import { bosses, type BossId } from '../../hunt/roster';
 import { chapterGates, events, finalBoss, isOpen, openBosses, road, type CampaignEvent } from './road';
-import { isCount, type CampaignSave, type Trip } from './save';
+import { addClaim, claimedTrip, isCount, type CampaignSave, type Trip } from './save';
 
 export type HuntResult = {
   won: boolean; paid: number; skip: boolean; wave: number; peak: number; flawless: boolean;
@@ -21,17 +21,24 @@ export function beginHunt(save: CampaignSave, boss: BossId, id: string) {
 }
 
 /** 保存單機的波初快照，重開後可從這一波繼續。 */
-export const keepWave = (save: CampaignSave, trip: Trip, wave: number, snapshot: string): CampaignSave =>
-  ({ ...save, interrupted: { trip: { ...trip }, wave, snapshot } });
+export function keepWave(save: CampaignSave, trip: Trip, wave: number, snapshot: string): CampaignSave {
+  const claimed = claimedTrip(save.claims, trip);
+  // 另一個分頁可能已經打贏這一場，不再留下可續打的快照。
+  return claimed.won ? save : { ...save, interrupted: { trip: claimed, wave, snapshot } };
+}
 
-/** 記下討伐途中或結束的回報。單機和連線共用，同一場的報酬與勝利只算一次。 */
-export function recordOutcome(save: CampaignSave, trip: Trip, result: HuntResult):
+/**
+ * 記下討伐途中或結束的回報。單機和連線共用，同一場的報酬與勝利只算一次。
+ * 已領的部分以存檔記錄為準，其他分頁或斷線重連後拿舊行程重送也不會重領，但同一場要沿用同一個 id。
+ */
+export function recordOutcome(save: CampaignSave, begun: Trip, result: HuntResult):
     { save: CampaignSave; trip: Trip; events: CampaignEvent[] } {
-  if (![result.paid, result.wave, result.peak].every(isCount) || result.paid > 3) return { save, trip, events: [] };
+  if (![result.paid, result.wave, result.peak].every(isCount) || result.paid > 3) return { save, trip: begun, events: [] };
+  const trip = claimedTrip(save.claims, begun);
   const { boss } = trip;
   const record = { ...save[boss], seen: true }, after = { ...trip };
   recordHunt(record, after, result);
-  const next: CampaignSave = { ...save, [boss]: record };
+  const next: CampaignSave = { ...save, [boss]: record, claims: addClaim(save.claims, after, save.interrupted?.trip.id) };
   if (save.interrupted?.trip.id === trip.id) {
     next.interrupted = after.won ? null : { ...save.interrupted, trip: { ...after } };
   }

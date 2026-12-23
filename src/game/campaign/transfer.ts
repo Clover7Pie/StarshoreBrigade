@@ -1,6 +1,7 @@
 import { isSaveObject } from '../../hunt/progress-settings';
 import { importProgress } from '../../hunt/save-transfer';
 import { bossIds } from '../../hunt/roster';
+import { isIntact } from './mend';
 import { campaignVersion, restoreCampaign, type CampaignSave } from './save';
 
 const format = 'starshore.hunt.progress';
@@ -8,15 +9,6 @@ const format = 'starshore.hunt.progress';
 const fileVersion = 2;
 
 type Data = Record<string, unknown>;
-
-/** 原本有的每一項，整理後是否都還在。新增的欄位不算差異。 */
-export function keeps(original: unknown, restored: unknown): boolean {
-  if (Array.isArray(original)) {
-    return Array.isArray(restored) && original.length === restored.length && original.every((item, i) => keeps(item, restored[i]));
-  }
-  if (!isSaveObject(original)) return Object.is(original, restored);
-  return isSaveObject(restored) && Object.entries(original).every(([key, value]) => keeps(value, restored[key]));
-}
 
 export function exportCampaign(progress: CampaignSave) {
   return JSON.stringify({ format, version: fileVersion, progress }, null, 2);
@@ -36,6 +28,6 @@ export function importCampaign(raw: string): CampaignSave {
   // 沿用的欄位照舊版規則檢查，新增的欄位必須原樣通過整理。
   importProgress(JSON.stringify({ ...progress, version: 25 }), bossIds);
   const save = restoreCampaign(progress);
-  if (!keeps(progress, save)) throw Error('存檔內容無效，請檢查進度檔案。');
+  if (!isIntact(progress, save)) throw Error('存檔內容無效，請檢查進度檔案。');
   return save;
 }
