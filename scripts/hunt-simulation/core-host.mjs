@@ -30,7 +30,7 @@ const frames = { fast: 1000 / 30, simple: 250 };
 // 讓新核心回答模擬器的問題，介面和舊版戰鬥頁那一組相同。
 export function coreSession(core, options, { hook, receiver, log }) {
   const frame = frames[options.effects];
-  let battle;
+  let battle, { autoFollow } = options;
   const session = {
     get time() { return battle?.time ?? 0; },
     step() {
@@ -50,8 +50,8 @@ export function coreSession(core, options, { hook, receiver, log }) {
     perform({ seat, kind, indices = [] }) {
       const before = battle.state(), count = log.length;
       // 舊版模擬器只在沒有人出招時下這幾種指令，腳本依此等候，比對時機才會一致。
-      if (['pair', 'active', 'ward', 'finish'].includes(kind) && before.busySeats.length) return false;
-      const { accepted, show } = battle.command({ kind, seat, indices });
+      if (!options.overlap && ['pair', 'active', 'ward', 'finish'].includes(kind) && before.busySeats.length) return false;
+      const { accepted, show } = battle.command(kind === 'auto-follow' ? { kind, on: autoFollow = !autoFollow } : { kind, seat, indices });
       deliver(show);
       // 換手和無牌可配的收招不算出招，由這裡補記。
       if (accepted && log.length === count) hook.act(before.wave, seat, kind, [], before);

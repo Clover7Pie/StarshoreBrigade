@@ -16,7 +16,11 @@ const engines = {
 };
 const indexCount = { pair: 2, aid: 1 };
 // settle 是沒有可配的牌時收招，takeover 與 delegate 是把電腦席位換成手動、把手動席位交給電腦。
-const commandKinds = ['pair', 'active', 'ward', 'aid', 'continue', 'finish', 'settle', 'takeover', 'delegate'];
+// aim 是準備援護斬但還沒選牌（再下一次取消），keep-aid 是保留援護，auto-follow 是切換自動追擊。
+const commandKinds = ['pair', 'active', 'ward', 'aid', 'continue', 'finish', 'settle', 'takeover', 'delegate',
+  'aim', 'keep-aid', 'auto-follow'];
+// 電腦席位也可以由玩家代為求援，後兩種不屬於任何席位。
+const openToAll = ['aid', 'aim', 'keep-aid', 'auto-follow'];
 // 指令可以指定時機，並用 at 限定最早在第幾毫秒執行。idle 是沒有人在出招，busy 是有人正在出招，end 是這一波已經結算。
 const momentOf = ({ phase, busySeats }) => phase === 'end' ? 'end' : phase !== 'play' ? null :
   busySeats.length ? 'busy' : 'idle';
@@ -47,11 +51,28 @@ const legacySessions = executable => (options, { hook, receiver, log }) => {
   let handler;
   const attached = { ...hook, attach(api) { handler = api; hook.attach(api); } };
   const globals = simulationGlobals(options, simulationRandom(options.seed), clock, receiver, attached);
+  let aiming = null;
   function perform({ seat, kind, indices = [] }) {
-    if (['pair', 'active', 'ward', 'finish'].includes(kind)) return handler.command(seat, kind, indices);
+    const plays = ['pair', 'active', 'ward', 'finish'].includes(kind);
+    if (plays && !options.overlap) return handler.command(seat, kind, indices);
     const before = handler.state(), count = log.length, controls = seatControls(globals.document, seat);
-    if (kind === 'aid') return controls.aid(indices[0], () => log.length > count);
-    if (kind === 'continue') {
+    const acted = () => log.length > count;
+    if (plays) { controls[kind](...indices); return acted(); }
+    // 換波或收招後，準備中的援護斬會自動取消。
+    if (aiming && (before.wave !== aiming.wave || before.phase !== 'play' || before.rows[aiming.seat].state !== 'offer')) aiming = null;
+    if (kind === 'aid') {
+      const done = controls.aid(indices[0], acted, aiming?.seat === seat);
+      if (done) aiming = null;
+      return done;
+    }
+    if (kind === 'keep-aid') { globals.document.getElementById('keepAid').onclick(); return acted(); }
+    if (kind === 'auto-follow') {
+      const box = globals.document.getElementById('autoFollow');
+      box.checked = !box.checked;
+    } else if (kind === 'aim') {
+      if (!controls.aim()) return false;
+      aiming = aiming ? null : { seat, wave: before.wave };
+    } else if (kind === 'continue') {
       if (!controls.continuePairing()) return false;
     } else if (kind === 'settle') {
       controls.settle();
@@ -114,12 +135,14 @@ export async function createSimulator(compiled) {
       autoFollow: input.autoFollow !== false,
       effects: select(input.effects ?? 'simple', ['simple', 'fast', 'full'], '演出'),
       waveLimit: integer(input.waveLimit ?? 24, 1, 1000, '波數上限'),
+      // 照玩家的實際操作，隊友正在出招時也能下指令。基準錄製時一律等到沒有人出招。
+      ...(input.overlap ? { overlap: true } : {}),
       retryWaves: [...new Set(input.retryWaves ?? [])].map(wave => integer(wave, 1, 1000, '重試波數')),
       actions: (input.actions ?? []).map(action => {
         const seat = integer(action.seat, 0, crew - 1, '手動席位');
         const kind = select(action.kind, commandKinds, '手動指令');
         // 試錯可以指定任何席位。換手之後，後面的指令依換手後的操作者檢查。
-        if (!action.probe) {
+        if (!action.probe && !openToAll.includes(kind)) {
           if (kind === 'takeover' ? manual[seat] : !manual[seat]) throw Error('手動指令須指定手動席位');
           if (['takeover', 'delegate'].includes(kind)) {
             if (!seat) throw Error('1P 不能換手');
