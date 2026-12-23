@@ -128,7 +128,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     };
   });
 
-  let dice = createDice(setup.seed, saved?.start.dice);
+  // 還原時從波初的位置開始，openWave 會照原樣再抽一次。
+  const dice = createDice(setup.seed, saved?.start.dice);
   let start: WaveStart, huntWave: ReturnType<typeof startHuntWave<Opening | null>>, action: ReturnType<typeof spellAt>, encounter: Encounter;
   let rolls = 0, rolled = 0;
   let wave: number, phase: BattleState['phase'], boss: number, total: number, aid: boolean, best: number, bestOpening: Opening | null;
@@ -669,7 +670,6 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
 
   // ── 開波 ──
   function openWave() {
-    dice = createDice(setup.seed, start.dice);
     const { rivalCards, progress, seats } = start;
     huntWave = startHuntWave<Opening | null>(enemy, start.wave, rivalCards, progress, seats, dice);
     action = huntWave.plan.spell;

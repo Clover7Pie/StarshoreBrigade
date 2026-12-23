@@ -1,17 +1,14 @@
 import { createContext, Script } from 'node:vm';
 
-// 新戰鬥核心的執行環境。不給任何假畫面；會讓結果不固定的東西一碰就報錯，所以每一局比對都順便驗證核心沒有取用。
-export const forbidden = ['document', 'window', 'parent', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB',
-  'performance', 'crypto', 'Date', 'fetch', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate',
-  'requestAnimationFrame', 'cancelAnimationFrame', 'queueMicrotask', 'matchMedia', 'ResizeObserver', 'Image', 'Audio', 'AudioContext'];
-
+// 新戰鬥核心的執行環境只有 JavaScript 本身和 structuredClone，沒有畫面、計時器、儲存或 crypto，取用就會報錯。
+// 語言內建的系統時間和亂數也換成一碰就報錯，所以每一局比對都順便驗證核心沒有取用。
 export function loadCore(logic) {
   const refuse = name => () => { throw Error('戰鬥核心不能取用 ' + name); };
   const globals = {
     structuredClone,
     Math: Object.defineProperty(Object.create(Math), 'random', { get: refuse('Math.random') }),
   };
-  for (const name of forbidden) Object.defineProperty(globals, name, { get: refuse(name) });
+  Object.defineProperty(globals, 'Date', { get: refuse('Date') });
   const context = createContext(globals);
   new Script(logic, { filename: 'hunt-core.js' }).runInContext(context, { timeout: 10_000 });
   return new Script('HuntCore').runInContext(context);
@@ -33,6 +30,7 @@ export function coreSession(core, options, { hook, receiver, log }) {
   let battle, { autoFollow } = options;
   const session = {
     get time() { return battle?.time ?? 0; },
+    get due() { return battle.nextIn === 0; },
     step() {
       if (battle.nextIn === null) return false;
       deliver(battle.advance(frame));

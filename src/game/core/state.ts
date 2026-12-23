@@ -96,16 +96,22 @@ export const noRivalChange = (): RivalChange => ({ burnt: [], added: [], scatter
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false;
+    return true;
+  }
   const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length &&
-    keys.every(key => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
+  if (keys.length !== Object.keys(b).length) return false;
+  for (const key of keys) if (!same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
+  return true;
 }
 
 function compare<T extends object, Amount extends keyof T>(before: T, after: T, amounts: readonly Amount[], skipped: readonly (keyof T)[] = []) {
   const add: Partial<Record<Amount, number>> = {}, set: Partial<T> = {};
   let changed = false;
   for (const key of Object.keys(after) as (keyof T)[]) {
-    if (skipped.includes(key) || same(before[key], after[key])) continue;
+    if (before[key] === after[key] || skipped.includes(key) || same(before[key], after[key])) continue;
     changed = true;
     if ((amounts as readonly (keyof T)[]).includes(key)) add[key as Amount] = Number(after[key]) - Number(before[key]);
     else set[key] = after[key];

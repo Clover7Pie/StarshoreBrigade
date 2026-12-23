@@ -123,6 +123,8 @@ export function virtualClock() {
   const tasks = new Map();
   return {
     get time() { return now; },
+    // 還有這一刻到期、尚未執行的排程。
+    get due() { return [...tasks.values()].some(task => task.at <= now); },
     setTimeout(task, ms = 0) {
       const key = ++id;
       tasks.set(key, { at: now + Math.max(0, ms), task });

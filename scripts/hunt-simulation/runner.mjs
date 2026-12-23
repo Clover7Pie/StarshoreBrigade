@@ -88,7 +88,7 @@ const legacySessions = executable => (options, { hook, receiver, log }) => {
     return true;
   }
   executable.runInContext(createContext(globals), { timeout: 10_000 });
-  return { get time() { return clock.time; }, step: clock.step, perform };
+  return { get time() { return clock.time; }, get due() { return clock.due; }, step: clock.step, perform };
 };
 
 export async function createSimulator(compiled) {
@@ -226,7 +226,8 @@ export async function createSimulator(compiled) {
         if (engine === 'battle') await setImmediate();
         if (error) break;
         const next = options.actions[cursor];
-        const candidates = next ? [next] : pilot?.(handler.state(), retries) ?? [];
+        // 玩家的指令排在同一刻的排程之後。舊戰鬥頁多了只管畫面的排程，不等完會插進不同的位置。
+        const candidates = options.overlap && session.due ? [] : next ? [next] : pilot?.(handler.state(), retries) ?? [];
         const chosen = candidates.find(item => due(item) && (item.probe ? attempt(item) : !report && command(item)));
         if (chosen) {
           if (next) cursor++;
