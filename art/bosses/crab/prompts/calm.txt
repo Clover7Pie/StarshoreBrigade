@@ -1,0 +1,28 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, design, colors, line quality, view angle and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again.
+
+TASK: draw exactly the same giant armored reef crab as in image 1, same shell plates, spires, corals, barnacles, claws, legs, same three-quarter view facing LEFT, same scale, but peaceful.
+
+CHANGES
+- NO BLUE LIGHT anywhere: the cracks in the shell and in the giant claw are still there but quiet, closed and dull, dark maroon lines without any glow.
+- EYES: open, soft and gentle. No glow, no slanted furious shape: rounder dark eyes with a warm brown-amber iris and one small natural highlight, looking calmly forward to the left. The V-shaped brow plates are relaxed and raised, no longer frowning.
+- MOUTH: closed and relaxed, the bone teeth rest quietly together.
+- POSE: at rest. The body has sunk a little lower on softly bent legs, all eight feet stand on the ground. The giant claw is lowered and rests closed and relaxed on the ground in front of the body. The small claw is lowered to chest height, half closed, relaxed.
+- COLORS: the same coral red, slightly warmer and softer, shadows less deep.
+
+COUNT: exactly two claws with arms, one giant and one small, and exactly eight walking legs, four dark far legs and four bright near legs, all visible and connected to the body.
+
+MOOD: an old gentle giant that has woken from a bad dream. Clearly alive and awake, dignified, kind. Not dead, not sick, not asleep, not cute, not smiling.
+
+RENDERING STYLE: identical to image 1. The WHOLE creature is inside the frame with a clear margin on all four sides.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- Closed eyes, empty dark eyes, lying on its back, limp legs, broken or missing parts, glowing parts, tears, blush, a human smile.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

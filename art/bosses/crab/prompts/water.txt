@@ -1,0 +1,25 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v1.png: the boss monster these effect pieces will be layered onto. Use it ONLY for line quality, coloring technique and light. Do not draw the monster
+
+PURPOSE: sheet of separate sea water pieces for an original fantasy RPG. They will be layered in front of and behind the giant crab of image 1 to show a rising tide.
+
+SHEET LAYOUT: exactly 5 separate pieces, stacked in rows with wide empty space between them. No piece touches another one or the picture edge.
+1. TOP ROW, full picture width: a very flat, thin band of shallow water ripples with a few white foam lines, seen almost from the side, both ends tapering off to thin points.
+2. SECOND ROW, full picture width: a band of choppy sea water, about three times as high as piece 1, with an uneven top edge of small pointed waves and white foam caps, lower edge smooth, both ends tapering off.
+3. BOTTOM ROW LEFT, large: one tall towering breaking wave that rises on the right and curls over toward the LEFT, thick white foam claws along its crest, broad base.
+4. BOTTOM ROW MIDDLE: one high vertical splash of water bursting upward from a small base, with a few large drops attached to the main shape.
+5. BOTTOM ROW RIGHT: a low, wide curling wave with foam crest, rolling toward the LEFT.
+
+WATER LOOK
+- Deep ocean blue and blue-violet shadows, bright turquoise light areas, white foam with pale blue shadow shapes. Opaque, solid, graphic shapes.
+
+RENDERING STYLE: identical to image 1: clean anime cel shading, thick dark outer contour, bold tapered inner lines, large clear shadow shapes, light from the upper left front. No noise, no tiny details.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- The monster, claws, legs, rocks, sand, fish, boats, sky, thin spray mist, soft blur, extra pieces.
+- Text, letters, numbers, labels, logos, signature, watermark, border, people.

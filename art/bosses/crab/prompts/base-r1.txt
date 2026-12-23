@@ -1,0 +1,27 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v1.png: the picture to edit. Everything in it is approved except the changes described in the prompt
+
+PURPOSE: corrected final master artwork of a boss monster for an original fantasy RPG.
+
+TASK: edit image 1. Keep the same creature, same drawing, same pose, same colors, same line weight, same face, same shell, same two claws, same four bright near legs. Change ONLY the two points below.
+
+CHANGE 1: THE FOUR DARK FAR LEGS
+- In image 1 the two leftmost dark far legs seem to hang from the wrist of the giant claw. That is wrong. All four far legs must grow out of the dark underside of the BODY, to the right of the face and below the jaw, never out of the claw or the arm.
+- Move the far legs to the right and redraw them so that they start at the dark belly behind and below the arm. Their upper segments fan out slightly from the belly: the first far leg reaches forward to the lower left, the second a little less, the third is nearly vertical, the fourth leans slightly to the right.
+- To make this visible, the dark belly under the jaw reaches a little lower, and the hip joint and upper segment of every far leg can be seen below the lower edge of the arm, directly joined to the dark belly.
+- There are exactly four far feet, evenly spaced with empty background between them, and no far foot touches the first bright near leg. No leg stands below the giant claw or its wrist.
+- Same darker maroon colors and same simple construction as in image 1: upper segment, knee, lower segment, dark pointed tip.
+
+CHANGE 2: MARGIN
+- Show the whole creature about 8 percent smaller, so that there is a clear empty margin on all four sides.
+
+COUNT: exactly two claws and exactly eight walking legs, four dark far legs and four bright near legs, eight separate feet.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- Any other change of the design, legs attached to the claw or arm, legs that end nowhere, a ninth leg, a missing leg.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

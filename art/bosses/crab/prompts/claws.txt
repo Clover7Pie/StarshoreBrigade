@@ -1,0 +1,32 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster that has to be taken apart into layers. Authority for every shape, color, line and proportion
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) for the 2D skeletal animation of the monster in image 1, for an original fantasy RPG.
+
+TASK: take ONLY the two claws with their arms apart into separate layers, the way a professional 2D game animator does. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind neighbouring parts in image 1. Each part keeps exactly the same view angle, rotation, shape, colors, line thickness and shading as in image 1, so that the parts can be laid exactly over image 1. All parts at one common scale, the same size as in image 1.
+
+SHEET LAYOUT: exactly 8 separate pieces with wide empty space between them. No piece touches another one or the picture edge.
+LEFT HALF, the GIANT claw:
+1. UPPER JAW WITH PALM: the big red plated claw body with the dark stone upper jaw, the blue crack, the two barnacles and the round wrist end. The lower jaw is missing; the place where it was attached is painted as closed dark inner mouth and closed red plate edge.
+2. LOWER JAW: the dark stone lower jaw alone, complete with a big smooth rounded root at its rear end (upper right) where it goes into the palm.
+3. FOREARM: the red armored segment between wrist and elbow, with a dark maroon round joint cap sticking out at both ends.
+4. UPPER ARM: the red armored segment between elbow and shoulder together with the dark ring and the round red shoulder ring, with a dark maroon round joint cap at the elbow end.
+RIGHT HALF, the SMALL claw:
+5. UPPER JAW: the slim red curved upper jaw with its bone teeth, complete round root.
+6. LOWER JAW: the slim red curved lower jaw with its bone teeth, complete round root.
+7. FOREARM: the maroon segment between claw and elbow with round joint caps at both ends.
+8. UPPER ARM: the maroon segment between elbow and body with round joint caps at both ends.
+
+RULES
+- Every end that is connected to another part continues a little past the joint and ends in a smooth, fully painted round cap with outline. No pins, holes, dotted lines, cut marks.
+
+RENDERING STYLE: identical to image 1.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- The body, head, eyes, legs, an assembled claw, extra pieces, mirrored pieces, different scales.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

@@ -1,0 +1,43 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/design.png: the approved design of this monster: authority for the design, colors, materials, face and view angle; its leg count is wrong and its shell is too busy, both must be corrected as described
+- refs/style-hero.png: a hero of the same game: authority ONLY for the coloring technique and the light direction. Ignore the subject, no human appears in the new picture
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. The limbs will be cut out and animated separately later, so every limb has to be clearly readable and overlap the others as little as possible.
+
+TASK
+- Draw the giant armored reef crab of image 1 again as the final clean design: same creature, same coral red plates, dark reef stone shell, barnacles, narrow furious glowing sea-blue eyes under a V-shaped armored brow, bone-colored jagged teeth plates, glowing cracks. Same three-quarter side view, facing LEFT.
+- Correct the anatomy and simplify the shell as described below.
+
+ANATOMY (most important, count carefully)
+- Exactly TWO claws and exactly EIGHT walking legs: four near legs and four far legs. All eight legs are visible from the knee down to the pointed foot, and every one is visibly connected to the body.
+- The body is carried HIGH above the ground on the legs, so there is a wide open space below the belly.
+- FOUR NEAR LEGS: bright coral red, attached in a row along the lower edge of the shell on the right half of the body. They arch up and outward from the body and come down in a clean fan toward the lower right, evenly spaced, with empty background between neighbours.
+- FOUR FAR LEGS: a little smaller, in shadowed darker maroon red, attached to the underside on the far side of the body. They come down below the head, the belly and the arm in the left and middle part of the picture, evenly spaced, with empty background between them. No far leg is hidden behind a near leg or behind the giant claw.
+- Counted along the ground from left to right there are exactly eight separate pointed feet: first the four far feet, then the four near feet.
+- Each leg has the same simple construction: short hip joint, one thick armored upper segment, one knee, one lower segment that ends in a dark pointed tip.
+
+CLAWS
+- GIANT CLAW (near side): monstrous, about as large as the whole head and half of the shell, blunt and crusted with dark reef stone along its two jaws like a battering ram. It is held out in front of the body at the LEFT side of the picture, raised to the height of the face, its lower edge well ABOVE the ground so that the far feet stay visible below it. The two jaws are slightly open: a thick upper jaw and a thick lower jaw are clearly separate shapes with a dark gap between them. It hangs on one thick arm with an upper arm, an elbow and a forearm that starts at the near front corner of the body. It does not cover the eyes.
+- SMALL CLAW (far side): much smaller and slim, raised high on the far side of the head, two toothed jaws open, on its own thin arm with elbow, fully visible against the empty background.
+
+SHELL, SIMPLIFIED
+- The shell consists of only about six big coral red plates and three or four massive dark reef stone spires on top, large to small. One main glowing sea-blue crack runs through the shell with one or two short branches.
+- Only two groups of big barnacles and only two thick coral branches. No small spikes, no small holes, no crumbs.
+- The giant claw, the small claw and the glowing eyes are the most eye-catching parts. The shell is calmer and darker than the claws.
+
+POSE AND LAYOUT
+- Neutral combat stance: braced, alert, heavy, ready to strike. One single creature, the WHOLE body inside the frame with a clear margin on all four sides. Slightly low camera.
+
+RENDERING STYLE: same clean anime cel shading and the same light from the upper left front as image 2, but heavier and more threatening
+- Thick dark violet-maroon outer contour, clearly heavier than in image 2, and bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on wet shell.
+- Big readable shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles.
+- Overall impression: overwhelming pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and inside the open claws. Clean anti-aliased edges, no halo, no glow outside the shell, no ground, no ground shadow.
+
+AVOID
+- Seven legs, nine legs, merged legs, legs hidden behind the claw or behind each other, legs that end nowhere, a third claw, claws of equal size, a claw without an arm, a closed one-piece claw, sleepy or funny expression, cute or toy-like look, eye stalks.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.
