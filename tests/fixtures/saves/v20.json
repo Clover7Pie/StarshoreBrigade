@@ -1,0 +1,3 @@
+{
+  "starshore.hunt.port.20": "{\"crab\":{\"ore\":6,\"core\":2,\"owned\":true,\"wins\":3,\"skips\":1,\"best\":9},\"dragon\":{\"ore\":2,\"core\":0,\"owned\":false,\"wins\":0,\"skips\":0,\"best\":6},\"wear\":\"crab\",\"target\":\"dragon\",\"team\":4,\"manual\":\"234\",\"sound\":false}"
+}

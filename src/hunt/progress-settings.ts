@@ -1,6 +1,6 @@
 export const progressKey = 'starshore.hunt.port.25';
-const followKey = 'starshore.hunt.autoFollow';
-const effectsKey = 'starshore.hunt.effects';
+export const followKey = 'starshore.hunt.autoFollow';
+export const effectsKey = 'starshore.hunt.effects';
 const effectsModes = ['simple', 'fast', 'full'] as const;
 export type HuntEffects = typeof effectsModes[number];
 
