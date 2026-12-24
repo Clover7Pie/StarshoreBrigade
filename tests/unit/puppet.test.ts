@@ -31,7 +31,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('前半段的動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -112,6 +112,17 @@ describe('播放', () => {
       expect(got[2]![1]).toBeCloseTo(100 + ms, 6);
     }
   });
+  it('每個動作寫的事件都照順序在正確的時刻送出，守住時送的是「擋到」不是「揮中」', () => {
+    for (const { id, seconds, moments, spec } of actions.values()) if (!spec.loop) {
+      const got: [Moment, number][] = [], player = new Player(skeleton);
+      player.play(id, { ms: 800, on: (moment, at) => got.push([moment, at]) });
+      while (player.now < 1000) player.advance(16);
+      expect(got.map(([name]) => name), id).toEqual(moments.map(({ name }) => name));
+      got.forEach(([, at], i) => expect(at, id).toBeCloseTo(moments[i]!.at / seconds * 800, 6));
+    }
+    const names = actions.get('guard')!.moments.map(({ name }) => name);
+    expect(names).toContain('block'); expect(names).not.toContain('hit');
+  });
   it('在事件裡接下一個動作，跳一大步也從正確的時刻接起', () => {
     const got: string[] = [], player = new Player(skeleton, (moment, action, at) => { if (moment === 'end') got.push(`${action} ${Math.round(at)}`); });
     player.play('dash', { ms: 200, on: a => a === 'end' && player.play('slash', { ms: 300, on: b => b === 'end' && player.play('back', { ms: 500 }) }) });
@@ -146,6 +157,41 @@ describe('播放', () => {
     expect(count).toBeGreaterThan(800);
     expect(player.action).toBe('idle');
     expect(player.travel).toBeCloseTo(0, 6);
+  });
+  it('每個動作單獨播完再接回待機，踩在地上的腳都不滑', () => {
+    for (const id of actions.keys()) {
+      const player = new Player(skeleton);
+      player.to(300); player.play(id, { move: id === 'dash' ? 900 : id === 'back' ? -900 : 0, on: moment => { if (moment === 'end' && !actions.get(id)!.spec.next) player.play('idle'); } });
+      planted(player, (foot, moved) => expect(moved, `${id} 的 ${foot} 在 ${player.now} 毫秒`).toBeLessThan(.6), 300 + player.length + 900);
+    }
+  });
+  it('倒下後停在最後的姿勢，衣物仍在擺動，之後平順站回待機', () => {
+    const player = new Player(skeleton), ends: string[] = [], bones = () => player.posture().bones(), far = (a: Shot, b: Shot, names = Object.keys(a)) => Math.max(...names.map(name => Math.hypot(a[name]![0] - b[name]![0], a[name]![1] - b[name]![1])));
+    player.play('fall', { on: moment => ends.push(moment) });
+    const total = player.length;
+    player.to(total);
+    const down = bones();
+    // 單膝跪地：近側膝蓋貼近地面，遠側膝蓋明顯比較高，劍尖撐在地上。
+    expect(sharedRig.ground - down.kneeN[1]).toBeLessThan(90);
+    expect(sharedRig.ground - down.kneeF[1]).toBeGreaterThan(200);
+    for (const { name, tip } of swords) expect(Math.abs(player.posture().onSword(tip[0], tip[1])[1] - sharedRig.ground), name).toBeLessThan(30);
+    let low = Infinity, high = -Infinity;
+    for (let t = total; t < total + 3000; t += 20) {
+      player.to(t);
+      expect(far(down, bones()), `${t} 毫秒`).toBeLessThan(12); // 只剩呼吸
+      const y = player.drape().get('tail1')!.at(-1)!; low = Math.min(low, y); high = Math.max(high, y);
+    }
+    expect(player.action).toBe('fall'); expect(ends.filter(name => name === 'end')).toHaveLength(1);
+    expect(high - low).toBeGreaterThan(8);
+    // 站起來要花一段看得見的時間，途中每毫秒都不突跳。
+    player.play('idle');
+    expect(far(down, bones())).toBeLessThan(12);
+    let last = shot(player);
+    const up = player.now;
+    while (player.now < up + 700) { player.advance(2); const now = shot(player); expect(apart(last, now), `站起來 ${player.now - up} 毫秒`).toBeLessThan(12); last = now; if (Math.abs(player.now - up - 150) < 1) expect(player.posture().pose.y).toBeGreaterThan(200); }
+    const idle = new Player(skeleton); idle.play('idle'); idle.to(700);
+    // 呼吸看的是同一個動作播了多久，所以兩邊完全一樣。
+    expect(far(bones(), idle.posture().bones())).toBeLessThan(.01);
   });
   it('隨時打斷換動作：那一刻姿勢不變，接下來每毫秒的位移有上限，腳也不滑', () => {
     let seed = 11;
