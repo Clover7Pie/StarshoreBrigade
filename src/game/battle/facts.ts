@@ -1,7 +1,7 @@
 import { commissions } from '../../hunt/commissions';
 import { formHP, spellAt } from '../../hunt/encounter';
 import { heroes, outside, outsideDamage } from '../../hunt/heroes';
-import { bosses, type BossId } from '../../hunt/roster';
+import { bosses, type BossId, elements } from '../../hunt/roster';
 import type { BattleSetup, BattleState } from '../core';
 
 // 核心的查詢還沒回答的三件事，集中在這裡直接呼叫規則本身的函式（和核心結算用的是同一份），介面其他地方不碰規則。
@@ -36,5 +36,5 @@ export const kinds = ['fire', 'ice', 'thunder', 'dark', 'fifth'] as const;
 export type Kind = typeof kinds[number];
 export const kindIcon = { fire: 'fire', ice: 'ice', thunder: 'thunder', dark: 'dark', fifth: 'tide' } as const satisfies Record<Kind, string>;
 export const cardName = (boss: BossId, color: number) => (['火', '冰', '雷', '暗'][color] ?? bosses[boss].fifth) + '牌';
-export { bosses, heroes };
+export { bosses, elements, heroes };
 export const beast = (boss: BossId, form: number) => commissions.bossPortrait(boss, form);
