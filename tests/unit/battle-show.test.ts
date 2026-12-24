@@ -96,3 +96,10 @@ describe('站位', () => {
     }
   });
 });
+
+test('追擊接得太急時不用跳劈，改用來得及揮完的下劈，命中時刻不變', () => {
+  const beats = choreograph(0, [{ at: 165, depth: 5 }, { at: 360, depth: 5 }], false), blows = beats.filter(({ blow }) => blow !== undefined);
+  expect(blows.map(({ to }) => to)).toEqual([165, 360]);
+  expect(blows.map(({ play }) => play)).toEqual(['heavy', 'chop']);
+  expect(blows[1]!.clock(1)).toBeCloseTo(hitOf('chop'));
+});
