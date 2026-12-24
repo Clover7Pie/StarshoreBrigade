@@ -310,7 +310,16 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (Math.ceil(askLeft / 1000) !== before) hand.dirty = true;
   };
 
-  let request = 0, unhook = () => {};
+  let request = 0, unhook = () => {}, warm = false;
+  /** 第一次有牌爆開時，瀏覽器要先準備裁切加淡出的畫法，會頓一格五六十毫秒。趁發牌先在看不見的地方做一次。 */
+  const warmUp = () => {
+    const card = hand.el.querySelector('.hc');
+    if (!card) return;
+    warm = true;
+    const box = html(`<div class="warmup"><div class="hc burst">${card.innerHTML}</div></div>`);
+    actors.el.append(box);
+    setTimeout(() => box.remove(), 1300);
+  };
   const timing: number[] = [];
   // 轉成直拿、切到背景時，舞台會停：規則時間跟著停，進行中的手勢作廢。
   const watch = () => { request = requestAnimationFrame(watch); if (stage.paused) hand.abort(); };
@@ -327,6 +336,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (wantHint) giveHint();
     if (!taught && session.shown.wave === 1 && el.dataset.state === 'pick') { taught = true; if (pick === null) notice('點一張牌，再點發亮的牌', status.textContent!); }
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
+    if (!warm && !actors.bare) warmUp();
     actors.step(gap);
     // 首領登場演完，介面回來的同一格就發牌，不會先閃一下整排牌。
     if (cast === Infinity && !actors.bare) { cast = dealTime; hand.deal(); }

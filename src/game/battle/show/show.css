@@ -51,6 +51,10 @@
 .title[data-kind=win] .big { left: 0; right: 0; top: 56px; text-align: center; font-size: 88px; color: #ffe04a; -webkit-text-stroke: 13px #a3340a; rotate: var(--slope); --d: 40ms; }
 .title[data-kind=win] .tag { left: 118px; top: 164px; font-size: 20px; padding: 2px 18px 3px 14px; color: #fff; background: #1c2870; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
 
+/* 先做一次牌爆開的畫法，淡到看不見。 */
+.warmup { position: absolute; left: 40%; top: 30%; width: 60px; height: 76px; opacity: .012; }
+.warmup .hc { animation-iteration-count: 1; }
+
 /* 有人倒下：戰場暗下來，寫著誰倒下，直到再試一次。字先讓出位置給扣血的數字。 */
 .actors::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--ground); opacity: 0; background: radial-gradient(90% 120% at 34% 78%, #24082e33 0 24%, #1c0628b3 78%, #14041ecc); }
 .actors.lost::before { opacity: 1; transition: opacity .5s .25s linear; }
