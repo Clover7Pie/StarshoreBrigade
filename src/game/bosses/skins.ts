@@ -40,7 +40,11 @@ export function skins(layout: BossLayout, skeleton: BossSkeleton): Skin[] {
       if (!t) return null;
       const [cx, cy] = posture.at(art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = (kick + Math.sqrt(kick * kick + high * 2 * gravity)) / gravity, after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
       const move = Math.min(t, down + .3), roll = (order - .45) * 150 * move * rad;
-      return { cx, cy, c: Math.cos(roll), s: Math.sin(roll), slide: ((px - rig.body.center[0]) * .32 + (order - .5) * 160) * move, drop: after < 0 ? gravity * t * t / 2 - kick * t : high - hop, left: 1 - smooth(.4, .58, after) };
+      const c = Math.cos(roll), s = Math.sin(roll);
+      // 翻過來之後最低的一角貼著地，不會插進沙裡
+      let reach = 0;
+      for (let i = 0; i < count; i++) reach = Math.max(reach, (x[i]! - px) * s + (y[i]! - py) * c);
+      return { cx, cy, c, s, slide: ((px - rig.body.center[0]) * .32 + (order - .5) * 160) * move, drop: Math.min(after < 0 ? gravity * t * t / 2 - kick * t : high - hop, rig.ground + 12 - reach - cy - hop), left: 1 - smooth(.4, .58, after) };
     };
     const fill = (scene: Scene, spots: Float32Array, cover: Float32Array, from: number, alpha: number) => {
       const { posture } = scene, shed = attached ? posture.value('shed') : 0, fall = shed && !art.skin ? tumble(posture, shed) : null;
