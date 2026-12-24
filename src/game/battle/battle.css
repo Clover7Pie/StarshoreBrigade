@@ -97,7 +97,7 @@
 .mate-card .face-art { position: absolute; left: 12px; top: 0; width: 72px; height: 38px; }
 .mate-card .pic::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: #161c46e6; }
 .mate-card .who { position: absolute; left: 9px; top: 0; font-size: 14px; line-height: 20px; }
-.mate-card .vital { position: absolute; left: 7px; bottom: 2px; height: 20px; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 900; }
+.mate-card .vital { position: absolute; left: 7px; bottom: 2px; height: 20px; display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
 .mate-card .vital .ic { font-size: 13px; color: var(--life); }
 .mate-card .vital em { font-style: normal; min-width: 18px; text-align: left; }
 .charge { display: block; width: 36px; height: 7px; padding: 1px; box-sizing: border-box; background: #4b5478; transform: skewX(-16deg); }
@@ -233,7 +233,7 @@
 /* 援護斬固定在主按鈕上面。選牌時同一顆變成返回，連點只會開了又關。 */
 .aid-slot { margin: 0 12px 10px 0; --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffd0a0; }
 .aid-slot .pic { position: relative; font-size: 25px; margin-top: -8px; --cut: var(--m-lo); }
-.acts .aid-slot > .name { font-size: 14px; bottom: -5px; }
+.acts .aid-slot > .name { font-size: 15px; bottom: -5px; }
 .aid-slot[data-mode=used] { --m: #7d87a8; --m-lo: #4b5478; } .aid-slot[data-mode=used] .pic { opacity: .45; } .aid-slot[data-mode=used] .name { color: #c9cfe2; }
 .aid-slot[data-mode=back] { --m: var(--enamel); --m-lo: var(--enamel-lo); }
 .medal.main[data-tone=aid] { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffe36e; } .medal.main[data-tone=keep] { --m: var(--enamel); --m-lo: var(--enamel-lo); }

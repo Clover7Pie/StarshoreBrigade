@@ -141,7 +141,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   const aidFirst = () => { if (rescue.seat === null) return false; notice('先斬一張，或按返回'); return true; };
   const mates = new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
-  const actions = new Actions(battle, crew, { send, leave: () => nav.back(), aid: pressAid, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } });
+  const actions = new Actions(battle, crew, { send: command => { if (send(command)) render(); }, leave: () => nav.back(), aid: pressAid, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } });
   el.prepend(actors.el);
   tray.after(foe.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
   el.classList.toggle('alone', crew < 2);
