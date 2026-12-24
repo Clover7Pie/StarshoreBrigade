@@ -2,6 +2,7 @@
 import type { Action } from './action';
 import { actions } from './actions';
 import { Cloth, clothStep, type Drape } from './cloth';
+import { acted, paced } from './manner';
 import { angles, type Channel, channels, type Pose } from './pose';
 import { type Posture, type Skeleton, smooth } from './skeleton';
 import type { Moment } from './types';
@@ -60,7 +61,7 @@ export class Player {
   play(id: string, { ms, move = 0, on }: PlayOptions = {}) {
     const action = actions.get(id);
     if (!action) throw Error('沒有這個動作：' + id);
-    const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = action.sample(0), gap: Run['gap'] = {};
+    const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = acted(action, 0, this.skeleton.rig.manner), gap: Run['gap'] = {};
     const { run } = this, { spec } = run.action, past = this.clock - run.start, rate = ms ? action.seconds * 1000 / Math.max(1, ms) : 1;
     const unwind = !!spec.unwind || run.unwind && past < Math.max(settle, run.leave);
     // 打到或擋到的那一刻姿勢一定要到位，不能為了慢慢接而錯過。
@@ -124,7 +125,7 @@ export class Player {
   private timing(at = this.clock) {
     const { action, start, rate, gap, leave, move, base } = this.run, past = Math.max(0, at - start);
     // 播完停住以後，呼吸和眨眼照正常速度，不跟著動作的快慢。
-    const over = action.spec.loop ? 0 : Math.max(0, past / 1000 - action.seconds / rate), t = action.clock((past / 1000 - over) * rate + over), pose = action.sample(t);
+    const over = action.spec.loop ? 0 : Math.max(0, past / 1000 - action.seconds / rate), { manner } = this.skeleton.rig, t = paced(action, action.clock((past / 1000 - over) * rate + over), manner?.pace ?? 0), pose = acted(action, t, manner);
     const whole = action.spec.loop ? Infinity : action.seconds * 1000 / rate, left = (span: number) => 1 - smooth(0, Math.min(Math.max(span, leave), whole / 2), past), k = left(settle);
     if (k > 0) for (const name of numeric) if (gap[name] && !still.has(name)) pose[name] += gap[name]! * k;
     // 腳：動作自己會抬腳，就等那一步再移過去；不會抬腳，就小小踏一步。踩在地上時絕不滑動。

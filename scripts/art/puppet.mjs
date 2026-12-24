@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { sharedRig } from '../../src/game/puppet/rig.ts';
 import { headProblems, outfitProblems, swordProblems } from './lib/check.mjs';
 import { bleedColor, clean } from './lib/clean.mjs';
-import { cutHead, cutOutfit, findParts, fitHead, fitParts, gripOf } from './lib/cut.mjs';
+import { cutHead, cutOutfit, findParts, fitHead, fitParts, gripOf, toolsOf } from './lib/cut.mjs';
 import { cutLayers } from './lib/layers.mjs';
 import { crop, drawAffine, load, magick, make, saveWebp, save } from './lib/img.mjs';
 import { half } from './lib/register.mjs';
@@ -175,7 +175,7 @@ function character(who, only) {
   const bad = [...headProblems(headFile, C, exists), ...outfits.flatMap(([, file, O]) => [...outfitProblems(file, O, T, { exists }), ...missingParts(file, O)])];
   if (bad.length) stop(bad);
   const head = cutHead(C, sheet), { size, layers } = pack(`characters/${who}`, head, 1024), record = `art/characters/${who}/record.json`;
-  register(`characters/${who}`, `${C.name}小人的頭和手`, size, record, {}, { name: C.name, grip: gripOf(C.hands.grip), ...C.rig ? { rig: C.rig } : {}, layers });
+  register(`characters/${who}`, `${C.name}小人的頭和手`, size, record, {}, { name: C.name, grip: gripOf(C.hands.grip), ...C.rig ? { rig: C.rig } : {}, ...C.props ? { tools: toolsOf(C.props) } : {}, layers });
   for (const [id, file, O] of outfits) {
     const M = sheet(O.mother);
     if (M.w !== T.size[0] || M.h !== T.size[1]) stop([`${file}：母圖 ${O.mother} 要是 ${T.size.join('×')}，現在是 ${M.w}×${M.h}`]);

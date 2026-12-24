@@ -280,6 +280,9 @@ export function gripOf({ wrist, at, dir, sword, scale }) {
   return { at: [dx * c - dy * s, dx * s + dy * c].map((v) => +v.toFixed(3)), turn: +(sword - dir).toFixed(3) };
 }
 
+/** 每件道具敲到東西的那一點，離握點多遠、橫向多少。 */
+export const toolsOf = (props) => Object.fromEntries(Object.entries(props).map(([k, { grip, tip, scale }]) => [k, [(tip[0] - grip[0]) * scale, (tip[1] - grip[1]) * scale].map((v) => +v.toFixed(3))]));
+
 /** 頭的自動對位：臉和每片頭髮各找一組位置、角度、縮放，寫回 C。回傳分數。 */
 export function fitHead(C, mother, sheet) {
   const base = sheet(C.sheet), score = {}, one = (name, box, [x, y, r, s, l = s], mask) => {

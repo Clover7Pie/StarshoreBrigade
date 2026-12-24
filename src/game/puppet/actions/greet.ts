@@ -30,6 +30,6 @@ export default {
     emit: [[0, 'S'], [.4, .4], [1.2, .4], [1.7, 'S']],
   },
   face: [[.5, 'closed'], [1.08, 'normal']],
-  hand: [[0, 'relax']],
+  hand: [[0, 'relax'], [.2, 'palm'], [1.3, 'relax']],
   moments: [[1.2, 'recover']],
 } satisfies ActionSpec;

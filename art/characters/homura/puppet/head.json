@@ -87,6 +87,7 @@
   },
   "rig": {
     "ground": 1324,
+    "manner": {"low":20,"dip":1.22,"rise":0.86,"lean":1.2,"stride":1.1,"stand":[-24,28],"swing":0.35,"pace":0.35},
     "joint": {
       "shoulderN": [566,407],
       "wristN": [377,659],

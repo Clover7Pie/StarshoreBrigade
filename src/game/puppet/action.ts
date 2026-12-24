@@ -67,8 +67,8 @@ export class Action {
   }
   /** 第 t 秒（動作時間）的姿勢。 */
   sample(t: number): Pose {
-    const { seconds, loop, face, hand, behind, blink, breath = .25 } = this.spec, at = loop ? ((t % seconds) + seconds) % seconds : Math.min(seconds, Math.max(0, t));
-    const pose: Pose = { ...stance, face: latest(face, at, 'normal'), hand: latest(hand, at, 'relax'), behind: behind?.some(([from, to]) => at >= from && at < to) ?? false };
+    const { seconds, loop, face, hand, behind, tool, blink, breath = .25 } = this.spec, at = loop ? ((t % seconds) + seconds) % seconds : Math.min(seconds, Math.max(0, t));
+    const pose: Pose = { ...stance, face: latest(face, at, 'normal'), hand: latest(hand, at, 'relax'), behind: behind?.some(([from, to]) => at >= from && at < to) ?? false, tool: latest(tool, at, null) };
     for (const [name, track] of this.tracks) pose[name] = read(track, at);
     pose.br = breath * (.5 + .5 * Math.sin((t - .35) * Math.PI));
     // 停在最後姿勢時還是會眨眼，所以看的是播了多久，不是停在第幾秒。

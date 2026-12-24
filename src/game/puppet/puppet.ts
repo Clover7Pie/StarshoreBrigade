@@ -1,6 +1,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, DstAlphaFactor, DynamicDrawUsage, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture, Vector2, ZeroFactor } from 'three';
 import type { Sole } from '../stage/standee';
 import { Player, type PlayOptions } from './player';
+import { type Face, type Hand, instead } from './pose';
 import { type Posture, rad, Skeleton, smooth, type Spot, turn } from './skeleton';
 import { type Frame, hairSwing, type Mover, mover, net, reach, triangles } from './skins';
 import type { HeadLayout, LayerArt, LayerSpec, Moment, OutfitLayout, Skin, SwordArt } from './types';
@@ -37,6 +38,9 @@ export class Puppet {
   /** 身上的影子要不要畫。低畫質時關掉，少畫三分之一。 */
   shading = true;
   private readonly head: Layer[];
+  /** 這位角色有畫的表情、手型和道具。 */
+  private readonly tools: HeadLayout['tools'];
+  private readonly drawn: ReadonlySet<string | undefined>;
   private outfit: { readonly id: string; readonly layers: Layer[] } | null = null;
   private blade: { readonly id: string; readonly art: SwordArt; readonly layers: Layer[] } | null = null;
   private scale = 1;
@@ -46,6 +50,8 @@ export class Puppet {
     this.skeleton = new Skeleton(head.art.grip, head.art.rig);
     this.player = new Player(this.skeleton, on);
     this.head = head.art.layers.map(art => this.layer(art, head.map));
+    this.tools = head.art.tools;
+    this.drawn = new Set(head.art.layers.map(({ variant }) => variant));
   }
 
   /** 交給 `stage.stand()` 的規格。height 是腳底到頭頂，公尺。 */
@@ -90,10 +96,18 @@ export class Puppet {
     return { from: place(posture.onSword(art.edge)), tip: place(posture.onSword(...art.tip)) };
   }
 
+  /** 手上的道具敲到東西的那一點，公尺，相對站的位置。沒拿道具是 null。 */
+  get tip(): Spot | null {
+    const { tool } = this.player.posture().pose, at = tool && this.tools?.[tool];
+    if (!at) return null;
+    const [x, y] = this.player.posture().onSword(...at), { middle, ground } = this.skeleton.rig;
+    return [(x - middle - this.player.travel) * this.scale, (ground - y) * this.scale];
+  }
+
   /** 依現在的姿勢更新每一層。 */
   draw() {
     const posture = this.player.posture(), drape = this.player.drape(posture), frame: Frame = { posture, drape, hair: hairSwing(posture, drape) }, { pose } = posture;
-    const { middle, ground } = this.skeleton.rig;
+    const { middle, ground } = this.skeleton.rig, tool = pose.tool && this.drawn.has(pose.tool) ? pose.tool : null;
     this.root.position.set(-(middle + posture.root) * this.scale, ground * this.scale, 0);
     // 腳跟和腳掌取比較低的那一點，舞台靠它決定腳下的影子。
     const { joint } = this.skeleton.rig, sole = (foot: Posture['footN'], ball: number, heel: number): Sole => {
@@ -103,11 +117,11 @@ export class Puppet {
     };
     this.root.userData.soles = [sole(posture.footN, joint.ballN[0], joint.ankleN[0]), sole(posture.footF, joint.ballF[0], joint.ankleF[0])];
     for (const layer of [...this.head, ...this.outfit?.layers ?? [], ...this.blade?.layers ?? []]) {
-      const { mesh, cast, spec, variant, move, spots } = layer, wanted = spec.slot === 'face' ? pose.face : spec.slot === 'handF' ? pose.hand : undefined;
-      mesh.visible = variant === undefined || variant === wanted;
+      const { mesh, cast, spec, variant, move, spots } = layer, wanted = spec.slot === 'face' ? this.have(pose.face) : spec.slot === 'handF' ? this.have(pose.hand) : tool;
+      mesh.visible = spec.slot === 'sword' ? tool === null : variant === undefined || variant === wanted;
       const back = spec.slot === 'sword' && pose.behind;
       if (cast) cast.visible = mesh.visible && this.shading && !back;
-      if (!mesh.visible) continue;
+      if (!mesh.visible) { if (layer.under) { layer.under.mesh.visible = false; if (layer.under.cast) layer.under.cast.visible = false; } continue; }
       const { layers } = this.skeleton.rig, order = back ? -1 : layers.indexOf(spec);
       mesh.renderOrder = order * 2 + 1;
       if (cast) cast.renderOrder = order * 2;
@@ -119,6 +133,9 @@ export class Puppet {
       if (spec.slot === 'sword') for (const item of [mesh, layer.under?.mesh]) if (item) item.material.uniforms.emit!.value = pose.emit;
     }
   }
+
+  /** 這個表情或手型沒有畫，就用替代的那一張。 */
+  private have(wanted: Face | Hand) { return this.drawn.has(wanted) ? wanted : instead[wanted] ?? wanted; }
 
   dispose() { this.drop(this.head); this.drop(this.outfit?.layers); this.drop(this.blade?.layers); this.outfit = this.blade = null; this.root.removeFromParent(); }
 
