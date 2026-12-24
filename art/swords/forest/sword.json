@@ -1,0 +1,12 @@
+{
+  "name": "翠森劍",
+  "sheet": "art-src/swords/b.png",
+  "box": [10,479,1744,405],
+  "grip": [218,686],
+  "tip": [1747,683],
+  "edge": 600,
+  "scale": 0.43,
+  "shorten": [830,0.81],
+  "light": ["#f2ffd8","#6dea4a","#0f8a4b"],
+  "glow": "#3ee65a"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "霜鏡劍",
+  "sheet": "art-src/swords/b.png",
+  "box": [12,5,1747,415],
+  "grip": [215,232],
+  "tip": [1752,228],
+  "edge": 640,
+  "scale": 0.45,
+  "shorten": [725,0.75],
+  "light": ["#ffffff","#cdf7ff","#5fb4e8"],
+  "glow": "#d2faff"
+}
