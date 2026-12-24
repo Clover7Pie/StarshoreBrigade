@@ -112,20 +112,33 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   for (const hero of campaign.save.partners) warm(faceSheet(hero));
 
   // ── 站在工坊的人 ──
-  interface Body { hero: Hero; puppet: Puppet; standee: Standee; x: number; z: number; sword: Weapon }
+  interface Body { hero: Hero; puppet: Puppet; standee: Standee; x: number; z: number; wanted: Weapon }
   let smithy: Body | null = null, guest: Body | null = null, turn = 0;
-  async function actor(hero: Hero, x: number, z: number, face: 'left' | 'right'): Promise<Body> {
-    const sword = weaponOf(campaign.save, hero), outfit = hero === 'homura' && outfitsOf(hero).includes('smith') ? 'smith' : outfitFor(campaign.save.costumes.worn[hero], outfitsOf(hero));
-    const puppet = await loadPuppet(scope, hero, { outfit, sword: blades.includes(sword) ? sword : 'basic' });
-    const standee = stage.stand(puppet.standing(smith.tall)).place(x, z).face(face);
-    return { hero, puppet, standee, x, z, sword };
+  // 同一位夥伴的小人只載一次：換來換去只收立牌，不會越積越多。
+  const cast = new Map<Hero, Promise<Puppet>>();
+  function puppetOf(hero: Hero) {
+    let job = cast.get(hero);
+    if (!job) {
+      const sword = weaponOf(campaign.save, hero), outfit = hero === 'homura' && outfitsOf(hero).includes('smith') ? 'smith' : outfitFor(campaign.save.costumes.worn[hero], outfitsOf(hero));
+      job = loadPuppet(scope, hero, { outfit, sword: blades.includes(sword) ? sword : 'basic' });
+      cast.set(hero, job);
+      job.catch(() => cast.delete(hero));
+    }
+    return job;
   }
+  async function actor(hero: Hero, x: number, z: number, face: 'left' | 'right'): Promise<Body> {
+    const puppet = await puppetOf(hero);
+    const standee = stage.stand(puppet.standing(smith.tall)).place(x, z).face(face);
+    return { hero, puppet, standee, x, z, wanted: weaponOf(campaign.save, hero) };
+  }
+  /** 手上的劍換成存檔裡那一把。貼圖載到才算換好，載不到就先拿著原本的。 */
   async function rearm(body: Body) {
-    const sword = weaponOf(campaign.save, body.hero);
-    if (sword === body.sword) return;
-    body.sword = sword;
-    const art = await loadSword(scope, sword);
-    if (alive && body.sword === sword) body.puppet.hold(art);
+    const sword = body.wanted = weaponOf(campaign.save, body.hero);
+    if (sword === body.puppet.holding) return;
+    try {
+      const art = await loadSword(scope, sword);
+      if (alive && body.wanted === sword) body.puppet.hold(art);
+    } catch (cause) { console.warn('劍的貼圖沒載到', body.hero, sword, cause); }
   }
   function dismiss() {
     turn++;
@@ -137,10 +150,15 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     dismiss();
     const mine = turn;
     if (hero === 'homura') {
-      if (smithy) { await rearm(smithy); smithy.puppet.play('win'); }
+      if (!smithy) return;
+      await rearm(smithy);
+      // 貼圖晚到時可能已經開始打造，不要拿歡呼蓋掉打鐵。
+      if (alive && mine === turn && phase === 'idle') smithy.puppet.play('win');
     } else if (known.includes(hero)) {
       try {
         const body = await actor(hero, showcase.x, showcase.z, 'left');
+        // 上次載過的小人手上可能是舊的劍
+        await rearm(body);
         if (!alive || mine !== turn) return stage.dismiss(body.standee);
         guest = body;
         el.classList.add('showcasing');
@@ -279,7 +297,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     setPhase('forging');
     fx.begin(null);
     stage.push({ to: closeUp, by: 1, seconds: .55, hold: 30 });
-    scope.texture('swords/' + id).then(texture => { if (alive && phase === 'forging' && !hits) fx.begin(texture); }, cause => console.warn('劍的貼圖沒載到', id, cause));
+    scope.texture('swords/' + id).then(texture => { if (alive && phase === 'forging' && forged === id && !hits) fx.begin(texture); }, cause => console.warn('劍的貼圖沒載到', id, cause));
     smithy?.puppet.play('forge', { on: moment => { if (moment === 'hit') strike(); } });
     skip.focus({ preventScroll: true });
   }
@@ -305,6 +323,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     const id = forged, skill = skillOf(id);
     result.style.setProperty('--glow', swordArt(id).glow);
     result.style.setProperty('--light', swordArt(id).light[1]);
+    delete result.dataset.armed;
     result.innerHTML = `<canvas class="forge-rays" aria-hidden="true"></canvas>
       <p class="forge-done ol">打造完成！</p>
       <div class="forge-prize"><img src="${blade(id, 'large')}" alt="${nameOf(id)}" draggable="false"></div>
@@ -313,8 +332,12 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
       <div class="forge-give"><p class="ol">裝備給</p>${crew(id)}<button class="plate forge-keep"><span class="plate-row">先收著</span></button></div>`;
     rays(result.querySelector<HTMLCanvasElement>('.forge-rays')!, swordArt(id).light[1]);
     const keep = result.querySelector<HTMLButtonElement>('.forge-keep')!;
-    keep.onclick = () => close();
-    for (const button of result.querySelectorAll<HTMLButtonElement>('[data-hero]')) button.onclick = () => { const hero = button.dataset.hero as Hero; close(() => wear(hero, id)); };
+    // 按鈕淡入完之前不收點擊（減少動態也留一下），連點跳過才不會按到還看不見的裝備鈕。
+    let armed = false;
+    keep.onclick = () => { if (armed) close(); };
+    for (const button of result.querySelectorAll<HTMLButtonElement>('[data-hero]')) button.onclick = () => { const hero = button.dataset.hero as Hero; if (armed) close(() => wear(hero, id)); };
+    const shown = result.querySelector('.forge-give')!.getAnimations().map(animation => animation.finished);
+    void Promise.all([new Promise(done => setTimeout(done, 400)), ...shown]).then(() => { armed = true; result.dataset.armed = ''; }, () => {});
     keep.focus({ preventScroll: true });
   }
 
@@ -344,7 +367,6 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     // 瀏覽器的「下一頁」回到多塞的那筆：直接退回來。
     else if (phase === 'idle' && marked()) history.back();
   };
-  addEventListener('popstate', popped);
   skip.onclick = reveal;
 
   for (const button of rail.querySelectorAll<HTMLButtonElement>('[data-sword]')) button.onclick = () => pick(button.dataset.sword as Weapon);
@@ -360,6 +382,8 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   rail.querySelector(`[data-sword=${picked}]`)!.setAttribute('autofocus', '');
 
   smithy = await actor('homura', smith.x, smith.z, 'right');
+  // 人載到了才掛：前面失敗的話沒有人會來移除。
+  addEventListener('popstate', popped);
 
   let request = 0, last = performance.now();
   const frame = (now: number) => {
