@@ -166,7 +166,7 @@ function edges(im, th = 2) {
   return x1 < 0 ? null : [x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5];
 }
 const layers = [], put = (layer) => layers.push(layer), made = {};
-const glow = (owner, name, im, pivot, more = {}) => put({ id: `${name}-glow`, parent: owner, pivot, kind: 'glow', image: add(halo(im), .25), ...more });
+const glow = (owner, name, im, pivot, more = {}) => put({ id: `${name}-glow`, parent: owner, pivot, kind: 'glow', skin: true, image: add(halo(im), .25), ...more });
 for (const p of order) {
   const im = made[p.id] = clone(placed[p.id]);
   if (p.id !== 'body' && !B.skip?.includes(p.id)) trim(im);
@@ -197,7 +197,7 @@ const cracks = (p) => { for (const st of stages) (st.crack ?? []).forEach((q, n)
   drawAffine(im, src, inverse(matrix(q, src.w, src.h, true)), { ss: 2 });
   for (let i = 0; i < N; i++) im.d[i * 4 + 3] *= made[p.id].d[i * 4 + 3] / 255;
   const id = `form${st.id}-${q.p}-crack-${n}`, more = { forms: [st.id - 1] };
-  put({ id, parent: p.id, pivot: q.at, image: add(im), ...more });
+  put({ id, parent: p.id, pivot: q.at, skin: true, image: add(im), ...more });
   glow(p.id, id, im, q.at, more);
 }); };
 for (const p of order) {
@@ -205,7 +205,7 @@ for (const p of order) {
   put({ id: p.id, name: p.name, parent: p.parent, pivot: p.pivot, image: add(made[p.id]) });
   if (B.glowing?.includes(p.id)) glow(p.id, p.id, made[p.id], p.pivot);
   cracks(p);
-  for (const c of B.covers ?? []) if (c.above === p.id) put({ id: c.id, name: c.name, parent: c.from, pivot: order.find((q) => q.id === c.from).pivot, image: add(cover(c)) });
+  for (const c of B.covers ?? []) if (c.above === p.id) put({ id: c.id, name: c.name, parent: c.from, pivot: order.find((q) => q.id === c.from).pivot, skin: true, image: add(cover(c)) });
 }
 for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h] } = B.pieces[q.p]; put({ id: `form${st.id}-${q.p}-front-${n}`, parent: null, pivot: q.at, kind: 'water', forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }); });
 { // 腳下的接觸陰影：一塊柔邊的橢圓，每隻腳各用一次
@@ -243,7 +243,7 @@ console.log(`bosses/${id}`, `${width}x${height}`, `${layout.length} 層`, ['full
 // ── 檢查圖 ──
 mkdirSync(out, { recursive: true });
 const again = make(W, H);
-for (const { kind, forms, image, map } of layers) if (!kind && !forms && !map) drawAffine(again, images[image].im, [1, 0, 0, 1, 0, 0], { ss: 1 });
+for (const { kind, forms, image, map } of layers) if (kind !== 'glow' && !forms && !map && kind !== 'feet') drawAffine(again, images[image].im, [1, 0, 0, 1, 0, 0], { ss: 1 });
 const diff = make(W, H);
 let all = 0, wrong = 0;
 for (let i = 0; i < N; i++) {
