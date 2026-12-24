@@ -1,6 +1,6 @@
 /* 戰鬥畫面。顏色、字級、節奏取自 art/ui/tokens.css；牌子、圓徽、描邊字取自 components.css。
    會動的只用 translate、scale、rotate、opacity，28 張牌一起動也不必重畫。文字最小 14px。 */
-.battle { position: absolute; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.battle { position: absolute; inset: 0; overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
 .screen.scene > .battle { pointer-events: auto; }
 .battle button { pointer-events: auto; }
 /* 大招特寫蓋住整個畫面：介面先收起來，點哪裡都是跳過。 */

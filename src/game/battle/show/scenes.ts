@@ -73,7 +73,7 @@ export function opening(troupe: Troupe, done: () => void): Scene {
       }],
       [shout, () => {
         foe.dark = 0; foe.jolt(0, 0, .5);
-        stage.focus({ to: [foe.x - .5, 2.2, foe.z], frame: [.58, .43], by: .52, lean: -.03, seconds: .09 }); news.noise('roar');
+        stage.focus({ to: [foe.x - .5, 2.2, foe.z], frame: [.58, .43 - foe.raise], by: .52 - foe.raise * .7, lean: -.03, seconds: .09 }); news.noise('roar');
         stage.flash(.16, .12, '#ff9a8c'); stage.shake(1.1, .7);
         const [x, y, z] = foe.where('face');
         troupe.effects.hush(.6, 380, stage.screen(x, y, z), '#ff5f6d');

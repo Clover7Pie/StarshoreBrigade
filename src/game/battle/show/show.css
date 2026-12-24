@@ -59,5 +59,8 @@
 .fx .kneel { translate: -50% -100%; padding: 1px calc(9px * var(--u)) 2px; font-size: calc(15px * var(--u)); font-weight: 900; line-height: 1.2; white-space: nowrap; color: #fff; background: #c3001f; box-shadow: 0 0 0 2px #fff; animation: fallen .24s .85s var(--snap) both; z-index: 30; }
 .fx .kneel::after { content: ""; position: absolute; left: 50%; top: 100%; width: 12px; height: 8px; translate: -50% 1px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 
+/* 簡化演出時鏡頭不動，人在畫面上半：大字放到下面的空地，不壓到臉。 */
+.title.calm[data-kind=win] { transform: translateY(186px); }
+
 .title.still *, .title.calm * { animation: none !important; }
 .title.calm { animation: plain .2s linear both; } @keyframes plain { from { opacity: 0; } }

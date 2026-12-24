@@ -114,7 +114,7 @@ export class Cast implements Actors {
     const { name, forms } = bosses[setup.boss];
     this.troupe = { stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     // 第一波要從畫面外登場，揭開之前先躲好。
-    if (this.session.shown.wave === 1 && this.session.shown.boss) foe.lurk();
+    if (this.fresh) foe.lurk();
   }
 
   place() {
@@ -195,7 +195,9 @@ export class Cast implements Actors {
     this.foe.strike(this.form, () => {});
   }
   get starring() { return this.special.playing; }
-  get bare() { return this.drama.bare; }
+  /** 登場還沒開始之前就先收起來，揭開畫面時才不會閃一下介面。 */
+  get bare() { return this.drama.bare || this.fresh; }
+  private get fresh() { return this.boss === 'new' && this.session.shown.wave === 1 && this.session.shown.boss > 0; }
   get opening() { return this.drama.playing === 'opening'; }
   get changing() { return this.evolving !== null || this.drama.playing === 'evolve'; }
   get won() { return this.boss === 'down'; }
@@ -226,7 +228,7 @@ export class Cast implements Actors {
     this.effects.advance(this.drama.playing === 'finish' ? Math.max(slow, free * .3) : free);
     // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
     this.tick++;
-    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, slow, fighter.mate && (this.tick + seat) % 2 === 1); });
+    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
     this.foe.advance(this.pace(rule, slow), free);
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;

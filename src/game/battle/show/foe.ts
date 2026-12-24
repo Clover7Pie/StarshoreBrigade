@@ -59,6 +59,8 @@ export abstract class Foe {
   abstract calm(): void;
   /** 被打倒的動作裡自己畫了飛出來的核心。沒有的由外面補一顆。 */
   abstract readonly gem: boolean;
+  /** 名牌會蓋到頭的首領，鏡頭把牠抬高多少（畫面高度的比例）。 */
+  abstract readonly raise: number;
   /** 被打中的反應，馬上開始；打中途再被打就重新來一次。ms 是整個反應多久。 */
   abstract flinch(ms: number): void;
   /** 這一階的招從開始到打中要幾毫秒。 */
@@ -113,7 +115,8 @@ class Beast extends Foe {
   /** 照對照表播。 */
   private pace(id: string, marks: Marks, tail: number) { this.swing = { id, past: 0, at: 0, marks: [[0, 0], ...marks], tail }; }
 
-  lurk() { if (this.motion('enter')) this.enter(); }
+  // 先畫好，揭開畫面的那一格就已經在外面。
+  lurk() { if (this.motion('enter')) { this.enter(); this.step(1); } }
   enter() {
     if (!this.motion('enter')) return;
     const { land, roar, done, over } = beats.enter, end = this.motion('enter')!.seconds * 1000, down = this.moment('enter', 'land', end / 6000), shout = this.moment('enter', 'launch', end / 1700), after = this.moment('enter', 'recover', end / 1300);
@@ -130,6 +133,7 @@ class Beast extends Foe {
     this.pace('defeat', [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
   }
   readonly gem = true;
+  readonly raise = 0;
   calm() { this.swing = null; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
   flinch(ms: number) { this.swing = null; if (this.motion('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
   reach(form: number) { return this.pick(form).hit[0]; }
@@ -197,12 +201,13 @@ class Sketch extends Foe {
   private act: { readonly id: Act; readonly long: number; readonly hit: number; past: number; readonly on?: (moment: string) => void; sent: boolean } | null = null;
   constructor(private readonly forms: readonly Standee[], stage: Stage, x: number) { super(x, foeSpot.z, stage); this.form(0); }
   private start(id: Act, long: number, hit = Infinity, on?: (moment: string) => void) { if (this.act?.id === 'evolve') this.form(this.next); this.act = { id, long, hit, past: 0, on, sent: false }; }
-  lurk() { this.enter(); }
+  lurk() { this.enter(); this.show(0, 0, shadow, 0); }
   enter() { this.start('enter', beats.enter.over); }
   rest() { if (this.act?.id === 'evolve') this.form(this.next); this.act = null; }
   shatter() { this.start('broken', 900); }
   defeat() { this.start('defeat', beats.defeat.over, beats.defeat.calm, () => this.form(0)); }
   readonly gem = false;
+  readonly raise = .1;
   calm() { this.act = null; this.form(0); }
   flinch() { /* 位移、抖動和閃白就是反應 */ }
   reach() { return 640; }

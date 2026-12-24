@@ -163,7 +163,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
   toast.after(explain.el);
-  el.classList.toggle('alone', crew < 2);
+  el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
   let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
