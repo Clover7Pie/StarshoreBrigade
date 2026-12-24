@@ -16,16 +16,16 @@ interface Force {
   readonly knock: number; readonly hold: number; readonly white: number;
 }
 export const forces: Readonly<Record<Tier, Force>> = {
-  1: { reach: 1.12, layers: 1, life: 210, sparks: 7, shards: 0, star: .5, cut: 1.1, push: 0, shake: .14, knock: .08, hold: 0, white: .35 },
-  2: { reach: 1.3, layers: 1, life: 230, sparks: 11, shards: 3, star: .68, cut: 1.7, push: 0, shake: .26, knock: .15, hold: 30, white: .5 },
-  3: { reach: 1.62, layers: 2, life: 300, sparks: 18, shards: 8, star: 1.05, cut: 2.7, push: .075, shake: .62, knock: .34, hold: 70, white: .8 },
-  4: { reach: 1.8, layers: 2, life: 310, sparks: 22, shards: 10, star: 1.2, cut: 3.3, push: .09, shake: .7, knock: .4, hold: 70, white: .85 },
-  5: { reach: 2.25, layers: 3, life: 420, sparks: 34, shards: 18, star: 1.75, cut: 5.4, push: .2, shake: 1.15, knock: .66, hold: 130, white: 1 },
+  1: { reach: 1.12, layers: 1, life: 210, sparks: 7, shards: 0, star: .5, cut: 1.1, push: 0, shake: .14, knock: .08, hold: 0, white: .22 },
+  2: { reach: 1.3, layers: 1, life: 230, sparks: 11, shards: 3, star: .68, cut: 1.7, push: 0, shake: .26, knock: .15, hold: 30, white: .4 },
+  3: { reach: 1.62, layers: 2, life: 300, sparks: 18, shards: 8, star: 1.05, cut: 2.7, push: .075, shake: .62, knock: .34, hold: 70, white: .5 },
+  4: { reach: 1.8, layers: 2, life: 310, sparks: 22, shards: 10, star: 1.2, cut: 3.3, push: .09, shake: .7, knock: .4, hold: 70, white: .55 },
+  5: { reach: 2.25, layers: 3, life: 420, sparks: 34, shards: 18, star: 1.75, cut: 5.4, push: .2, shake: 1.15, knock: .66, hold: 130, white: .8 },
 };
 
 /** 這一刀的劍光。隊友的小一號、淡一點，玩家自己的最亮。 */
 export function ribbonsFor(tier: Tier, { light }: SwordArt, mine: boolean): RibbonLook[] {
-  const { reach, layers, life } = forces[tier], k = mine ? 1 : .82, main: RibbonLook = { light, reach: reach * k, from: tier >= 3 ? .18 : .34, life, alpha: mine ? 1 : .85 };
+  const { reach, layers, life } = forces[tier], k = mine ? 1 : .72, main: RibbonLook = { light, reach: reach * k, from: tier >= 3 ? .18 : .34, life, alpha: mine ? 1 : .85 };
   return [
     ...layers >= 3 && mine ? [{ light: [light[1], light[2], light[2]] as const, reach: reach * 1.28, from: .7, life: life * .8, alpha: .8 }] : [],
     main,
@@ -44,7 +44,7 @@ export function burst(effects: Effects, stage: Stage, tier: Tier, { light, glow 
   // 撞擊的星芒：深色在下、白色在上，亮天空前也看得見
   effects.add({ shape: 'star', at, life: 120 + tier * 22, size: force.star * k * 1.22, angle: seed * 1.7, core: deep, tint: deep });
   effects.add({ shape: 'star', at, life: 110 + tier * 22, size: force.star * k, angle: seed * 1.7 + .12, core: '#ffffff', tint });
-  if (tier >= 2) effects.add({ shape: 'ring', at, life: 200 + tier * 36, size: (.45 + tier * .34) * k, angle: seed, flat: tier >= 3 ? .8 : 1, core: '#ffffff', tint });
+  if (tier >= 2 && mine) effects.add({ shape: 'ring', at, life: 200 + tier * 36, size: (.45 + tier * .34) * k, angle: seed, flat: tier >= 3 ? .8 : 1, core: '#ffffff', tint });
   if (tier >= 3 && mine) {
     // 腳邊的震波和揚起的沙：重擊才有
     effects.under({ shape: 'ring', at: [x - .3, .06, z], life: 380, size: 1.3 + tier * .42, flat: .2, angle: seed, core: '#ffffff', tint: '#fff1cf' });
@@ -52,7 +52,7 @@ export function burst(effects: Effects, stage: Stage, tier: Tier, { light, glow 
   }
   if (tier === 5) {
     effects.add({ shape: 'rays', at, life: 260, size: 3.1 * k, angle: seed, core: '#ffffff', tint });
-    effects.add({ shape: 'ring', at, life: 460, wait: 40, size: 3.3 * k, angle: seed + 2, core: white, tint: deep });
+    effects.add({ shape: 'ring', at, life: 460, wait: 40, size: 3.3 * k, angle: seed + 2, flat: .62, core: '#ffffff', tint });
   }
   // 火花：大多往劍揮的方向噴，少數反彈
   for (let i = 0, n = many(force.sparks); i < n; i++) {

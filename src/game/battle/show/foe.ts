@@ -51,10 +51,10 @@ export abstract class Foe {
     if (this.still > 0) { const used = Math.min(left, this.still); this.still -= used; left -= used; if (this.still <= 0) { const { after } = this; this.after = null; after?.(); } }
     // 往後退再彈回來。時間切小塊，倍速時才不會彈過頭。
     for (let rest = ms / 1000; rest > 0; rest -= .008) { const d = Math.min(rest, .008); this.speed += (-190 * this.push - 19 * this.speed) * d; this.push += this.speed * d; }
-    this.tremble *= Math.exp(-ms / 90); this.flash = Math.max(0, this.flash - ms / 110);
+    this.tremble *= Math.exp(-ms / 90); this.flash = Math.max(0, this.flash - ms / 85);
     if (left > 0) this.step(left);
     const shake = this.stage.calm ? 0 : this.tremble * .16 * Math.sin(this.clock * .13);
-    this.show(this.push + shake, this.white * this.flash);
+    this.show(this.push + shake, this.white * this.flash ** 1.6);
   }
 }
 

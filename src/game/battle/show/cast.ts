@@ -7,7 +7,7 @@ import { loadSword, swordIds } from '../../puppet/load';
 import type { SwordArt } from '../../puppet/types';
 import { bosses, elements, heroes } from '../facts';
 import type { BattleSession, Cue, Move } from '../session';
-import { blowsOf, tierOf } from './choreo';
+import { blowsOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
@@ -78,6 +78,7 @@ export class Cast implements Actors {
   }
 
   place() {
+    this.words.fit(this.stage.screen(0, 0, 0)[1] * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
     for (const fighter of this.fighters) { fighter.foe = this.foe.x; if (!fighter.acting) fighter.settle(); }
   }
@@ -99,6 +100,7 @@ export class Cast implements Actors {
   /** 開波、重試：倒下的人站起來，首領換成這一波的樣子。 */
   private open({ state }: Extract<Entry, { type: 'wave' }>) {
     const { form } = state.attack;
+    this.words.clear();
     this.due.length = 0; this.strike = null; this.evolving = null; this.broken = 0; this.session.resume(striking);
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
     // 換階的演出還沒播就開下一波：現在播。重試退回前一階就直接換回去。
@@ -182,10 +184,10 @@ export class Cast implements Actors {
   /** 一步生效。姿勢已經到位，這裡放特效、數字和首領的反應。 */
   private play(entry: Move | Settle, step: Step) {
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.last.get(seat) ?? this.face();
-    if (step.kind === 'hit') { this.hit(seat, step.depth, step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered); this.tell(seat, step.depth); }
-    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0); if (seat === this.me) this.words.shout('追擊！', 'good'); else this.words.tally(1, this.fighters[seat]!.head, this.tint(seat), seat); }
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered); if (step.depth) this.tell(seat, step.depth); }
+    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0); if (seat === this.me) this.words.extra('追擊！'); else this.words.tally('追擊', this.fighters[seat]!.head, this.tint(seat), seat); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
-    if (step.kind === 'bonus') { this.words.damage(step.blow.points, [contact.x + .5, contact.y + .5, contact.z], { mine: seat === this.me, heat: 2, tint: this.tint(seat) }); this.foe.jolt(.06, 0, .3); }
+    if (step.kind === 'bonus') { this.words.damage(step.blow.points, [contact.x + .5, contact.y + .5, contact.z], { mine: seat === this.me, heat: 2, tint: this.tint(seat), seat, more: true }); this.foe.jolt(.06, 0, .3); }
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
     if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
     if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
@@ -201,14 +203,14 @@ export class Cast implements Actors {
     const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
     this.last.set(seat, contact);
     burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
-    if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.32, .1, sword.light[0]); }
+    if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.2, .08, sword.light[0]); }
     else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
     const reel = scattered ? () => { this.broken = 1500; this.foe.play('broken'); } : tier >= 3 && mine && this.broken <= 0 ? () => this.foe.play('hurt') : undefined;
     if (scattered) this.debris();
     this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5), this.boss === 'down' ? undefined : reel);
-    this.words.damage(points, [contact.x + .55 + (mine ? .25 : 0), contact.y + .35, contact.z], { mine, heat: tier, tint: mine ? undefined : this.tint(seat) });
+    this.words.damage(points, [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z], { mine, heat: tier, tint: mine ? undefined : this.tint(seat), seat });
   }
-  private tell(seat: number, depth: number) { if (seat === this.me) this.words.combo(depth); else { const { head } = this.fighters[seat]!; this.words.tally(depth, [head[0] - .3, head[1] + .05, head[2]], this.tint(seat), seat); } }
+  private tell(seat: number, depth: number) { if (seat === this.me) this.words.combo(depth); else { const { head } = this.fighters[seat]!; this.words.tally(depth + ' 連', [head[0] - .3, head[1] - (this.fighters[seat]!.lift ? 0 : .5), head[2]], this.tint(seat), seat); } }
   private tint(seat: number) { return tints[heroes[this.setup.seats[seat]!.hero].element]!; }
   private face(): Contact { const [x, y, z] = this.foe.where('face'); return { x: x - .6, y, z, angle: -.5 }; }
 
@@ -246,7 +248,7 @@ export class Cast implements Actors {
     const [x, y, z] = this.foe.where('face'), contact: Contact = { x: x - .3, y: y + .2, z, angle: .15 }, fighter = this.fighters[seat]!, from = fighter.chest;
     for (let i = 0; i < 5; i++) { const to = [x - .5 + .22 * i, y - .6 + .38 * i] as const, dx = to[0] - from[0], dy = to[1] - from[1], angle = Math.atan2(dy, dx), long = Math.hypot(dx, dy); this.effects.add({ shape: 'cut', at: [from[0] + dx * .6, from[1] + dy * .6, z + .1], life: 260 + 26 * i, size: .055, long: long * .4 / .055, angle, core: '#ffffff', tint: '#35a9f2' }); this.effects.add({ shape: 'shard', at: [to[0], to[1], z + .1], life: 620, size: .15, fly: [1.6 - i * .9, 3.2], fall: 13, spin: 6, angle: i, core: '#e9fbff', tint: '#4bb6ef' }); }
     this.hit(seat, 3, points, contact, false, 0);
-    this.words.tally(1, fighter.head, this.tint(seat), seat);
+    this.words.tally('反擊', fighter.head, this.tint(seat), seat);
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
   private together(points: number) {
@@ -261,7 +263,9 @@ export class Cast implements Actors {
   /** 焰華的爆炎斬：火柱從首領腳下竄起。 */
   private flames(seat: number) {
     const [x, , z] = this.foe.where('face');
-    for (let i = 0; i < 16; i++) { const s = (i % 8) / 3.5 - 1; this.effects.add({ shape: i % 3 ? 'spark' : 'puff', at: [x + s * 1.5, .2 + .3 * (i % 3), z + .1], life: 460 + 40 * (i % 5), wait: 16 * (i % 8), size: i % 3 ? .13 : .42, long: 5, fly: [s * .8, 6 + 1.2 * (i % 4)], drag: 1.6, angle: i % 3 ? undefined : i, core: '#fff2b0', tint: i % 2 ? '#ff7a1c' : '#d42a12' }); }
+    const tongue = (i: number, high: number, wide: number, core: string, tint: string, behind: boolean) => { const s = i / 4 - 1, k = .7 + .3 * Math.cos(i * 2.6); this.effects[behind ? 'under' : 'add']({ shape: 'wedge', at: [x + .5 + s * 1.7, high * k * .5, z + .1], life: 420 + 60 * (i % 3), wait: 22 * (i % 4) + (behind ? 0 : 30), size: wide * k, long: high * k / wide / k, angle: Math.PI / 2 - s * .22, fly: [s * .5, 1.6], core, tint }); };
+    for (let i = 0; i < 9; i++) { tongue(i, 2.5, .62, '#ff5a1c', '#b01c10', true); tongue(i, 1.75, .4, '#fff3b8', '#ff8a1e', false); }
+    for (let i = 0; i < 18; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'spark', at: [x + .5 + s * 1.8, .4 + .5 * (i % 3), z + .15], life: 520 + 40 * (i % 5), wait: 18 * (i % 8), size: .05, long: 5, fly: [s * 1.2, 5 + 1.1 * (i % 4)], drag: 1.2, core: '#fff2b0', tint: i % 2 ? '#ff7a1c' : '#d42a12' }); }
     this.words.shout(heroes[this.setup.seats[seat]!.hero].active + '！', 'good');
   }
   private aura([x, y, z]: readonly [number, number, number], core: string, tint: string, size: number) {
@@ -277,7 +281,7 @@ export class Cast implements Actors {
     const [x, y, z] = this.foe.where('core');
     for (let i = 0; i < 18; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'shard', at: [x + s, y, z + .1], life: 800 + 200 * Math.abs(s), wait: 60, size: .16, fly: [s * 6, 5 + 3 * Math.abs(Math.sin(i * 3.3))], fall: 13, drag: .7, angle: i, spin: 10 * s, core: '#ffe9d8', tint: tints[i % 4]! }); }
   }
-  private dust(x: number, z: number, n: number) { for (let i = 0; i < n; i++) { const s = i / (n - 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x + s * 2.4, .25, z + .1], life: 560 + 60 * (i % 3), size: .5 + .16 * (i % 3), fly: [s * 6, 1.3], drag: 4, angle: i, core: '#fff6df', tint: '#dcbf94' }); } }
+  private dust(x: number, z: number, n: number) { for (let i = 0; i < n; i++) { const s = i / (n - 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x + s * 2.4, .25, z + .1], life: 460 + 90 * (i * 7 % 4), size: .3 + .17 * (i * 5 % 4), fly: [s * (5 + 2 * (i % 3)), .9 + .7 * (i * 3 % 4)], drag: 4, angle: i, core: '#fff6df', tint: '#dcbf94' }); } }
 
   dispose() {
     this.words.dispose();

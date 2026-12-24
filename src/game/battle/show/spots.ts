@@ -16,8 +16,8 @@ export function stations(crew: number, me: number): Station[] {
 
 /** 衝上去之後站在首領的哪裡：離首領中心多遠、離地多高。同時出招時才不會疊在一起。 */
 export interface Perch { readonly x: number; readonly z: number; readonly lift: number }
-const front: Perch = { x: -3.45, z: 1.35, lift: 0 };
-const around: readonly Perch[] = [{ x: -2.35, z: .35, lift: 1.3 }, { x: -.55, z: .75, lift: .15 }, { x: -.75, z: .2, lift: 1.55 }];
+const front: Perch = { x: -3.8, z: 1.35, lift: 0 };
+const around: readonly Perch[] = [{ x: -2.4, z: .35, lift: .75 }, { x: -1.15, z: .85, lift: 0 }, { x: -.05, z: .2, lift: .75 }];
 export function perches(crew: number, me: number): Perch[] {
   let next = 0;
   return Array.from({ length: crew }, (_, seat) => seat === me ? front : around[next++]!);

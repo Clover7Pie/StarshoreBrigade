@@ -74,12 +74,15 @@ export function choreograph(start: number, blows: readonly Blow[], away: boolean
   return beats;
 }
 
+/** 主動技的那一刀不算連數（0 連），力道和四連一樣。 */
+export const forceOf = (depth: number) => depth || 4;
+
 /** 這一次行動裡，誰在什麼時候打中首領。不是揮劍打中的（放火、護盾）傳回空的。 */
 export function blowsOf(entry: Extract<Entry, { type: 'move' }>): (Blow & { readonly step: number })[] {
   const blows: (Blow & { step: number })[] = [];
   let depth = 0;
   entry.steps.forEach((step, i) => {
-    if (step.kind === 'hit') blows.push({ at: step.at + step.impact, depth: depth = step.depth, step: i });
+    if (step.kind === 'hit') blows.push({ at: step.at + step.impact, depth: depth = forceOf(step.depth), step: i });
     // 追擊接在連消後面，至少有三連的力道。
     else if (step.kind === 'pursuit') blows.push({ at: step.at, depth: Math.max(3, Math.min(5, depth + 1)), step: i });
     else if (step.kind === 'flames') blows.push({ at: step.at, depth: 4, step: i });

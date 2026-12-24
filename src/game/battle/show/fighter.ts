@@ -96,6 +96,7 @@ export class Fighter {
     if (this.down) return;
     this.down = dead;
     this.body.play(dead ? 'fall' : 'hurt');
+    this.shoved = 1;
   }
   /** 站起來、回到原位待機。 */
   rise() { if (this.down) { this.down = false; this.body.play('idle'); } }
@@ -109,11 +110,15 @@ export class Fighter {
 
   /** rule 是現在的規則時間，ms 是過了多少畫面時間。 */
   update(rule: number, ms: number) {
-    if (this.plan) this.follow(this.plan, rule);
+    // 打完還在首領面前就要架劍或反擊：一邊跳回去一邊做，不會留在那裡。
+    const { plan } = this, idle = !plan || !plan.orders && !plan.next && !plan.done && plan.beats[0]!.from > rule;
+    if (plan && !idle) { this.follow(plan, rule); if (this.back && !plan.orders) this.leave(this.back, ms); }
     else {
+      if (plan) plan.time = rule;
       this.body.player.advance(ms);
       if (this.back) this.leave(this.back, ms);
     }
+    if (this.shoved > 0) this.shoved = Math.max(0, this.shoved - ms / 620);
     this.body.follow(this.stage);
     this.body.draw();
     this.put();
@@ -184,11 +189,13 @@ export class Fighter {
   private close() { for (const ribbon of this.ribbons) ribbon.draw(this.effects.now, true); this.ribbons = []; }
 
   private leave(back: NonNullable<Fighter['back']>, ms: number) {
-    if (back.wait > 0) { back.wait -= ms; if (back.wait > 0) return; this.body.play('back'); ms = -back.wait; back.wait = 0; }
+    if (back.wait > 0) { back.wait -= ms; if (back.wait > 0) return; if (!this.plan?.next && !this.plan?.done) this.body.play('back'); ms = -back.wait; back.wait = 0; }
     back.past += ms;
     const to = this.stage.across(this.home.across, this.home.z), [from, until] = back.walk ? [120, 300] : [100, 345], t = Math.min(1, Math.max(0, (back.past - from) / (until - from)));
     this.x = back.x + (to - back.x) * t; this.z = back.z + (this.home.z - back.z) * t; this.lift = back.lift * (1 - t) + (back.lift ? .5 * Math.sin(Math.PI * t) : 0);
     if (t >= 1) { this.back = null; this.lift = 0; if (back.walk) this.body.play('idle'); }
   }
-  private put() { this.standee.place(this.x, this.z, this.lift); }
+  /** 被打退：先往後滑，再自己站回來。1 是剛被打中。 */
+  private shoved = 0;
+  private put() { const t = 1 - this.shoved, off = this.shoved > 0 ? .75 * Math.min(1, t * 7) * (1 - smooth(Math.max(0, (t - .3) / .7))) : 0; this.standee.place(this.x - off, this.z, this.lift); }
 }

@@ -87,7 +87,7 @@ const vertexShader = `
     float angle = core.w > .5 ? atan(speed.y, speed.x) : body.z + body.w * s, c = cos(angle), n = sin(angle);
     vec2 p = position.xy * vec2(size * body.y * wide, size * tall);
     p = vec2(p.x * c - p.y * n, p.x * n + p.y * c); p.y *= kind.w;
-    vAt = position.xy; vCore = core; vTint = tint; vKind = kind.xyz; vAge = age;
+    vAt = position.xy; vCore = core; vTint = tint; vKind = vec3(kind.xy, body.x); vAge = age;
     gl_Position = projectionMatrix * viewMatrix * vec4(origin.xyz + vec3(move + p, 0.), 1.);
   }`;
 // 都是硬邊的色塊，像手繪動畫的特效層；邊緣只用一兩個像素過渡，不做暈開的光團。
@@ -102,7 +102,7 @@ const fragmentShader = `
       float n = 8., k = abs(fract(a / 6.28318 * n + seed) - .5) * 2., tip = mod(floor(a / 6.28318 * n + seed + .5), 2.) < .5 ? 1. : .56, d = r - mix(.17, tip, pow(k, 3.));
       on = edge(d); hot = edge(d + .13 * tip);
     } else if (shape < 2.5) {
-      float thick = .17 * (1. - vAge) + .012, rough = .035 * sin(a * 9. + seed * 40.) + .025 * sin(a * 17. - seed * 21.), gap = smoothstep(.5, 1., vAge) * 1.3;
+      float thick = .17 * min(1., .8 / vKind.z) * (1. - vAge) + .010, rough = .035 * sin(a * 9. + seed * 40.) + .025 * sin(a * 17. - seed * 21.), gap = smoothstep(.5, 1., vAge) * 1.3;
       float d = abs(r - .86 + rough * vAge) - thick * (.55 + .45 * sin(a * 3. + seed * 30.));
       on = edge(d) * step(gap, .55 + .5 * sin(a * 5. + seed * 50.) + .35 * sin(a * 11. + seed * 9.) + .25); hot = edge(d + thick * .55);
     } else if (shape < 3.5) { float w = pow(max(0., 1. - vAt.x * vAt.x), 1.4); on = edge(abs(vAt.y) - w); hot = edge(abs(vAt.y) - w * .52); }
