@@ -24,7 +24,8 @@ test.afterEach(() => expect(noise, '主控台不能有錯誤或警告').toEqual(
 async function open(page: Page, site: string, query: string, change?: object) {
   const settled = async () => { for (let i = 0; i < 600; i++) { if (await page.evaluate(() => document.documentElement.dataset.screen === 'battle')) return; await page.clock.runFor(96); await new Promise(done => setTimeout(done, 20)); } throw Error('進不了戰鬥'); };
   await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(16);
+  // 留一秒餘裕：電腦忙的時候，停得太早會變成「停在過去」。要是 16 的倍數，規則時間才對得齊。
+  await page.clock.pauseAt(1008);
   await page.goto(`${site}&battle=${query}`);
   await settled();
   if (change) {
