@@ -1,0 +1,20 @@
+aspect: extra wide panorama, 3:1
+transparent: false
+refs:
+- refs/beach.png: earlier background of the same game: authority ONLY for the painting technique, cloud shapes and light direction (upper left front)
+
+PURPOSE: sky layer of a layered 2.5D battle stage for an original fantasy RPG. The sea, land and rocks are separate layers, so this picture contains ONLY SKY from edge to edge.
+
+SCENE
+- A cheerful clear sky over a tropical shallow reef in the late morning. Fresh light blue at the top, becoming a pale creamy aqua haze at the very bottom edge, which will touch the sea horizon.
+- Large friendly cumulus clouds with crisp scalloped tops rise from the bottom third: one tall group left of center-left, one tall group at the right third, smaller low cloud banks between them along the bottom. A few thin wind-swept streaks higher up.
+- Around the exact center of the picture there is an open patch of plain blue sky, about one fifth of the picture width.
+- Clouds are lit from the upper left: warm white tops, soft lavender-blue undersides.
+- The left and right picture edges are calm, mostly plain sky, without a large cloud being cut off.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Low contrast and pastel, calmer than characters that will stand in front of it.
+
+AVOID
+- Any person, animal, monster, boat, building, text, letters, numbers, labels, logos, signature, watermark, border, frame. Also no sea, no horizon line, no land, no rocks, no sun disc, no birds.

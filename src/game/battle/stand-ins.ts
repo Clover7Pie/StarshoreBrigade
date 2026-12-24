@@ -18,8 +18,13 @@ export interface Actors {
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
 }
 
+/** 腳底離手牌區上緣多遠（介面像素），留一點地面放影子。 */
+export const footGap = 9;
 /** 每一席的站位。左邊讓給隊友頭像。 */
 const spots = [[1, 0], [.68, -7], [0, -7], [.34, -16]] as const;
+
+/** 腳下的影子：貼地一塊深的，往右後方拖一道淡的，和場景的光同方向。首領的圖自己有影子。 */
+const shade = `<i style="position:absolute;z-index:-1;left:50%;bottom:-4px;width:calc(var(--tall) * 1.05);height:13px;translate:-46% 0;border-radius:50%;background:radial-gradient(closest-side,#3a2a5cb8,#3a2a5c70 55%,#3a2a5c00)"></i>`;
 
 /** 暫代的演員：舊版向量圖，血量和姓名看頭像與戰況列，場上只指出玩家操作的是誰。只有衝上前、受擊、連數和傷害數字。 */
 export class StandIns implements Actors {
@@ -31,14 +36,14 @@ export class StandIns implements Actors {
 
   constructor(private readonly setup: BattleSetup, private me: number, private readonly calm: boolean) {
     this.crew = setup.seats.map(({ hero }) => {
-      const el = html(`<div class="mate"><svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><i class="here"></i></div>`);
+      const el = html(`<div class="mate">${shade}<svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><i class="here"></i></div>`);
       this.el.querySelector('.crew')!.append(el);
       return el;
     });
   }
 
   place(layout: HandLayout, width: number) {
-    const ground = layout.rail - 4, tall = Math.min(170, (ground - 60) * .86);
+    const ground = layout.rail - footGap, tall = Math.min(170, (ground - 60) * .86);
     this.el.style.cssText = `--ground:${ground}px;--tall:${tall}px;--wide:${width}px`;
     this.crew.forEach((el, seat) => {
       const [x, y] = spots[seat]!;

@@ -1,0 +1,19 @@
+aspect: extra wide panorama, 3:1
+transparent: false
+refs:
+- refs/beach.png: earlier background of the same game: authority ONLY for the painting technique, cloud shapes and light direction (upper left front)
+
+PURPOSE: storm version of the sky layer of a layered 2.5D battle stage for an original fantasy RPG. The sea, land and rocks are separate layers, so this picture contains ONLY SKY from edge to edge.
+
+SCENE
+- A dramatic but still colorful storm sky over the sea. Big rolling cloud masses in slate blue, teal grey and muted violet, arranged in a wide spiral around the exact center of the picture.
+- At the exact center there is a round opening in the clouds, about one eighth of the picture width, showing a lighter plain dusky blue sky. The cloud edges facing this opening catch a soft pale light. The opening is empty: no sun, no moon.
+- Lower down, long layered cloud shelves run to the left and right. The very bottom edge is a lighter misty grey-teal haze that will touch the sea horizon.
+- The left and right picture edges are calmer, long horizontal cloud layers.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Mid tones, not black: characters with dark outlines will stand in front of it and must stay readable.
+
+AVOID
+- Any person, animal, monster, boat, building, text, letters, numbers, labels, logos, signature, watermark, border, frame. Also no sea, no horizon line, no land, no rocks, no lightning bolts, no rain, no birds.

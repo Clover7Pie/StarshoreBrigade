@@ -1,0 +1,26 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/beach.png: earlier background of the same game: authority ONLY for the painting technique, cloud shapes and light direction (upper left front)
+- refs/line.png: a monster of the same game: authority ONLY for how the dark stone parts are painted (clean faceted planes, soft dark contour). Do not draw the monster
+
+PURPOSE: sheet of separate scenery cut-outs for a layered 2.5D battle stage, a shallow sea with red reef rocks, for an original fantasy RPG.
+
+CONTENT: exactly SIX separate objects on a fully transparent background, arranged in two rows of three, with wide empty gaps between them. Nothing overlaps, nothing touches the picture edge.
+1. top left: a tall natural stone arch, thick left leg, slender right leg.
+2. top middle: a group of three tall pointed sea stacks of different height.
+3. top right: a broad massive reef cliff with stepped ledges, higher on its right side.
+4. bottom left: a long low flat reef shelf with a few small red coral branches and round barnacles on top.
+5. bottom middle: a medium rounded boulder pair with a little seaweed at the foot.
+6. bottom right: a cluster of three small jagged rocks.
+- Side view at eye level. Every object ends in a nearly straight horizontal bottom line, because it will stand in water. No water, no foam, no sand and no shadow under the objects.
+
+COLOR AND LIGHT
+- Stone in dusty brick red and muted rose brown, shadow planes in soft plum violet, top planes facing the upper left in warm pale peach. The lowest part is slightly darker and wet with thin horizontal tide lines.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Clear readable silhouettes with natural weathered shapes, notches and small holes. A soft plum-colored contour line, thinner than on the monster in image 2.
+
+AVOID
+- Any person, animal, monster, boat, building, text, letters, numbers, labels, logos, signature, watermark, border, frame.

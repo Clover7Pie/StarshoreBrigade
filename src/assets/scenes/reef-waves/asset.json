@@ -1,0 +1,13 @@
+{
+  "id": "scenes/reef-waves",
+  "use": "赤礁淺灘捲上岸的三種浪",
+  "scene": "reef",
+  "boss": "crab",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 2048, "height": 588 },
+    "small": { "file": "small.webp", "width": 1280, "height": 368 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，清掉髒點、排成長帶後壓縮", "record": "art/scenes/reef/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}
