@@ -337,7 +337,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     keep.onclick = () => { if (armed) close(); };
     for (const button of result.querySelectorAll<HTMLButtonElement>('[data-hero]')) button.onclick = () => { const hero = button.dataset.hero as Hero; if (armed) close(() => wear(hero, id)); };
     const shown = result.querySelector('.forge-give')!.getAnimations().map(animation => animation.finished);
-    void Promise.all([new Promise(done => setTimeout(done, 400)), ...shown]).then(() => { armed = true; result.dataset.armed = ''; }, () => {});
+    void Promise.allSettled([new Promise(done => setTimeout(done, 400)), ...shown]).then(() => { armed = true; result.dataset.armed = ''; });
     keep.focus({ preventScroll: true });
   }
 
