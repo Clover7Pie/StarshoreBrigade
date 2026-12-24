@@ -5,6 +5,7 @@ import { isOpen } from '../../campaign/road';
 import type { Trip } from '../../campaign/save';
 import type { BattleSetup, BattleState, HuntReport } from '../../core';
 import { settleHunt, type Summary } from './data';
+import { markReplay } from './flow';
 
 type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'>;
 
@@ -22,6 +23,8 @@ export function trackHunt(setup: BattleSetup, { campaign = openCampaign(), resum
     end(report: HuntReport, state: BattleState, me?: number): Summary | null {
       const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me }));
       trip = result.trip;
+      // 打贏的當下就記下還有事件要播，停在結算畫面關掉頁面也接得回來。
+      if (result.summary?.won) markReplay(campaign.save);
       return result.summary;
     },
   };

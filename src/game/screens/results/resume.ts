@@ -1,10 +1,10 @@
 import { openCampaign } from '../../campaign/store';
 import type { Navigator } from '../../shell/navigator';
-import { playEvents, tried } from './flow';
+import { playEvents, replayWanted, tried } from './flow';
 
-/** 走進港口時，還有沒接過的待播事件就播。 */
+/** 走進港口時，上次打完還有沒播完的事件就接著播。 */
 export function resume(nav: Navigator) {
   const campaign = openCampaign();
-  if (nav.path.at(-1) !== 'port' || campaign.save.pending.every(id => tried.has(id))) return;
+  if (nav.path.at(-1) !== 'port' || !replayWanted() || campaign.save.pending.every(id => tried.has(id))) return;
   void playEvents(nav, undefined, campaign);
 }

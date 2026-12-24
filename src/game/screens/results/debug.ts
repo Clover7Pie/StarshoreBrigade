@@ -7,7 +7,7 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleState, HuntReport } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { settleHunt } from './data';
-import { type Campaign, playEvents } from './flow';
+import { type Campaign, markReplay, playEvents } from './flow';
 import { showResults } from './view';
 
 interface Exposed {
@@ -46,6 +46,7 @@ function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
     flawless: kind === 'record' || kind === 'forge', opening: null, skip: false, dead: !won };
   const trip = { id: 'debug-' + kind, boss: setup.boss, paid: 0, won: false, skip: false };
   const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
+  if (query.has('save')) markReplay(campaign.save);
   if (won) { actors.foe.play('defeat'); for (const fighter of actors.fighters) fighter.cheer(); }
   else actors.fighters[0]!.hurt(true);
   showResults(root, result.summary!, { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });

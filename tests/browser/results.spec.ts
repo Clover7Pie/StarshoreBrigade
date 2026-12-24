@@ -166,6 +166,8 @@ test('中途關掉頁面，下次走進港口從沒播完的那一件接著播',
   await page.addInitScript(([key]) => {
     if (!localStorage.getItem(key!)) localStorage.setItem(key!, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port',
       crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] }));
+    // 打贏時留下的記號；播完會清掉
+    if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('starshore.hunt.results.replay', '1'); }
   }, [key]);
   const enter = async () => {
     await page.goto(site);
@@ -202,4 +204,15 @@ test('按返回離開公告卡，不會馬上又跳出來', async ({ page, site 
   await page.waitForTimeout(800);
   expect(await path(page)).toEqual(['title', 'port']);
   expect((await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
+});
+
+test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async ({ page, site }) => {
+  await show(page, site, 'win', '&save');
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await skipStory(page);
+  await ok(page, '夥伴加入！');
+  await ok(page, '新的討伐！');
+  expect((await saved(page)).crab).toMatchObject({ wins: 1, ore: 3 });
 });

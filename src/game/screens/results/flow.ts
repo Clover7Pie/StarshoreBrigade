@@ -12,6 +12,15 @@ export type Then = (nav: Navigator) => void;
 /** 這一頁已經自動接過的事件。中途按返回離開就不再自己跳出來，下次開遊戲才補播。 */
 export const tried = new Set<string>();
 
+// 記號：有一批事件正等著播。關掉頁面後靠它知道要接著播；存檔裡本來就有的待播事件（例如測試資料）不會自己跳出來。
+const marker = 'starshore.hunt.results.replay';
+export function markReplay(save: Campaign['save']) {
+  try { if (save.pending.length) localStorage.setItem(marker, '1'); else localStorage.removeItem(marker); } catch { /* 存不進去就只是不補播 */ }
+}
+export function replayWanted() {
+  try { return localStorage.getItem(marker) !== null; } catch { return false; }
+}
+
 export const goHome: Then = nav => nav.backTo('port');
 export const goForge: Then = nav => { if (nav.path.at(-1) === 'port') nav.open('forge'); else nav.backTo('forge'); };
 
@@ -42,6 +51,7 @@ export const bookedCard = () => card;
  */
 export async function playEvents(nav: Navigator, then: Then = goHome, campaign: Campaign = openCampaign()): Promise<void> {
   const event = nextEvent(campaign.save);
+  markReplay(campaign.save);
   if (!event) return then(nav);
   for (const id of campaign.save.pending) tried.add(id);
   // 港口和標題是底層畫面，疊上去；打完的戰鬥、上一段劇情或公告則換掉。

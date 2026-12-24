@@ -9,7 +9,7 @@ import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
 import { face } from './art';
 import { cardBatch } from './data';
-import { bookedCard, playEvents } from './flow';
+import { bookedCard, markReplay, playEvents } from './flow';
 import './results.css';
 
 const numerals = ['', '一', '二', '三'];
@@ -51,6 +51,7 @@ export function openCards({ nav }: ScreenContext): ScreenView {
     ok.onclick = () => {
       if (!armed) return;
       campaign.update(save => ({ save: batch.reduce((now, event) => markPlayed(now, event.id), save) }));
+      markReplay(campaign.save);
       const next = cardBatch(campaign.save)[0];
       if (next && next.type !== 'after' && next.type !== 'before') { draw(); card.querySelector<HTMLElement>('button')!.focus({ preventScroll: true }); return; }
       armed = false;
