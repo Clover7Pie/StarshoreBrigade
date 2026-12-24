@@ -22,12 +22,13 @@ export class App {
   private scene: Opened | null = null;
   private panels: Opened[] = [];
   private busy = false;
+  private keyboard = false;
 
   constructor(private readonly ui: HTMLElement, canvas: HTMLCanvasElement, private readonly loading: Loading, private readonly device: Device) {
     this.stage = new Stage(canvas, device.textures, device.calm);
     this.nav.onChange(() => void this.sync());
-    addEventListener('keydown', event => { if (event.key === 'Escape') this.nav.back(); });
-    addEventListener('pointerdown', () => { if (this.busy) this.stage.hurry(); });
+    addEventListener('keydown', event => { this.keyboard = true; if (event.key === 'Escape') this.nav.back(); });
+    addEventListener('pointerdown', () => { this.keyboard = false; if (this.busy) this.stage.hurry(); });
   }
 
   /** 把畫面追到導覽堆疊的樣子。 */
@@ -130,11 +131,11 @@ export class App {
     item.root.remove();
   }
 
-  /** 最上層可以操作，並把鍵盤焦點帶過去。 */
+  /** 最上層可以操作。面板一律接走焦點；場景只在用鍵盤操作時才接，免得觸控時冒出外框。 */
   private focus() {
     const top = this.panels.at(-1) ?? this.scene;
     if (!top) return;
     top.root.inert = false;
-    top.root.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true });
+    if (this.keyboard || top.def.kind === 'panel') top.root.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true });
   }
 }

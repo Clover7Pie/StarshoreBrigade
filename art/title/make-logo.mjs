@@ -64,7 +64,7 @@ writeFileSync(new URL('../../src/assets/title/logo/logo.svg', import.meta.url), 
 <defs>
 <linearGradient id="a" x1="0" y1="50" x2="0" y2="225" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#eaf7ff"/><stop offset=".5" stop-color="#bfe4ff"/><stop offset="1" stop-color="#7cc0f8"/></linearGradient>
 <linearGradient id="b" x1="0" y1="25" x2="0" y2="242" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbe0"/><stop offset=".48" stop-color="#ffe46b"/><stop offset=".48" stop-color="#ffb52b"/><stop offset="1" stop-color="#f0591c"/></linearGradient>
-<linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd23f" stop-opacity="0"/><stop offset=".25" stop-color="#ffc23a"/><stop offset=".8" stop-color="#fff6c4"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0591c"/><stop offset=".3" stop-color="#ffb52b"/><stop offset=".8" stop-color="#fff6c4"/><stop offset="1" stop-color="#fff"/></linearGradient>
 <path id="w" d="${all}"/><path id="s" d="${sub}"/>
 </defs>
 <path d="M8 262Q520 300 992 214Q560 330 8 262Z" fill="#161c46" stroke="#161c46" stroke-width="14" stroke-linejoin="round"/>

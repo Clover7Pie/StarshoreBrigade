@@ -1,5 +1,5 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
-import { inkFill, inkLine, InkKit } from '../../ink';
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
+import { inkFill, InkKit, inkLeaf, inkLine } from '../../ink';
 
 const wood = '#a9683c', woodLight = '#cf9058', iron = '#3d4468', stone = '#f0e2cc', brass = '#f2b637', glow = '#ffe9a0';
 const rand = (seed: number) => { const x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -14,34 +14,34 @@ function lamp(kit: InkKit, x: number, z: number, y = 0) {
     .add(new SphereGeometry(.06, 8, 6), brass, { at: [x, y + 3.67, z] });
 }
 
-/** 一團樹葉：表面推得凹凸不平，顏色上亮下暗。 */
-function leaves(kit: InkKit, x: number, y: number, z: number, r: number, seed: number, tones: readonly [string, string, string]) {
-  const ball = new IcosahedronGeometry(1, 3), position = ball.attributes.position as BufferAttribute, v = new Vector3();
+/** 一團樹葉：表面推出圓鼓鼓的葉叢，明暗由 `inkLeaf` 畫。 */
+function leaves(kit: InkKit, x: number, y: number, z: number, r: number, seed: number, color: string, detail = 22) {
+  const ball = new SphereGeometry(1, detail, Math.round(detail * .7)), position = ball.attributes.position as BufferAttribute, v = new Vector3();
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i);
-    const bump = 1 + .13 * Math.sin(v.x * 7 + seed) * Math.sin(v.y * 8 + seed * 2) * Math.sin(v.z * 7 + seed * 3) + .05 * Math.sin(v.x * 17 + v.z * 13 + seed);
-    position.setXYZ(i, v.x * bump, v.y * bump * .86, v.z * bump);
+    const bump = 1 + .11 * Math.abs(Math.sin(v.x * 4.5 + seed) * Math.sin(v.y * 5 + seed * 2) * Math.sin(v.z * 4.5 + seed * 3)) + .045 * Math.sin(v.x * 13 + seed) * Math.sin(v.y * 12 + v.z * 11);
+    position.setXYZ(i, v.x * bump, v.y * bump * .88, v.z * bump);
   }
-  ball.computeVertexNormals();
-  kit.add(ball, point => point.y - point.x * .35 + .22 * Math.sin(point.x * 6 + seed) * Math.sin(point.z * 6) > .42 ? tones[0] : point.y - point.x * .3 > -.28 ? tones[1] : tones[2], { at: [x, y, z], size: r });
+  // 法線維持球面，整團的明暗才會柔順。
+  kit.add(ball, color, { at: [x, y, z], size: r });
 }
-const green = ['#b4e26a', '#6cbf55', '#3d9360'] as const, blue = ['#dbe6ff', '#8fb0f7', '#6b84dd'] as const, pink = ['#fff0f4', '#f7b3cc', '#d985b4'] as const;
+const green = '#6cc04f', blue = '#8fb4fa', pink = '#f9aecb';
 
-function tree(kit: InkKit, x: number, z: number, h: number, seed: number) {
+function tree(kit: InkKit, leaf: InkKit, x: number, z: number, h: number, seed: number) {
   kit.add(new CylinderGeometry(.13 * h / 4, .24 * h / 4, h * .6, 8), '#94603f', { at: [x, h * .3, z] });
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4 + seed, d = i ? h * .23 : 0;
-    leaves(kit, x + Math.cos(a) * d, h * (.72 + .16 * rand(seed + i)) + (i ? 0 : h * .12), z + Math.sin(a) * d, h * (.2 + .05 * rand(seed * 3 + i)), seed + i, green);
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.4 + seed, ring = i < 1 ? 0 : i < 6 ? .15 : .27, d = h * ring;
+    leaves(leaf, x + Math.cos(a) * d, h * ((i < 6 ? .86 : .68) + .09 * rand(seed + i)), z + Math.sin(a) * d * .8, h * (.13 + .05 * rand(seed * 3 + i)), seed + i, green);
   }
 }
 
-function bed(kit: InkKit, x: number, z: number, w: number, d: number, seed: number) {
+function bed(kit: InkKit, leaf: InkKit, x: number, z: number, w: number, d: number, seed: number) {
   kit.add(new BoxGeometry(w, .42, d), stone, { at: [x, .21, z] }).add(new BoxGeometry(w + .14, .12, d + .14), '#fff4e0', { at: [x, .45, z] });
   const n = Math.round(w * 1.5);
   for (let i = 0; i < n; i++) {
     const px = x - w / 2 + (i + .5) * w / n, r = .34 + .12 * rand(seed + i);
-    leaves(kit, px, .66, z + (rand(seed * 2 + i) - .5) * d * .4, r, seed + i, green);
-    for (let k = 0; k < 2; k++) leaves(kit, px + (rand(seed + i * 7 + k) - .5) * .5, .84 + .2 * rand(i + k), z + d * .22 + .1 * k, .13 + .05 * rand(i * 3 + k), i + k, (i + k + seed) % 2 ? blue : pink);
+    leaves(leaf, px, .66, z + (rand(seed * 2 + i) - .5) * d * .4, r, seed + i, green);
+    for (let k = 0; k < 2; k++) leaves(leaf, px + (rand(seed + i * 7 + k) - .5) * .5, .84 + .2 * rand(i + k), z + d * .22 + .1 * k, .14 + .05 * rand(i * 3 + k), i + k, (i + k + seed) % 2 ? blue : pink, 12);
   }
 }
 
@@ -73,23 +73,26 @@ function fence(kit: InkKit, from: number, to: number, z: number) {
 
 /** 岸上的東西：會在地面投影。 */
 export function quay(shoreZ: number): Group {
-  const kit = new InkKit(), z = shoreZ + .35;
+  const kit = new InkKit(), leaf = new InkKit(), z = shoreZ + .35;
   fence(kit, -21, 5.6, z); fence(kit, 9.6, 21, z);
-  for (const [x, at] of [[-5.9, -2.2], [5.9, -2.2], [-8.2, -9.6], [8.6, -9.6], [-3.9, 6.6], [3.9, 6.6]] as const) lamp(kit, x, at);
-  bed(kit, -9.2, -4.6, 3.6, 1.1, 1); bed(kit, -11.6, -9.4, 4, 1.2, 4); bed(kit, 10.2, -4.4, 3, 1.1, 8);
-  tree(kit, -11.6, -7.2, 6.6, 2); tree(kit, -15.8, -10.4, 7.6, 5); tree(kit, -8.9, -.6, 5.6, 9); tree(kit, 15.2, -6.6, 6.4, 13);
+  for (const [x, at] of [[-5.3, -2.2], [5.3, -2.2], [-8.2, -9.6], [8.6, -9.6], [-3.9, 6.6], [3.9, 6.6]] as const) lamp(kit, x, at);
+  bed(kit, leaf, -9.2, -4.6, 3.6, 1.1, 1); bed(kit, leaf, -11.6, -9.4, 4, 1.2, 4); bed(kit, leaf, 10.2, -4.4, 3, 1.1, 8);
+  tree(kit, leaf, -11.6, -7.2, 6.6, 2); tree(kit, leaf, -15.8, -10.4, 7.6, 5); tree(kit, leaf, -8.9, -.6, 5.6, 9); tree(kit, leaf, 15.2, -6.6, 6.4, 13);
   crate(kit, 7.6, 0, -6.2, .95, .3); crate(kit, 8.7, 0, -6.7, .85, -.2); crate(kit, 8.1, .95, -6.4, .7, .7);
   barrel(kit, 6.7, -7.1); barrel(kit, -6.9, -5.4, .95); barrel(kit, -7.6, -6, .85);
-  return kit.build();
+  return new Group().add(kit.build(), leaf.build(inkLeaf));
 }
 
 /** 露台的石階，還有水邊的棧橋、遠方小島和燈塔：不投影。 */
 export function surroundings(edgeZ: number, terrace: number, shoreZ: number): Group {
-  const kit = new InkKit(), steps = 16, deep = .325;
-  for (let i = 0; i < steps; i++) kit.add(new BoxGeometry(6.6, .2, deep + .02), i % 2 ? '#fbeacb' : '#f6dfbb', { at: [0, terrace - .1 - (i + 1) * terrace / steps + .2 * 0, edgeZ - deep * (i + .5)] });
+  const kit = new InkKit(), leaf = new InkKit(), steps = 16, deep = .325;
+  for (let i = 0; i < steps; i++) kit.add(new BoxGeometry(6.6, .2, deep + .02), i % 2 ? '#fbeacb' : '#f6dfbb', { at: [0, terrace - .1 - (i + 1) * terrace / steps, edgeZ - deep * (i + .5)] });
   for (const side of [-1, 1]) {
-    for (let i = 0; i < steps; i += 2) kit.add(new BoxGeometry(.5, terrace - i * terrace / steps + .5, deep * 2 + .01), stone, { at: [side * 3.55, (terrace - i * terrace / steps + .5) / 2, edgeZ - deep * (i + 1)] });
-    kit.add(new BoxGeometry(.8, 4.4, .8), stone, { at: [side * 3.6, 2.2, edgeZ + .3] }).add(new BoxGeometry(1, .2, 1), '#fff4e0', { at: [side * 3.6, 4.4, edgeZ + .3] });
+    for (let i = 0; i < steps; i += 2) kit.add(new BoxGeometry(.5, terrace - i * terrace / steps + .3, deep * 2 + .01), stone, { at: [side * 3.55, (terrace - i * terrace / steps + .3) / 2, edgeZ - deep * (i + 1)] });
+    // 階梯頂端的花台，從標題往外看時當近景
+    kit.add(new BoxGeometry(1.1, 3.62, 1.1), stone, { at: [side * 3.75, 1.81, edgeZ + .3] }).add(new BoxGeometry(1.3, .16, 1.3), '#fff4e0', { at: [side * 3.75, 3.66, edgeZ + .3] });
+    for (let i = 0; i < 6; i++) leaves(leaf, side * 3.75 + (rand(i) - .5) * .8, 3.86 + .1 * rand(i + 3), edgeZ + .3 + (rand(i + 7) - .5) * .7, .3, i, green);
+    for (let i = 0; i < 9; i++) leaves(leaf, side * 3.75 + (rand(i + 20) - .5) * 1.1, 4.02 + .18 * rand(i + 30), edgeZ + .45 + (rand(i + 40) - .3) * .5, .13, i, i % 3 ? blue : pink, 14);
   }
   // 棧橋
   for (let i = 0; i < 16; i++) kit.add(new BoxGeometry(2.6, .14, .66), i % 3 ? woodLight : '#bf8350', { at: [7.6, -.06, shoreZ - .4 - i * .72] });
@@ -99,9 +102,20 @@ export function surroundings(edgeZ: number, terrace: number, shoreZ: number): Gr
     kit.add(new IcosahedronGeometry(1, 3), point => point.y > .34 + .12 * Math.sin(point.x * 9 + seed) ? '#7cc27a' : '#c5a798', { at: [x, -1.4, zz], size: [w, h, w * .5] });
   }
   const lx = -25, lz = -112;
-  kit.add(new CylinderGeometry(1.15, 1.7, 9, 14), point => Math.abs(point.y - .6) < 1.2 ? '#f2705a' : '#fffaf0', { at: [lx, 4.6, lz] })
+  kit.add(new CylinderGeometry(1.15, 1.7, 9, 14, 9), point => Math.abs(point.y - .9) < 1.1 ? '#f2705a' : '#fffaf0', { at: [lx, 4.6, lz] })
     .add(new CylinderGeometry(1.75, 1.75, .4, 14), iron, { at: [lx, 9.2, lz] }).add(new CylinderGeometry(.95, .95, 1.7, 10), glow, { at: [lx, 10.2, lz] }).add(new ConeGeometry(1.5, 1.5, 12), '#e0533f', { at: [lx, 11.8, lz] });
-  return kit.build();
+  return new Group().add(kit.build(), leaf.build(inkLeaf));
+}
+
+/** 吃到風的帆：中間鼓起，下緣往上收成弧形。 */
+function sail(wide: number, tall: number, bulge: number): BufferGeometry {
+  const cloth = new PlaneGeometry(1, 1, 12, 8), position = cloth.attributes.position as BufferAttribute;
+  for (let i = 0; i < position.count; i++) {
+    const u = position.getX(i) * 2, v = .5 - position.getY(i), arc = 1 - .26 * (1 - u * u) * v;
+    position.setXYZ(i, u * wide / 2 * (1 + .07 * v), -v * tall * arc, bulge * Math.sin(Math.PI * Math.min(1, v * .85 + .08)) * (1 - .55 * u * u));
+  }
+  cloth.computeVertexNormals();
+  return cloth;
 }
 
 /** 停在棧橋旁的帆船。原點在水線中央，船頭朝 -x。 */
@@ -131,7 +145,7 @@ export function ship(): Group {
   }
   kit.add(new BoxGeometry(2.3, .95, 1.9), '#fffaf0', { at: [4.4, 2.35, 0] }).add(new BoxGeometry(2.6, .16, 2.2), '#1d9c97', { at: [4.4, 2.9, 0] });
   for (const x of [3.75, 4.4, 5.05]) kit.add(new BoxGeometry(.36, .4, .06), '#7ec7f3', { at: [x, 2.45, .96] });
-  kit.add(new CylinderGeometry(.07, .13, 3.4, 8), wood, { at: [-7.4, 3.3, 0], turn: [0, 0, Math.PI / 2 - .36] });
+  kit.add(new CylinderGeometry(.07, .13, 3.4, 8), wood, { at: [-7.7, 3.02, 0], turn: [0, 0, Math.PI / 2 - .36] });
   // 桅杆、橫桁、收起一半的帆
   const mast = (x: number, h: number, w: number) => {
     kit.add(new CylinderGeometry(.08, .17, h, 8), wood, { at: [x, 1.2 + h / 2, 0] }).add(new SphereGeometry(.15, 8, 6), brass, { at: [x, 1.25 + h, 0] });
@@ -139,7 +153,8 @@ export function ship(): Group {
       const y = 1.2 + h * t, half = w * s;
       kit.add(new CylinderGeometry(.06, .06, half * 2.1, 6), wood, { at: [x, y, 0], turn: [Math.PI / 2 - .0, .0, 0] });
       kit.add(new CylinderGeometry(.06, .06, half * 2.1, 6), wood, { at: [x, y + .01, 0], turn: [0, 0, Math.PI / 2] });
-      for (let i = 0; i < 4; i++) kit.add(new SphereGeometry(1, 12, 8), i % 2 ? '#fff6df' : '#ffeecb', { at: [x + (i - 1.5) * half * .5, y - .34 * s, .1], size: [half * .3, .42 * s, .24] });
+      kit.add(sail(half * 1.9, 1.5 * s, .5 * s), p => p.y > -.34 * s ? '#fff3d6' : '#fffaf0', { at: [x, y - .06, .12] });
+      for (let i = 0; i < 7; i++) kit.add(new SphereGeometry(1, 10, 8), '#ffeecb', { at: [x + (i - 3) * half * .3, y - .1 * s, .13], size: [half * .19, .17 * s, .17] });
     }
   };
   mast(-2.4, 7.4, 2.1); mast(1.9, 8.4, 2.4);

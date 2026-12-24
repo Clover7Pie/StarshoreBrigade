@@ -26,23 +26,23 @@ export default {
     };
     flag(boat, '#1fb8a5', [1.95, 9.3, 0], 1.9, .7);
     flag(boat, '#f0591c', [-2.35, 8.3, 0], 1.6, .55);
-    for (const [x, z] of [[-5.9, -2.2], [5.9, -2.2], [-8.2, -9.6], [8.6, -9.6]] as const) flag(scene, x < 0 ? '#3f6fe0' : '#ffb21f', [x + .06, 2.62, z], 1, .5);
+    for (const [x, z] of [[-5.3, -2.2], [5.3, -2.2], [-8.2, -9.6], [8.6, -9.6]] as const) flag(scene, x < 0 ? '#3f6fe0' : '#ffb21f', [x + .06, 2.62, z], 1, .5);
     const motes = petals();
     scene.add(backdrop, water, floor.group, props, boat, far, motes);
     return {
       scene,
       shots: {
         title: { at: [.28, 4.35, 17], look: [.28, 10.6, -83], fov: 36 },
-        port: { at: [0, 2.6, 5], look: [0, -.4, -95], fov: 36 },
+        port: { at: [0, 2.85, 7.6], look: [0, -.2, -92], fov: 36 },
       },
       walks: {
         'title>port': { seconds: 3.6, step: .045, via: [
           { at: [-.62, 4.42, 14.9], look: [-1.5, 6.4, -85], fov: 37 },
           { at: [-.35, 4.35, 12.2], look: [0, -2, -87], fov: 38 },
-          { at: [0, 3.2, 8.6], look: [0, -3.4, -91], fov: 37 },
+          { at: [0, 3.45, 10], look: [0, -2.6, -90], fov: 37 },
         ] },
         'port>title': { seconds: 2.2, via: [
-          { at: [0, 4.1, 10], look: [-.4, 1, -90], fov: 37 },
+          { at: [0, 4.1, 11], look: [-.4, 1, -90], fov: 37 },
           { at: [-.5, 4.42, 14.2], look: [-.6, 7, -85], fov: 37 },
         ] },
       },

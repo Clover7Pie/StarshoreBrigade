@@ -1,5 +1,6 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { noise } from './noise';
 
 /** 全場景共用的陽光方向：左上前方，和背景圖的打光一致。 */
 export const sun = new Vector3(-.52, .78, .36).normalize();
@@ -50,6 +51,23 @@ export const inkFill = () => new ShaderMaterial({
     }`,
 });
 
+/** 樹葉和花：顏色一樣分階，但交界用雜訊打散成一筆一筆的葉叢。 */
+export const inkLeaf = () => {
+  const material = inkFill();
+  material.vertexShader = material.vertexShader.replace('varying float vFar;', 'varying float vFar; varying vec3 vAt;').replace('vColor = color;', 'vColor = color; vAt = position;');
+  material.fragmentShader = `
+    uniform vec3 sun, haze; varying vec3 vColor, vNormal2, vAt; varying float vFar; ${noise} ${fog}
+    void main() {
+      vec2 p = vec2(vAt.x + vAt.z * .7, vAt.y + vAt.z * .4);
+      float dab = noise(p * 3.2) * .5 + noise(p * 8.5 + 4.) * .5 - .5, lit = dot(normalize(vNormal2), sun) + dab * 1.25, w = fwidth(lit) + .015;
+      vec3 c = mix(vColor * vec3(.42, .55, .66), vColor, smoothstep(.10 - w, .10 + w, lit));
+      c = mix(c, vColor * vec3(1.36, 1.22, .92) + vec3(.05, .05, .0), smoothstep(.50 - w, .50 + w, lit));
+      gl_FragColor = vec4(airy(c, vFar), 1.);
+      #include <colorspace_fragment>
+    }`;
+  return material;
+};
+
 /** 描邊：把外殼往外推一點，只畫背面。顏色取自物件本身，不用全黑。 */
 export const inkLine = () => new ShaderMaterial({
   uniforms: { line: { value: .0021 }, haze: { value: haze } },
@@ -85,12 +103,12 @@ export class InkKit {
     return this;
   }
 
-  build(): Group {
+  build(fillWith = inkFill): Group {
     const geometry = mergeGeometries(this.parts), group = new Group();
     if (!geometry) throw Error('零件無法合併');
     for (const part of this.parts) part.dispose();
     this.parts.length = 0;
-    const fill = new Mesh(geometry, inkFill()), line = new Mesh(geometry, inkLine());
+    const fill = new Mesh(geometry, fillWith()), line = new Mesh(geometry, inkLine());
     group.add(fill, line);
     return group;
   }
