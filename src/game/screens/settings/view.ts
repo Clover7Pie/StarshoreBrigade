@@ -50,10 +50,10 @@ export function settingsView({ nav, stage }: ScreenContext): ScreenView {
       </div>
       <div class="set-page" role="tabpanel" id="set-page-battle" aria-labelledby="set-tab-battle">
         ${row('speed', '戰鬥速度', group('speed', '戰鬥速度'))}
-        ${row('shield', '第一對守住', group('follow', '第一對守住時'), '<small>之後的追擊</small>')}
+        ${row('shield', '第一對就守住時', group('follow', '第一對守住時'), '<small>可以補一刀追擊</small>')}
       </div>
       <div class="set-page" role="tabpanel" id="set-page-view" aria-labelledby="set-tab-view">
-        ${row('spark', '演出', group('calm', '演出'), '<small>簡化＝少晃動閃光</small>')}
+        ${row('spark', '演出', group('calm', '演出'), '<small>簡化：少一點晃動和閃光</small>')}
         ${row('screen', '畫質', group('quality', '畫質'), '<small class="set-level"></small>')}
       </div>
       <div class="set-page set-save" role="tabpanel" id="set-page-save" aria-labelledby="set-tab-save">
