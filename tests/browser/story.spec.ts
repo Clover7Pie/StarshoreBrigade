@@ -48,6 +48,8 @@ test('略過先看一句前情，再點就離開；略過也算看過', async ({
   // 看到前情就算數，這時關掉網頁也不必重看。
   expect(await seen(page)).toEqual(['prologue']);
   await expectTidy(page);
+  // 前情剛出來的 0.4 秒內不收點擊，見下一個測試。
+  await page.waitForTimeout(500);
   await page.locator('.story-recap').click();
   await arrived(page, 'title');
   expect(await seen(page)).toEqual(['prologue']);
