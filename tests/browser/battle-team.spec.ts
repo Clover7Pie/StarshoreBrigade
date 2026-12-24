@@ -346,12 +346,23 @@ test('只用鍵盤：選頭像、看牌、按住 Enter 不會誤斬、再按一�
   await expect(page.getByRole('img', { name: /你操作雪乃/ })).toBeVisible();
 });
 
-test('頭像、提示都不蓋住血量和守備數字；28 張牌時頭像不擠到手牌', async ({ page, site }) => {
+test('頭像、提示都不蓋住血量和守備數字；28 張牌時頭像不擠到手牌', async ({ page, site }, info) => {
   await enter(page, site, 225);
   await rehearse(page, { boss: 200, rival: 290 });
   await canPick(page);
   await clock(page, false);
   await expect(page.locator('.hc')).toHaveCount(28);
+  const squeezed = () => page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.hc, .rail')].map(el => el.getBoundingClientRect());
+    return [...document.querySelectorAll('.mate-card')].map(el => el.getBoundingClientRect()).filter(a => a.height < 44 || cards.some(b => a.bottom > b.top && a.right > b.left && a.left < b.right && a.top < b.bottom)).length;
+  });
+  if (touch(info)) {
+    // 比基準小的手機，手牌會多一排，頭像要讓開。
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect.poll(squeezed, { message: '小手機' }).toBe(0);
+    await page.setViewportSize({ width: 844, height: 390 });
+  }
+  await expect.poll(squeezed).toBe(0);
   for (const { width, height } of await page.locator('.hc').evaluateAll(cards => cards.map(card => card.getBoundingClientRect().toJSON() as DOMRect))) { expect(width).toBeGreaterThanOrEqual(44); expect(height).toBeGreaterThanOrEqual(52); }
   // 接手時跳出提示，這時最容易蓋到數字。
   await mate(page, 1).click();

@@ -153,10 +153,11 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
 
   const measure = () => {
     if (!el.isConnected || !el.clientWidth) return;
-    const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
+    const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
     actors.place(hand.layout, el.clientWidth);
+    mates.fit(hand.layout.rail - parseFloat(paddingTop));
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = hand.layout.rail - 38 + 'px';
   };

@@ -64,6 +64,8 @@ export class Mates {
     slot.seat = from;
     this.swapped = performance.now();
   }
+  /** room 是畫面上緣到戰況列的高度。矮的手機把頭像壓扁一點，不擠到手牌，但仍按得到。 */
+  fit(room: number) { this.el.style.setProperty('--mh', Math.max(44, Math.min(57, (room - 5 * (this.slots.length - 1)) / this.slots.length)).toFixed(1) + 'px'); }
   focus(seat: number) { this.slots.find(slot => slot.seat === seat)?.button.focus({ preventScroll: true }); }
 
   render(view: MatesView) {

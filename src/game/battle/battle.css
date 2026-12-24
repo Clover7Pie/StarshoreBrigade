@@ -3,7 +3,7 @@
 .battle { position: absolute; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
 .screen.scene > .battle { pointer-events: auto; }
 .battle button { pointer-events: auto; }
-.battle .probe { position: absolute; visibility: hidden; padding: 0 var(--sr) var(--sb) var(--sl); }
+.battle .probe { position: absolute; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .battle .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .battle .ol small { font-size: .6em; }
 .battle::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(#1d1262e0, #6a2f8a99 46%, #2b4aa8b0); transition: opacity .8s linear; }
@@ -87,14 +87,14 @@
 .deck-cards { display: flex; flex-wrap: wrap; gap: 2px; } .deck-cards img { width: 20px; display: block; }
 .deck-close.plate { position: absolute; right: 10px; top: 8px; width: 48px; height: 44px; } .deck-close .ic { font-size: 20px; }
 
-/* ── 隊友頭像 ── */
+/* ── 隊友頭像：疊在場上角色和連數前面，血量才不會被蓋住 ── */
 .battle.alone .foe-bar { left: calc(var(--sl) + 8px); }
-.mates { position: absolute; left: var(--sl); top: var(--st); display: grid; gap: 5px; z-index: 12; }
-.mate-card { position: relative; isolation: isolate; width: 90px; height: 57px; color: var(--sail); transition: translate var(--fast) var(--snap); --edge: var(--brass); }
+.mates { position: absolute; left: var(--sl); top: var(--st); display: grid; gap: 5px; z-index: 33; }
+.mate-card { position: relative; isolation: isolate; width: 90px; height: var(--mh, 57px); color: var(--sail); transition: translate var(--fast) var(--snap); --edge: var(--brass); }
 .mate-card::before, .mate-card .pic { content: ""; position: absolute; z-index: -1; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .mate-card::before { inset: 0; background: var(--edge); }
 .mate-card .pic { inset: 2px 3px; background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 45%, var(--ink))); }
-.mate-card .face-art { position: absolute; left: 12px; top: 0; width: 72px; height: 38px; }
+.mate-card .face-art { position: absolute; left: 12px; top: 0; width: 72px; height: calc(var(--mh, 57px) - 19px); }
 .mate-card .pic::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: #161c46e6; }
 .mate-card .who { position: absolute; left: 9px; top: 0; font-size: 14px; line-height: 20px; }
 .mate-card .vital { position: absolute; left: 7px; bottom: 2px; height: 20px; display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
@@ -109,13 +109,13 @@
 .mate-card .guarded .ic { position: relative; font-size: 15px; color: #aab3d0; opacity: .55; --cut: #4b5478; }
 .mate-card.safe .guarded::before { background: var(--safe); border-color: #fff; } .mate-card.safe .guarded .ic { color: #fff; opacity: 1; --cut: var(--safe-lo); }
 /* 正在出招：整張往前推、白邊、右邊掛出劍。 */
-.mate-card .swing { display: none; position: absolute; right: -15px; top: 27px; width: 28px; height: 28px; place-items: center; }
+.mate-card .swing { display: none; position: absolute; right: -15px; top: calc(var(--mh, 57px) - 30px); width: 28px; height: 28px; place-items: center; }
 .mate-card .swing::before { content: ""; position: absolute; inset: 3px; rotate: 45deg; background: linear-gradient(135deg, #ff9a4d, var(--go-lo)); border: 2px solid #fff; }
 .mate-card .swing .ic { position: relative; font-size: 17px; color: #fff; }
 .mate-card.busy { translate: 7px 0; --edge: #fff; } .mate-card.busy .swing { display: grid; }
 .mate-card.down .pic { filter: grayscale(1) brightness(.6); }
 /* 求援：紅框、紅布條，外圈一明一暗。大小和位置不變，手指才按得準。 */
-.mate-card .cry { display: none; position: absolute; left: 4px; right: 5px; top: 17px; height: 21px; font-size: 15px; line-height: 21px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--hurt), var(--hurt-lo)); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.mate-card .cry { display: none; position: absolute; left: 4px; right: 5px; top: calc(var(--mh, 57px) - 40px); height: 21px; font-size: 15px; line-height: 21px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--hurt), var(--hurt-lo)); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .mate-card.need { --edge: var(--hurt); } .mate-card.need .cry { display: block; }
 .mate-card.need::after { content: ""; position: absolute; inset: -5px -6px; z-index: -2; background: #fff; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); animation: alarm .42s linear infinite alternate; }
 @keyframes alarm { from { background: var(--hurt); } to { background: #fff6c9; } }
