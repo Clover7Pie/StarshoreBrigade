@@ -1,0 +1,27 @@
+{
+  "id": "story/crab-calm",
+  "use": "戰後對話：恢復平靜的巨蟹",
+  "scene": "story",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1012,
+      "height": 676
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 644,
+      "height": 428
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "票 06 的巨蟹定稿（失去核心後的平靜樣子），縮小後壓縮",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

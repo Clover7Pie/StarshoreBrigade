@@ -1,0 +1,8 @@
+Image 1: the picture to edit
+
+TASK: precise edit of image 1. Remove the giant red crab (its whole body, both claws, all legs, spires, coral, the seagulls sitting on it and its reflection in the water) and paint what is behind: open sky with the same clouds, the far hills, the horizon line of the sea and calm sea water; the big white wave at the right edge stays.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow or outline of the removed subject.
+- Do not add any new object, creature or person. No text, no watermark, no frame.

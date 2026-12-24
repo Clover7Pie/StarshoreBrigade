@@ -1,0 +1,27 @@
+Image 1: approved picture of woman A (blonde): authority for her identity, hairstyle, costume and accessories
+Image 2: approved picture of woman B (red hair): authority for her identity, hairstyle, costume and accessories
+Image 3: close-ups of A and B: authority for faces, rendering style and line quality
+Image 4: the sword that B carries: authority for its shape and colors
+Image 5: the harbor where they are: authority for the background and its painting style
+
+PURPOSE: third illustration of a story: two adventurers found their team and run off, one of them far too fast.
+
+SCENE
+- Bright morning on the paved stone quay of the harbor of image 5, blue sea, lighthouse and pink-white clouds behind them, slightly soft background. Dynamic, cheerful and funny.
+- Woman A (blonde, adult, in her twenties) runs ahead on the RIGHT side toward the right front, body leaning far forward, one arm stretched forward pointing the way with the index finger, the other arm swinging back, mouth wide open in an excited shout, looking back over nothing, full of energy. Her yellow scarf and the thin braid fly behind her. Both her hands are EMPTY, she has no weapon.
+- Woman B (red ponytail, goggles on her forehead, leather apron, adult, in her twenties) follows on the LEFT side a few steps behind, laughing loudly with her eyes open. In her raised right hand she holds up the sword of image 4 by its grip, blade pointing up and slightly outward, as if calling after A that she forgot it. The sword is a real, long sword: from pommel to tip about as long as from her hip to her feet. Her other hand waves.
+- Both women are shown from the head to about the knees, large in the picture, heads in the upper third, at most a small overlap between them. Their faces are clearly visible in three-quarter view.
+- Exactly two people. Each has two arms and two hands with five fingers.
+
+COSTUME A: white cropped jacket with gold trim, dark navy vest with gold buttons, yellow scarf with two long tails with zigzag ends, brown leather shoulder bag on her right hip, navy trousers, belt with a round glowing teal buckle, silver forearm guard on her left arm, golden lightning-bolt hair clip, one thin side braid that turns teal at the end.
+COSTUME B: red work shirt with rolled-up sleeves and gold-trimmed collar, brown leather apron with gold rivets and a small hammer charm on a chain, dark gloves with gold knuckle plates, brass goggles, tool pouch, dark trousers. A small soot smudge on her right cheek.
+Both outfits are complete and modest.
+
+COMPOSITION (important)
+- Wide 16:9 landscape picture. The lowest third will be covered by a dialogue box: keep it simple (water, stone or sand), put nothing important there. All important things are in the upper two thirds.
+- Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
+
+RENDERING STYLE: cute, soft and bright anime illustration for an original fantasy RPG
+- Thin, soft, colored outlines on characters and creature, two-step cel shading with smooth pastel gradients, clean highlights, airy painted clouds and sea exactly like the style reference scene.
+- One consistent light, clear separation between foreground, middle ground and far background (the picture will later be moved with a slow camera and parallax).
+- No text, no letters, no logo, no watermark, no signature, no frame, no user interface, no speech bubbles.
