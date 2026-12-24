@@ -327,6 +327,18 @@ describe('播放', () => {
     player.advance(1000);
     expect(player.action).toBe('idle');
   });
+  it('低下頭時辮子垂著，不會往上翹', () => {
+    const player = new Player(skeleton);
+    player.play('fall');
+    for (const wait of [0, 500, 3000]) { player.to(player.length + wait); const braid = player.drape().get('braid')!; expect(braid.at(-1)! - braid[1]!, `停住 ${wait} 毫秒`).toBeGreaterThan(-60); }
+  });
+  it('往前踢腿時，衣襬被大腿帶著走，不會垂到兩腿中間', () => {
+    const player = new Player(skeleton);
+    let behind = -Infinity;
+    player.play('dash', { move: 1180 });
+    for (let t = 210; t <= 330; t += 5) { player.to(t); behind = Math.max(behind, player.posture().legF.joint[0] - player.drape().get('coatF')!.at(-2)!); }
+    expect(behind).toBeLessThan(70);
+  });
   it('手腕不會折得太過', () => {
     for (const id of actions.keys()) {
       const player = new Player(skeleton), end = actions.get(id)!.seconds * 1000;

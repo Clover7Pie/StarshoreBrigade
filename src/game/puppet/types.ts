@@ -75,6 +75,8 @@ export interface ChainSpec {
   /** 相鄰兩節最多彎多少、整條最多轉多少（弧度）。 */
   readonly bend?: number;
   readonly most?: number;
+  /** 掛點轉很多時，形狀最多跟著轉大約多少（弧度）。沒寫就整個跟著轉。頭低下去時辮子才會垂著，不會翹起來。 */
+  readonly follow?: number;
   readonly wave: number;
   readonly phase: number;
   /** 貼著哪條腿（衣襬）。 */

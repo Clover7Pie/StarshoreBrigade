@@ -40,7 +40,7 @@ export class Cloth {
 
   private swing(chain: Chain, last: Strand, posture: Posture, t: number, dt: number): Strand {
     const { links: n, phase, leg, turns, segment } = chain, { pose } = posture, p = last.p.slice(), v = last.v.slice(), [o, whole] = posture.hook(chain);
-    const share = dt * 1000 / clothStep, pull = (s: number) => s >= 1 ? 1 : 1 - (1 - s) ** share, { stiff } = chain, inertia = chain.inertia * mix(.4, 1, this.amount), hang = whole * mix(.3, 1, this.amount);
+    const share = dt * 1000 / clothStep, pull = (s: number) => s >= 1 ? 1 : 1 - (1 - s) ** share, { stiff } = chain, inertia = chain.inertia * mix(.4, 1, this.amount), { follow } = chain, hang = (follow ? follow * Math.tanh(whole / follow) : whole) * mix(.3, 1, this.amount);
     // 掛點移動時大部分直接帶著走，剩下的就是延遲。
     const kx = (o[0] - last.p[0]!) * (1 - inertia), ky = (o[1] - last.p[1]!) * (1 - inertia);
     for (let j = 1; j <= n; j++) { p[j * 2]! += kx; p[j * 2 + 1]! += ky; }
@@ -65,6 +65,8 @@ export class Cloth {
         angle = before + Math.max(-chain.bend, Math.min(chain.bend, wrap(angle - before)));
         angle = hang + Math.max(-chain.most, Math.min(chain.most, wrap(angle - hang)));
       }
+      // 衣襬蓋在大腿前面：腿往前踢會把它頂起來，不會從兩腿中間垂下去。越靠下襬越鬆。
+      if (bone) angle = Math.min(angle, lean + .1 + .13 * j);
       before = wrap(angle);
       const x = x0 + Math.cos(angle + rest) * segment, y = Math.min(floor, y0 + Math.sin(angle + rest) * segment);
       moved[j * 2] = x - p[j * 2]!; moved[j * 2 + 1] = y - p[j * 2 + 1]!;
