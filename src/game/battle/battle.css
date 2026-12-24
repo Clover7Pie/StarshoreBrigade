@@ -3,6 +3,9 @@
 .battle { position: absolute; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
 .screen.scene > .battle { pointer-events: auto; }
 .battle button { pointer-events: auto; }
+/* 大招特寫蓋住整個畫面：介面先收起來，點哪裡都是跳過。 */
+.battle.starring > * { opacity: 0; transition: none; }
+.battle.deaf > *, .battle.deaf button, .battle.deaf [data-id] { pointer-events: none !important; }
 .battle .probe { position: absolute; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .battle .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .battle .ol small { font-size: .6em; }
