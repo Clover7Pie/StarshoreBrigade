@@ -99,7 +99,9 @@ export class Skeleton {
   readonly bind: Posture;
 
   constructor(readonly grip: HeadLayout['grip'], change: Partial<RigSpec> = {}) {
-    this.rig = { ...sharedRig, ...change, joint: { ...sharedRig.joint, ...change.joint }, chains: { ...sharedRig.chains, ...change.chains } };
+    // 共用的圍巾、辮子等長條，這位角色的圖層用不到就不必算。
+    const worn = change.layers ? Object.fromEntries(Object.entries(sharedRig.chains).filter(([name]) => change.layers!.some(({ slot }) => slot === name))) : sharedRig.chains;
+    this.rig = { ...sharedRig, ...change, joint: { ...sharedRig.joint, ...change.joint }, chains: { ...worn, ...change.chains } };
     const { joint: j, fold, bend, bag, hair } = this.rig;
     this.limbs = {
       armN: new Limb(j.shoulderN, j.wristN, fold.armN, bend.arm), armF: new Limb(j.shoulderF, j.wristF, fold.armF, bend.arm),

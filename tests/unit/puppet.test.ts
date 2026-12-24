@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { actions } from '../../src/game/puppet/actions';
 import { Action } from '../../src/game/puppet/action';
-import { channels, stance } from '../../src/game/puppet/pose';
+import { channels, instead, stance } from '../../src/game/puppet/pose';
+import { acted, paced } from '../../src/game/puppet/manner';
 import { Player, type PlayOptions } from '../../src/game/puppet/player';
 import { roomFor } from '../../src/game/puppet/puppet';
 import { bones, sharedRig } from '../../src/game/puppet/rig';
@@ -19,7 +20,9 @@ const outfitFiles = people.flatMap(who => list(`art/characters/${who}/puppet/out
 const swordFiles = [...list('art/characters/puppet/swords').map(file => ({ id: file.replace('.json', ''), file: `art/characters/puppet/swords/${file}` })),
   ...list('art/swords').map(id => ({ id, file: `art/swords/${id}/sword.json` })).filter(({ file }) => existsSync(file))];
 const template = json('art/characters/puppet/template.json');
-const head = json<HeadLayout>('src/assets/characters/chidori/layout.json'), skeleton = new Skeleton(head.grip, head.rig);
+/** 每位角色都跑同一套檢查。loose 是最會飄的那條，hair 是掛在頭上的那條。 */
+const cast = people.map(who => { const head = json<HeadLayout>(`src/assets/characters/${who}/layout.json`), skeleton = new Skeleton(head.grip, head.rig), hung = [...skeleton.chains.values()].filter(({ links }) => links > 4), hair = hung.find(({ on }) => on === 'head')!.name; return { who, head, skeleton, hair, loose: hung.find(({ on }) => on === 'chest')?.name ?? hair }; });
+const { skeleton } = cast.find(({ who }) => who === 'chidori')!;
 const swords = list('src/assets/swords').map(id => json<{ sword: SwordArt }>(`src/assets/swords/${id}/asset.json`).sword);
 
 type Shot = Record<string, Spot>;
@@ -31,7 +34,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win', 'greet'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win', 'greet', 'forge'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -82,15 +85,116 @@ describe('素材與對位資料', () => {
     }
   });
   it('擺成母圖的姿勢時，每個零件都回到母圖上的位置', () => {
-    const posture = skeleton.bind, drape = new Map([...skeleton.chains].map(([name, { points }]) => [name, new Float64Array(points.flat())])), frame = { posture, drape, hair: 0 }, out: Spot = [0, 0];
-    for (const { who, id } of outfitFiles.filter(({ who }) => who === 'chidori')) for (const art of json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers) {
-      const mesh = net(art), move = mover(sharedRig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton);
+    for (const { who, id } of outfitFiles) for (const art of json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers) {
+      const { skeleton } = cast.find(one => one.who === who)!, posture = skeleton.bind, drape = new Map([...skeleton.chains].map(([name, { points }]) => [name, new Float64Array(points.flat())])), frame = { posture, drape, hair: 0 }, out: Spot = [0, 0];
+      const mesh = net(art), move = mover(skeleton.rig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton);
       for (let i = 0; i < mesh.x.length; i++) { move(frame, i, out); if (Math.hypot(out[0] - mesh.x[i]!, out[1] - mesh.y[i]!) > 1.5) throw Error(`${id} 的 ${art.slot} 在 ${mesh.x[i]},${mesh.y[i]} 跑到 ${out}`); }
     }
   });
 });
 
-describe('播放', () => {
+describe('個性', () => {
+  const plain = cast.find(({ who }) => who === 'chidori')!, heavy = cast.find(({ who }) => who === 'homura')!, manner = heavy.head.rig!.manner!;
+  it('沒有設定個性的角色，每個動作每一刻都和動作資料一模一樣', () => {
+    expect(plain.skeleton.rig.manner).toBeUndefined();
+    for (const action of actions.values()) {
+      const player = new Player(plain.skeleton);
+      player.to(200); player.play(action.id);
+      for (let t = 0; t <= action.seconds * 1000; t += 10) {
+        const raw = action.sample(action.clock(t / 1000));
+        expect(acted(action, action.clock(t / 1000)), `${action.id} ${t}`).toEqual(raw);
+        expect(paced(action, t / 1000, 0)).toBe(t / 1000);
+        player.to(200 + t);
+        // 前 120 毫秒還在從待機接過來。
+        if (t > 200 && player.action === action.id) for (const name of ['n1', 'n2', 'sw', 'spine', 'tw', 'head'] as const) expect(player.posture().pose[name], `${action.id} ${t} ${name}`).toBeCloseTo(raw[name], 9);
+      }
+    }
+  });
+  it('有個性也不改總長、每個時刻的時間，動作時間只會往前走', () => {
+    for (const action of actions.values()) {
+      const { seconds, moments = [], loop } = action.spec;
+      expect(new Player(heavy.skeleton).length).toBe(new Player(plain.skeleton).length);
+      expect(paced(action, 0, 1)).toBe(0); expect(paced(action, seconds, 1)).toBeCloseTo(seconds, 9);
+      for (const [at, name] of moments) expect(paced(action, at, 1), `${action.id} 的 ${name}`).toBeCloseTo(at, 9);
+      if (!loop) for (let t = 0, last = 0; t <= seconds; t += .002) { const now = paced(action, t, 1); expect(now, `${action.id} ${t}`).toBeGreaterThanOrEqual(last - 1e-9); last = now; }
+    }
+  });
+  it('個性真的有作用：重心比較低、步伐比較寬、出力前後壓得比較深，跳得比較低', () => {
+    const at = (id: string, t: number, on = true) => acted(actions.get(id)!, t, on ? manner : undefined);
+    const idle = [at('idle', 0), at('idle', 0, false)] as const;
+    expect(idle[0].y - idle[1].y).toBeGreaterThan(10); expect((idle[0].fx - idle[0].nx) - (idle[1].fx - idle[1].nx)).toBeGreaterThan(40);
+    const deepest = (id: string, on: boolean, sign = 1) => { let most = -Infinity; for (let t = 0; t <= actions.get(id)!.spec.seconds; t += .01) most = Math.max(most, sign * at(id, t, on).y); return most; };
+    for (const id of ['slash', 'chop', 'heavy', 'guard']) expect(deepest(id, true), id).toBeGreaterThan(deepest(id, false) + 20);
+    expect(deepest('heavy', true, -1)).toBeLessThan(deepest('heavy', false, -1) - 5);
+  });
+  it('揮中的那一刻，手臂和劍的角度照動作資料，不受個性影響', () => {
+    for (const action of actions.values()) for (const [at, name] of action.spec.moments ?? []) if (name === 'hit' || name === 'block') {
+      const raw = action.sample(at), now = acted(action, at, manner);
+      for (const channel of ['n1', 'n2', 'sw'] as const) expect(now[channel], `${action.id} 的 ${channel}`).toBeCloseTo(raw[channel], 9);
+    }
+  });
+  it('動作檔不認得是誰在演', () => {
+    const words = people.flatMap(who => [who, json(`art/characters/${who}/puppet/head.json`).name as string]);
+    for (const file of readdirSync('src/game/puppet/actions')) { const text = readFileSync('src/game/puppet/actions/' + file, 'utf8'); for (const word of words) expect(text.includes(word), `${file} 出現「${word}」`).toBe(false); }
+  });
+});
+
+describe('表情、手型和道具', () => {
+  const drawn = (who: string) => new Set<string>(cast.find(one => one.who === who)!.head.layers.flatMap(({ variant }) => variant ?? []));
+  it('動作用到的每一種，每位角色不是有畫，就是退得回有畫的那一張', () => {
+    for (const { who } of cast) {
+      const have = drawn(who);
+      for (const { id, spec } of actions.values()) for (const [, name] of [...spec.face ?? [], ...spec.hand ?? []]) expect(have.has(name) || have.has(instead[name] ?? ''), `${who} 演 ${id} 要用「${name}」`).toBe(true);
+    }
+    for (const { who } of cast) for (const name of ['focus', 'palm']) expect(drawn(who), who).toContain(name);
+    // 之後的角色沒補這幾張也能演：退回每個人一定有的臉和手。
+    for (const name of ['focus', 'palm', 'tongs'] as const) expect(['normal', 'closed', 'shout', 'hurt', 'relax', 'claw', 'fist', 'vsign'], name).toContain(instead[name]);
+  });
+  it('有畫的道具都知道敲擊點在哪，而且不在劍的清單裡', () => {
+    const { head } = cast.find(({ who }) => who === 'homura')!;
+    expect(head.tools).toHaveProperty('hammer'); expect(drawn('homura')).toContain('hammer');
+    for (const { who, head } of cast) for (const [name, [along]] of Object.entries(head.tools ?? {})) { expect(drawn(who)).toContain(name); expect(along, name).toBeGreaterThan(150); expect(list('src/assets/swords')).not.toContain(name); }
+  });
+});
+
+describe.each(cast)('打鐵：$who', ({ who, head, skeleton }) => {
+  const { rig } = skeleton, spot = head.tools?.hammer ?? [245, 40] as const;
+  /** 三次敲到的那一刻，鎚子敲在哪裡（相對站的位置，往前、離地）。 */
+  const strikes = (ms?: number, step = 1000 / 60, wait = 400) => {
+    const got: Spot[] = [], player = new Player(skeleton);
+    player.to(wait);
+    player.play('forge', { ms, on: moment => { if (moment !== 'hit') return; const [x, y] = player.posture().onSword(...spot); got.push([x - rig.middle, rig.ground - y]); } });
+    while (player.now < wait + 4000) player.advance(step);
+    return { got, player };
+  };
+  it('敲三下都送事件，落點每次同一點，和每格多長、播多快、從哪裡接起都無關', () => {
+    const { got } = strikes();
+    expect(got).toHaveLength(3);
+    for (const other of [got, strikes(undefined, 7).got, strikes(undefined, 90).got, strikes(2400).got, strikes(undefined, 16, 1310).got]) for (const one of other) expect(Math.hypot(one[0] - got[0]![0], one[1] - got[0]![1])).toBeLessThan(.5);
+    // 落點在身體前面、大約腰的高度，搆得到。
+    expect(got[0]![0]).toBeGreaterThan(350); expect(got[0]![0]).toBeLessThan(560); expect(got[0]![1]).toBeGreaterThan(480); expect(got[0]![1]).toBeLessThan(680);
+  });
+  it('每次都從頭上揮下來，敲到之前鎚頭不會低過落點', () => {
+    const player = new Player(skeleton), hits: number[] = [], heights: [number, number][] = [], y = () => rig.ground - player.posture().onSword(...spot)[1];
+    player.play('forge', { on: (moment, at) => { if (moment === 'hit') { hits.push(at); heights.push([at, y()]); } } });
+    while (player.now < 2600) { player.advance(5); heights.push([player.now, y()]); }
+    expect(hits).toHaveLength(3);
+    hits.forEach((hit, i) => {
+      const down = heights.find(([at]) => at === hit)![1], rise = heights.filter(([at]) => at > (i ? hits[i - 1]! : 100) + 150 && at < hit);
+      for (const [at, height] of rise) expect(height, `第 ${Math.round(at)} 毫秒`).toBeGreaterThan(down - 8);
+      expect(Math.max(...rise.map(([, height]) => height)) - down, `第 ${i + 1} 下的高度`).toBeGreaterThan(500);
+    });
+  });
+  it('播完停在看成品的姿勢，不會自己跳回待機', () => {
+    const { player } = strikes(), { pose } = player.posture(), { wristF, shoulderF } = player.posture().bones();
+    expect(player.action).toBe('forge'); expect(pose.tool).toBe('hammer'); expect(pose.hand).toBe('tongs'); expect(pose.face).not.toBe('focus');
+    expect(wristF![1]).toBeLessThan(shoulderF![1] + 120); expect(player.posture().onSword(...spot)[1], '鎚子放下了').toBeGreaterThan(rig.joint.hip[1]);
+    console.log(who, '打鐵落點（像素，往前、離地）', strikes().got[0]!.map(v => v.toFixed(1)).join(' '), '2.4 公尺時', strikes().got[0]!.map(v => (v * 2.4 / rig.tall).toFixed(3)).join(' '));
+  });
+});
+
+describe.each(cast)('播放：$who', ({ who, head, skeleton, hair, loose }) => {
+  const { rig } = skeleton;
   it('同一時間得到同一個姿勢，和每格多長無關', () => {
     const run = (step: () => number, until = 2600) => { const player = new Player(skeleton); player.to(300); chain(player, combo); while (player.now < until) player.to(Math.min(until, player.now + step())); return shot(player); };
     const once = run(() => 1000 / 60);
@@ -184,14 +288,14 @@ describe('播放', () => {
     player.to(total);
     const down = bones();
     // 單膝跪地：近側膝蓋貼近地面，遠側膝蓋明顯比較高，劍尖撐在地上。
-    expect(sharedRig.ground - down.kneeN[1]).toBeLessThan(90);
-    expect(sharedRig.ground - down.kneeF[1]).toBeGreaterThan(200);
-    for (const { name, tip } of swords) expect(Math.abs(player.posture().onSword(tip[0], tip[1])[1] - sharedRig.ground), name).toBeLessThan(30);
+    expect(rig.ground - down.kneeN[1]).toBeLessThan(90);
+    expect(rig.ground - down.kneeF[1]).toBeGreaterThan(200);
+    for (const { name, tip } of swords) expect(Math.abs(player.posture().onSword(tip[0], tip[1])[1] - rig.ground), name).toBeLessThan(30);
     let low = Infinity, high = -Infinity;
     for (let t = total; t < total + 3000; t += 20) {
       player.to(t);
       expect(far(down, bones()), `${t} 毫秒`).toBeLessThan(12); // 只剩呼吸
-      const y = player.drape().get('tail1')!.at(-1)!; low = Math.min(low, y); high = Math.max(high, y);
+      const y = player.drape().get(loose)!.at(-1)!; low = Math.min(low, y); high = Math.max(high, y);
     }
     expect(player.action).toBe('fall'); expect(ends.filter(name => name === 'end')).toHaveLength(1);
     expect(high - low).toBeGreaterThan(8);
@@ -205,7 +309,7 @@ describe('播放', () => {
     // 呼吸看的是同一個動作播了多久，所以兩邊完全一樣。
     expect(far(bones(), idle.posture().bones())).toBeLessThan(.01);
   });
-  it('勝利後停在比 V 的姿勢呼吸、眨眼，圍巾仍在飄，之後平順接回待機', () => {
+  it('勝利後停在比 V 的姿勢呼吸、眨眼，圍巾或馬尾仍在飄，之後平順接回待機', () => {
     const player = new Player(skeleton), ends: string[] = [], bones = () => player.posture().bones();
     player.play('win', { on: moment => ends.push(moment) });
     const total = player.length, faces = new Set<string>();
@@ -214,7 +318,7 @@ describe('播放', () => {
     let low = Infinity, high = -Infinity;
     for (let t = total; t < total + 5000; t += 20) {
       player.to(t);
-      const now = player.posture(), y = player.drape().get('tail1')!.at(-1)!;
+      const now = player.posture(), y = player.drape().get(loose)!.at(-1)!;
       expect(apart(pose, now.bones()), `${t} 毫秒`).toBeLessThan(12); // 只剩呼吸
       expect(now.pose.hand).toBe('vsign'); faces.add(now.pose.face); low = Math.min(low, y); high = Math.max(high, y);
     }
@@ -327,17 +431,19 @@ describe('播放', () => {
     player.advance(1000);
     expect(player.action).toBe('idle');
   });
-  it('低下頭時辮子垂著，不會往上翹', () => {
+  it('低下頭時綁起來的頭髮垂著，不會往上翹', () => {
     const player = new Player(skeleton);
     player.play('fall');
-    for (const wait of [0, 500, 3000]) { player.to(player.length + wait); const braid = player.drape().get('braid')!; expect(braid.at(-1)! - braid[1]!, `停住 ${wait} 毫秒`).toBeGreaterThan(-60); }
+    for (const wait of [0, 500, 3000]) { player.to(player.length + wait); const braid = player.drape().get(hair)!; expect(braid.at(-1)! - braid[1]!, `停住 ${wait} 毫秒`).toBeGreaterThan(-60); }
   });
   it('往前踢腿時，衣襬被大腿帶著走，不會垂到兩腿中間', () => {
     const player = new Player(skeleton);
+    // 膝蓋和衣襬尾端在母圖上本來就差多少，每套衣服不同；看的是動起來多差了多少。
     let behind = -Infinity;
+    const drawn = skeleton.bind.legF.joint[0] - skeleton.chains.get('coatF')!.points.at(-1)![0];
     player.play('dash', { move: 1180 });
     for (let t = 210; t <= 330; t += 5) { player.to(t); behind = Math.max(behind, player.posture().legF.joint[0] - player.drape().get('coatF')!.at(-2)!); }
-    expect(behind).toBeLessThan(70);
+    expect(behind - drawn).toBeLessThan(135);
   });
   it('手腕不會折得太過', () => {
     for (const id of actions.keys()) {
@@ -356,7 +462,7 @@ describe('播放', () => {
     expect(() => new Action('試', { name: '試', seconds: 1, loop: true, keys: {}, moments: [[.5, 'step']] })).toThrow(/循環/);
   });
   it('減輕擺動時幅度變小，切換的那一刻不跳', () => {
-    const swing = (sway: number) => { const player = new Player(skeleton); player.sway = sway; let low = Infinity, high = -Infinity; for (let t = 0; t < 4800; t += 20) { player.to(t); const p = player.drape().get('tail1')!, y = p.at(-1)! - p[1]!; low = Math.min(low, y); high = Math.max(high, y); } return high - low; };
+    const swing = (sway: number) => { const player = new Player(skeleton); player.sway = sway; let low = Infinity, high = -Infinity; for (let t = 0; t < 4800; t += 20) { player.to(t); const p = player.drape().get(loose)!, y = p.at(-1)! - p[1]!; low = Math.min(low, y); high = Math.max(high, y); } return high - low; };
     expect(swing(.35)).toBeLessThan(swing(1) * .8);
     const player = new Player(skeleton);
     player.to(1000);
@@ -365,8 +471,8 @@ describe('播放', () => {
     expect(apart(before, shot(player))).toBeLessThan(12);
   });
   it('所有動作和劍都裝得進角色的畫布', () => {
-    const tall = sharedRig.tall, room = [0, 0, 0, 0], layers = [...head.layers, ...outfitFiles.filter(({ who }) => who === 'chidori').flatMap(({ who, id }) => json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers), ...swords.map(({ box }) => ({ slot: 'sword', rect: box, at: [0, 0, 1, 1] as const, grid: 4000, cells: [[-1, -1, 0], [0, -1, 0]] as const }))];
-    const meshes = layers.map(art => { const mesh = net(art); return { n: mesh.x.length, move: mover(sharedRig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton) }; }), out: Spot = [0, 0];
+    const tall = rig.tall, room = [0, 0, 0, 0], layers = [...head.layers, ...outfitFiles.filter(one => one.who === who).flatMap(({ id }) => json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers), ...swords.map(({ box }) => ({ slot: 'sword', rect: box, at: [0, 0, 1, 1] as const, grid: 4000, cells: [[-1, -1, 0], [0, -1, 0]] as const }))];
+    const meshes = layers.map(art => { const mesh = net(art); return { n: mesh.x.length, move: mover(rig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton) }; }), out: Spot = [0, 0];
     for (const id of actions.keys()) {
       const player = new Player(skeleton);
       player.play(id, { move: id === 'back' ? -1600 : id === 'dash' ? 1600 : 0 });
@@ -375,13 +481,13 @@ describe('播放', () => {
         const posture = player.posture(), drape = player.drape(posture), frame = { posture, drape, hair: hairSwing(posture, drape) };
         for (const { n, move } of meshes) for (let i = 0; i < n; i += 3) {
           move(frame, i, out);
-          const x = (out[0] - sharedRig.middle - posture.root) / tall, y = (sharedRig.ground - out[1]) / tall;
+          const x = (out[0] - rig.middle - posture.root) / tall, y = (rig.ground - out[1]) / tall;
           room[0] = Math.min(room[0]!, x); room[1] = Math.max(room[1]!, x); room[2] = Math.min(room[2]!, y); room[3] = Math.max(room[3]!, y);
         }
       }
     }
     const [left, right, low, high] = room as [number, number, number, number];
-    console.log('動作範圍（身高 1）', room.map(v => v.toFixed(3)).join(' '));
+    console.log(who, '動作範圍（身高 1）', room.map(v => v.toFixed(3)).join(' '));
     expect(Math.max(-left, right)).toBeLessThan(roomFor.width / 2);
     expect(-low).toBeLessThan(roomFor.height * roomFor.foot);
     expect(high).toBeLessThan(roomFor.height * (1 - roomFor.foot));

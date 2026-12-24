@@ -143,7 +143,8 @@ export class Player {
     if (gap.x) pose.x += gap.x * Math.max(k, (n + f) / 2);
     const root = base + move * pose.go, rootN = base + move * pose.goN, rootF = base + move * pose.goF;
     // 腳還沒到新位置，新動作的骨盆可能已經站高或走遠，腿搆不到就會把踩著的腳拖著滑。這時讓骨盆遷就腳。
-    if (k > 0 || n > 0 || f > 0) { const [x, y] = this.skeleton.stoop(pose, root, rootN, rootF); pose.x += x; pose.y += y; }
+    // 步伐被個性放大時，動作中間也可能搆不到。
+    if (k > 0 || n > 0 || f > 0 || manner) { const [x, y] = this.skeleton.stoop(pose, root, rootN, rootF); pose.x += x; pose.y += y; }
     return { t, pose, root, rootN, rootF };
   }
 }

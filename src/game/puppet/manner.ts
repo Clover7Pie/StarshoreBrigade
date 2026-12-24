@@ -5,8 +5,6 @@ import { type Channel, type Pose, stance } from './pose';
 import { smooth } from './skeleton';
 import type { Manner } from './types';
 
-/** 手臂和劍的甩動要一起放大，手腕才不會折到。 */
-const swinging: readonly Channel[] = ['n1', 'n2', 'sw'];
 /** 放大甩動時，和前後多久的姿勢比（秒）。 */
 const span = .07;
 
@@ -29,11 +27,11 @@ export function acted(action: Action, t: number, manner?: Manner): Pose {
   const pose = action.sample(t);
   if (!manner) return pose;
   const { low = 0, dip = 1, rise = 1, lean = 1, stride = 1, stand: [near, far] = [0, 0], swing = 0 } = manner;
-  // 揮中或擋到的那一刻劍要在原本的位置，越靠近就放大得越少。
-  const loose = swing * Math.min(1, ...action.moments.filter(({ name }) => name === 'hit' || name === 'block').map(({ name, at }) => t < at ? smooth(0, .1, at - t) : smooth(.12, .4, t - at)));
+  // 劍跟著前臂一起多甩，手腕就不會折得更多。揮中或擋到的那一刻劍要在原本的位置，越靠近就放大得越少。
+  const loose = swing * Math.min(1, ...(action.spec.moments ?? []).filter(([, name]) => name === 'hit' || name === 'block').map(([at]) => t < at ? smooth(0, .1, at - t) : smooth(.12, .4, t - at)));
   if (loose) {
-    const past = action.sample(t - span), next = action.sample(t + span);
-    for (const name of swinging) pose[name] += loose * (pose[name] - (past[name] + next[name]) / 2);
+    const past = action.sample(t - span), next = action.sample(t + span), more = (name: Channel) => loose * (pose[name] - (past[name] + next[name]) / 2), wrist = more('n2');
+    pose.n1 += more('n1'); pose.n2 += wrist; pose.sw += wrist;
   }
   // 已經蹲到底（跪地）就不再往下加；騰空時也不加。
   const down = pose.y - stance.y, room = 1 - smooth(170, 340, pose.y);
