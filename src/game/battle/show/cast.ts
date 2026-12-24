@@ -38,6 +38,8 @@ type Settle = Extract<Entry, { type: 'settle' }>;
 const striking = 'strike';
 /** 首領被一刀打中的反應多久，毫秒。照連數分級，越重越久；隊友打的都算輕的。 */
 const flinches = [520, 560, 700, 740, 900] as const;
+/** 玩家那位至少要往前衝幾公尺。 */
+const leap = 1.35;
 /** 沒有指定的時候拿哪把劍，和核心的規定相同。 */
 const plain = 'basic';
 const tints = ['#c4321a', '#1c6fc0', '#a87400', '#6a2fc0'] as const;
@@ -82,7 +84,8 @@ export class Cast implements Actors {
   place() {
     this.words.fit(this.stage.screen(0, 0, 0)[1] * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
-    for (const fighter of this.fighters) { fighter.foe = this.foe.x; if (!fighter.acting) fighter.settle(); }
+    const me = this.fighters[this.me]!, extra = Math.max(0, this.stage.across(me.home.across, me.home.z) + leap - this.foe.x - me.perch.x);
+    for (const fighter of this.fighters) { fighter.foe = this.foe.x; fighter.extra = extra; if (!fighter.acting) fighter.settle(); }
   }
   render(_: BattleState, me: number) {
     if (me === this.me) return;
@@ -117,12 +120,12 @@ export class Cast implements Actors {
   private begin(entry: Move) {
     const seat = this.actor(entry), fighter = this.fighters[seat]!, blows = blowsOf(entry), mine = seat === this.me;
     if (!blows.length) return;
-    const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - this.foe.x - fighter.perch.x) > .4;
+    const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - fighter.front) > .4;
     fighter.attack(entry.at, blows, {
       struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat([200, 210, 270, 270, 380][tierOf(blows[n]!.depth) - 1]!); },
       look: n => ribbonsFor(tierOf(blows[n]!.depth), fighter.sword, mine),
     });
-    if (away) streak(this.effects, fighter.sword, from, [this.foe.x + fighter.perch.x, fighter.perch.lift, fighter.perch.z], mine);
+    if (away) streak(this.effects, fighter.sword, from, [fighter.front, fighter.perch.lift, fighter.perch.z], mine);
   }
   /** 誰真的動手。援護斬是幫忙的人衝上去。 */
   private actor(entry: Move) { return entry.act === 'aid' ? entry.by : entry.seat; }

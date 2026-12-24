@@ -185,28 +185,28 @@ test('簡化演出：鏡頭不動、不閃光、不壓暗，連數和傷害照�
 
 test('重試、離開、再進場，資源不會越用越多；第一次命中不用再編譯著色器', async ({ page, site }) => {
   const ready = async () => { await arrived(page, 'battle'); await page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 }); };
-  const programs = () => page.evaluate(() => (window as unknown as { starshore: { stage: { stats(): { programs: number } } } }).starshore.stage.stats().programs);
-  const count = async () => { const { textures, geometries } = await stats(page); return { textures, geometries, people: await view(page, w => w.starshore.stage.standees.size) }; };
+  const count = async () => { const { textures, geometries, programs } = await stats(page) as Awaited<ReturnType<typeof stats>> & { programs: number }; return { textures, geometries, programs, people: await view(page, w => w.starshore.stage.standees.size) }; };
+  // 種子 242 的這一對是五連，每一級的特效都會用到。
   const struck = async () => { const before = await view(page, w => w.battle.session.shown.boss); await pair(page, [10, 11]); await page.waitForFunction(before => (window as unknown as Show).battle.session.shown.boss < before, before, { timeout: 60_000 }); await page.waitForTimeout(3200); };
   await page.goto(`${site}&battle=crab&seed=242`);
   await ready();
-  const first = await programs();
-  await struck();
-  expect(await programs()).toBe(first);
-  const before = await count();
-  for (let i = 0; i < 2; i++) {
+  const { programs } = await count(), battles = [], outside = [];
+  for (let i = 0; i < 3; i++) {
+    if (i) { await view(page, w => w.starshore.nav.open('battle')); await ready(); }
+    await struck();
+    expect((await count()).programs).toBe(programs);
     await view(page, async w => { await w.starshore.rebuild(); });
     await ready();
-    await struck();
-    expect(await count()).toEqual(before);
+    const { textures, people } = await count();
+    battles.push({ textures, people });
+    await view(page, w => w.starshore.nav.back());
+    await page.waitForFunction(() => document.documentElement.dataset.screen !== 'battle');
+    await page.waitForTimeout(500);
+    outside.push(await count());
   }
-  await view(page, w => w.starshore.nav.back());
-  await page.waitForFunction(() => document.documentElement.dataset.screen !== 'battle');
-  await view(page, w => w.starshore.nav.open('battle'));
-  await ready();
-  await struck();
-  expect((await count()).people).toBe(before.people);
-  expect((await count()).textures).toBeLessThanOrEqual(before.textures);
+  expect(battles[1]).toEqual(battles[0]); expect(battles[2]).toEqual(battles[0]);
+  // 離開戰鬥之後，這一場用過的東西全部還回去。
+  expect(outside[1]).toEqual(outside[0]); expect(outside[2]).toEqual(outside[0]);
 });
 
 test('還沒有動作素材的九隻首領也能打', async ({ page, site }, info) => {

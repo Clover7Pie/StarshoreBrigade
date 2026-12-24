@@ -33,6 +33,8 @@ export class Fighter {
   perch: Perch;
   /** 首領站的 x。 */
   foe = 0;
+  /** 畫面比較方時，站位離首領近，往前多衝幾公尺，才看得到衝上去。 */
+  extra = 0;
   down = false;
   private plan: Plan | null = null;
   /** 跑回原位：從哪裡、花多久。 */
@@ -45,6 +47,8 @@ export class Fighter {
     // 鏡位還沒確定，先隨便站，等 `settle()`。
     this.put();
   }
+  /** 衝上去之後站在哪裡。 */
+  get front() { return this.foe + this.perch.x + this.extra; }
   /** 直接站到自己的位置。 */
   settle() { this.x = this.stage.across(this.home.across, this.home.z); this.z = this.home.z; this.lift = 0; this.back = null; this.put(); }
   /** 正在照規則時間揮劍。 */
@@ -67,7 +71,7 @@ export class Fighter {
   attack(now: number, blows: readonly Blow[], orders: Orders) {
     if (this.down || !blows.length) return;
     this.finish();
-    const { x, z, lift } = this.perch, to = this.foe + x, away = Math.hypot(this.x - to, this.lift - lift) > .4, beats = choreograph(now, blows, away), legs: Leg[] = [];
+    const { z, lift } = this.perch, to = this.front, away = Math.hypot(this.x - to, this.lift - lift) > .4, beats = choreograph(now, blows, away), legs: Leg[] = [];
     for (const beat of beats) {
       if (beat.rush) legs.push({ from: beat.from, to: beat.to + 22, x: to, z, lift, hop: 0 });
       else if (beat.hop) legs.push({ from: beat.from, to: beat.to, x: to + .35, z, lift, hop: beat.hop });
