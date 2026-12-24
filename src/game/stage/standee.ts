@@ -6,6 +6,7 @@ export interface StandeeSpec {
    * 站在場景裡的平面圖。可以是貼圖、圖片或畫布；也可以是一組會動的 3D 物件（骨架小人、首領拆件），
    * 每格先畫成一張圖再放進場景，零件之間就不會各自有邊緣光或影子疊兩次。
    * 物件的原點是兩腳中間的地面，x 往右、y 往上，單位公尺，用不受光的材質即可。
+   * 會跳起來的物件每格把兩隻腳的位置寫在 `userData.soles`（見 `Sole`），腳下的影子才知道離地多高。
    */
   readonly art: Texture | HTMLImageElement | HTMLCanvasElement | Object3D;
   /** 整張圖在場景裡多高，公尺。 */
@@ -15,6 +16,9 @@ export interface StandeeSpec {
   /** 腳底在圖的多高，0 是下緣、1 是上緣。 */
   readonly foot?: number;
 }
+
+/** 一隻腳：腳掌中間的 x，和腳底離地多高，公尺。 */
+export interface Sole { readonly x: number; readonly lift: number }
 
 const isObject = (art: StandeeSpec['art']): art is Object3D => 'isObject3D' in art;
 /** 地上的影子最多往外多遠要畫，公尺。 */
@@ -29,7 +33,7 @@ export class Standee {
   private readonly body: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly shade: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly spot = new Vector3();
-  private readonly own: { map: { value: Texture | null }; packed: { value: number }; size: { value: Vector2 }; foot: { value: number }; feet: { value: Vector3 }; facing: { value: number }; glow: { value: Color }; glowing: { value: number }; fade: { value: number } };
+  private readonly own: { map: { value: Texture | null }; packed: { value: number }; size: { value: Vector2 }; foot: { value: number }; feet: { value: Vector3 }; facing: { value: number }; soles: { value: [Vector3, Vector3] }; glow: { value: Color }; glowing: { value: number }; fade: { value: number } };
   private readonly live: { scene: Scene; camera: OrthographicCamera; target: WebGLRenderTarget } | null = null;
   private readonly made: Texture | null = null;
 
@@ -55,7 +59,7 @@ export class Standee {
     this.foot = foot;
     this.own = {
       map: { value: map }, packed: { value: this.live ? 1 : 0 }, size: { value: new Vector2(this.width, height) }, foot: { value: foot },
-      feet: { value: this.spot }, facing: { value: 1 }, glow: { value: new Color('#ffffff') }, glowing: { value: 0 }, fade: { value: 1 },
+      feet: { value: this.spot }, facing: { value: 1 }, soles: { value: [new Vector3(), new Vector3()] }, glow: { value: new Color('#ffffff') }, glowing: { value: 0 }, fade: { value: 1 },
     };
     // 直接輸出乘過透明度的顏色，邊緣疊在任何背景上都乾淨。
     const mix = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor } as const;
@@ -90,6 +94,9 @@ export class Standee {
   /** 每格由舞台呼叫：會動的角色先畫成一張圖。scale 是一公尺在畫面上占幾個像素。 */
   refresh(renderer: WebGLRenderer, scale: number) {
     if (!this.live) return;
+    const soles = this.live.scene.children[0]?.userData.soles as readonly Sole[] | undefined;
+    // z 是 1 才有這隻腳的資料。沒有資料的角色照輪廓畫，和站著時一樣。
+    this.own.soles.value.forEach((spot, i) => { const sole = soles?.[i]; spot.set(sole?.x ?? 0, sole?.lift ?? 0, sole ? 1 : 0); });
     const { scene, camera, target } = this.live, tall = Math.min(1536, Math.max(64, Math.ceil(this.height * scale))), wide = Math.min(2048, Math.ceil(tall * this.width / this.height));
     // 鏡頭推近時大小一直在變，差得多才重新配置。
     if (tall > target.height * 1.12 || tall < target.height * .7) target.setSize(wide, tall);
@@ -154,7 +161,9 @@ const shadeVertex = `
   }`;
 const shadeFragment = `
   varying vec2 vGround; varying float vFar; ${shared}
-  uniform vec2 slant; uniform vec3 shadeTint; uniform float shadow;
+  uniform vec2 slant; uniform vec3 shadeTint, soles[2]; uniform float shadow;
+  /** 離地的腳：0 是踩著，1 是完全離地。 */
+  float aloft(vec3 sole) { return smoothstep(.004, .03, sole.y + feet.y) * sole.z; }
   void main() {
     // 投影：z 決定被多高的地方擋住，越高越糊
     float high = vGround.y / slant.y - feet.y, soft = .02 + max(high, 0.) * .035, fall = 0.;
@@ -165,6 +174,14 @@ const shadeFragment = `
     float touch = 0.;
     for (int i = -3; i <= 3; i++) touch += cover(vec2(.5 + (vGround.x + float(i) * .07) / size.x, foot + (.03 + .02 * float(i * i)) / size.y));
     touch = min(1., touch / 4.) * exp(-pow((vGround.y + .05) / .27, 2.)) / (1. + feet.y * 6.);
+    // 離地的腳：輪廓只剩零碎的幾條，換成柔和的橢圓，越高越淡越小。兩隻腳都踩著時 stay 剛好是 1。
+    float stay = 1e-3, all = 1e-3, halo = 0.;
+    for (int i = 0; i < 2; i++) {
+      float x = vGround.x - soles[i].x * facing, up = soles[i].y + feet.y, away = aloft(soles[i]), near = exp(-pow(x / .2, 2.)) * soles[i].z, small = 1. - .5 * smoothstep(0., .6, up);
+      stay += near * (1. - away); all += near;
+      halo += away * exp(-pow(x / (.23 * small), 2.) - pow((vGround.y + .05) / (.25 * small), 2.)) / (1. + up * 1.8);
+    }
+    touch = min(1., touch * stay / all + halo * .52);
     float a = clamp(fall * shadow + touch * (.46 + shadow * .7), 0., .82) * fade * smoothstep(90., 40., vFar);
     if (a < .004) discard;
     gl_FragColor = vec4(shadeTint, 1.);

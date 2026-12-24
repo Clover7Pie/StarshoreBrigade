@@ -1,4 +1,5 @@
 import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, DstAlphaFactor, DynamicDrawUsage, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture, Vector2, ZeroFactor } from 'three';
+import type { Sole } from '../stage/standee';
 import { Player, type PlayOptions } from './player';
 import { type Posture, rad, Skeleton, smooth, type Spot, turn } from './skeleton';
 import { type Frame, hairSwing, type Mover, mover, net, reach, triangles } from './skins';
@@ -94,6 +95,13 @@ export class Puppet {
     const posture = this.player.posture(), drape = this.player.drape(posture), frame: Frame = { posture, drape, hair: hairSwing(posture, drape) }, { pose } = posture;
     const { middle, ground } = this.skeleton.rig;
     this.root.position.set(-(middle + posture.root) * this.scale, ground * this.scale, 0);
+    // 腳跟和腳掌取比較低的那一點，舞台靠它決定腳下的影子。
+    const { joint } = this.skeleton.rig, sole = (foot: Posture['footN'], ball: number, heel: number): Sole => {
+      const low = Math.max(...[ball, heel].map(x => { foot.map(x, ground, this.spot); return this.spot[1]; }));
+      foot.map((ball + heel) / 2, ground, this.spot);
+      return { x: (this.spot[0] - middle - posture.root) * this.scale, lift: Math.max(0, ground - low) * this.scale };
+    };
+    this.root.userData.soles = [sole(posture.footN, joint.ballN[0], joint.ankleN[0]), sole(posture.footF, joint.ballF[0], joint.ankleF[0])];
     for (const layer of [...this.head, ...this.outfit?.layers ?? [], ...this.blade?.layers ?? []]) {
       const { mesh, cast, spec, variant, move, spots } = layer, wanted = spec.slot === 'face' ? pose.face : spec.slot === 'handF' ? pose.hand : undefined;
       mesh.visible = variant === undefined || variant === wanted;
