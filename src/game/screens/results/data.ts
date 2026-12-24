@@ -1,6 +1,6 @@
 // 一場討伐的記帳，只有資料和計算，不碰畫面。報酬和紀錄一律交給 recordOutcome，這裡不另外算。
-import { heroes, outside, type Hero } from '../../../hunt/heroes';
-import { maxCharge } from '../../../hunt/balance';
+import { commissions } from '../../../hunt/commissions';
+import { activeReady, heroes, outside, type Hero } from '../../../hunt/heroes';
 import { type BossId, bosses } from '../../../hunt/roster';
 import { cascade, type Weapon } from '../../../hunt/rules';
 import { recordOutcome } from '../../campaign/hunt';
@@ -104,17 +104,23 @@ export function adviceFor(state: BattleState, setup: BattleSetup, me: number, pe
     return outside({ ...target, hero, passive, row: target.cards });
   };
   const short = beyond(row, who), subject = mine ? '' : `${name}的`;
+  // 倒下前的血，和守備擋不掉的傷害（咆哮、印記）。後者不比血少時，守得再好也會倒。
+  const before = row.health + row.loss;
+  const marked = row.hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
+  const special = state.roarLoss + Math.max(commissions.get(setup.boss)!.battle.danger?.(marked) ?? 0, row.extraLoss);
 
-  // 守得住卻還是倒下（或大半的血是特殊傷害扣的）：守備再好也擋不住，講首領的機制。
-  if (short === 0 || row.extraLoss > 0 && row.extraLoss >= row.loss) return `這次是${bosses[setup.boss].short}的特殊傷害。${bosses[setup.boss].hint}`;
+  if (short === 0 || special > 0 && special >= before) return `這次是${bosses[setup.boss].short}的特殊傷害。${bosses[setup.boss].hint}`;
   if (row.ward && short <= wardSlots) return `${subject}護符還沒用，配過一對後用護符就守得住。`;
   const helper = rows.findIndex((other, seat) => seat !== who && other.health > 0 && beyond(other, seat) === 0);
   if (state.aid && helper >= 0 && row.marks.every(mark => !mark) &&
       row.cards.some((_, i) => cascade(row.cards, i).reduce((sum, step) => sum + step.length, 0) >= short)) {
     return mine ? `援護斬還沒用，請${heroes[setup.seats[helper]!.hero].name}斬一張就守得住。` : `援護斬還沒用，點${name}的頭像斬一張就守得住。`;
   }
-  const own = rows[me]!;
-  if (own.charge >= maxCharge) return `${mine ? '' : `${heroes[setup.seats[me]!.hero].name}的`}主動技充滿了還沒放，下次早點用。`;
+  const own = rows[me]!, hero = setup.seats[me]!.hero;
+  // 充能滿不代表放得出來：照規則查手上（或首領牌陣）有沒有能用的牌、血夠不夠。
+  const castable = activeReady({ hero, row: own.cards, charge: own.charge, health: own.health + own.loss },
+    state.rivalCards, i => !own.hand[i]?.mark?.locked);
+  if (castable) return `${mine ? '' : `${heroes[hero].name}的`}主動技充滿了還沒放，下次早點用。`;
   if (short <= 2) return `${subject}只差 ${short} 張就守住了，挑能多消幾張的那一對。`;
   if (peak === 0) return '這場還沒打出連消。點一張牌，再點發亮的牌。';
   if (peak <= 2) return `這場最高只有 ${peak} 連，先找標示連數最高的那一對。`;

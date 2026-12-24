@@ -7,8 +7,8 @@ if (typeof document !== 'undefined') {
   const page = document.documentElement, query = new URLSearchParams(location.search);
   const app = () => (window as unknown as { starshore?: { nav: Navigator } }).starshore;
   if (query.has('debug') && query.has('results')) void import('./debug').then(({ watchDebugEntry }) => watchDebugEntry(query));
-  // 上次沒播完的事，走進港口時接著播。
-  new MutationObserver(() => {
+  // 上次沒播完的事，走進港口時接著播。看檢視入口又沒加 &save 時不接，免得動到玩家真正的進度。
+  if (!(query.has('debug') && query.has('results') && !query.has('save'))) new MutationObserver(() => {
     const nav = app()?.nav;
     if (page.dataset.screen !== 'port' || !nav) return;
     void import('./resume').then(({ resume }) => resume(nav)).catch(cause => console.warn('補播沒接上', cause));

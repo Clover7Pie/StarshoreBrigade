@@ -18,7 +18,8 @@ interface Exposed {
 function campaignFor(query: URLSearchParams): Campaign {
   if (query.has('save')) return openCampaign();
   const disk = new Map<string, string>();
-  return openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
+  const memory = openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
+  return Object.assign(memory, { detached: true });
 }
 
 /** 依要看的情況預先改存檔。 */
@@ -46,7 +47,7 @@ function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
     flawless: kind === 'record' || kind === 'forge', opening: null, skip: false, dead: !won };
   const trip = { id: 'debug-' + kind, boss: setup.boss, paid: 0, won: false, skip: false };
   const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
-  if (query.has('save')) markReplay(campaign.save);
+  markReplay(campaign);
   if (won) { actors.foe.play('defeat'); for (const fighter of actors.fighters) fighter.cheer(); }
   else actors.fighters[0]!.hurt(true);
   showResults(root, result.summary!, { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });

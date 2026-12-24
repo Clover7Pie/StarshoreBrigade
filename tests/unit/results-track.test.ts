@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defaultSetup } from '../../src/game/battle/request';
 import { openCampaign } from '../../src/game/campaign/store';
 import { createBattle, type HuntReport } from '../../src/game/core';
@@ -22,5 +22,17 @@ describe('戰鬥的接口', () => {
     expect(second.trip.id).not.toBe(first.trip.id);
     second.end(report(), state);
     expect(campaign.save.crab).toMatchObject({ wins: 2, ore: 6, core: 2 });
+  });
+});
+
+describe('結算的圖', () => {
+  it('開帳時就把四個頭像和素材圖載好', () => {
+    const loaded: string[] = [];
+    vi.stubGlobal('Image', class { set src(url: string) { loaded.push(url); } decode() { return Promise.resolve(); } });
+    const disk = new Map<string, string>();
+    trackHunt(defaultSetup, { campaign: openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) })) });
+    vi.unstubAllGlobals();
+    expect(loaded.filter(url => url.includes('portraits'))).toHaveLength(4);
+    expect(loaded.filter(url => url.includes('forge-ores'))).toHaveLength(1);
   });
 });

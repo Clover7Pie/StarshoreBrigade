@@ -82,7 +82,43 @@ describe('失敗時的建議', () => {
     expect(advice(fallen({ cards }, { aid: true }))).toContain('援護斬還沒用，請焰華斬一張');
     expect(advice(fallen({ cards }))).not.toContain('援護');
   });
-  it('充能滿了沒放', () => expect(advice(fallen({ charge: 20 }))).toContain('主動技充滿了'));
+  /** 手上那幾張牌的明細，建議要看牌有沒有被冰封、有沒有印記。 */
+  const hand = (cards: number[], mark: (i: number) => object | null = () => null) =>
+    ({ cards, hand: cards.map((color, id) => ({ id, color, mark: mark(id) })) }) as Partial<SeatState>;
+  const thunderless = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0], withThunder = [...thunderless, 2];
+
+  it('充能滿了而且放得出來才提主動技', () => {
+    expect(advice(fallen({ charge: 20, ...hand(withThunder) }))).toContain('主動技充滿了');
+    // 手上沒有雷牌、或雷牌被冰封，放不出來
+    expect(advice(fallen({ charge: 20, ...hand(thunderless) }))).not.toContain('主動技');
+    expect(advice(fallen({ charge: 20, ...hand(withThunder, i => i === 11 ? { icon: '❄', label: '冰封', locked: true } : null) }))).not.toContain('主動技');
+  });
+  it('焰華要首領牌陣有火牌、夜月要血夠才算放得出來', () => {
+    const seat = (who: number, change: Partial<SeatState>, rivalCards: number[] = []) => {
+      const state = fallen({}, { rivalCards });
+      state.rows[who] = { ...state.rows[who]!, charge: 20, ...change };
+      return adviceFor(state, setup, who, 5);
+    };
+    const down = { health: 0, loss: 4, defense: 6, ward: false, cards: thunderless, hand: [] };
+    expect(seat(1, down, [1, 2])).not.toContain('主動技');
+    expect(seat(1, down, [0])).toContain('主動技');
+    expect(seat(3, { ...down, loss: 2 })).not.toContain('主動技');
+    expect(seat(3, down)).toContain('主動技');
+  });
+  it('守備擋不掉的傷害就夠打倒人時，不說守得住', () => {
+    const close = [0, 1, 0, 1, 0, 1, 0, 1], cut = [0, 1, 0, 1, 0, 1, 2, 2, 2];
+    for (const state of [fallen({ ward: true, cards: close }, { roarLoss: 4 }), fallen({ cards: cut }, { aid: true, roarLoss: 4 }), fallen({ cards: close }, { roarLoss: 5 })])
+      expect(advice(state)).toContain('特殊傷害');
+    // 咆哮比倒下前的血少：補上守備真的不會倒
+    expect(advice(fallen({ ward: true, cards: close }, { roarLoss: 3 }))).toContain('護符');
+  });
+  it('炸彈印記造成的傷害也算擋不掉', () => {
+    const bombs = hand([0, 1, 0, 1, 0, 1, 0, 1], i => i < 2 ? { icon: '💣', label: '爆裂印記' } : null);
+    const state = fallen({ ward: true, loss: 2, ...bombs });
+    const text = adviceFor(state, { ...setup, boss: 'lava' }, 0, 5);
+    expect(text).toContain('特殊傷害');
+    expect(text).not.toContain('護符');
+  });
   it('只差一兩張', () => expect(advice(fallen({ cards: [0, 1, 0, 1, 0, 1, 0, 1] }))).toContain('只差 2 張'));
   it('連數很低', () => {
     expect(advice(fallen(), 2)).toContain('最高只有 2 連');
@@ -93,7 +129,7 @@ describe('失敗時的建議', () => {
   it('倒下的是隊友就講隊友', () => {
     const state = fallen();
     state.rows[0] = { ...state.rows[0]!, health: 8, cards: [] };
-    state.rows[2] = { ...state.rows[2]!, health: 0, ward: true, cards: [0, 1, 0, 1, 0, 1, 0, 1] };
+    state.rows[2] = { ...state.rows[2]!, health: 0, loss: 4, extraLoss: 0, hand: [], ward: true, cards: [0, 1, 0, 1, 0, 1, 0, 1] };
     expect(advice(state)).toContain('雪乃的護符');
     expect((settleHunt(newCampaign(), { trip: trip(), report: report({ won: false, dead: true, paid: 0 }), state, setup }).summary as Defeat).fallen).toEqual(['yukino']);
   });

@@ -3,7 +3,8 @@ import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
 // 只等狀態；雲端用軟體繪圖，時間放寬。
-test.describe.configure({ timeout: 120_000 });
+// 同一個檔案的測試分給兩個 worker 同時跑
+test.describe.configure({ timeout: 120_000, mode: 'parallel' });
 const key = 'starshore.hunt.port.26';
 type App = { starshore: { nav: { path: string[] } }; battle: { session: { battle: { state(): { wave: number; phase: string } } } } };
 
@@ -20,6 +21,18 @@ const ok = async (page: Page, title: string) => {
   await expect(page.locator('.results-card[data-armed]')).toBeVisible();
   await page.getByRole('button', { name: '好！' }).click();
 };
+/** 帶著一批打完還沒播的事件。 */
+const seed = (page: Page, data: object) => page.addInitScript(([key, text]) => {
+  if (sessionStorage.getItem('seeded')) return;
+  sessionStorage.setItem('seeded', '1');
+  localStorage.setItem(key!, text!);
+  localStorage.setItem('starshore.hunt.results.replay', '1');
+}, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', crab: { seen: true, wins: 1 }, ...data })]);
+const enter = async (page: Page, site: string) => {
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+};
 /** 劇情略過，看完前情點掉。 */
 const skipStory = async (page: Page) => {
   await arrived(page, 'story');
@@ -29,10 +42,13 @@ const skipStory = async (page: Page) => {
   await page.locator('.story-recap').click();
 };
 
-for (const [width, height] of [[844, 390], [1280, 720], [568, 320], [1024, 768]] as const) test(`${width}×${height}：勝利、破紀錄、可鍛造、失敗都放得下`, async ({ page, site }) => {
-  await page.setViewportSize({ width, height });
-  for (const kind of ['win', 'record', 'forge', 'lose']) {
-    await show(page, site, kind);
+// 一場戰鬥換四種視窗大小量。尺寸自己指定，只要在一個專案跑。
+for (const kind of ['win', 'record', 'forge', 'lose']) test(`${kind} 在四種尺寸都放得下`, async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, site, kind);
+  for (const [width, height] of [[844, 390], [1280, 720], [568, 320], [1024, 768]] as const) {
+    await page.setViewportSize({ width, height });
     // 戰鬥自己給螢幕閱讀器的那一行本來就藏在畫面外
     await expectTidy(page, { ignore: '.battle .sr' });
     // 右邊那一欄的東西不能擠出畫面，也不能互相壓到
@@ -40,12 +56,12 @@ for (const [width, height] of [[844, 390], [1280, 720], [568, 320], [1024, 768]]
       const rows = [...document.querySelectorAll('.results-side > *')].map(el => el.getBoundingClientRect());
       return rows.filter((box, i) => box.top < -1 || box.bottom > innerHeight + 1 || i > 0 && box.top < rows[i - 1]!.bottom - 1).length;
     });
-    expect(overlaps, kind).toBe(0);
+    expect(overlaps, `${width}×${height}`).toBe(0);
     // 紀錄章不能蓋住它那一格的字
     expect(await page.evaluate(() => [...document.querySelectorAll('.results-stat:has(> .results-record)')].filter(stat => {
       const stamp = stat.querySelector('.results-record')!.getBoundingClientRect(), label = stat.querySelector('small, p')!.getBoundingClientRect();
       return stamp.bottom > label.top + 5;
-    }).length), kind).toBe(0);
+    }).length), `${width}×${height}`).toBe(0);
   }
 });
 
@@ -62,7 +78,8 @@ test('勝利顯示隊伍、數字、戰利品；戰鬥的手牌和按鈕收起�
   await expect(page.locator('.battle .acts')).toBeHidden();
 });
 
-test('破紀錄和無傷特別標示', async ({ page, site }) => {
+test('破紀錄和無傷特別標示', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
   await show(page, site, 'record');
   await expect(panel(page).getByText('新紀錄！')).toHaveCount(3);
   await expect(panel(page).getByText('無傷', { exact: true })).toBeVisible();
@@ -82,7 +99,8 @@ test('點一下全部顯示，而且那一下不會按到按鈕', async ({ page,
   expect(await path(page)).toEqual(['title', 'battle']);
 });
 
-test('沒點的話約兩秒全部出現', async ({ page, site }) => {
+test('沒點的話約兩秒全部出現', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
   await open(page, site, 'record');
   await expect(panel(page)).toBeVisible({ timeout: 40_000 });
   const longest = await panel(page).evaluate(el => Math.max(...el.getAnimations({ subtree: true }).map(animation => Number(animation.effect!.getComputedTiming().endTime))));
@@ -90,13 +108,16 @@ test('沒點的話約兩秒全部出現', async ({ page, site }) => {
   expect(longest).toBeLessThanOrEqual(2000);
 });
 
-test('減少動態時沒有任何動畫，內容直接出現', async ({ page, site }) => {
+test('減少動態時沒有任何動畫，內容直接出現', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, site, 'record');
   expect(await panel(page).evaluate(el => el.getAnimations({ subtree: true }).filter(a => Number(a.effect!.getComputedTiming().endTime) > 50).length)).toBe(0);
 });
 
-test('首次打贏回港口：戰後對話、夥伴加入、解鎖依序', async ({ page, site }) => {
+test('首次打贏回港口：戰後對話、夥伴加入、解鎖依序', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, site, 'win');
   await button(page, '回港口').click();
   await skipStory(page);
@@ -106,7 +127,9 @@ test('首次打贏回港口：戰後對話、夥伴加入、解鎖依序', async
   expect(await path(page)).toEqual(['title', 'port']);
 });
 
-test('去鍛造', async ({ page, site }) => {
+test('去鍛造', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, site, 'forge');
   await button(page, '去鍛造').click();
   await skipStory(page);
@@ -114,7 +137,9 @@ test('去鍛造', async ({ page, site }) => {
   await arrived(page, 'forge');
 });
 
-test('再打一次開一場新的戰鬥', async ({ page, site }) => {
+test('再打一次開一場新的戰鬥', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, site, 'win');
   await button(page, '再打一次').click();
   await skipStory(page);
@@ -146,6 +171,65 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
   await arrived(page, 'port');
 });
 
+test('公告卡接著公告卡：沒有劇本的戰後事件在同一張面板上換', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await seed(page, { pending: ['join:yukino', 'after:stone', 'unlock:forest'] });
+  await enter(page, site);
+  await ok(page, '夥伴加入！');
+  await ok(page, '討伐紀錄');
+  await ok(page, '新的討伐！');
+  await expect(page.locator('.results-card')).toHaveCount(0);
+  expect((await saved(page)).pending).toEqual([]);
+});
+
+test('夥伴加入卡用一句話介紹主動技', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await open(page, site, 'join');
+  await expect(page.locator('.results-card')).toContainText('手上每張冰牌，多守一張', { timeout: 30_000 });
+  await expect(page.locator('.results-card')).not.toContainText('＋');
+});
+
+test('沒加 &save 的檢視入口不動玩家的補播記號', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.addInitScript(() => localStorage.setItem('starshore.hunt.results.replay', '1'));
+  await open(page, site, 'join');
+  await ok(page, '夥伴加入！');
+  await ok(page, '新的討伐！');
+  await expect(page.locator('.results-card')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.results.replay'))).toBe('1');
+});
+
+/** 讓戰後劇情的程式載不下來。 */
+const breakStory = (page: Page) => page.route('**/*.js', async route => {
+  const response = await route.fetch();
+  if ((await response.text()).includes('航道重新開通')) return route.abort();
+  await route.fulfill({ response });
+});
+
+test('結算上劇情沒載到：說一句話，按鈕還能按', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await breakStory(page);
+  await show(page, site, 'win');
+  await button(page, '回港口').click();
+  await expect(panel(page).getByRole('alert')).toContainText('再按一次');
+  await panel(page).getByRole('alert').evaluate(el => el.remove());
+  await button(page, '再打一次').click();
+  await expect(panel(page).getByRole('alert')).toContainText('再按一次');
+});
+
+test('公告卡接劇情沒載到：說一句話，「好！」還能按', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await breakStory(page);
+  await seed(page, { pending: ['join:yukino', 'after:crab'] });
+  await enter(page, site);
+  await ok(page, '夥伴加入！');
+  const card = page.locator('.results-card');
+  await expect(card.getByRole('alert')).toContainText('再按一次');
+  await card.getByRole('alert').evaluate(el => el.remove());
+  await page.getByRole('button', { name: '好！' }).click();
+  await expect(card.getByRole('alert')).toContainText('再按一次');
+});
+
 test('公告卡只用鍵盤也能看完', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, site, 'join', '&save');
@@ -162,7 +246,9 @@ test('公告卡只用鍵盤也能看完', async ({ page, site }) => {
   expect((await saved(page)).pending).toEqual([]);
 });
 
-test('中途關掉頁面，下次走進港口從沒播完的那一件接著播', async ({ page, site }) => {
+test('中途關掉頁面，下次走進港口從沒播完的那一件接著播', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(([key]) => {
     if (!localStorage.getItem(key!)) localStorage.setItem(key!, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port',
       crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] }));
@@ -195,7 +281,9 @@ test('中途關掉頁面，下次走進港口從沒播完的那一件接著播',
   expect(await path(page)).toEqual(['title', 'port']);
 });
 
-test('按返回離開公告卡，不會馬上又跳出來', async ({ page, site }) => {
+test('按返回離開公告卡，不會馬上又跳出來', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, site, 'join', '&save');
   await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
   await page.keyboard.press('Escape');
@@ -206,7 +294,9 @@ test('按返回離開公告卡，不會馬上又跳出來', async ({ page, site 
   expect((await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
 });
 
-test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async ({ page, site }) => {
+test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async ({ page, site, isMobile }) => {
+  test.skip(isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, site, 'win', '&save');
   await page.goto(site);
   await arrived(page, 'title');

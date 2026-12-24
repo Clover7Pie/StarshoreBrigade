@@ -4,9 +4,13 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { openStory, storyIds } from '../../story/flow';
+import type { CampaignEvent } from '../../campaign/road';
 import { nextEvent } from './data';
 
-export type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'>;
+export type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'> & {
+  /** 不是玩家的存檔（檢視入口用）：不碰本機的補播記號。 */
+  readonly detached?: boolean;
+};
 export type Then = (nav: Navigator) => void;
 
 /** 這一頁已經自動接過的事件。中途按返回離開就不再自己跳出來，下次開遊戲才補播。 */
@@ -14,7 +18,8 @@ export const tried = new Set<string>();
 
 // 記號：有一批事件正等著播。關掉頁面後靠它知道要接著播；存檔裡本來就有的待播事件（例如測試資料）不會自己跳出來。
 const marker = 'starshore.hunt.results.replay';
-export function markReplay(save: Campaign['save']) {
+export function markReplay({ save, detached }: Campaign) {
+  if (detached) return;
   try { if (save.pending.length) localStorage.setItem(marker, '1'); else localStorage.removeItem(marker); } catch { /* 存不進去就只是不補播 */ }
 }
 export function replayWanted() {
@@ -45,20 +50,29 @@ export interface CardBooking { readonly campaign: Campaign; readonly then: Then 
 let card: CardBooking | null = null;
 export const bookedCard = () => card;
 
+/** 這件事要演哪一段劇本；沒有劇本（用公告卡）是 null。 */
+export function storyOf(event: CampaignEvent): string | null {
+  const id = event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : null;
+  return id && storyIds().includes(id) ? id : null;
+}
+
+/** 接下一件事失敗時給玩家看的一句話。事件還記著，按鈕可以再按。 */
+export const retryText = '劇情沒載到，再按一次；還是不行就重新整理頁面。';
+
 /**
  * 依序播完待播事件，再做 `then`。有劇本的演劇情，其他的用公告卡。
  * 戰鬥畫面上呼叫時會換掉戰鬥，返回不會回到打完的那一場。
  */
 export async function playEvents(nav: Navigator, then: Then = goHome, campaign: Campaign = openCampaign()): Promise<void> {
   const event = nextEvent(campaign.save);
-  markReplay(campaign.save);
+  markReplay(campaign);
   if (!event) return then(nav);
   for (const id of campaign.save.pending) tried.add(id);
   // 港口和標題是底層畫面，疊上去；打完的戰鬥、上一段劇情或公告則換掉。
   const top = nav.path.at(-1)!, stack = top === 'port' || top === 'title';
-  const story = event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : null;
-  if (story && storyIds().includes(story)) {
-    return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: () => void playEvents(nav, then, campaign) });
+  const story = storyOf(event);
+  if (story) {
+    return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: () => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); }) });
   }
   card = { campaign, then };
   if (stack) nav.open('results'); else nav.replace('results');

@@ -6,10 +6,11 @@ import { beast } from '../../battle/facts';
 import { markPlayed } from '../../campaign/hunt';
 import type { CampaignEvent } from '../../campaign/road';
 import type { ScreenContext, ScreenView } from '../../shell/types';
+import { skillText } from '../../battle/skills';
 import { html, icon } from '../../ui/dom';
 import { face } from './art';
 import { cardBatch } from './data';
-import { bookedCard, markReplay, playEvents } from './flow';
+import { bookedCard, markReplay, playEvents, retryText, storyOf } from './flow';
 import './results.css';
 
 const numerals = ['', '一', '二', '三'];
@@ -19,7 +20,7 @@ function content(batch: readonly CampaignEvent[]): { title: string; body: string
   switch (event.type) {
     case 'join': {
       const hero = heroes[event.hero as Hero];
-      return { title: '夥伴加入！', body: `<div class="results-hero">${face(event.hero, 'big')}<div><h3>${hero.name}<small>${hero.job}</small></h3><p><b>主動技「${hero.active}」</b></p><p>${hero.activeEffect}</p></div></div>` };
+      return { title: '夥伴加入！', body: `<div class="results-hero">${face(event.hero, 'big')}<div><h3>${hero.name}<small>${hero.job}</small></h3><p><b>主動技「${hero.active}」</b></p><p>${skillText[event.hero as Hero]}</p></div></div>` };
     }
     case 'unlock': return { title: '新的討伐！', body: `<div class="results-foes">${batch.map(e => { const { boss } = e as { boss: BossId };
       return `<figure><span class="results-beast">${beast(boss, 0)}</span><figcaption><b>${bosses[boss].short}</b><span>${bosses[boss].place}</span></figcaption></figure>`; }).join('')}</div>` };
@@ -51,11 +52,18 @@ export function openCards({ nav }: ScreenContext): ScreenView {
     ok.onclick = () => {
       if (!armed) return;
       campaign.update(save => ({ save: batch.reduce((now, event) => markPlayed(now, event.id), save) }));
-      markReplay(campaign.save);
+      markReplay(campaign);
       const next = cardBatch(campaign.save)[0];
-      if (next && next.type !== 'after' && next.type !== 'before') { draw(); card.querySelector<HTMLElement>('button')!.focus({ preventScroll: true }); return; }
+      // 下一件還是公告卡（包括沒有劇本的戰後事件）就在同一張面板上換，面板不會自己重開。
+      if (next && !storyOf(next)) { draw(); card.querySelector<HTMLElement>('button')!.focus({ preventScroll: true }); return; }
       armed = false;
-      if (next) void playEvents(nav, then, campaign); else then(nav);
+      if (!next) return then(nav);
+      card.querySelector('.results-error')?.remove();
+      playEvents(nav, then, campaign).catch(cause => {
+        console.warn('下一件事沒接上', cause);
+        armed = true;
+        card.append(html(`<p class="results-error" role="alert">${retryText}</p>`));
+      });
     };
   }
   if (cardBatch(campaign.save).length) draw(); else queueMicrotask(() => then(nav));

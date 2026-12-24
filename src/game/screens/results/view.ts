@@ -6,7 +6,7 @@ import type { Navigator } from '../../shell/navigator';
 import { html, icon } from '../../ui/dom';
 import { face, oreStyle } from './art';
 import type { Defeat, Summary, Victory } from './data';
-import { goAgain, goForge, goHome, playEvents, type Campaign, type Then } from './flow';
+import { goAgain, goForge, goHome, playEvents, retryText, type Campaign, type Then } from './flow';
 import './results.css';
 
 export interface ResultsOptions {
@@ -86,7 +86,12 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     if (left) return;
     left = true;
     // 輸了沒有待播事件要接，但之前沒播完的照樣先播。
-    void playEvents(nav, then, options.campaign);
+    el.querySelector('.results-error')?.remove();
+    playEvents(nav, then, options.campaign).catch(cause => {
+      console.warn('下一件事沒接上', cause);
+      left = false;
+      el.append(html(`<p class="note results-error" role="alert">${retryText}</p>`));
+    });
   };
   el.addEventListener('pointerdown', rush);
   // 按鈕出現完之前，點擊只用來讓東西全部出現。

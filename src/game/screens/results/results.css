@@ -59,6 +59,10 @@
 .results-main { width: 168px; height: 54px; flex: none; }
 .results-main b { font-size: 25px; letter-spacing: .08em; -webkit-text-stroke-width: 6px; }
 
+/* 沒接上下一件事：左下角一句話，不推動右邊的內容 */
+.results > .results-error { position: absolute; left: var(--sl); bottom: var(--sb); max-width: 250px; margin: 0; }
+.results-card .results-error { margin: 0; font-size: 15px; color: var(--hurt-lo); text-align: center; }
+
 /* 公告卡 */
 .results-back { padding: var(--st) var(--sr) var(--sb) var(--sl); box-sizing: border-box; }
 .results-card { position: relative; isolation: isolate; box-sizing: border-box; width: min(500px, 100%); margin-top: 14px; padding: 36px 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--ink); filter: drop-shadow(0 6px 10px #0a103899); animation: results-shout 420ms var(--snap) backwards; }
