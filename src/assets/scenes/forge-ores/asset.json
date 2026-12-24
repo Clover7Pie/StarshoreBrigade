@@ -1,0 +1,27 @@
+{
+  "id": "scenes/forge-ores",
+  "use": "十隻首領的素材圖示",
+  "scene": "forge",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 480,
+      "height": 384
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 320,
+      "height": 256
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，照格子切開、排成 5×4 後壓縮",
+    "record": "art/scenes/forge/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

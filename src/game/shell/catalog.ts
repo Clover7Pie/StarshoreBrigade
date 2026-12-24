@@ -1,6 +1,6 @@
 // 所有「一個資料夾一份」的內容都在這裡自動彙整。加內容只要新增資料夾，不必改這個檔案。
 import type { StageSetDef } from '../stage/types';
-import type { AssetEntry } from './asset-rules';
+import type { AssetEntry, AssetFile } from './asset-rules';
 import { collect, collectLazy } from './collect';
 import type { ScreenDef } from './types';
 
@@ -9,8 +9,10 @@ export const assets = collect('素材', import.meta.glob<AssetEntry>('../../asse
 
 /** 登記的檔案對應到建置後的網址。圖片一律獨立成檔，不內嵌進程式。 */
 const urls = import.meta.glob<string>(['../../assets/*/*/*', '!**/asset.json'], { eager: true, import: 'default', query: '?url&no-inline' });
-export function assetUrl(entry: AssetEntry, size: 'full' | 'small'): string {
-  const file = (entry.files[size] ?? entry.files.full).file, url = urls[`../../assets/${entry.id}/${file}`];
+/** `large`、`icon` 是劍的工坊大圖和小圖示。沒有那一份就退回 `full`。 */
+export function assetUrl(entry: AssetEntry, size: 'full' | 'small' | 'large' | 'icon'): string {
+  const files = entry.files as Readonly<Record<string, AssetFile | undefined>>;
+  const file = (files[size] ?? entry.files.full).file, url = urls[`../../assets/${entry.id}/${file}`];
   if (!url) throw Error(`素材檔案不存在：${entry.id}/${file}`);
   return url;
 }

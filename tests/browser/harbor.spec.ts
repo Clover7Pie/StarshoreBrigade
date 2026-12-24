@@ -33,7 +33,7 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
   for (const a of boxes) for (const b of boxes) if (a !== b && a.sign) expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${a.who} 和 ${b.who}`).toBe(true);
   await expect(page.locator('.go:visible')).toHaveCount(1);
   // 站在建築前面的說明也要放得下
-  await nav(page).getByRole('button', { name: /工坊/ }).click();
+  await nav(page).getByRole('button', { name: /公會/ }).click();
   await mode(page, 'inside');
   await expectTidy(page);
 });
@@ -83,14 +83,14 @@ test('還在走進去就按返回，也會回到港口，不會跳到標題', as
 test('用鍵盤走進建築再回來，焦點回到同一棟的按鈕', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, site, {}, false);
-  const forge = nav(page).getByRole('button', { name: '工坊' });
-  await forge.focus();
+  const hall = nav(page).getByRole('button', { name: '公會' });
+  await hall.focus();
   await page.keyboard.press('Enter');
   await mode(page, 'inside');
   await expect(page.getByRole('button', { name: '回港口' })).toBeFocused();
   await page.keyboard.press('Enter');
   await mode(page, 'idle');
-  await expect(forge).toBeFocused();
+  await expect(hall).toBeFocused();
 });
 
 test('瀏覽器的下一頁不會讓返回失靈', async ({ page, site }) => {
