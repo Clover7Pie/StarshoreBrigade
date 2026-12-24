@@ -29,12 +29,23 @@ export class Words {
   private tall = 1;
   private wide = 1;
   private ground = 0;
-  /** 「下一招」的牌子在哪裡，字不能壓到它。每一波、每次改畫面大小才量一次。 */
-  private plate: { readonly left: number; readonly bottom: number } | null = null;
+  /** 「下一招」的牌子在哪裡，字不能壓到它。牌上的字變了（例如多了「追加」）、或畫面大小變了才重量。 */
+  private plate: { readonly text: string; readonly left: number; readonly bottom: number } | null = null;
   private next() {
-    const plate = this.el.closest('.battle')?.querySelector('.foe-next .big')?.getBoundingClientRect(), { left, top, width } = this.el.getBoundingClientRect(), zoom = width / this.wide || 1;
+    this.sign ??= this.el.closest('.battle')?.querySelector('.foe-next') ?? null;
+    const text = this.sign?.textContent ?? '';
+    if (this.plate?.text === text) return this.plate;
+    // 圖示在牌子的最左邊，整塊靠右對齊，字變多時往左長。
+    const plate = this.sign?.querySelector('.big')?.getBoundingClientRect(), { left, top, width } = this.el.getBoundingClientRect(), zoom = width / this.wide || 1;
     // 大畫面時整個介面等比放大，要換回介面自己的像素。
-    return plate?.width ? this.plate = { left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom } : { left: Infinity, bottom: 0 };
+    return plate?.width ? this.plate = { text, left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom } : { text, left: Infinity, bottom: 0 };
+  }
+  private sign: Element | null = null;
+  /** 每格呼叫：牌子變寬時，已經寫出來的隊友字也讓開。 */
+  watch() {
+    if (!this.mates.size || !this.plate || this.plate.text === this.sign?.textContent) return;
+    const { left, bottom } = this.next();
+    for (const [seat, mate] of [...this.mates]) if (mate.box[2] > left - 4 && mate.box[1] < bottom + 4) this.settle(seat, mate);
   }
   /** 玩家操作的是誰。null 是先收起來。 */
   point(at: At | null) {
@@ -45,8 +56,9 @@ export class Words {
   }
   shout(text: string, tone: string) { 
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
-    const el = this.add(`<b class="ol shout" data-tone="${tone}">${text}</b>`, 1500, () => this.own.delete(el)), half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall;
-    this.claim(el, [.56 * this.wide - half, top, .56 * this.wide + half, top + 48 * this.scale]);
+    const half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
+    const el = this.add(`<b class="ol shout" data-tone="${tone}" style="left:${x.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
+    this.claim(el, [x - half, top, x + half, top + 48 * this.scale]);
   }
   /** 連數下面補一句，例如追擊。 */
   extra(text: string) {
@@ -96,7 +108,7 @@ export class Words {
 
   /** 幫隊友的字找位置：離打中的地方最近、誰都不碰到的空位。盡量留在上一塊的旁邊，不會跳來跳去。 */
   private settle(seat: number, mate: Mate, before?: Box) {
-    const { wide, tall, x, y } = mate, k = this.scale, plate = this.plate ?? this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face()];
+    const { wide, tall, x, y } = mate, k = this.scale, plate = this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face()];
     const free = (box: Box) => !(box[2] > plate.left - 4 && box[1] < plate.bottom + 4) && !taken.some(other => touching(box, other, 2));
     let best: Box | null = null, least = Infinity;
     for (let left = .05 * this.wide; left <= .88 * this.wide - wide; left += 8 * k) for (let top = .165 * this.tall; top <= this.ground - 2 - tall; top += 5 * k) {
@@ -118,7 +130,7 @@ export class Words {
    * wide、tall 是字的大小（像素，放大前），shift 是往旁邊挪多少，rise 是字放在那一點上面，不是正中間。
    */
   private put(at: At, wide: number, tall: number, shift: number, rise: boolean, make: (place: string) => string, life: number) {
-    const [u, v] = this.stage.screen(...at), { scale: k } = this, plate = this.plate ?? this.next(), half = wide * k * pop / 2, high = tall * k;
+    const [u, v] = this.stage.screen(...at), { scale: k } = this, plate = this.next(), half = wide * k * pop / 2, high = tall * k;
     let x = Math.min(.86, Math.max(.05, u)) * this.wide + shift * k;
     const middle = v * this.tall - (rise ? high / 2 : 0);
     let top = Math.max(.27 * this.tall, middle - high / 2);

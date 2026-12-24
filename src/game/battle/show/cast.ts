@@ -183,6 +183,7 @@ export class Cast implements Actors {
     if (this.reeling > 0) this.reeling -= free;
     for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
     this.contacts.clear();
+    this.words.watch();
     const mine = this.fighters[this.me]!;
     this.words.point(mine.acting || mine.down || !session.shown.boss ? null : mine.head);
   }

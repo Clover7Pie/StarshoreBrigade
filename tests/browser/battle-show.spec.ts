@@ -275,6 +275,11 @@ const settled = async (page: Page, site: string, query: string, waves: number) =
   await view(page, w => {
     const { session, actors: { fighters, foe } } = w.battle, { battle } = session, log: unknown[] = [];
     Object.assign(w, { acts: log, ends: 0 });
+    // 每格看字有沒有壓到招式牌。照排好的位置算，不受網頁動畫播到哪裡影響。
+    w.starshore.stage.onFrame(() => {
+      const fx = document.querySelector<HTMLElement>('.fx')!, area = fx.getBoundingClientRect(), k = area.width / fx.clientWidth, plate = document.querySelector('.foe-next .big')!.getBoundingClientRect();
+      for (const el of document.querySelectorAll<HTMLElement>('.mate-hit')) if (area.left + (el.offsetLeft + el.offsetWidth) * k > plate.left && area.top + el.offsetTop * k < plate.bottom) log.push({ seat: -2, id: `${el.textContent} 壓到招式牌`, at: battle.time });
+    });
     fighters.forEach(({ body }, seat) => { const { play } = body; body.play = (id, options) => { log.push({ seat, id, at: battle.time }); play.call(body, id, options); }; });
     const { flinch } = foe; foe.flinch = ms => { log.push({ seat: -1, id: 'flinch', at: battle.time }); flinch.call(foe, ms); };
     const { evolve } = foe; foe.evolve = (to, burst) => { log.push({ seat: -1, id: 'evolve', at: battle.time }); evolve.call(foe, to, burst); };
@@ -313,6 +318,8 @@ test('首領出招時被反擊打中：會被推開，但是照樣揮下來，�
   const acts = await settled(page, site, 'crab&seed=4', 2), [counter, loss] = ['counter', 'loss'].map(step => acts.filter(act => act.step === step)[1]!) as [Act, Act];
   expect(counter.crab).not.toMatch(/hurt|idle/); expect(loss.crab).toBe(counter.crab);
   expect(counter.push).toBeGreaterThan(.02);
+  // 招式牌中途多了「追加」變寬，隊友的字也要讓開。
+  expect(acts.filter(({ seat }) => seat === -2)).toEqual([]);
   expect(acts.filter(({ id, at }) => id === 'flinch' && at >= counter.at && at <= loss.at)).toEqual([]);
   expect(counter.past).toBeGreaterThan(0); expect(loss.past! - counter.past!).toBeCloseTo(loss.at - counter.at, 0);
   // 招式收完就換階，不必等到下一波。
