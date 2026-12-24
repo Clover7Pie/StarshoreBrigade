@@ -1,0 +1,35 @@
+/* 引導：疊在戰鬥最上面的一層。除了「略過」，全部不收點擊，底下照常操作。 */
+.coach { position: absolute; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
+.coach[hidden] { display: none; }
+.coach-dim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.coach-dim .shade { fill: #0a1038; fill-opacity: .42; fill-rule: evenodd; animation: coach-in .22s linear; }
+.coach-dim .edge { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; }
+.coach-dim .rim { fill: none; stroke: #ffe36e; stroke-width: 3; stroke-linejoin: round; animation: coach-rim .62s ease-in-out infinite alternate; }
+@keyframes coach-in { from { fill-opacity: 0; } }
+@keyframes coach-rim { to { stroke: #fff; } }
+/* 減少動態：手指不動，框改成又粗又亮。 */
+.coach.calm .rim { animation: none; stroke: #fff; stroke-width: 5; } .coach.calm .edge { stroke-width: 9; }
+.coach.calm .shade, .coach.calm .coach-say { animation: none; }
+
+.coach-finger { position: absolute; z-index: 1; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.coach-hand { position: absolute; overflow: visible; filter: drop-shadow(0 3px 2px #0a103888); }
+/* 按到的那一下，指尖散出一圈。 */
+.coach-ring { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; overflow: visible; }
+.coach-ring circle { fill: none; stroke: #fff; stroke-width: 4; }
+
+.coach-say { position: absolute; left: 0; top: 0; display: flex; align-items: center; white-space: nowrap; }
+.coach-say.pop { animation: coach-pop .28s var(--snap); }
+@keyframes coach-pop { from { scale: .7; opacity: 0; } }
+.coach-face { position: relative; z-index: 1; width: 62px; height: 58px; margin: -8px -20px 0 0; isolation: isolate; }
+.coach-face::before, .coach-face::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.coach-face::before { inset: 8px 0 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.coach-face::after { inset: 10.500px 4px 2.500px; background: linear-gradient(160deg, var(--tint), var(--tint-lo)); }
+/* 頭髮可以冒出上緣，兩側和下緣照牌子的斜邊切齊。 */
+.coach-face svg { position: absolute; inset: 0; width: 100%; height: 100%; } .coach-face > svg { height: 55.500px; clip-path: polygon(0 -8px, 100% -8px, calc(100% - 3px) 10px, calc(100% - 16px) 100%, 4px 100%, 8px 60%, 0 40%); }
+.coach-face svg svg { overflow: hidden; }
+.coach-say .note { padding: 0 22px 0 30px; height: 46px; display: grid; place-items: center; font-size: 20px; font-weight: 900; line-height: 1; }
+/* 牌面上緣的金線，和戰鬥裡其他提示分得開。 */
+.coach-say .note::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--brass) 3px, transparent 3px calc(100% - 3px), var(--brass) calc(100% - 3px)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.coach-skip.plate { pointer-events: auto; width: 62px; height: 46px; margin-left: -4px; font-size: 15px; --slant: 8px; }
+.coach-skip[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .coach-dim .rim { stroke: #fff; stroke-width: 5; } }
