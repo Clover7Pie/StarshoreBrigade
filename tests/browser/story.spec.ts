@@ -108,6 +108,11 @@ test('劇情圖出現時立繪收起來，換回場景再出來', async ({ page,
   expect(await who()).toBe(0);
   await tap(page); await tap(page); await line(page, 5);
   await expect.poll(who).toBe(1);
+  await start(page, site + 'prologue&line=13');
+  await view(page, w => w.story.loaded);
+  await expect.poll(who).toBe(2);
+  await tap(page); await tap(page); await line(page, 14);
+  await expect.poll(who).toBe(0);
 });
 
 test('每一句都放得下：不超出畫面、最多兩行', async ({ page, site }) => {

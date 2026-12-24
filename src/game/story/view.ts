@@ -128,7 +128,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
     card.focus({ preventScroll: true });
   };
 
-  const tap = () => { if (stage.paused) return; teller.tap(); render(); };
+  const tap = () => { teller.tap(); render(); };
   const skip = () => { teller.skip(); render(); };
   const setAuto = (on: boolean) => { teller.auto = on; auto.classList.toggle('on', on); auto.setAttribute('aria-pressed', String(on)); };
   part('.story-tap').onclick = tap;
@@ -136,6 +136,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   part('[data-do=skip]').onclick = skip;
   // 比外殼先收到按鍵：Esc 在這裡是略過，不是返回。
   const key = (event: KeyboardEvent) => {
+    // 直拿手機、有面板蓋住或還沒進場時不收。
     if (el.closest('[inert]')) return;
     const { key } = event, press = key === 'Enter' || key === ' ';
     if (key !== 'Escape' && !press) return;
