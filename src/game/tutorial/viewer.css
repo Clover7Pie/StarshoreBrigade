@@ -1,0 +1,2 @@
+/* 戰鬥畫面自己的第一次提示和引導講同一件事，接進戰鬥後會拿掉，這裡先藏起來。 */
+.battle.lesson-view .toast { display: none; }
