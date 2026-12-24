@@ -1,0 +1,47 @@
+/* 對話演出。尺寸以 844×390 為準；一行放得下幾個字寫在 teller.ts 的 lineWidth，改寬度要一起改。 */
+.story { position: absolute; inset: 0; --box: 96px; }
+.story-tap { position: absolute; inset: 0; width: 100%; height: 100%; }
+.screen button.story-tap:focus-visible { outline: 0; }
+
+.story-tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; transition: opacity var(--fast); }
+.story-tools .plate { height: 44px; --slant: 9px; }
+.story-tools .plate.on .ic { --cut: #f7a823; }
+
+.story-box { position: absolute; left: max(var(--sl), 46px); right: max(var(--sr), 46px); bottom: var(--sb); height: var(--box); box-sizing: border-box; padding: 6px 40px 0 44px; display: grid; align-content: center; isolation: isolate; color: var(--ink); filter: drop-shadow(0 5px 8px #0a103880); transition: opacity 180ms linear, translate var(--step) var(--glide); }
+.story-box::before, .story-box::after { content: ""; position: absolute; z-index: -1; --s: 20px; clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+.story-box::before { inset: 0; background: linear-gradient(174deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 64%, var(--brass)); }
+.story-box::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.story-text { font-size: 20px; line-height: 1.4; font-weight: var(--w-heavy); text-wrap: balance; }
+.story-text .rest { opacity: 0; }
+.story-name { position: absolute !important; top: -21px; left: 26px; height: 38px; min-width: 104px; display: grid; place-items: center; font-size: var(--t-title); color: var(--sail); }
+.story-name span { padding: 0 24px; }
+.story-box[data-side=right] .story-name { left: auto; right: 26px; }
+.story-name[data-tone=thunder] { --enamel: var(--thunder-lo); --enamel-lo: #8a4c00; }
+.story-name[data-tone=fire] { --enamel: #d8361d; --enamel-lo: var(--fire-lo); }
+.story-name[data-tone=ice] { --enamel: #2f86d8; --enamel-lo: #134a94; }
+.story-name[data-tone=dark] { --enamel: var(--dark); --enamel-lo: var(--dark-lo); }
+.story-more { position: absolute; right: 30px; bottom: 11px; width: 18px; height: 11px; background: var(--go); clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0; }
+.story[data-phase=waiting] .story-more { opacity: 1; animation: more 900ms ease-in-out infinite alternate; }
+@keyframes more { to { translate: 0 4px; } }
+
+/* 旁白：深色琺瑯，字置中，沒有名牌 */
+.story-box.aside { color: var(--sail); text-align: center; padding-top: 0; }
+.story-box.aside::after { background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); opacity: .96; }
+.story-box.aside .story-more { background: var(--brass); }
+
+/* 大喊：框彈一下 */
+.story-box.loud { animation: shout 300ms var(--glide); }
+@keyframes shout { 0% { transform: scale(1); } 25% { transform: scale(1.035) rotate(-.5deg); } 55% { transform: scale(.995) rotate(.3deg); } 100% { transform: none; } }
+
+/* 略過後的前情 */
+.story-recap { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 62%, transparent); animation: recap 220ms linear; }
+@keyframes recap { from { opacity: 0; } }
+.screen button.story-recap:focus-visible { outline: 0; }
+.story-recap .sheet { width: min(600px, 100% - 90px); min-height: 0; margin: 0; padding: 44px 52px 26px; text-align: center; display: grid; gap: 12px; }
+.story-recap .sheet-title { left: 40px; }
+.story-recap-text { font-size: 20px; line-height: 1.5; font-weight: var(--w-heavy); text-wrap: balance; }
+.story-recap-go { font-size: var(--t-button); color: var(--enamel); }
+
+.story[data-phase=recap] .story-box, .story[data-phase=recap] .story-tools, .story[data-phase=recap] .story-tap,
+.story[data-phase=done] .story-box, .story[data-phase=done] .story-tools { opacity: 0; visibility: hidden; }
+.screen[data-state=waiting] .story-box { translate: 0 24px; }
