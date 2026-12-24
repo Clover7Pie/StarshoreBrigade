@@ -16,6 +16,7 @@ export interface RibbonLook {
 
 const samples = 44, corners = samples * 2;
 const color = new Color();
+const curve = (a: number, b: number, c: number, d: number, t: number) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 
 /** 一道正在畫或正在消失的劍光。 */
 export class Ribbon {
@@ -60,7 +61,9 @@ export class Ribbons {
       const u = i / (samples - 1), at = u * long;
       while (k < path.length - 2 && steps[k + 1]! < at) k++;
       const p = path[k]!, q = path[Math.min(k + 1, path.length - 1)]!, w = shown ? Math.min(1, Math.max(0, (at - steps[k]!) / Math.max(1e-6, steps[k + 1]! - steps[k]!))) : 0;
-      const mix = (x: number, y: number) => x + (y - x) * w, fx = mix(p.from[0], q.from[0]), fy = mix(p.from[1], q.from[1]), tx = mix(p.tip[0], q.tip[0]) - fx, ty = mix(p.tip[1], q.tip[1]) - fy;
+      // 取樣之間用平滑曲線接起來，揮得再快也沒有折角。
+      const o = path[Math.max(0, k - 1)]!, r = path[Math.min(k + 2, path.length - 1)]!;
+      const fx = curve(o.from[0], p.from[0], q.from[0], r.from[0], w), fy = curve(o.from[1], p.from[1], q.from[1], r.from[1], w), tx = curve(o.tip[0], p.tip[0], q.tip[0], r.tip[0], w) - fx, ty = curve(o.tip[1], p.tip[1], q.tip[1], r.tip[1], w) - fy;
       for (const side of [0, 1]) {
         const n = base + i * 2 + side;
         position.setXYZ(n, fx + tx * reach, fy + ty * reach, z);

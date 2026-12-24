@@ -50,7 +50,8 @@ export class Words {
   damage(points: number, at: At, { mine, heat, tint, seat = -1, more }: { readonly mine: boolean; readonly heat: number; readonly tint?: string; readonly seat?: number; /** 附加的傷害，前一個數字留著。 */ readonly more?: boolean }) {
     if (!points) return;
     // 新的數字出來，前一個就讓開，每個人只看得到最新的一下。
-    if (!more) this.fx.querySelectorAll<HTMLElement>(mine ? '.damage.mine:not(.old)' : `.damage[data-seat="${seat}"]:not(.old)`).forEach(el => el.classList.add('old'));
+    // 玩家的字大，馬上收掉，不然兩個 13 會看成 113。
+    if (!more) this.fx.querySelectorAll<HTMLElement>(mine ? '.damage.mine' : `.damage[data-seat="${seat}"]:not(.old)`).forEach(el => { if (mine) el.remove(); else el.classList.add('old'); });
     // 連著打時一個往左一個往右，數字才不會疊在一起。
     const lane = this.rows++ % 3 - 1, size = mine ? [26, 31, 40, 44, 58][heat - 1]! : heat >= 3 ? 22 : 18;
     this.add(`<b class="ol damage ${mine ? 'mine' : ''}" data-heat="${heat}" data-seat="${seat}" style="${this.spot(at, size / 2, size / 2 + 16)};--size:${size}px;--dx:${lane * (mine ? 26 : 16)}px${tint ? `;--stroke:${tint}` : ''}">${points}</b>`, 900);

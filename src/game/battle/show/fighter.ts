@@ -20,6 +20,8 @@ interface Plan { readonly beats: readonly Beat[]; readonly orders: Orders | null
 
 /** 每次最多往前算幾毫秒。劍光照這個間隔取樣，畫面再慢，路徑也一樣圓。 */
 const grain = 6;
+/** 血條下緣在畫面多高。 */
+const bar = .16;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /**
@@ -74,9 +76,11 @@ export class Fighter {
     if (this.down || !blows.length) return;
     this.finish();
     const { z, lift } = this.perch, to = this.front, away = Math.hypot(this.x - to, this.lift - lift) > .4, beats = choreograph(now, blows, away), legs: Leg[] = [];
+    // 跳得再高，頭也不躲進血條後面。跳劈的動作自己就會離地，這裡只再加高一點。
+    const [, ground] = this.stage.screen(to, 0, z), [, meter] = this.stage.screen(to, 1, z), room = Math.max(.15, (ground - bar) / (ground - meter) - this.home.tall * 1.36 - lift);
     for (const beat of beats) {
       if (beat.rush) legs.push({ from: beat.from, to: beat.to + 22, x: to, z, lift, hop: 0 });
-      else if (beat.hop) legs.push({ from: beat.from, to: beat.to, x: to + .35, z, lift, hop: beat.hop });
+      else if (beat.hop) legs.push({ from: beat.from, to: beat.to, x: to + .35, z, lift, hop: Math.min(beat.hop, room) });
       // 每一刀往前踏一點，連打時不會像釘在原地
       else if (beat.blow) legs.push({ from: beat.from, to: beat.to, x: to + (beat.blow % 2 ? .3 : 0), z, lift, hop: 0 });
     }
@@ -189,7 +193,7 @@ export class Fighter {
   private land(n: number, orders: Orders) {
     const edge = this.body.edge()!, before = this.body.edge(5) ?? edge, angle = Math.atan2(edge.tip[1] - before.tip[1], edge.tip[0] - before.tip[0]);
     const action = actions.get(this.body.player.action)!, hit = hitOf(action.id);
-    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 10) this.sample(-ms);
+    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 8) this.sample(-ms);
     this.close();
     const k = .82, x = this.x + edge.from[0] + (edge.tip[0] - edge.from[0]) * k, y = this.lift + edge.from[1] + (edge.tip[1] - edge.from[1]) * k;
     orders.struck(n, { x, y: Math.max(.35, y), z: this.z, angle });

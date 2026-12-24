@@ -44,6 +44,8 @@ export interface Beat {
 export const rushTime = 78;
 /** 離命中不到這麼久就來不及揮，直接出現在最後一格，用一道殘光交代衝過去的路。 */
 const instant = 40;
+/** 跳劈至少要這麼久才看得懂。更急的接招（例如追擊）改用同樣有力的下劈。 */
+const leapTime = 130;
 
 /** 命中前：蓄力很快帶過，揮下去的那一段用看得清楚的速度，結尾剛好是命中的那一格。 */
 export function windup(id: string, lead: number): (done: number) => number {
@@ -54,12 +56,11 @@ export function windup(id: string, lead: number): (done: number) => number {
 /** 從 start 開始，照每一刀的命中時刻排好整串動作。away 是還沒站到首領面前。 */
 export function choreograph(start: number, blows: readonly Blow[], away: boolean): Beat[] {
   const beats: Beat[] = [];
-  let at = start;
+  let at = start, before: Swing | null = null;
   blows.forEach(({ at: hit, depth }, i) => {
-    const { id, lead, hop, rest } = swingFor(depth), before = blows[i - 1];
     if (before) {
       // 前一刀的停頓和收勢，留至少一半時間給下一刀。
-      const to = Math.max(at, Math.min(at + swingFor(before.depth).rest, at + (hit - at) * .5)), from = at, base = hitOf(swingFor(before.depth).id);
+      const to = Math.max(at, Math.min(at + before.rest, at + (hit - at) * .5)), from = at, base = hitOf(before.id);
       if (to > from) beats.push({ from, to, clock: done => base + (to - from) * done });
       at = to;
     } else if (away && hit - at > instant) {
@@ -68,8 +69,9 @@ export function choreograph(start: number, blows: readonly Blow[], away: boolean
       beats.push({ from, to, play: 'dash', rush: true, clock: done => done < .12 ? 200 * done / .12 : 200 + 128 * (done - .12) / .88 });
       at = to;
     }
+    const wanted = swingFor(depth), swing = wanted.hop && hit - at < leapTime ? swings[1]! : wanted, { id, lead, hop } = swing;
     beats.push({ from: Math.min(at, hit), to: hit, play: id, blow: i, hop: hit - at > instant ? hop : 0, clock: windup(id, lead) });
-    at = hit;
+    at = hit; before = swing;
   });
   return beats;
 }
