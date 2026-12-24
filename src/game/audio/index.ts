@@ -1,0 +1,23 @@
+// 遊戲其他部分只從這裡拿聲音：`audio.music('port')`、`audio.play('match', { chain: 3 })`。
+import { createAudio } from './engine';
+import { clips } from './library';
+
+export { battleMusic, type CueSound, cueSounds } from './cues';
+export { audioCredits } from './library';
+export type { MusicName, SoundName } from './names';
+export type { AudioSettings } from './settings';
+
+/** 整個遊戲共用一套。匯入時就開始聽玩家的第一次操作。 */
+export const audio = createAudio({
+  clips,
+  context: () => new AudioContext(),
+  load: async url => {
+    const response = await fetch(url);
+    if (!response.ok) throw Error('聲音沒載到：' + url);
+    return response.arrayBuffer();
+  },
+  disk: () => localStorage,
+  input: window,
+  page: document,
+  later: (run, ms) => { setTimeout(run, ms); },
+});
