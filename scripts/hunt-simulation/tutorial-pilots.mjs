@@ -100,6 +100,13 @@ export const learner = (catalog, setup, patient) => ({ battle, state, meet }) =>
   return finish === null ? { kind: 'finish', seat: 0 } : settle === null ? { kind: 'settle', seat: 0 } : null;
 };
 
+/** 照引導打，但每次動手的快慢不一樣。wait 是還要再等一下的機率，隊友的先後會跟著變。 */
+export const hesitant = (catalog, setup, roll, wait) => {
+  const act = learner(catalog, setup, false);
+  let turn = 0;
+  return view => view.battle.nextIn !== null && mix(setup.seed, roll, turn++) < wait ? null : act(view);
+};
+
 /** 完全不看提示亂點的人：隨便配一對能配的牌，不用技能、護符、援護，沒牌可配就收招。 */
 export const masher = (catalog, setup, roll) => {
   let turn = 0;

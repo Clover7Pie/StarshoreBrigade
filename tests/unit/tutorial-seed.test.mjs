@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import * as core from '../../src/game/core/index.ts';
 import { tutorialSetup } from '../../src/game/tutorial/setup.ts';
 import { cascade, swords } from '../../src/hunt/rules.ts';
-import { cpuStyles, endurance, judge, lasts, latest, newcomer } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
+import { cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
 
 // 教學戰用固定種子。這裡失敗代表規則改到了這一場，要用 scripts/hunt-simulation/tutorial.mjs 重挑一個。
 const setup = tutorialSetup();
@@ -30,6 +30,13 @@ describe('選定的種子', () => {
     expect(found.styled).toHaveLength(cpuStyles.length);
     expect(found.led).toHaveLength(cpuStyles.length);
     for (const game of [...found.styled, ...found.led, ...found.learners]) expect(game).toMatchObject({ won: true, fallen: false });
+  });
+  test('動手快慢不同，隊友的先後跟著變，照引導打還是都贏，第一波不受傷，充能滿、換階、護符都遇得到', () => {
+    for (let roll = 0; roll < 60; roll++) {
+      const game = play(core, { cascade, swords }, newcomer(setup.seed), hesitant({ cascade, swords }, newcomer(setup.seed), roll, roll % 10 / 10));
+      expect(game).toMatchObject({ won: true, fallen: false, met: { charge: expect.any(Number), evolve: expect.any(Number), ward: expect.any(Number) } });
+      expect(game.health[0]).toBe(12);
+    }
   });
   test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
   test('充能滿、護符、援護、換階都遇得到，而且不擠在第一波', () => {
