@@ -79,6 +79,6 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
       // 測試與截圖用。
       Object.assign(window, { boss: { boss, standee, partner, heard, change, seek, set playing(on: boolean) { playing = on; mark(); } } });
     },
-    dispose() { cancelAnimationFrame(request); boss.leave(); stage.dismiss(partner); delete (window as { boss?: unknown }).boss; },
+    dispose() { cancelAnimationFrame(request); stage.dismiss(partner); delete (window as { boss?: unknown }).boss; },
   };
 }
