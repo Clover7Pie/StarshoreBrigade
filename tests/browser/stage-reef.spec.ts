@@ -21,6 +21,9 @@ async function open(page: Page, site: string) {
   await arrived(page, 'battle');
   // 載入畫面還在淡出時截圖會混進來。
   await page.locator('#loading').waitFor({ state: 'hidden' });
+  // 首領登場時鏡頭會動，先點一下跳過，等鏡頭回到原位。
+  await page.evaluate(() => document.querySelector('.battle')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await wait(page, 400);
   // 雲端沒有顯示卡會自動降畫質，先固定下來，比對才有意義。
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('.battle')!.style.visibility = 'hidden';

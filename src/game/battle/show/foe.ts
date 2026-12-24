@@ -269,6 +269,9 @@ export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): P
     const source = beast(id, form), holder = document.createElement('div');
     holder.innerHTML = source;
     const svg = holder.querySelector('svg')!, { width, height } = svg.viewBox.baseVal, image = new Image();
+    // 舊圖把地面的影子畫在一起，跳起來會跟著飛上天。拿掉，影子由舞台另外畫。
+    for (const item of svg.querySelectorAll('ellipse')) if (Number(item.getAttribute('cy')) >= 280 && Number(item.getAttribute('ry')) <= 30) item.remove();
+    svg.querySelector('.dragon > path[fill="#163259"]')?.remove();
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', String(width * 2)); svg.setAttribute('height', String(height * 2));
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
     await image.decode();

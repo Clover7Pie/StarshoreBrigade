@@ -91,7 +91,7 @@ export class Stage {
     body.update?.(this.time, 0, this.camera);
     this.refresh();
     this.spark();
-    this.warm();
+    this.warmGrades();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
     this.slow.restart();
@@ -277,7 +277,7 @@ export class Stage {
   }
 
   /** 其他畫質要用的著色器先交給顯示卡在背景編好，換畫質的那一格才不會卡住。 */
-  private warm() {
+  private warmGrades() {
     const { body } = this.set!;
     if (!body.tune) return;
     // 同一格裡換過去又換回來，畫面上看不到；編好的程式會留在材質身上。
