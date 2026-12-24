@@ -140,6 +140,25 @@ describe('第一次遇到才教', () => {
   });
 });
 
+describe('換手與搶先操作', () => {
+  test('連消演到一半換手，那一句就收掉，不擋住後面的課', () => {
+    const { it, saved } = tutor('pick', 'count', 'guard');
+    it.note({ kind: 'pair' }); it.note({ kind: 'merge' });
+    expect(it.look(busy, 100)).toBe('chain');
+    it.note({ kind: 'switch' });
+    expect(it.look({ ...busy, needy: 'homura' }, 100)).toBe('aid');
+    expect(saved).not.toContain('chain');
+  });
+  test('換階時手上已經選著牌，先不說，也不算教過；放掉之後才說', () => {
+    const { it, saved } = tutor(...basics);
+    it.note({ kind: 'evolve' });
+    expect(it.look(picked, 16)).toBeNull();
+    expect(it.look(picked, 16)).toBeNull();
+    expect(saved).toEqual([]);
+    expect(it.look(open, 16)).toBe('evolve');
+  });
+});
+
 describe('存檔、略過與重看', () => {
   const memory = (change: Partial<{ hints: string[]; wins: number }> = {}) => {
     const fresh = newCampaign(), campaign = { save: { ...fresh, hints: change.hints ?? [], crab: { ...fresh.crab, wins: change.wins ?? 0 } }, writes: 0,

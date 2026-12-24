@@ -38,6 +38,9 @@ export class Coach {
   private merged: readonly number[] = [];
   private sight: Sight | null = null;
   private stamp = '';
+  /** 上一格操作的席位、正在幫哪一席選牌。 */
+  private seat: number | null = null;
+  private helping: number | null = null;
 
   constructor(private readonly field: Field, memory: Memory, options: Omit<GuideOptions, 'skip'>) {
     this.tutor = new Tutor(memory.seen, lessons => memory.learned(lessons));
@@ -53,7 +56,8 @@ export class Coach {
     if (cue.kind === 'step' && cue.step.kind === 'evolve') tutor.note({ kind: 'evolve' });
     if (cue.kind === 'control' || cue.kind === 'wave' || cue.kind === 'end' || cue.entry.type !== 'move') return;
     const { entry } = cue;
-    if (cue.kind === 'act' && entry.act === 'aid') tutor.note({ kind: 'aid' });
+    // 電腦隊友自己幫的不算，玩家還沒學到。
+    if (cue.kind === 'act' && entry.act === 'aid' && [this.field.rescue.seat, this.helping].includes(entry.seat)) tutor.note({ kind: 'aid' });
     if (entry.seat !== me) return;
     if (cue.kind === 'act') {
       this.hits = 0;
@@ -92,7 +96,10 @@ export class Coach {
 
   /** 過了 gap 毫秒的畫面時間。介面收起來（特寫、看牌陣）時傳 away。 */
   step(gap: number, away = false) {
-    const { session } = this.field;
+    const { session, seat, rescue } = this.field;
+    // 換手之後，原本那一席的連消不會再收到「播完」。
+    if (this.seat !== null && this.seat !== seat) { this.hits = 0; this.tutor.note({ kind: 'switch' }); }
+    this.seat = seat; this.helping = rescue.seat;
     if (!session.holding('cast') && this.quiet > 0) this.quiet -= gap;
     const beat = away || this.quiet > 0 ? null : this.tutor.look(this.look(), gap);
     if (beat !== this.beat) {

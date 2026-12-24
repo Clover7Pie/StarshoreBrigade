@@ -71,6 +71,23 @@ test('引導不擋操作：照手指點，一路教到守住；點別的牌也�
   expect(await page.evaluate(() => { const w = window as unknown as TutorialWindow; return [w.coach.tutor.finished, w.battle.session.holding('lesson')]; })).toEqual([true, false]);
 });
 
+test('電腦隊友自己援護不算學會，親手幫才算', async ({ page, base }, { project }) => {
+  test.skip(project.name === '桌面滑鼠', '和手機同一套判斷');
+  await lesson(page, base, 'aid');
+  const knows = () => page.evaluate(() => (window as unknown as TutorialWindow).coach.tutor.knows('aid'));
+  await page.evaluate(() => {
+    const { coach } = window as unknown as TutorialWindow;
+    coach.hear({ kind: 'act', entry: { type: 'move', act: 'aid', seat: 1, by: 2 } });
+  });
+  expect(await knows()).toBe(false);
+  await page.locator('.mate-card.need').click();
+  // 第一下選起來看結果，同一張再點一下才斬。
+  await page.locator('.rescue .hc.best').first().click();
+  expect(await knows()).toBe(false);
+  await page.locator('.rescue .hc.pick').click();
+  await expect.poll(knows).toBe(true);
+});
+
 test('減少動態時手指不晃，改成粗亮框', async ({ page, base }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await lesson(page, base, 'pick');

@@ -8,7 +8,7 @@ export { arrived, expect };
 export const test = viewer.extend<{ base: string }>({ base: async ({ site }, use) => use(site.replace(/&puppet=.*/, '')) });
 
 interface Guide { clock: number; cue: { line: { gesture: string } }; step(gap: number): void }
-export type TutorialWindow = { coach: { guide: Guide; tutor: { finished: boolean } }; battle: { session: { holding(why: string): boolean; speed: number }; hand: { picker: { pick: number | null } } } };
+export type TutorialWindow = { coach: { guide: Guide; tutor: { finished: boolean; knows(lesson: string): boolean }; hear(cue: object): void }; battle: { session: { holding(why: string): boolean; speed: number }; hand: { picker: { pick: number | null } } } };
 
 /** 打開檢視頁，等那一則出現。 */
 export async function lesson(page: Page, base: string, beat: Beat) {

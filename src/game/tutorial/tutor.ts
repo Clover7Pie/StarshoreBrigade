@@ -26,7 +26,7 @@ export interface Sight {
 
 /** 戰鬥裡發生的事。 */
 export type Deed =
-  | { readonly kind: 'wave' | 'end' | 'evolve' | 'skill' | 'ward' | 'aid' }
+  | { readonly kind: 'wave' | 'switch' | 'end' | 'evolve' | 'skill' | 'ward' | 'aid' }
   /** 配了一對。 */
   | { readonly kind: 'pair' }
   /** 牌合攏後又接著消。 */
@@ -91,7 +91,7 @@ export class Tutor {
       case 'aid': this.learn('aid'); break;
       case 'evolve': this.evolved = true; break;
       case 'end': this.closeWave(); break;
-      case 'wave': this.merging = false; break;
+      case 'wave': case 'switch': this.merging = false; break;
     }
   }
 
@@ -141,7 +141,8 @@ export class Tutor {
       case 'pick': return canPair && best !== null && partner === null;
       case 'count': return canPair && pick !== null && partner !== null;
       case 'ward': return ward && !canPair && outside > 0 && outside <= wardRoom;
-      case 'evolve': return this.evolved && canPair;
+      // 已經選著牌就先不插話，等放掉或下一次再說。
+      case 'evolve': return this.evolved && canPair && pick === null;
       case 'charge': return skill;
       // 第一對打完才教：這時看得到還差幾張，也還有一對可以補。
       case 'guard': return canPair && left === 1 && outside > 0;
