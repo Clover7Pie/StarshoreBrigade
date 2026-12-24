@@ -99,7 +99,9 @@ export class Skeleton {
   readonly bind: Posture;
 
   constructor(readonly grip: HeadLayout['grip'], change: Partial<RigSpec> = {}) {
-    this.rig = { ...sharedRig, ...change, joint: { ...sharedRig.joint, ...change.joint }, chains: { ...sharedRig.chains, ...change.chains } };
+    // 共用的圍巾、辮子等長條，這位角色的圖層用不到就不必算。
+    const worn = change.layers ? Object.fromEntries(Object.entries(sharedRig.chains).filter(([name]) => change.layers!.some(({ slot }) => slot === name))) : sharedRig.chains;
+    this.rig = { ...sharedRig, ...change, joint: { ...sharedRig.joint, ...change.joint }, chains: { ...worn, ...change.chains } };
     const { joint: j, fold, bend, bag, hair } = this.rig;
     this.limbs = {
       armN: new Limb(j.shoulderN, j.wristN, fold.armN, bend.arm), armF: new Limb(j.shoulderF, j.wristF, fold.armF, bend.arm),
@@ -111,7 +113,7 @@ export class Skeleton {
       ['hair', { curve: [hair.pivot, [hair.pivot[0], hair.pivot[1] + 160]], links: 1, on: 'head', gravity: 0, air: 1.2, inertia: .07, stiff: .075, lock: 0, wave: .5, phase: 2 }] as const,
     ].map(([name, spec]) => [name, chain(name, spec)]));
     const { armN, armF } = this.limbs, zero = Object.fromEntries(Object.keys(stance).map(name => [name, 0])) as Record<keyof typeof stance, number>;
-    this.bind = this.solve({ ...zero, st: 1, l1: 1, l2: 1, m1: 1, m2: 1, sl: 1, n1: armN.angle, n2: armN.angle, f1: armF.angle, f2: armF.angle, sw: armN.angle + grip.turn, face: 'normal', hand: 'relax', behind: false });
+    this.bind = this.solve({ ...zero, st: 1, l1: 1, l2: 1, m1: 1, m2: 1, sl: 1, n1: armN.angle, n2: armN.angle, f1: armF.angle, f2: armF.angle, sw: armN.angle + grip.turn, face: 'normal', hand: 'relax', behind: false, tool: null });
   }
   /** 骨盆要移多少，兩隻腳才都搆得到自己的落點；本來就搆得到是 0。離地的腳留一點餘裕，抬腳和落地時才不會突然拉一下。 */
   stoop({ x, y, pel, nx, ny, nr, fx, fy, fr }: Pose, root: number, rootN: number, rootF: number): Spot {

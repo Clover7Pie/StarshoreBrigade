@@ -1,0 +1,35 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/homura-q.png: the finished character that has to be taken apart into layers (authority for the design, shapes, proportions, colors, lines and shading of every part)
+- refs/chidori-body1.png: finished parts sheet of a teammate (authority ONLY for layout, position, size, orientation and construction of the parts; do not copy its clothes or colors)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) for the 2D skeletal animation of the battle character in image 1, an adult woman blacksmith in her mid-twenties, for an original fantasy RPG. The parts must fit the same skeleton as the parts in image 2.
+TASK: take the clothed body of image 1 apart into separate layers, exactly the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts in image 1. Stacked back together, the parts must give exactly the drawing of image 1 again: same three-quarter view facing right, same shapes, same colors, same line thickness, same shading. All parts are drawn at one common scale, the same scale as in image 2.
+SHEET LAYOUT: exactly 13 separate pieces in two rows, with wide empty space between all pieces. No piece touches or overlaps another one, none is repeated, none is missing. No head, no hair, no hands.
+
+TOP ROW, from left to right:
+1. TORSO (same place, size and construction as the torso of image 2), without arms, head and neck: crimson work jacket with its stand collar (near flap crimson with gold rim and two gold studs, far flap showing the charcoal lining), charcoal high-neck undershirt, brown leather apron bib with gold rivets and dashed stitching, both brown shoulder straps with gold buckles. Both shoulders are closed, smooth, rounded crimson cloth; no sleeves, no open armholes, no cut ovals. It continues a little below the waist and ends in a smooth rounded lower edge. NO hammer charm and NO chain: the bib is plain leather there.
+2. PELVIS (same place as the pelvis of image 2): the brown leather waist band of the apron, the two crossing belts with the big square gold buckle, together with the hip area of the charcoal trousers below the belt. It ends at the top of the thighs in two short round stumps. No apron skirt, no pouches, no tools.
+3. BIG POUCH: the big brown belt pouch of the near hip with its flap and gold stud, complete.
+4. HAMMER CHARM: the gold rivet with the short gold chain and the small steel hammer hanging straight down from it, as one piece.
+5. TOOLS: the steel tongs with ring and hook, and the two files with golden wooden handles, hanging straight down side by side, exactly as in image 1, as one group of three tools on nothing (no leather behind them).
+6. NEAR ARM (the left arm in image 1) as ONE straight vertical piece, elbow straight, same height as the near sleeve of image 2: round crimson shoulder cap at the top, crimson sleeve, rolled-up thick sleeve cuff at the elbow with its small gold-studded tab, bare forearm, and the wide charcoal leather gauntlet cuff with its small gold plate at the lower end. It ends at the lower rim of the gauntlet cuff. No hand.
+7. FAR ARM (the right arm in image 1) as ONE straight vertical piece, constructed the same way: round crimson shoulder cap, crimson sleeve, rolled-up sleeve cuff, bare forearm, charcoal gauntlet cuff with gold plate. No hand.
+
+BOTTOM ROW, from left to right:
+8. NEAR TROUSER LEG: one straight vertical charcoal grey-violet work trouser leg with soft folds near the knee, complete up to the hip. Both ends are closed, smooth, round caps painted in the same cloth; no visible cut surface, no lighter oval. No boot.
+9. NEAR BOOT: exactly the left boot of image 1, complete in one piece: shaft, two buckled brown straps, brass shin plate, steel toe cap, thick treaded sole.
+10. FAR TROUSER LEG: same construction as piece 8, for the right leg of image 1.
+11. FAR BOOT: exactly the right boot of image 1, complete in one piece, with shin plate, brass heel plate, steel toe cap and sole.
+12. NEAR APRON PANEL (the left skirt panel of image 1): the whole brown leather panel with dashed stitching and gold rivets, from its top end at the belt down to its hem, complete and plain also where the pouch and the tools cover it, together with the short charcoal shirt tail that shows behind its left edge. The top end is smooth and closed. No tools, no pouch.
+13. FAR APRON PANEL (the right skirt panel of image 1): the whole brown leather panel with stitching and rivets, complete from the belt down to its hem, together with the short charcoal shirt tail behind its right edge and with the small brown belt pouch on its strap on top of it. The top end is smooth and closed.
+JOINT RULES (very important)
+- Wherever a part will be connected to another one, it continues a little past the joint and ends in a smooth, fully painted, rounded cap in the normal color with the normal outline.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted cut lines, no skeleton, no numbers, no captions.
+RENDERING STYLE: identical to image 1. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light airy colors, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+- Keep the bright warm palette of image 1: vivid crimson with coral highlights, light warm chestnut leather, soft medium grey-violet charcoal.
+AVOID
+- Any clothes, scarf, bag or colors of image 2, assembled body parts, a complete figure, a head, hair, hands, weapons, swapped sides, extra pieces, different view angles, different scales, text, labels, numbers, logos, signature, watermark, border.

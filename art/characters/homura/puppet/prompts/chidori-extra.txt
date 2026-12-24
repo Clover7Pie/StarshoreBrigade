@@ -1,0 +1,15 @@
+aspect: landscape 2:1, same framing as input image 1
+transparent: true
+refs:
+- refs/chidori-base.png: finished head and hands sheet of a battle character (authority for everything: face shape, eyes, ear, skin, hand size, line weight, shading)
+
+PURPOSE: two additional puppet parts for the battle character of image 1, an adult woman in her mid-twenties, for 2D skeletal animation in an original fantasy RPG. They will be used together with the finished parts of image 1, so they must look as if they had been on the same sheet from the beginning.
+SHEET LAYOUT: exactly 3 separate pieces, at the same scale as in image 1, with wide empty space between them. Nothing else.
+1. TOP LEFT, at the same place and size as the first head of image 1: that BARE HEAD again, pixel-identical (same outline, angle, skull, ear, neck, skin shading, same smiling face).
+2. TOP, second place, same height and size: the same BARE HEAD, pixel-identical in outline, size, angle, ear, neck and skin shading, but with a FOCUSED face: calm, intense concentration, like a swordswoman measuring the distance before her strike. Both amber gold eyes open, upper lids slightly narrowed, looking steadily to the right; the thin brows lowered and level, drawn slightly together; mouth CLOSED, a short firm nearly straight line. Determined and composed, NOT angry: no snarl, no teeth, no wrinkled nose. Eyes in the same position and with the same iris color, lashes and highlights as in the first head.
+3. BOTTOM RIGHT, at the same height, size and skin color as the hands of image 1, wrist at the bottom: WAVING PALM of her left hand: flat open palm facing the viewer, all five fingers straight and spread wide like a friendly wave, thumb on the left side of the picture. Exactly four fingers and one thumb. The short wrist ends in a smooth, fully painted round cap exactly like the wrists of the other hands of image 1. The hand is as large as the hand with the V sign in image 1.
+RENDERING STYLE: identical to image 1. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light airy colors, faint warm blush.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Hair on the bare heads, clothing, body, sleeves, different head angles or sizes, extra or missing fingers, extra pieces, a childlike or toddler look, text, labels, numbers, logos, signature, watermark, border.
