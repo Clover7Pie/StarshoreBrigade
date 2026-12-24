@@ -232,3 +232,37 @@ test('還沒有動作素材的九隻首領也能打', async ({ page, site }, inf
     expect(flash, boss).toBeGreaterThan(0);
   }
 });
+
+test('四人同時出招：場上的字互不重疊，也不壓到「下一招」', async ({ page, site }) => {
+  await open(page, site, 'crab&seed=242');
+  // 等隊友都動起來，玩家再打出五連。
+  for (let i = 0; i < 60; i++) await page.clock.runFor(16);
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
+  const seen = await page.evaluate(() => {
+    const w = window as unknown as { words: string[]; most: number; seats: Set<string>; battle: { session: { command(c: object): void } } };
+    w.words = []; w.most = 0; w.seats = new Set();
+    const name = (el: Element) => `${el.className}「${el.textContent}」`;
+    const look = () => {
+      requestAnimationFrame(look);
+      const plate = document.querySelector('.foe-next')!.getBoundingClientRect(), all = [...document.querySelectorAll<HTMLElement>('.fx > *')].filter(el => !el.matches('.shout') && Number(getComputedStyle(el).opacity) > .02).map(el => ({ el, box: el.getBoundingClientRect() }));
+      const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - .5 && a.right > b.left + .5 && a.top < b.bottom - .5 && a.bottom > b.top + .5;
+      const own = (el: Element) => el.matches('.combo-pop, .extra');
+      all.forEach(({ el, box }, i) => {
+        if (hit(box, plate)) w.words.push(`${name(el)} 壓到下一招`);
+        for (const other of all.slice(i + 1)) if (!(own(el) && own(other.el)) && hit(box, other.box)) w.words.push(`${name(el)} 和 ${name(other.el)}`);
+      });
+      const mates = all.filter(({ el }) => el.matches('.mate-hit'));
+      w.most = Math.max(w.most, mates.length); for (const { el } of mates) w.seats.add(el.dataset.seat!);
+    };
+    look();
+    w.battle.session.command({ kind: 'pair', seat: 0, indices: [10, 11] });
+    return true;
+  });
+  expect(seen).toBe(true);
+  // 網頁動畫跟著真的時間走，所以每一格也把它們推到同樣的進度。
+  for (let i = 0; i < 130; i++) { await page.evaluate(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(a.currentTime ?? 0) + 16; } }); await page.clock.runFor(16); }
+  const { words, most, seats } = await page.evaluate(() => { const w = window as unknown as { words: string[]; most: number; seats: Set<string> }; return { words: [...new Set(w.words)], most: w.most, seats: w.seats.size }; });
+  expect(words).toEqual([]);
+  // 三位隊友都寫過字，而且真的有同時出現的時候。
+  expect(seats).toBe(3); expect(most).toBeGreaterThanOrEqual(2);
+});

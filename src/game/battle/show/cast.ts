@@ -79,6 +79,7 @@ export class Cast implements Actors {
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, private me: number) {
     this.crew = fighters.length;
     this.words = new Words(stage);
+    this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el;
   }
 
@@ -193,10 +194,10 @@ export class Cast implements Actors {
   /** 一步生效。姿勢已經到位，這裡放特效、數字和首領的反應。 */
   private play(entry: Move | Settle, step: Step) {
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.last.get(seat) ?? this.face();
-    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered); if (step.depth) this.tell(seat, step.depth); }
-    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0); if (seat === this.me) this.words.extra('追擊！'); else this.words.tally('追擊', this.fighters[seat]!.head, this.tint(seat), seat); }
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null); if (step.depth && seat === this.me) this.words.combo(step.depth); }
+    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
-    if (step.kind === 'bonus') { this.words.damage(step.blow.points, [contact.x + .5, contact.y + .5, contact.z], { mine: seat === this.me, heat: 2, tint: this.tint(seat), seat, more: true }); this.foe.jolt(.06, 0, .3); }
+    if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
     if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
     if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
@@ -208,7 +209,7 @@ export class Cast implements Actors {
     if (!this.session.shown.boss && this.boss === 'up') this.fall();
   }
 
-  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number) {
+  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null) {
     const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
     this.last.set(seat, contact);
     burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
@@ -218,9 +219,11 @@ export class Cast implements Actors {
     // 每一下都重新反應一次。被震碎趴在地上時不打斷，只看得到殼被打得一縮；隊友的小刀不蓋掉玩家重擊的反應。
     else if (this.boss !== 'down' && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
     this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5));
-    this.words.damage(points, [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z], { mine, heat: tier, tint: mine ? undefined : this.tint(seat), seat });
+    const at = [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z] as const;
+    // 援護斬的傷害算玩家的大字，連數還是寫在動手的人旁邊。
+    if (mine) { this.words.damage(points, at, tier); if (label && seat !== this.me) this.words.mate(seat, label, 0, at, this.tint(seat)); }
+    else this.words.mate(seat, label, points, at, this.tint(seat));
   }
-  private tell(seat: number, depth: number) { if (seat === this.me) this.words.combo(depth); else { const { head } = this.fighters[seat]!; this.words.tally(depth + ' 連', [head[0] - .3, head[1] - (this.fighters[seat]!.lift ? 0 : .5), head[2]], this.tint(seat), seat); } }
   private tint(seat: number) { return tints[heroes[this.setup.seats[seat]!.hero].element]!; }
   private face(): Contact { const [x, y, z] = this.foe.where('face'); return { x: x - .6, y, z, angle: -.5 }; }
 
@@ -257,8 +260,7 @@ export class Cast implements Actors {
   private volley(seat: number, points: number) {
     const [x, y, z] = this.foe.where('face'), contact: Contact = { x: x - .3, y: y + .2, z, angle: .15 }, fighter = this.fighters[seat]!, from = fighter.chest;
     for (let i = 0; i < 5; i++) { const to = [x - .5 + .22 * i, y - .6 + .38 * i] as const, dx = to[0] - from[0], dy = to[1] - from[1], angle = Math.atan2(dy, dx), long = Math.hypot(dx, dy); this.effects.add({ shape: 'cut', at: [from[0] + dx * .6, from[1] + dy * .6, z + .1], life: 260 + 26 * i, size: .055, long: long * .4 / .055, angle, core: '#ffffff', tint: '#35a9f2' }); this.effects.add({ shape: 'shard', at: [to[0], to[1], z + .1], life: 620, size: .15, fly: [1.6 - i * .9, 3.2], fall: 13, spin: 6, angle: i, core: '#e9fbff', tint: '#4bb6ef' }); }
-    this.hit(seat, 3, points, contact, false, 0);
-    this.words.tally('反擊', fighter.head, this.tint(seat), seat);
+    this.hit(seat, 3, points, contact, false, 0, '反擊');
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
   private together(points: number) {
@@ -268,7 +270,7 @@ export class Cast implements Actors {
     this.effects.add({ shape: 'rays', at: [x, y, z], life: 300, size: 3.6, angle: 0, core: '#ffffff', tint: '#ffd84a' });
     this.sparks([x, y, z], '#ffd84a', 0, 26);
     this.stage.shake(1.2, .5); this.foe.jolt(.6, 0, 1);
-    this.words.damage(points, [x + .3, y + .5, z], { mine: true, heat: 5 });
+    this.words.damage(points, [x + .3, y + .5, z], 5);
   }
   /** 焰華的爆炎斬：火柱從首領腳下竄起。 */
   private flames(seat: number) {
