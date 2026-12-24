@@ -32,6 +32,8 @@ export class Stage {
   /** 腳底線被設過幾次，拿來認出是誰設的。 */
   private footed = 0;
   private burst: { mesh: Mesh<PlaneGeometry, ShaderMaterial>; power: number; left: number; seconds: number } | null = null;
+  private readonly point = new Vector3();
+  private readonly before = new Set<(ms: number) => void>();
   /** 最近的每格間隔（毫秒），給測速用。 */
   readonly frames: number[] = [];
 
@@ -105,6 +107,9 @@ export class Stage {
   /** 玩家在鏡頭移動時又點了一下：快轉到底。 */
   hurry() { if (this.walk) this.walk.time = Math.max(this.walk.time, this.walk.spec.seconds * .82); }
 
+  /** 每格畫面更新之前呼叫，ms 是過了幾毫秒；停住時不呼叫。在這裡改的東西和網頁介面會在同一格出現。傳回取消用的函式。 */
+  onFrame(run: (ms: number) => void): () => void { this.before.add(run); return () => this.before.delete(run); }
+
   /** 在目前場景裡開一個群組放東西。 */
   layer(): Group { const group = new Group(); this.need().body.scene.add(group); return group; }
 
@@ -159,6 +164,13 @@ export class Stage {
   across(fraction: number, z = 0): number {
     const { at, look, fov } = this.base ?? this.find(this.shot);
     return at[0] + (look[0] - at[0]) * (at[2] - z) / (at[2] - look[2]) + (fraction * 2 - 1) * Math.tan(fov * Math.PI / 360) * this.camera.aspect * (at[2] - z);
+  }
+
+  /** 世界座標的一點現在在畫面的哪裡，0～1，左上角是原點。含推近和震動。 */
+  screen(x: number, y: number, z = 0): readonly [x: number, y: number] {
+    this.camera.updateMatrixWorld();
+    const { x: u, y: v } = this.point.set(x, y, z).project(this.camera);
+    return [(u + 1) / 2, (1 - v) / 2];
   }
 
   /** 停止繪圖。每個理由分開記，全部解除才繼續，時間也從停下的地方接著走。 */
@@ -261,6 +273,7 @@ export class Stage {
     this.last = now;
     this.frames.push(gap);
     if (this.frames.length > 240) this.frames.shift();
+    for (const run of [...this.before]) run(delta * 1000);
     if (!this.set) return;
     if (this.wanted === 'auto' && this.grade !== 'low' && this.slow.feed(gap)) { this.grade = below(this.grade); this.tune(); }
     const moving = this.rig.step(delta, this.set.body.sway);

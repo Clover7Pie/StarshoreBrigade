@@ -57,6 +57,8 @@ export class BattleSession {
   hold(reason: string) { this.held.add(reason); }
   resume(reason: string) { this.held.delete(reason); }
   holding(reason: string) { return this.held.has(reason); }
+  /** 除了這些理由以外，還有沒有別的理由停著。演出自己停的時候，用來分辨是不是玩家也停了。 */
+  heldBy(...except: string[]) { return [...this.held].some(reason => !except.includes(reason)); }
 
   /** 成立才會改變戰況。開場演出還沒完就下指令，等同跳過演出。 */
   command(command: Command): boolean {

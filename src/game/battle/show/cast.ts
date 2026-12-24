@@ -1,0 +1,287 @@
+import type { Group } from 'three';
+import { Effects } from '../../stage/effects/effects';
+import type { ResourceScope } from '../../stage/resources';
+import type { Stage } from '../../stage/stage';
+import type { BattleSetup, BattleState, Entry, Step } from '../../core';
+import { loadSword, swordIds } from '../../puppet/load';
+import type { SwordArt } from '../../puppet/types';
+import { bosses, elements, heroes } from '../facts';
+import type { BattleSession, Cue, Move } from '../session';
+import { blowsOf, tierOf } from './choreo';
+import { type Contact, Fighter } from './fighter';
+import { loadBody } from './flat';
+import { type Foe, loadFoe } from './foe';
+import { burst, forces, ribbonsFor, streak } from './impact';
+import { foeSpot, perches, stations } from './spots';
+import { Words } from './words';
+
+/** 場上的演員和特效。只看演出清單和規則時間，不改戰況。 */
+export interface Actors {
+  readonly el: HTMLElement;
+  /** 畫面尺寸變了，重算站位。 */
+  place(): void;
+  /** me 是玩家正在操作的席位，隨時會換。每次介面更新都會呼叫。 */
+  render(state: BattleState, me: number): void;
+  /** 和戰況變化同一刻收到。畫面要等同一格的 `step` 才動。 */
+  cue(cue: Cue): void;
+  /** 每格呼叫一次，在推進規則時間之後、畫圖之前。ms 是過了幾毫秒，還沒乘倍速。 */
+  step(ms: number): void;
+  /** 玩家不想等首領蓄力。 */
+  hurry(): void;
+  /** 場地中央的大字。 */
+  shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
+  dispose(): void;
+}
+
+type Settle = Extract<Entry, { type: 'settle' }>;
+/** 首領蓄力時，規則時間停住的理由。 */
+const striking = 'strike';
+/** 蓄力最多讓人等多久，毫秒。更長的招式會播快一點。 */
+const patience = 1350;
+/** 沒有指定的時候拿哪把劍，和核心的規定相同。 */
+const plain = 'basic';
+const tints = ['#c4321a', '#1c6fc0', '#a87400', '#6a2fc0'] as const;
+const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
+
+export async function loadCast({ stage, scope, layer, setup, session, me }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number }): Promise<Cast> {
+  const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
+  const [foe, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
+    const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
+    const [body, { art }] = await Promise.all([loadBody(scope, hero, weapon), loadSword(scope, weapon)]);
+    return { body, art };
+  })]);
+  const fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
+  return new Cast(stage, effects, foe, fighters, setup, session, me);
+}
+
+export class Cast implements Actors {
+  readonly el: HTMLElement;
+  private readonly words: Words;
+  private readonly crew: number;
+  private boss: 'new' | 'up' | 'down' = 'new';
+  /** 這一格發生、等姿勢到位再演的事。 */
+  private readonly due: { readonly entry: Move | Settle; readonly step: Step }[] = [];
+  /** 這一格每一席打中的位置。 */
+  private readonly contacts = new Map<Step, Contact>();
+  /** 每一席最後打中哪裡，追加傷害的數字放那裡。 */
+  private readonly last = new Map<number, Contact>();
+  private strike: { readonly entry: Settle; readonly at: number; readonly long: number; readonly rate: number; past: number } | null = null;
+  private evolving: number | null = null;
+  private form = -1;
+  private broken = 0;
+  private seed = 0;
+
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, private me: number) {
+    this.crew = fighters.length;
+    this.words = new Words(stage);
+    this.el = this.words.el;
+  }
+
+  place() {
+    this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
+    for (const fighter of this.fighters) { fighter.foe = this.foe.x; if (!fighter.acting) fighter.settle(); }
+  }
+  render(_: BattleState, me: number) {
+    if (me === this.me) return;
+    this.me = me;
+    const homes = stations(this.crew, me), spots = perches(this.crew, me);
+    this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
+  }
+  shout(text: string, tone: 'good' | 'bad' | 'boss') { this.words.shout(text, tone); }
+
+  cue(cue: Cue) {
+    if (cue.kind === 'wave') this.open(cue.entry);
+    else if (cue.kind === 'act') this.begin(cue.entry);
+    else if (cue.kind === 'step') { this.due.push(cue); if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
+    else if (cue.kind === 'end' && !this.session.shown.boss) for (const fighter of this.fighters) fighter.cheer();
+  }
+
+  /** 開波、重試：倒下的人站起來，首領換成這一波的樣子。 */
+  private open({ state }: Extract<Entry, { type: 'wave' }>) {
+    const { form } = state.attack;
+    this.due.length = 0; this.strike = null; this.evolving = null; this.broken = 0; this.session.resume(striking);
+    this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
+    // 換階的演出還沒播就開下一波：現在播。重試退回前一階就直接換回去。
+    if (this.boss === 'up' && form > this.form) { this.evolving = form; this.evolve(); }
+    else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, this.boss === 'new' ? 0 : 1.2); }
+    if (this.boss === 'new' && state.boss) this.foe.play('enter', moment => { if (moment === 'land') { this.stage.shake(1, .45); this.dust(this.foe.x, this.foe.z, 9); } });
+    if (this.boss !== 'down' || state.boss) this.boss = 'up';
+    this.words.shout(bosses[this.setup.boss].moves[form]!.title, 'boss');
+  }
+
+  /** 一席開始行動：照每一連的命中時刻排好整串動作。 */
+  private begin(entry: Move) {
+    const seat = this.actor(entry), fighter = this.fighters[seat]!, blows = blowsOf(entry), mine = seat === this.me;
+    if (!blows.length) return;
+    const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - this.foe.x - fighter.perch.x) > .4;
+    fighter.attack(entry.at, blows, {
+      struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat([200, 210, 270, 270, 380][tierOf(blows[n]!.depth) - 1]!); },
+      look: n => ribbonsFor(tierOf(blows[n]!.depth), fighter.sword, mine),
+    });
+    if (away) streak(this.effects, fighter.sword, from, [this.foe.x + fighter.perch.x, fighter.perch.lift, fighter.perch.z], mine);
+  }
+  /** 誰真的動手。援護斬是幫忙的人衝上去。 */
+  private actor(entry: Move) { return entry.act === 'aid' ? entry.by : entry.seat; }
+
+  /** 收招結算：首領蓄力時規則時間先停住，蓄到剩下的時間剛好打中，再一起往前走。 */
+  private settle(entry: Settle) {
+    const { shown } = this.session, loss = entry.steps.find(step => step.kind === 'loss');
+    const life = entry.steps.reduce((sum, { change }) => sum + (change.add.boss ?? 0), shown.boss);
+    // 反擊和合力攻擊也要揮劍，剛好在扣血前打中。
+    for (const step of entry.steps) {
+      const seats = step.kind === 'counter' ? step.hits.map(({ seat }) => seat) : step.kind === 'team-hit' ? this.fighters.map((_, seat) => seat) : [];
+      for (const seat of seats) this.fighters[seat]!.sweep(this.session.battle.time, step.at);
+    }
+    if (!loss || life <= 0) return;
+    const long = this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); }), rate = Math.max(1, long / patience);
+    this.strike = { entry, at: loss.at, long, rate, past: 0 };
+    this.session.hold(striking);
+  }
+  hurry() { if (this.strike && this.session.holding(striking)) { const { long, at, rate } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time) * rate); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); } }
+  /** 首領出手，規則時間繼續走；守得住的人舉劍。 */
+  private release() {
+    const { strike, session } = this;
+    if (!strike) return;
+    session.resume(striking);
+    const loss = strike.entry.steps.find(step => step.kind === 'loss')!;
+    if (loss.kind === 'loss') loss.losses.forEach((lost, seat) => { if (!lost) this.fighters[seat]!.guard(session.battle.time, strike.at); });
+  }
+  private evolve() {
+    const { evolving } = this;
+    if (evolving === null) return;
+    this.evolving = null; this.form = evolving;
+    this.foe.evolve(evolving, () => { this.stage.phase(evolving); this.stage.shake(.9, .6); });
+  }
+
+  step(ms: number) {
+    const { session } = this, rule = session.battle.time;
+    // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
+    const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
+    this.effects.advance(free);
+    for (const fighter of this.fighters) fighter.update(rule, free);
+    this.foe.advance(this.pace(rule, free));
+    if (this.broken > 0) this.broken -= free;
+    for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
+    this.contacts.clear();
+    const mine = this.fighters[this.me]!;
+    this.words.point(mine.acting || mine.down || !session.shown.boss ? null : mine.head);
+  }
+  /** 首領這一格走多少。蓄力時照畫面時間，放開之後照規則時間，打中的那一格才會準。 */
+  private pace(rule: number, free: number) {
+    const { strike } = this;
+    if (!strike) return free;
+    const before = strike.past, left = (strike.at - rule) * strike.rate;
+    if (this.session.holding(striking)) {
+      strike.past = Math.min(strike.long - left, before + free * strike.rate);
+      if (strike.past >= strike.long - left) this.release();
+    } else strike.past = strike.long - left;
+    if (rule >= strike.at) this.strike = null;
+    return Math.max(0, strike.past - before);
+  }
+
+  /** 一步生效。姿勢已經到位，這裡放特效、數字和首領的反應。 */
+  private play(entry: Move | Settle, step: Step) {
+    const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.last.get(seat) ?? this.face();
+    if (step.kind === 'hit') { this.hit(seat, step.depth, step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered); this.tell(seat, step.depth); }
+    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0); if (seat === this.me) this.words.shout('追擊！', 'good'); else this.words.tally(1, this.fighters[seat]!.head, this.tint(seat), seat); }
+    if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
+    if (step.kind === 'bonus') { this.words.damage(step.blow.points, [contact.x + .5, contact.y + .5, contact.z], { mine: seat === this.me, heat: 2, tint: this.tint(seat) }); this.foe.jolt(.06, 0, .3); }
+    if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
+    if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
+    if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
+    if (step.kind === 'counter') for (const { seat, blow } of step.hits) this.volley(seat, blow.points);
+    if (step.kind === 'team-hit') this.together(step.points);
+    if (step.kind === 'roar') { this.stage.shake(1.2, .7); this.effects.add({ shape: 'ring', at: this.foe.where('face'), life: 600, size: 6, core: '#ffffff', tint: '#ff5f6d' }); }
+    if (step.kind === 'loss') this.landed(step.losses);
+    if (step.kind === 'evolve') this.evolving = step.to;
+    if (!this.session.shown.boss && this.boss === 'up') this.fall();
+  }
+
+  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number) {
+    const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
+    this.last.set(seat, contact);
+    burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
+    if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.32, .1, sword.light[0]); }
+    else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
+    const reel = scattered ? () => { this.broken = 1500; this.foe.play('broken'); } : tier >= 3 && mine && this.broken <= 0 ? () => this.foe.play('hurt') : undefined;
+    if (scattered) this.debris();
+    this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5), this.boss === 'down' ? undefined : reel);
+    this.words.damage(points, [contact.x + .55 + (mine ? .25 : 0), contact.y + .35, contact.z], { mine, heat: tier, tint: mine ? undefined : this.tint(seat) });
+  }
+  private tell(seat: number, depth: number) { if (seat === this.me) this.words.combo(depth); else { const { head } = this.fighters[seat]!; this.words.tally(depth, [head[0] - .3, head[1] + .05, head[2]], this.tint(seat), seat); } }
+  private tint(seat: number) { return tints[heroes[this.setup.seats[seat]!.hero].element]!; }
+  private face(): Contact { const [x, y, z] = this.foe.where('face'); return { x: x - .6, y, z, angle: -.5 }; }
+
+  /** 首領的攻擊落下：守住的人架住，沒守住的人被打退。 */
+  private landed(losses: readonly number[]) {
+    const { shown } = this.session, hurt = losses.some(Boolean);
+    if (!shown.boss) return;
+    this.stage.shake(hurt ? 1.05 : .6, .4);
+    losses.forEach((loss, seat) => {
+      const fighter = this.fighters[seat]!, [x, y, z] = fighter.chest, at = [x + .45, y, z + .1] as const;
+      if (loss) {
+        fighter.hurt(!shown.rows[seat]!.health);
+        this.effects.add({ shape: 'star', at, life: 230, size: 1.05, angle: seat, core: '#7a0a24', tint: '#7a0a24' });
+        this.effects.add({ shape: 'star', at, life: 210, size: .82, angle: seat + .1, core: '#ffffff', tint: '#ff4a55' });
+        this.effects.add({ shape: 'cut', at, life: 240, size: .07, long: 17, angle: -.7, core: '#ffffff', tint: '#ff2d4a' });
+        this.sparks(at, '#ff5a5a', Math.PI, 10);
+        this.words.loss(loss, fighter.head);
+      } else if (!fighter.down) {
+        this.effects.add({ shape: 'ring', at, life: 340, size: 1.35, angle: seat, core: '#ffffff', tint: '#2fc7a0' });
+        this.effects.add({ shape: 'star', at, life: 190, size: .72, angle: seat, core: '#ffffff', tint: fighter.sword.light[1] });
+        this.sparks(at, fighter.sword.light[1], Math.PI * .75, 12);
+        this.effects.under({ shape: 'puff', at: [x - .3, .15, z], life: 420, size: .34, fly: [-2.6, .6], drag: 5, core: '#fff6df', tint: '#dcbf94' });
+        this.words.held(fighter.head);
+      }
+    });
+  }
+  private fall() {
+    this.boss = 'down'; this.strike = null; this.session.resume(striking);
+    this.foe.jolt(.7, 150, 1, () => this.foe.play('defeat', moment => { if (moment === 'recover') { this.form = 0; this.stage.phase(0); } }));
+  }
+
+  // ── 其他傷害來源 ──
+  /** 雪乃的反擊：冰刺從她那邊射到首領身上。 */
+  private volley(seat: number, points: number) {
+    const [x, y, z] = this.foe.where('face'), contact: Contact = { x: x - .3, y: y + .2, z, angle: .15 }, fighter = this.fighters[seat]!, from = fighter.chest;
+    for (let i = 0; i < 5; i++) { const to = [x - .5 + .22 * i, y - .6 + .38 * i] as const, dx = to[0] - from[0], dy = to[1] - from[1], angle = Math.atan2(dy, dx), long = Math.hypot(dx, dy); this.effects.add({ shape: 'cut', at: [from[0] + dx * .6, from[1] + dy * .6, z + .1], life: 260 + 26 * i, size: .055, long: long * .4 / .055, angle, core: '#ffffff', tint: '#35a9f2' }); this.effects.add({ shape: 'shard', at: [to[0], to[1], z + .1], life: 620, size: .15, fly: [1.6 - i * .9, 3.2], fall: 13, spin: 6, angle: i, core: '#e9fbff', tint: '#4bb6ef' }); }
+    this.hit(seat, 3, points, contact, false, 0);
+    this.words.tally(1, fighter.head, this.tint(seat), seat);
+  }
+  /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
+  private together(points: number) {
+    const [x, y, z] = this.foe.where('face');
+    this.fighters.forEach(({ sword, down }, seat) => { if (!down) this.effects.add({ shape: 'cut', at: [x, y + .1, z + .1], life: 420, wait: seat * 28, size: .13, long: 26, angle: .5 + seat * .72, core: '#ffffff', tint: sword.light[1] }); });
+    this.effects.hush(.9, 320, this.stage.screen(x, y, z), '#ffffff');
+    this.effects.add({ shape: 'rays', at: [x, y, z], life: 300, size: 3.6, angle: 0, core: '#ffffff', tint: '#ffd84a' });
+    this.sparks([x, y, z], '#ffd84a', 0, 26);
+    this.stage.shake(1.2, .5); this.foe.jolt(.6, 0, 1);
+    this.words.damage(points, [x + .3, y + .5, z], { mine: true, heat: 5 });
+  }
+  /** 焰華的爆炎斬：火柱從首領腳下竄起。 */
+  private flames(seat: number) {
+    const [x, , z] = this.foe.where('face');
+    for (let i = 0; i < 16; i++) { const s = (i % 8) / 3.5 - 1; this.effects.add({ shape: i % 3 ? 'spark' : 'puff', at: [x + s * 1.5, .2 + .3 * (i % 3), z + .1], life: 460 + 40 * (i % 5), wait: 16 * (i % 8), size: i % 3 ? .13 : .42, long: 5, fly: [s * .8, 6 + 1.2 * (i % 4)], drag: 1.6, angle: i % 3 ? undefined : i, core: '#fff2b0', tint: i % 2 ? '#ff7a1c' : '#d42a12' }); }
+    this.words.shout(heroes[this.setup.seats[seat]!.hero].active + '！', 'good');
+  }
+  private aura([x, y, z]: readonly [number, number, number], core: string, tint: string, size: number) {
+    this.effects.add({ shape: 'ring', at: [x, y, z + .1], life: 420, size: size * 1.25, core, tint });
+    this.effects.under({ shape: 'star', at: [x, y, z], life: 300, size: size * 1.3, angle: .4, core, tint });
+    for (let i = 0; i < 10; i++) this.effects.add({ shape: 'spark', at: [x + Math.cos(i * 2.4) * size * .6, y - size * .5 + (i % 4) * .2, z + .1], life: 420 + 40 * (i % 4), wait: 18 * i, size: .045, long: 6, fly: [0, 2.6 + .5 * (i % 3)], drag: 1.5, core, tint });
+  }
+  private sparks([x, y, z]: readonly [number, number, number], tint: string, way: number, n: number) {
+    for (let i = 0; i < n; i++) { const s = (i * .618034 % 1) * 2 - 1, a = way + s * 1.1, fast = 4 + 5 * Math.abs(Math.sin(i * 7.7)); this.effects.add({ shape: 'spark', at: [x, y, z + .05], life: 260 + 160 * Math.abs(s), size: .05, long: 7, fly: [Math.cos(a) * fast, Math.sin(a) * fast + 1], fall: 8, drag: 3, core: '#ffffff', tint }); }
+  }
+  /** 牌陣被震碎：牌片從首領背上飛散。 */
+  private debris() {
+    const [x, y, z] = this.foe.where('core');
+    for (let i = 0; i < 18; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'shard', at: [x + s, y, z + .1], life: 800 + 200 * Math.abs(s), wait: 60, size: .16, fly: [s * 6, 5 + 3 * Math.abs(Math.sin(i * 3.3))], fall: 13, drag: .7, angle: i, spin: 10 * s, core: '#ffe9d8', tint: tints[i % 4]! }); }
+  }
+  private dust(x: number, z: number, n: number) { for (let i = 0; i < n; i++) { const s = i / (n - 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x + s * 2.4, .25, z + .1], life: 560 + 60 * (i % 3), size: .5 + .16 * (i % 3), fly: [s * 6, 1.3], drag: 4, angle: i, core: '#fff6df', tint: '#dcbf94' }); } }
+
+  dispose() {
+    this.words.dispose();
+    for (const { standee } of this.fighters) this.stage.dismiss(standee);
+    this.foe.dispose();
+  }
+}

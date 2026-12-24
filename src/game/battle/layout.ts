@@ -14,6 +14,8 @@ export interface Frame { readonly width: number; readonly height: number; readon
 
 const ratio = 52 / 44, rope = 14, sideButtons = 82;
 export const railHeight = 34;
+/** 角色腳底離手牌區上緣多遠（介面像素），留一點地面放影子。 */
+export const footGap = 9;
 
 /** slots 是防禦框的格數。牌比格子少時也要留出整個框，才看得到還空幾格。 */
 export function layoutHand(count: number, slots: number, frame: Frame): HandLayout {

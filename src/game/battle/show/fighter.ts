@@ -1,0 +1,194 @@
+import type { Stage } from '../../stage/stage';
+import type { Standee } from '../../stage/standee';
+import type { Effects, Ribbon, RibbonLook } from '../../stage/effects/effects';
+import type { SwordArt } from '../../puppet/types';
+import { actions } from '../../puppet/actions';
+import { type Beat, type Blow, choreograph, hitOf, windup } from './choreo';
+import type { Body } from './flat';
+import type { Perch, Station } from './spots';
+
+/** 打中的那一刻：在哪裡、往哪個方向揮。 */
+export interface Contact { readonly x: number; readonly y: number; readonly z: number; readonly angle: number }
+export interface Orders {
+  /** 每一刀打中時呼叫，n 是第幾刀。姿勢已經到位，還沒畫出來。 */
+  struck(n: number, contact: Contact): void;
+  /** 這一刀的劍光要多大。 */
+  look(n: number): readonly RibbonLook[];
+}
+interface Leg { readonly from: number; readonly to: number; readonly x: number; readonly z: number; readonly lift: number; readonly hop: number }
+interface Plan { readonly beats: readonly Beat[]; readonly orders: Orders | null; next: number; done: number; time: number; legs: Leg[] }
+
+/** 每次最多往前算幾毫秒。劍光照這個間隔取樣，畫面再慢，路徑也一樣圓。 */
+const grain = 4;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * 場上的一個人。揮劍到命中照規則時間走，命中那一格一定對得上；收招、跳回來、待機照畫面時間走。
+ * 所以規則時間停住時，揮到一半的劍也停住，已經打完的人照樣能跑回原位。
+ */
+export class Fighter {
+  readonly standee: Standee;
+  x = 0; z = 0; lift = 0;
+  home: Station;
+  perch: Perch;
+  /** 首領站的 x。 */
+  foe = 0;
+  down = false;
+  private plan: Plan | null = null;
+  /** 跑回原位：從哪裡、花多久。 */
+  private back: { readonly x: number; readonly z: number; readonly lift: number; wait: number; past: number; readonly walk: boolean } | null = null;
+  private ribbons: Ribbon[] = [];
+
+  constructor(private readonly stage: Stage, private readonly effects: Effects, readonly body: Body, readonly sword: SwordArt, home: Station, perch: Perch) {
+    this.home = home; this.perch = perch;
+    this.standee = stage.stand(body.standing(home.tall));
+    // 鏡位還沒確定，先隨便站，等 `settle()`。
+    this.put();
+  }
+  /** 直接站到自己的位置。 */
+  settle() { this.x = this.stage.across(this.home.across, this.home.z); this.z = this.home.z; this.lift = 0; this.back = null; this.put(); }
+  /** 正在照規則時間揮劍。 */
+  get busy() { return this.plan !== null; }
+  get acting() { return this.plan !== null || this.back !== null; }
+  /** 頭頂在哪裡。 */
+  get head(): readonly [x: number, y: number, z: number] { return [this.x, this.lift + this.home.tall * 1.02, this.z]; }
+  get chest(): readonly [x: number, y: number, z: number] { return [this.x + .1, this.lift + this.home.tall * .52, this.z]; }
+
+  /** 換站位，自己跑過去。 */
+  move(home: Station, perch: Perch) {
+    if (home === this.home) return;
+    this.home = home; this.perch = perch;
+    if (this.down || this.acting) return;
+    this.body.play('dash', { ms: 300 });
+    this.back = { x: this.x, z: this.z, lift: 0, wait: 0, past: 0, walk: true };
+  }
+
+  /** 照每一刀的命中時刻衝上去打。now 是規則時間。 */
+  attack(now: number, blows: readonly Blow[], orders: Orders) {
+    if (this.down || !blows.length) return;
+    this.finish();
+    const { x, z, lift } = this.perch, to = this.foe + x, away = Math.hypot(this.x - to, this.lift - lift) > .4, beats = choreograph(now, blows, away), legs: Leg[] = [];
+    for (const beat of beats) {
+      if (beat.rush) legs.push({ from: beat.from, to: beat.to + 22, x: to, z, lift, hop: 0 });
+      else if (beat.hop) legs.push({ from: beat.from, to: beat.to, x: to + .35, z, lift, hop: beat.hop });
+      // 每一刀往前踏一點，連打時不會像釘在原地
+      else if (beat.blow) legs.push({ from: beat.from, to: beat.to, x: to + (beat.blow % 2 ? .3 : 0), z, lift, hop: 0 });
+    }
+    if (away && !beats[0]!.rush) { this.x = to; this.z = z; this.lift = lift; }
+    this.back = null;
+    this.plan = { beats, orders, next: 0, done: 0, time: now, legs };
+  }
+  /** 在第 at 毫秒剛好架住。 */
+  guard(now: number, at: number) {
+    if (this.down) return;
+    this.finish();
+    const block = hitOf('guard'), from = Math.max(now, at - block);
+    this.plan = { beats: [{ from, to: at, play: 'guard', clock: done => block * done }], orders: null, next: 0, done: 0, time: now, legs: [] };
+  }
+  /** 站在原地揮一刀，第 at 毫秒揮到底。反擊和合力攻擊用。 */
+  sweep(now: number, at: number) {
+    if (this.down) return;
+    this.finish();
+    this.plan = { beats: [{ from: Math.max(now, at - 170), to: at, play: 'slash', clock: windup('slash', 102) }], orders: null, next: 0, done: 0, time: now, legs: [] };
+  }
+  hurt(dead: boolean) {
+    this.finish();
+    if (this.down) return;
+    this.down = dead;
+    this.body.play(dead ? 'fall' : 'hurt');
+  }
+  /** 站起來、回到原位待機。 */
+  rise() { if (this.down) { this.down = false; this.body.play('idle'); } }
+  cheer() { this.finish(); if (!this.down) { this.body.play('win'); } }
+  /** 在原地做一個動作。 */
+  pose(id: string, ms?: number) { if (!this.down && !this.busy) this.body.play(id, { ms }); }
+  /** 最後一刀打完後多久開始跳回去。 */
+  retreat(wait: number) { if (Math.abs(this.x - this.stage.across(this.home.across, this.home.z)) > .05 || this.lift > 0) this.back = { x: this.x, z: this.z, lift: this.lift, wait, past: 0, walk: false }; }
+  /** 不等了，照規則已經輪到下一件事。 */
+  finish() { this.plan = null; this.close(); }
+
+  /** rule 是現在的規則時間，ms 是過了多少畫面時間。 */
+  update(rule: number, ms: number) {
+    if (this.plan) this.follow(this.plan, rule);
+    else {
+      this.body.player.advance(ms);
+      if (this.back) this.leave(this.back, ms);
+    }
+    this.body.follow(this.stage);
+    this.body.draw();
+    this.put();
+    for (const ribbon of this.ribbons) ribbon.draw(this.effects.now, false);
+  }
+
+  private follow(plan: Plan, rule: number) {
+    const { player } = this.body;
+    for (;;) {
+      const beat = plan.beats[plan.next];
+      if (!beat) { this.plan = null; return; }
+      if (plan.time < beat.from) { const to = Math.min(rule, beat.from); player.advance(to - plan.time); plan.time = to; if (to < beat.from) return; }
+      if (plan.done === 0 && beat.play) { this.body.play(beat.play, { on: this.rest }); if (beat.blow !== undefined && plan.orders) this.ribbons = plan.orders.look(beat.blow).map(look => this.effects.ribbon(look, this.z + .05)); }
+      // done 從 1 起算，0 代表這一段還沒開始
+      let past = plan.done ? plan.done - 1 : 0, clock = beat.clock(past);
+      if (!plan.done) plan.done = 1;
+      const span = beat.to - beat.from, until = span <= 0 ? 1 : Math.min(1, (rule - beat.from) / span), each = span <= 0 ? .04 : grain / span;
+      while (past < until) {
+        past = Math.min(until, past + each);
+        const next = beat.clock(past);
+        player.advance(next - clock); clock = next;
+        plan.time = beat.from + span * past;
+        this.walk(plan);
+        this.trace();
+      }
+      plan.done = 1 + past;
+      if (past < 1) return;
+      plan.next++; plan.done = 0;
+      if (beat.blow !== undefined && plan.orders) this.land(beat.blow, plan.orders);
+      if (rule <= plan.time && plan.next < plan.beats.length) return;
+    }
+  }
+
+  /** 照時間走到首領面前。 */
+  private walk({ legs, time }: Plan) {
+    const leg = legs.find(({ from, to }) => time > from && time <= to) ?? null;
+    if (!leg) return;
+    if (this.leg !== leg) { this.leg = leg; this.start = [this.x, this.z, this.lift]; }
+    const t = (time - leg.from) / (leg.to - leg.from), k = leg.hop ? smooth(Math.min(1, t * 1.25)) : 1 - (1 - t) ** 2, [x, z, lift] = this.start;
+    this.x = x + (leg.x - x) * k; this.z = z + (leg.z - z) * k;
+    // 跳得快、落得更快，劍和人一起砸下去
+    const arc = t < .55 ? 1 - (1 - t / .55) ** 2 : 1 - ((t - .55) / .45) ** 2.4;
+    this.lift = lift + (leg.lift - lift) * k + leg.hop * arc;
+  }
+  /** 動作播完、又沒有要跑回去：回到待機。 */
+  private readonly rest = (moment: string) => { if (moment === 'end' && !this.plan && !this.back && !this.down) this.body.play('idle'); };
+  private leg: Leg | null = null;
+  private start: readonly [number, number, number] = [0, 0, 0];
+
+  private trace() {
+    if (!this.ribbons.length || !this.body.player.swinging) return;
+    this.sample(0);
+  }
+  private sample(ago: number) {
+    const edge = this.body.edge(ago);
+    if (edge) for (const ribbon of this.ribbons) ribbon.push([this.x + edge.from[0], this.lift + edge.from[1]], [this.x + edge.tip[0], this.lift + edge.tip[1]]);
+  }
+
+  /** 命中：劍光馬上掃完整刀，停頓時劍還停在打中的地方。 */
+  private land(n: number, orders: Orders) {
+    const edge = this.body.edge()!, before = this.body.edge(5) ?? edge, angle = Math.atan2(edge.tip[1] - before.tip[1], edge.tip[0] - before.tip[0]);
+    const action = actions.get(this.body.player.action)!, hit = hitOf(action.id);
+    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 6) this.sample(-ms);
+    this.close();
+    const k = .82, x = this.x + edge.from[0] + (edge.tip[0] - edge.from[0]) * k, y = this.lift + edge.from[1] + (edge.tip[1] - edge.from[1]) * k;
+    orders.struck(n, { x, y: Math.max(.35, y), z: this.z, angle });
+  }
+  private close() { for (const ribbon of this.ribbons) ribbon.draw(this.effects.now, true); this.ribbons = []; }
+
+  private leave(back: NonNullable<Fighter['back']>, ms: number) {
+    if (back.wait > 0) { back.wait -= ms; if (back.wait > 0) return; this.body.play('back'); ms = -back.wait; back.wait = 0; }
+    back.past += ms;
+    const to = this.stage.across(this.home.across, this.home.z), [from, until] = back.walk ? [120, 300] : [100, 345], t = Math.min(1, Math.max(0, (back.past - from) / (until - from)));
+    this.x = back.x + (to - back.x) * t; this.z = back.z + (this.home.z - back.z) * t; this.lift = back.lift * (1 - t) + (back.lift ? .5 * Math.sin(Math.PI * t) : 0);
+    if (t >= 1) { this.back = null; this.lift = 0; if (back.walk) this.body.play('idle'); }
+  }
+  private put() { this.standee.place(this.x, this.z, this.lift); }
+}
