@@ -51,6 +51,10 @@ export type Command =
   | { kind: 'takeover' | 'delegate'; seat: number }
   /** 只剩電腦隊友等待援護時，保留援護讓他們收招。 */
   | { kind: 'keep-aid' }
+  /**
+   * 換波與重試一律由外面下指令，自動戰鬥也一樣，推進時間不會自己換波。自動戰鬥在 end 之後下 next，
+   * 有人倒下時會以 fallen 拒絕，這時停下來讓玩家選重試或回港。
+   */
   | { kind: 'next' | 'retry' }
   | { kind: 'auto-follow'; on: boolean };
 export type TimedCommand = Command & { at: number };
