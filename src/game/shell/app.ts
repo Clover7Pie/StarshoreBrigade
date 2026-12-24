@@ -1,5 +1,7 @@
 import { type Group, Group as Layer } from 'three';
 import { audio } from '../audio';
+import { applySettings } from './apply-settings';
+import { settings } from './settings';
 import { disposeTree, type ResourceScope } from '../stage/resources';
 import { Stage } from '../stage/stage';
 import { Loading } from '../ui/loading';
@@ -29,6 +31,7 @@ export class App {
 
   constructor(private readonly ui: HTMLElement, canvas: HTMLCanvasElement, private readonly loading: Loading, private readonly device: Device) {
     this.stage = new Stage(canvas, device.textures, device.calm);
+    applySettings(settings, this.stage, document.documentElement);
     this.nav.onChange(() => void this.sync());
     addEventListener('keydown', event => { this.keyboard = true; if (event.key === 'Escape') this.nav.back(); });
     addEventListener('pointerdown', () => { this.keyboard = false; if (this.busy) this.stage.hurry(); });

@@ -1,0 +1,67 @@
+/* 設定與進度轉移。顏色、節奏取自 tokens.css，牌子與主按鈕取自 components.css。 */
+.setting .sheet, .moving .sheet { width: min(680px, 100% - var(--sl) - var(--sr)); max-height: calc(100dvh / var(--u, 1) - 40px); padding: 36px 28px 16px 30px; }
+.setting .sheet { height: 322px; }
+.setting .sheet-body, .moving .sheet-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; line-height: 1.35; }
+.settings { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0 18px; }
+.set-tabs { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.set-tabs button.plate { min-height: 48px; min-width: 104px; flex: none; }
+.set-tabs .plate-row, .set-more .plate-row { padding: 0 14px; }
+.set-pages { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.set-page { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.set-problem { grid-column: 1 / -1; color: var(--hurt-lo); font-size: var(--t-body); font-weight: var(--w-heavy); }
+
+.set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 52px; padding-bottom: 8px; border-bottom: 2px solid #c9b183; }
+.set-name { display: flex; align-items: center; gap: 8px; font-weight: var(--w-heavy); white-space: nowrap; }
+.set-name > .ic { font-size: 26px; color: var(--enamel); --cut: var(--sail); }
+.set-name small { display: block; font-size: var(--t-body); font-weight: var(--w-body); color: #6b5a3a; }
+.set-choice { display: flex; gap: 4px; }
+.set-choice button.plate { min-height: 46px; min-width: 56px; --slant: 8px; }
+.set-choice button.plate > span { padding: 0 13px; font-weight: var(--w-heavy); white-space: nowrap; }
+.settings button.plate.on, .move button.plate.on { color: var(--ink); }
+
+/* 滑桿：黃銅槽、舵輪色的圓把手，整條 46 高好按。 */
+.set-slide { flex: 1; min-width: 190px; max-width: 300px; display: flex; align-items: center; gap: 10px; }
+.set-slide output { width: 2.2em; text-align: right; font-size: 18px; font-weight: var(--w-heavy); }
+.set-slide input { flex: 1; min-width: 0; height: 46px; margin: 0; appearance: none; -webkit-appearance: none; background: none; touch-action: none; cursor: pointer; }
+.set-slide input::-webkit-slider-runnable-track { height: 16px; border: 3px solid var(--ink); border-radius: 0; background: linear-gradient(90deg, var(--brass) var(--fill, 0%), #cdbb93 var(--fill, 0%)); box-sizing: border-box; transform: skewX(-20deg); }
+.set-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--brass); background: radial-gradient(var(--brass-hi) 0 4px, var(--enamel) 5px, var(--enamel-lo)); box-shadow: 0 0 0 2px var(--ink), 0 3px 3px 2px #0a103866; transform: skewX(20deg); }
+.set-slide input::-moz-range-track { height: 16px; border: 3px solid var(--ink); background: #cdbb93; box-sizing: border-box; }
+.set-slide input::-moz-range-progress { height: 10px; background: var(--brass); }
+.set-slide input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 4px solid var(--brass); background: var(--enamel); }
+.set-slide input:focus-visible { outline: 3px solid var(--enamel); outline-offset: 0; }
+.settings.muted .set-slide { opacity: .45; }
+.set-mute { align-self: flex-end; min-width: 150px; min-height: 46px; }
+
+/* 進度 */
+.set-save { height: 100%; box-sizing: border-box; }
+.set-more { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.set-more button.plate { min-height: 46px; }
+.previewing .set-tabs, .previewing .set-more { display: none; }
+.previewing .settings { grid-template-columns: minmax(0, 1fr); }
+.move { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.move-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.move button.move-big { min-height: 108px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 10px; }
+.move-big .ic { font-size: 34px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.move-big b { font-size: var(--t-title); font-weight: var(--w-heavy); white-space: nowrap; }
+.move-big small { font-size: var(--t-body); white-space: nowrap; }
+.move-status { font-size: var(--t-body); font-weight: var(--w-heavy); color: var(--safe-lo); }
+.move-status:empty { display: none; }
+.move-status.bad { color: var(--hurt-lo); }
+.move-preview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.move-verdict { padding: 4px 16px; text-align: center; font-weight: var(--w-heavy); color: var(--sail); background: var(--enamel-lo); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.move-verdict[data-tone=more] { background: var(--safe-lo); }
+.move-verdict[data-tone=less], .move-verdict[data-tone=mixed] { background: var(--hurt-lo); }
+.move-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.move-scroll:focus-visible { outline: 3px solid var(--enamel); outline-offset: -3px; }
+.move table { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+.move th, .move td { padding: 3px 6px; text-align: left; border-bottom: 1px solid #c9b183; }
+.move thead th { position: sticky; top: 0; background: var(--sail-lo); font-weight: var(--w-heavy); }
+.move thead th + th { width: 37%; }
+.move tbody th { font-weight: var(--w-heavy); color: var(--enamel); }
+.move td.more { font-weight: var(--w-heavy); background: #ffe39a; }
+.move td i { margin-left: 6px; padding: 0 5px; font-size: var(--t-body); font-style: normal; white-space: nowrap; color: var(--sail); background: var(--go-lo); }
+.move-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 0 4px; }
+.move-foot button.plate { min-height: 46px; min-width: 120px; }
+.move-foot .go { min-height: 48px; min-width: 200px; font-size: var(--t-title); }
+.moving .sheet.previewing, .setting .sheet.previewing { height: calc(100dvh / var(--u, 1) - 40px); }
+.moving .sheet { min-height: 230px; }
