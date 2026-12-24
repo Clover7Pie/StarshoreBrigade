@@ -3,6 +3,7 @@ import { disposeTree, type ResourceScope } from '../stage/resources';
 import { Stage } from '../stage/stage';
 import { Loading } from '../ui/loading';
 import { screens, sets } from './catalog';
+import { CodeMissing } from './collect';
 import type { Device } from './device';
 import { Navigator } from './navigator';
 import type { ScreenContext, ScreenDef, ScreenView } from './types';
@@ -22,6 +23,7 @@ export class App {
   private scene: Opened | null = null;
   private panels: Opened[] = [];
   private busy = false;
+  private failed = false;
   private keyboard = false;
 
   constructor(private readonly ui: HTMLElement, canvas: HTMLCanvasElement, private readonly loading: Loading, private readonly device: Device) {
@@ -37,11 +39,14 @@ export class App {
     this.busy = true;
     try {
       while (await this.step());
+      // 重試走的不一定是會收起遮罩的那條路（同場景換頁、開面板），成功了就統一在這裡收。
+      if (this.failed) { this.failed = false; this.loading.hide(); }
       document.documentElement.dataset.screen = this.nav.path.at(-1);
       document.title = `${(this.panels.at(-1) ?? this.scene)!.def.name} · 星岸破魔團`;
     } catch (error) {
       console.error(error);
-      this.loading.fail(() => void this.sync());
+      this.failed = true;
+      this.loading.fail(() => { if (error instanceof CodeMissing && navigator.onLine) location.reload(); else void this.sync(); });
     } finally { this.busy = false; }
   }
 
@@ -63,6 +68,8 @@ export class App {
     const keep = same ? this.panels.findIndex((panel, i) => panel.def.id !== wanted[i]) : 0;
     if (keep >= 0 && this.panels.length > keep) { this.close(this.panels.pop()!); this.focus(); return true; }
     if (!same) { await this.enter(scene); return true; }
+    // 換頁失敗後又回到原本的畫面：把離開到一半的畫面放回來。
+    if (this.scene!.root.dataset.state === 'leaving') this.reveal(this.scene!);
     const next = wanted[this.panels.length];
     if (!next) return false;
     const panel = await this.build(screens.get(next)!);
@@ -76,7 +83,7 @@ export class App {
     const from = this.scene, view = def.view;
     if (!view) throw Error(`畫面 ${def.id} 沒有指定 3D 場景`);
     const walking = from !== null && this.stage.current === view.set;
-    if (from) { from.root.inert = true; from.root.dataset.state = 'leaving'; from.view.leave?.(); }
+    if (from && from.root.dataset.state !== 'leaving') { from.root.inert = true; from.root.dataset.state = 'leaving'; from.view.leave?.(); }
     if (!walking) {
       await this.loading.show(from !== null);
       if (from) { this.close(from); this.scene = null; }

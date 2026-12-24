@@ -17,7 +17,11 @@ export function collect<T extends Collected>(what: string, modules: Readonly<Rec
   return all;
 }
 
+/** 延後載入的程式沒拿到。有些瀏覽器會記住失敗，同一頁再試也沒用，要重新整理。 */
+export class CodeMissing extends Error {}
+
 /** 需要時才載入的內容（劇本、首領）：資料夾名稱就是代號。 */
 export function collectLazy<T>(modules: Readonly<Record<string, () => Promise<T>>>): ReadonlyMap<string, () => Promise<T>> {
-  return new Map(Object.entries(modules).map(([path, load]) => [path.split('/').at(-2)!, load]));
+  return new Map(Object.entries(modules).map(([path, load]) =>
+    [path.split('/').at(-2)!, () => load().catch(cause => { throw new CodeMissing('程式沒載到：' + path, { cause }); })]));
 }

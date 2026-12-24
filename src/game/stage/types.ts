@@ -14,7 +14,7 @@ export interface StageSet {
   readonly shots: Readonly<Record<string, Shot>>;
   /** 鍵是「從>到」。 */
   readonly walks?: Readonly<Record<string, Walk>>;
-  /** 進場：第一格畫面之前呼叫，只畫一次的東西（例如影子）在這裡做。 */
+  /** 進場：第一格畫面之前呼叫，只畫一次的東西（例如影子）在這裡做。顯示卡資源被系統收回又還回來時會再呼叫一次。 */
   enter?(renderer: WebGLRenderer): void;
   /** 每格呼叫一次。`time` 是累計秒數，切到背景時不會跳。 */
   update?(time: number, delta: number, camera: PerspectiveCamera): void;

@@ -27,7 +27,8 @@ export class Stage {
     document.addEventListener('visibilitychange', visibility);
     // 系統收回繪圖資源時先停，還回來後 three 會自行重建。
     canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.hold('lost'); });
-    canvas.addEventListener('webglcontextrestored', () => this.resume('lost'));
+    // 只在進場畫一次的東西（例如影子）內容已經不見，要再畫一次。
+    canvas.addEventListener('webglcontextrestored', () => { this.set?.body.enter?.(this.renderer); this.resume('lost'); });
     visibility();
     this.run();
   }

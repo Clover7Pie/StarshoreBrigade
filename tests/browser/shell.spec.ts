@@ -176,6 +176,76 @@ test('素材載入失敗可以重試', async ({ page, site }) => {
   await arrived(page, 'title');
 });
 
+test('走回標題時斷線，重試或改回港口都能繼續玩', async ({ page, site }) => {
+  // 圖片會留在瀏覽器的記憶體裡，攔網路攔不到，改成讓圖片網址失效。
+  await page.addInitScript(() => {
+    const { set, get } = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', { get, set(url: string) { set!.call(this, 'offline' in window ? url + '.missing' : url); } });
+  });
+  const network = (on: boolean) => page.evaluate(on => { if (on) delete (window as { offline?: true }).offline; else Object.assign(window, { offline: true }); }, on);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  const retry = page.getByRole('button', { name: '再試一次' }), loading = page.locator('#loading');
+
+  await network(false);
+  await page.goBack();
+  await expect(retry).toBeVisible();
+  // 沒有重試，直接用瀏覽器的下一頁回到港口
+  await page.goForward();
+  await arrived(page, 'port');
+  await expect(loading).toBeHidden();
+  await expect(page.locator('.screen[data-state=shown]')).toHaveCount(1);
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
+  await page.goBack();
+  await arrived(page, 'port');
+
+  await page.goBack();
+  await expect(retry).toBeVisible();
+  await network(true);
+  await retry.click();
+  await arrived(page, 'title');
+  await expect(loading).toBeHidden();
+  await expect(page.locator('.screen')).toHaveCount(1);
+  await expectTidy(page);
+});
+
+test('場景程式沒載到時，重試會重新整理再載入', async ({ page, site }) => {
+  let broken = true;
+  await page.route(/\/set-[\w-]+\.js$/, route => broken ? route.abort() : route.continue());
+  await page.goto(site);
+  const retry = page.getByRole('button', { name: '再試一次' });
+  await expect(retry).toBeVisible();
+  broken = false;
+  await retry.click();
+  await arrived(page, 'title');
+});
+
+test('顯示卡資源被收回又還回來，影子重畫、畫面繼續動', async ({ page, site }) => {
+  await page.goto(site);
+  await arrived(page, 'title');
+  const drawn = await page.evaluate(async () => {
+    const { stage } = (window as unknown as { starshore: { stage: { set: { body: { enter(renderer: unknown): void } } } } }).starshore;
+    const { body } = stage.set, enter = body.enter, canvas = document.querySelector('canvas')!;
+    let count = 0;
+    body.enter = renderer => { count++; enter(renderer); };
+    const tool = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const heard = (name: string) => new Promise(done => canvas.addEventListener(name, done, { once: true }));
+    const lost = heard('webglcontextlost');
+    tool.loseContext(); await lost;
+    await new Promise(done => setTimeout(done, 50));
+    const back = heard('webglcontextrestored');
+    tool.restoreContext(); await back;
+    return count;
+  });
+  expect(drawn).toBe(1);
+  const { time, paused } = await stats(page);
+  expect(paused).toBe(false);
+  await expect.poll(async () => (await stats(page)).time).toBeGreaterThan(time);
+});
+
 test('很窄的手機上按鈕不互相蓋住', async ({ page, site }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto(site);

@@ -35,10 +35,10 @@ for (const kind of readdirSync('src/assets', { withFileTypes: true })) {
     });
   }
 }
-// 舊版港口插圖不在 src/assets，單獨登記；票 51 移除舊頁面時一起刪掉。
+// 舊版港口插圖不在 src/assets，單獨登記。README 只寫是專案的概念圖，來源待專案擁有者確認；票 51 移除舊頁面時一起刪掉。
 const legacy = [{ folder: 'legacy/lobby',
   entry: { id: 'legacy/lobby', use: '舊版港口插圖', scene: 'legacy', kind: 'image', files: { full: { file: 'lobby.png' } },
-    source: { kind: 'original', method: '專案概念圖', record: 'README.md' }, license: { name: '專案自製', terms: '專案原有的概念圖，供本遊戲使用與散布' } },
+    source: { kind: 'original', method: '專案概念圖', record: 'README.md' }, license: { name: '專案原有素材', terms: '專案原有的概念圖，來源待專案擁有者確認' } },
   files: [{ name: 'lobby.png', ...stamp('docs/art/lobby.png') }] }];
 const stop = problems => assert(problems.length === 0, '停止發布，素材檢查沒通過：\n' + problems.join('\n'));
 stop(registryProblems([...folders, ...legacy]));
