@@ -4,6 +4,7 @@ import { arrived, expect, stats, test } from './shell-site';
 
 interface ReefStage {
   quality: string; calm: boolean; readonly level: string;
+  readonly set: { readonly body: { readonly scene: { readonly children: readonly { readonly isGroup?: boolean; visible: boolean }[] } } };
   phase(form: number, seconds: number): void; eclipse(amount: number | null, seconds: number): void;
   push(to: { to: [number, number, number]; by?: number; seconds?: number; hold?: number }): void; home(seconds?: number): void;
   shake(power: number, seconds?: number): void; flash(power?: number, seconds?: number): void; footing(line: number | null): void;
@@ -23,7 +24,10 @@ async function open(page: Page, site: string) {
   // 雲端沒有顯示卡會自動降畫質，先固定下來，比對才有意義。
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('.battle')!.style.visibility = 'hidden';
-    (window as unknown as Reef).starshore.stage.quality = 'low';
+    const { stage } = (window as unknown as Reef).starshore;
+    stage.quality = 'low';
+    // 場上的人、首領和特效會動，量場景時先收起來。場景本身都是網格，群組只有演員和畫面自己的東西。
+    for (const item of stage.set.body.scene.children) if (item.isGroup) item.visible = false;
   });
 }
 const act = <T>(page: Page, run: (stage: ReefStage) => T) => page.evaluate(source => (0, eval)(`(${source})`)((window as unknown as Reef).starshore.stage) as T, run.toString());

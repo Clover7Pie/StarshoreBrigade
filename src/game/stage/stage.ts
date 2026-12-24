@@ -32,6 +32,8 @@ export class Stage {
   /** 腳底線被設過幾次，拿來認出是誰設的。 */
   private footed = 0;
   private burst: { mesh: Mesh<PlaneGeometry, ShaderMaterial>; power: number; left: number; seconds: number } | null = null;
+  private readonly point = new Vector3();
+  private readonly before = new Set<(ms: number) => void>();
   /** 最近的每格間隔（毫秒），給測速用。 */
   readonly frames: number[] = [];
 
@@ -85,6 +87,7 @@ export class Stage {
     body.enter?.(this.renderer);
     body.update?.(this.time, 0, this.camera);
     this.refresh();
+    this.spark();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
     this.slow.restart();
@@ -104,6 +107,9 @@ export class Stage {
 
   /** 玩家在鏡頭移動時又點了一下：快轉到底。 */
   hurry() { if (this.walk) this.walk.time = Math.max(this.walk.time, this.walk.spec.seconds * .82); }
+
+  /** 每格畫面更新之前呼叫，ms 是過了幾毫秒；停住時不呼叫。在這裡改的東西和網頁介面會在同一格出現。傳回取消用的函式。 */
+  onFrame(run: (ms: number) => void): () => void { this.before.add(run); return () => this.before.delete(run); }
 
   /** 在目前場景裡開一個群組放東西。 */
   layer(): Group { const group = new Group(); this.need().body.scene.add(group); return group; }
@@ -126,7 +132,13 @@ export class Stage {
   /** 整個畫面閃一下。簡化演出時不閃。 */
   flash(power = .6, seconds = .18, color: string | Color = '#ffffff') {
     if (this.rig.calm || !this.set) return;
-    if (!this.burst) {
+    this.spark();
+    this.burst!.mesh.material.uniforms.color!.value.set(color);
+    Object.assign(this.burst!, { power: Math.min(.85, power), left: seconds, seconds });
+  }
+  /** 準備好閃光用的那一片。換鏡位時就先做，第一次閃才不用等著色器。 */
+  private spark() {
+    if (!this.burst && this.set) {
       const mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
         uniforms: { color: { value: new Color() }, power: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending,
         vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
@@ -134,10 +146,9 @@ export class Stage {
       }));
       mesh.frustumCulled = false; mesh.renderOrder = 100;
       this.burst = { mesh, power: 0, left: 0, seconds: 1 };
+      mesh.visible = false;
       this.set.body.scene.add(mesh);
     }
-    this.burst.mesh.material.uniforms.color!.value.set(color);
-    Object.assign(this.burst, { power: Math.min(.85, power), left: seconds, seconds });
   }
 
   // ── 角色與位置 ──
@@ -159,6 +170,13 @@ export class Stage {
   across(fraction: number, z = 0): number {
     const { at, look, fov } = this.base ?? this.find(this.shot);
     return at[0] + (look[0] - at[0]) * (at[2] - z) / (at[2] - look[2]) + (fraction * 2 - 1) * Math.tan(fov * Math.PI / 360) * this.camera.aspect * (at[2] - z);
+  }
+
+  /** 世界座標的一點現在在畫面的哪裡，0～1，左上角是原點。含推近和震動。 */
+  screen(x: number, y: number, z = 0): readonly [x: number, y: number] {
+    this.camera.updateMatrixWorld();
+    const { x: u, y: v } = this.point.set(x, y, z).project(this.camera);
+    return [(u + 1) / 2, (1 - v) / 2];
   }
 
   /** 停止繪圖。每個理由分開記，全部解除才繼續，時間也從停下的地方接著走。 */
@@ -261,6 +279,7 @@ export class Stage {
     this.last = now;
     this.frames.push(gap);
     if (this.frames.length > 240) this.frames.shift();
+    for (const run of [...this.before]) run(delta * 1000);
     if (!this.set) return;
     if (this.wanted === 'auto' && this.grade !== 'low' && this.slow.feed(gap)) { this.grade = below(this.grade); this.tune(); }
     const moving = this.rig.step(delta, this.set.body.sway);

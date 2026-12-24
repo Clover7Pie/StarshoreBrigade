@@ -1,0 +1,27 @@
+{
+  "id": "characters/yukino",
+  "use": "雪乃在戰場上暫代的平面小人",
+  "scene": "battle",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 776,
+      "height": 690
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 414,
+      "height": 368
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖的定稿，用 art/effects/make-flat-actors.mjs 去背、縮小後壓縮",
+    "record": "art/characters/yukino/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

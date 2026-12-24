@@ -36,6 +36,8 @@ export class Standee {
   private readonly own: { map: { value: Texture | null }; packed: { value: number }; size: { value: Vector2 }; foot: { value: number }; feet: { value: Vector3 }; facing: { value: number }; soles: { value: [Vector3, Vector3] }; glow: { value: Color }; glowing: { value: number }; fade: { value: number } };
   private readonly live: { scene: Scene; camera: OrthographicCamera; target: WebGLRenderTarget } | null = null;
   private readonly made: Texture | null = null;
+  /** 會動的角色這一格沒有換姿勢，就沿用上次畫好的那張圖，省一次繪圖。大小變了還是會重畫。 */
+  still = false;
 
   constructor(private readonly air: Air, { art, height, width, foot = 0 }: StandeeSpec) {
     let map: Texture;
@@ -99,7 +101,9 @@ export class Standee {
     this.own.soles.value.forEach((spot, i) => { const sole = soles?.[i]; spot.set(sole?.x ?? 0, sole?.lift ?? 0, sole ? 1 : 0); });
     const { scene, camera, target } = this.live, tall = Math.min(1536, Math.max(64, Math.ceil(this.height * scale))), wide = Math.min(2048, Math.ceil(tall * this.width / this.height));
     // 鏡頭推近時大小一直在變，差得多才重新配置。
-    if (tall > target.height * 1.12 || tall < target.height * .7) target.setSize(wide, tall);
+    const grown = tall > target.height * 1.12 || tall < target.height * .7;
+    if (grown) target.setSize(wide, tall);
+    if (this.still && !grown) return;
     const before = renderer.getRenderTarget(), color = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 0);

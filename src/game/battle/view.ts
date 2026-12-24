@@ -10,6 +10,7 @@ import { debugging } from './debug';
 import { Explain } from './explain';
 import { bosses, heroes, standing } from './facts';
 import { Hand } from './hand';
+import { footGap } from './layout';
 import { Mates } from './mates';
 import { PairBook } from './pairs';
 import { Rail } from './rail';
@@ -17,7 +18,7 @@ import { rehearse } from './rehearsal';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
-import { type Actors, footGap, StandIns } from './stand-ins';
+import { loadCast } from './show/cast';
 
 /** 每格花在預先試算配對的時間（毫秒）。留大半格給畫面。 */
 const thinking = 5;
@@ -28,7 +29,7 @@ const askTime = 8000;
 /** 離開援護選牌後多久才收下一個操作（毫秒），擋住連點。 */
 const quietTime = 450;
 
-export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
+export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
   const { setup, resume } = requestedBattle(), { boss } = setup, crew = setup.seats.length;
   // 1P 也能交給電腦，才接手得了任何一席。
   const battle = (resume && resumeBattle(resume).battle) || createBattle({ ...setup, freeControl: true });
@@ -54,7 +55,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   };
 
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
-  const actors: Actors = new StandIns(setup, seat, device.calm), rail = new Rail(setup), banner = new Banner(setup);
+  // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
+  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat }), rail = new Rail(setup), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (open) session.hold('deck'); else session.resume('deck'); });
   const send = (command: Command) => {
@@ -151,7 +153,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   el.classList.toggle('alone', crew < 2);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
-  let form = session.shown.attack.form, staged = form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
+  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
   stage.phase(form, 0);
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
   let askLeft = askTime, asked = false, quiet = 0, aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false;
@@ -161,9 +163,9 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
-    actors.place(hand.layout, el.clientWidth);
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
     stage.footing((hand.layout.rail - footGap) / el.clientHeight);
+    actors.place();
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
@@ -224,7 +226,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan)); }
     foe.render(shown, form);
     banner.render(shown);
-    actors.render(shown, form, seat);
+    actors.render(shown, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
     mates.el.inert = ended && !shown.boss;
@@ -242,7 +244,6 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     el.classList.toggle('aiding', helping !== null);
     // 打贏了就沒有下一招，也不用再守。
     el.classList.toggle('won', ended && !shown.boss);
-    if (form !== staged) { staged = form; stage.phase(form); }
     el.dataset.state = ended ? 'end' : session.holding('cast') ? 'cast' : book.open ? 'pick' : 'wait';
     find('[data-act=hint]').classList.toggle('call', el.dataset.state === 'pick' && idle > 9000 && pick === null);
   };
@@ -291,14 +292,13 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     if (Math.ceil(askLeft / 1000) !== before) hand.dirty = true;
   };
 
-  let request = 0, last = 0;
+  let request = 0, unhook = () => {};
   const timing: number[] = [];
-  const frame = (now: number) => {
-    request = requestAnimationFrame(frame);
-    const gap = Math.min(250, Math.max(0, now - last)), begun = performance.now();
-    last = now;
-    // 轉成直拿、切到背景時，舞台會停：規則時間跟著停，進行中的手勢作廢。
-    if (stage.paused) { hand.abort(); return; }
+  // 轉成直拿、切到背景時，舞台會停：規則時間跟著停，進行中的手勢作廢。
+  const watch = () => { request = requestAnimationFrame(watch); if (stage.paused) hand.abort(); };
+  /** 舞台畫圖之前呼叫，所以牌、數字和場上的動作一定在同一格。 */
+  const frame = (gap: number) => {
+    const begun = performance.now();
     if (cast > 0 && (cast -= gap) <= 0) skipCast();
     session.tick(gap);
     watchAid(gap);
@@ -309,6 +309,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     if (wantHint) giveHint();
     if (!taught && session.shown.wave === 1 && el.dataset.state === 'pick') { taught = true; if (pick === null) notice('點一張牌，再點發亮的牌', status.textContent!); }
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
+    actors.step(gap);
     timing.push(performance.now() - begun);
     if (timing.length > 600) timing.shift();
   };
@@ -325,10 +326,10 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
       return;
     }
     if (foe.showing) { if (event.key === 'Tab') event.preventDefault(); return; }
-    skipCast();
+    skipCast(); actors.hurry();
     if (rescue.seat !== null ? rescue.key(event) : hand.key(event)) event.preventDefault();
   };
-  const press = () => { idle = 0; keyboard = false; skipCast(); };
+  const press = () => { idle = 0; keyboard = false; skipCast(); actors.hurry(); };
   const background = () => { if (document.hidden) hand.abort(); };
 
   return {
@@ -340,13 +341,14 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
       addEventListener('blur', background);
       measure();
       session.start();
-      last = performance.now();
-      request = requestAnimationFrame(frame);
-      if (debugging()) Object.assign(window, { battle: { session, book, hand, rescue, timing, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
+      unhook = stage.onFrame(frame);
+      request = requestAnimationFrame(watch);
+      if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
     },
-    leave() { cancelAnimationFrame(request); hand.abort(); },
+    leave() { cancelAnimationFrame(request); unhook(); hand.abort(); },
     dispose() {
-      cancelAnimationFrame(request);
+      cancelAnimationFrame(request); unhook();
+      actors.dispose();
       clearTimeout(toastTimer);
       explain.hide();
       sizes.disconnect();
