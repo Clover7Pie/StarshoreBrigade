@@ -85,15 +85,16 @@ test('離開畫面就釋放，重進不會越用越多', async ({ page, site }) 
   const first = await count(), empty = await view(page, w => w.starshore.rebuild());
   await arrived(page, 'bosses');
   await expect.poll(count).toEqual(first);
-  // 重建會清掉所有立牌，要在那之前看有沒有留在場上
-  const standing = () => page.evaluate(() => (window as any).starshore.stage.standees.has((window as any).kept));
-  await page.evaluate(() => { (window as any).kept = (window as any).boss.standee; });
-  expect(await standing()).toBe(true);
   await view(page, w => { w.starshore.nav.back(); });
   await arrived(page, 'title');
   expect(await page.evaluate(() => 'boss' in window)).toBe(false);
-  expect(await standing()).toBe(false);
   expect(await view(page, w => w.starshore.rebuild())).toMatchObject({ textures: empty.textures, geometries: empty.geometries });
+});
+
+test('場景還在、只收掉首領時，立牌也會一起撤下', async ({ page, site }) => {
+  await open(page, site);
+  const [before, after] = await page.evaluate(() => { const w = window as any, { standees } = w.starshore.stage, { standee, boss } = w.boss, has = () => standees.has(standee) as boolean, first = has(); boss.dispose(); return [first, has()]; });
+  expect([before, after]).toEqual([true, false]);
 });
 
 test('一般建置沒有首領檢視頁', async () => {
