@@ -34,7 +34,10 @@ export function ground(shoreZ: number, edgeZ: number, terrace: number, look: Sha
         float cloud = smoothstep(.50, .56, fbm(p * vec2(.085, .16) + vec2(time * .018, 3.)));
         vec2 uv = vec2(p.x, p.y - ${centerZ.toFixed(1)}) / ${size.toFixed(1)} + .5;
         vec4 fallen = vWorld.y < 1. && all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.))) ? texture2D(shadeMap, uv) : vec4(0.);
-        c = mix(c, c * shade * 1.25, max(smoothstep(.25, .6, fallen.r) * shadow, cloud * .5 * shadow));
+        // 影子的邊緣放軟，燈柱這種細長的才不會像刮痕
+        for (int i = 0; i < 4; i++) fallen.r += texture2D(shadeMap, uv + (vec2(mod(float(i), 2.), floor(float(i) * .5)) * 2. - 1.) * .0022).r;
+        fallen.r *= .2;
+        c = mix(c, c * shade * 1.25, max(smoothstep(.1, .95, fallen.r) * shadow, cloud * .5 * shadow));
         c = mix(c, c * shade * .8, fallen.g * .75);
         c *= land;
         // 下雨時石板積水，映出天色和漣漪

@@ -22,7 +22,7 @@ import './port.css';
 /** 主將和夥伴多高，公尺。 */
 const tall = 2.4;
 /** 名牌立在建築的哪裡：左右 0～1、離地幾公尺。 */
-const signAt: Readonly<Record<PlaceId, readonly [number, number]>> = { guild: [.42, .15], forge: [.55, .1], codex: [.55, .1], dock: [.72, 2.1] };
+const signAt: Readonly<Record<PlaceId, readonly [number, number]>> = { guild: [.42, .15], forge: [.42, .1], codex: [.68, .1], dock: [.72, 2.1] };
 /** 每個人說到第幾句。離開再回來接著說，不會每次都從第一句開始。 */
 const told = new Map<string, number>();
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

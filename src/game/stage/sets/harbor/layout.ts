@@ -23,7 +23,7 @@ export const props: readonly Card[] = [
   { piece: 'tree', x: 1.7, z: -16.6, wide: 3.4, bend: .06, flip: true }, { piece: 'bent', x: 17.4, z: -14.6, wide: 4.6, bend: .09, flip: true },
   { piece: 'bush', x: -5.2, z: -12.7, wide: 1.6, bend: .02 }, { piece: 'bed', x: -13.4, z: -9.4, wide: 4.2, bend: .02 }, { piece: 'bed', x: 13.6, z: -9.8, wide: 4.2, bend: .02, flip: true },
   { piece: 'cart', x: 12.4, z: -12.6, wide: 2.9 }, { piece: 'crates', x: 8.6, z: -13.2, wide: 1.9 }, { piece: 'bench', x: -11.2, z: -6.2, wide: 2.4 },
-  { piece: 'lamp', x: -5.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: 2.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: -8.6, z: -2.6, wide: .74 }, { piece: 'lamp', x: 8.6, z: -2.6, wide: .74 },
+  { piece: 'lamp', x: -5.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: 2.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: -10.2, z: -2.6, wide: .74 }, { piece: 'lamp', x: 10.2, z: -2.6, wide: .74 },
 ];
 
 /** 露台階梯兩側花台上的花，從標題往外看時當近景。 */
