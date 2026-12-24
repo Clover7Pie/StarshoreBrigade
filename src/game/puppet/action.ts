@@ -71,8 +71,9 @@ export class Action {
     const pose: Pose = { ...stance, face: latest(face, at, 'normal'), hand: latest(hand, at, 'relax'), behind: behind?.some(([from, to]) => at >= from && at < to) ?? false };
     for (const [name, track] of this.tracks) pose[name] = read(track, at);
     pose.br = breath * (.5 + .5 * Math.sin((t - .35) * Math.PI));
+    // 停在最後姿勢時還是會眨眼，所以看的是播了多久，不是停在第幾秒。
     if (pose.face === 'normal') for (const from of blink ?? []) {
-      const d = at - from, shut = d < 0 || d > .17 ? 0 : d < .045 ? d / .045 : d < .095 ? 1 : 1 - (d - .095) / .075;
+      const d = (loop ? at : t) - from, shut = d < 0 || d > .17 ? 0 : d < .045 ? d / .045 : d < .095 ? 1 : 1 - (d - .095) / .075;
       if (shut > .75) pose.face = 'closed'; else if (shut > .25) pose.face = 'half';
     }
     return pose;

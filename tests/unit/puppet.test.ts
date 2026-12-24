@@ -31,7 +31,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -165,6 +165,18 @@ describe('播放', () => {
       planted(player, (foot, moved) => expect(moved, `${id} 的 ${foot} 在 ${player.now} 毫秒`).toBeLessThan(.6), 300 + player.length + 900);
     }
   });
+  it('技能是平的一刀：出劍時劍尖上下的幅度遠小於往前掃的幅度，揮中時劍往前伸直', () => {
+    const span = (id: string) => {
+      const player = new Player(skeleton), { spec, moments } = actions.get(id)!, [from, to] = spec.swings![0]!, x: number[] = [], y: number[] = [];
+      player.play(id);
+      for (let t = from * 1000; t <= to * 1000; t += 2) { player.to(t); const [tx, ty] = player.posture().onSword(500); x.push(tx); y.push(ty); }
+      player.reset(); player.play(id); player.to(moments.find(({ name }) => name === 'hit')!.at * 1000);
+      return { flat: (Math.max(...y) - Math.min(...y)) / (Math.max(...x) - Math.min(...x)), sword: player.posture().pose.sw };
+    };
+    const { flat, sword } = span('skill');
+    expect(flat).toBeLessThan(.5); expect(Math.abs(sword)).toBeLessThan(15);
+    for (const id of ['slash', 'chop', 'heavy']) expect(span(id).flat, id).toBeGreaterThan(flat * 1.4);
+  });
   it('倒下後停在最後的姿勢，衣物仍在擺動，之後平順站回待機', () => {
     const player = new Player(skeleton), ends: string[] = [], bones = () => player.posture().bones(), far = (a: Shot, b: Shot, names = Object.keys(a)) => Math.max(...names.map(name => Math.hypot(a[name]![0] - b[name]![0], a[name]![1] - b[name]![1])));
     player.play('fall', { on: moment => ends.push(moment) });
@@ -192,6 +204,75 @@ describe('播放', () => {
     const idle = new Player(skeleton); idle.play('idle'); idle.to(700);
     // 呼吸看的是同一個動作播了多久，所以兩邊完全一樣。
     expect(far(bones(), idle.posture().bones())).toBeLessThan(.01);
+  });
+  it('勝利後停在比 V 的姿勢呼吸、眨眼，圍巾仍在飄，之後平順接回待機', () => {
+    const player = new Player(skeleton), ends: string[] = [], bones = () => player.posture().bones();
+    player.play('win', { on: moment => ends.push(moment) });
+    const total = player.length, faces = new Set<string>();
+    player.to(total);
+    const pose = bones();
+    let low = Infinity, high = -Infinity;
+    for (let t = total; t < total + 5000; t += 20) {
+      player.to(t);
+      const now = player.posture(), y = player.drape().get('tail1')!.at(-1)!;
+      expect(apart(pose, now.bones()), `${t} 毫秒`).toBeLessThan(12); // 只剩呼吸
+      expect(now.pose.hand).toBe('vsign'); faces.add(now.pose.face); low = Math.min(low, y); high = Math.max(high, y);
+    }
+    expect(player.action).toBe('win'); expect(ends.filter(name => name === 'end')).toHaveLength(1);
+    expect(faces).toEqual(new Set(['normal', 'half', 'closed'])); expect(high - low).toBeGreaterThan(8);
+    player.play('idle');
+    const start = player.now;
+    let last = shot(player);
+    expect(apart(pose, bones())).toBeLessThan(12);
+    while (player.now < start + 800) {
+      player.advance(2);
+      const now = shot(player), posture = player.posture();
+      expect(apart(last, now), `接回待機 ${player.now - start} 毫秒`).toBeLessThan(12); last = now;
+      // 劍照原路轉下來，不會朝上掃過臉。
+      if (posture.onSword(500)[1] < posture.neck[1]) expect(Math.abs(posture.onSword(500)[0] - posture.neck[0]), `${player.now - start} 毫秒的劍尖`).toBeGreaterThan(100);
+    }
+    const idle = new Player(skeleton); idle.play('idle'); idle.to(800);
+    expect(apart(bones(), idle.posture().bones())).toBeLessThan(.01);
+  });
+  it('從勝利或倒下接回待機的途中又換動作，還是慢慢接、劍照原路轉', () => {
+    // 每 2 毫秒最多動多少。途中多繞一次待機，不該比直接換動作快。
+    const rush = (first: string, wait: number) => {
+      const player = new Player(skeleton);
+      player.play(first); player.to(player.length + 400);
+      if (wait) { player.play('idle'); player.advance(wait); }
+      player.play('hurt');
+      let last = shot(player), most = 0, face = Infinity;
+      for (const end = player.now + 400; player.now < end;) {
+        player.advance(2);
+        const now = shot(player), posture = player.posture(), [x, y] = posture.onSword(500);
+        most = Math.max(most, apart(last, now)); last = now;
+        if (y < posture.neck[1]) face = Math.min(face, Math.abs(x - posture.neck[0]));
+      }
+      return { most, face };
+    };
+    for (const first of ['win', 'fall']) for (const wait of [20, 50, 120]) expect(rush(first, wait).most, `${first} 接到一半 ${wait} 毫秒`).toBeLessThan(rush(first, 0).most * 1.25);
+    for (const wait of [0, 20, 50, 120]) expect(rush('win', wait).face, `勝利後 ${wait} 毫秒的劍尖`).toBeGreaterThan(100);
+  });
+  it('從勝利或倒下直接守住，擋到的那一刻劍已經擺好', () => {
+    const block = (first?: string) => {
+      const player = new Player(skeleton);
+      if (first) { player.play(first); player.to(player.length + 400); }
+      let sword = NaN;
+      player.play('guard', { on: moment => { if (moment === 'block') sword = player.posture().pose.sw; } });
+      player.advance(400);
+      return sword;
+    };
+    // 轉了整圈也算同一個角度。
+    for (const first of ['win', 'fall']) expect(Math.abs(((block(first) - block()) % 360 + 540) % 360 - 180), first).toBeLessThan(2);
+  });
+  it('指定長度的勝利播完後，眨眼還是正常快慢', () => {
+    for (const ms of [undefined, 300, 6500]) {
+      const player = new Player(skeleton), shut: number[] = [];
+      player.play('win', { ms });
+      const total = player.length;
+      for (let t = total + 10; t < total + 4000; t += 5) { player.to(t); if (player.posture().pose.face === 'closed') shut.push(t - total); }
+      expect(shut.length * 5, `長度 ${ms ?? '自然'}`).toBeLessThan(100 * 2); expect(shut[0], `長度 ${ms ?? '自然'}`).toBeCloseTo(1345, -2);
+    }
   });
   it('隨時打斷換動作：那一刻姿勢不變，接下來每毫秒的位移有上限，腳也不滑', () => {
     let seed = 11;

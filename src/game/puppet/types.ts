@@ -125,6 +125,8 @@ export interface ActionSpec {
   readonly next?: string;
   /** 從這個動作離開時，至少花多久接到下一個姿勢（毫秒）。姿勢離站姿很遠時才要寫。 */
   readonly leave?: number;
+  /** 離開時手和劍照原路轉回去，不走最短的那一邊。最短的路會讓劍掃過臉時才要寫。 */
+  readonly unwind?: boolean;
   /** 呼吸幅度，0～1。 */
   readonly breath?: number;
   readonly keys: Partial<Readonly<Record<Channel, readonly Key[]>>>;
@@ -132,6 +134,7 @@ export interface ActionSpec {
   readonly hand?: readonly (readonly [time: number, hand: Hand])[];
   /** 劍繞到身體後面的時段。 */
   readonly behind?: readonly (readonly [from: number, to: number])[];
+  /** 在第幾秒眨眼。停在最後姿勢的動作可以寫超過長度的時間。 */
   readonly blink?: readonly number[];
   readonly moments?: readonly (readonly [time: number, moment: Moment])[];
   /** 出劍的時段，給劍光用。 */

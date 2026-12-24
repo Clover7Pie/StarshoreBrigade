@@ -18,8 +18,10 @@ interface Run {
   readonly action: Action; readonly start: number; readonly rate: number; readonly move: number; readonly base: number;
   /** 接上前一個姿勢用的差值，會慢慢歸零。 */
   readonly gap: Partial<Record<Channel, number>>;
-  /** 前一個動作要求至少花多久接過來（毫秒）。 */
+  /** 前一個動作要求至少花多久接過來（毫秒）。接到一半又換動作時，剩下的時間會帶過去。 */
   readonly leave: number;
+  /** 手和劍要照原路轉回來。接到一半又換動作時也會帶過去。 */
+  readonly unwind: boolean;
   readonly on?: PlayOptions['on'];
   sent: number;
 }
@@ -36,7 +38,7 @@ export class Player {
   private steps = 0;
 
   constructor(readonly skeleton: Skeleton, private readonly otherwise?: (moment: Moment, action: string, ms: number) => void) {
-    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, sent: 0 };
+    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, unwind: false, sent: 0 };
     this.cloth = new Cloth(skeleton, this.posture());
     this.warm();
   }
@@ -59,14 +61,19 @@ export class Player {
     const action = actions.get(id);
     if (!action) throw Error('沒有這個動作：' + id);
     const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = action.sample(0), gap: Run['gap'] = {};
+    const { run } = this, { spec } = run.action, past = this.clock - run.start, rate = ms ? action.seconds * 1000 / Math.max(1, ms) : 1;
+    const unwind = !!spec.unwind || run.unwind && past < Math.max(settle, run.leave);
+    // 打到或擋到的那一刻姿勢一定要到位，不能為了慢慢接而錯過。
+    const touch = action.moments.find(({ name }) => name === 'hit' || name === 'block')?.at ?? Infinity;
+    const leave = Math.min(Math.max(spec.leave ?? 0, run.leave - past), touch * 1000 / rate, action.spec.loop ? Infinity : action.seconds * 500 / rate);
     for (const name of numeric) if (name !== 'go' && name !== 'goN' && name !== 'goF') {
       let d = from[name] - to[name];
-      if (angles.includes(name)) d -= Math.round(d / 360) * 360;
+      if (angles.includes(name)) d -= (unwind ? Math.trunc : Math.round)(d / 360) * 360;
       if (Math.abs(d) > 1e-6) gap[name] = d;
     }
     // 腳還留在原地，換成以身體新起點計算。
     gap.nx = (gap.nx ?? 0) + rootN - base; gap.fx = (gap.fx ?? 0) + rootF - base;
-    this.run = { action, start: this.clock, rate: ms ? action.seconds * 1000 / Math.max(1, ms) : 1, move, base, gap, leave: this.run.action.spec.leave ?? 0, on, sent: 0 };
+    this.run = { action, start: this.clock, rate, move, base, gap, leave, unwind, on, sent: 0 };
   }
 
   /** 推進到某一刻。跳很大一步時，中間的事件還是照順序各送一次。 */
@@ -86,7 +93,7 @@ export class Player {
   /** 立刻回到原點待機，時刻從 0 重新算，衣物也歸位。之後給同樣的時間會得到同樣的樣子。 */
   reset() {
     this.clock = 0;
-    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, sent: 0 };
+    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, unwind: false, sent: 0 };
     this.cloth.reset(this.posture()); this.warm();
   }
 
@@ -115,7 +122,9 @@ export class Player {
 
   /** 某一刻的動作數值，已經和前一個動作接好。 */
   private timing(at = this.clock) {
-    const { action, start, rate, gap, leave, move, base } = this.run, past = Math.max(0, at - start), t = action.clock(past * rate / 1000), pose = action.sample(t);
+    const { action, start, rate, gap, leave, move, base } = this.run, past = Math.max(0, at - start);
+    // 播完停住以後，呼吸和眨眼照正常速度，不跟著動作的快慢。
+    const over = action.spec.loop ? 0 : Math.max(0, past / 1000 - action.seconds / rate), t = action.clock((past / 1000 - over) * rate + over), pose = action.sample(t);
     const whole = action.spec.loop ? Infinity : action.seconds * 1000 / rate, left = (span: number) => 1 - smooth(0, Math.min(Math.max(span, leave), whole / 2), past), k = left(settle);
     if (k > 0) for (const name of numeric) if (gap[name] && !still.has(name)) pose[name] += gap[name]! * k;
     // 腳：動作自己會抬腳，就等那一步再移過去；不會抬腳，就小小踏一步。踩在地上時絕不滑動。
@@ -131,6 +140,9 @@ export class Player {
     const n = foot('nx', 'ny', 'nr', action.flights.N), f = foot('fx', 'fy', 'fr', action.flights.F);
     // 骨盆跟著兩隻腳走，腿才搆得到地面。
     if (gap.x) pose.x += gap.x * Math.max(k, (n + f) / 2);
-    return { t, pose, root: base + move * pose.go, rootN: base + move * pose.goN, rootF: base + move * pose.goF };
+    const root = base + move * pose.go, rootN = base + move * pose.goN, rootF = base + move * pose.goF;
+    // 腳還沒到新位置，新動作的骨盆可能已經站高或走遠，腿搆不到就會把踩著的腳拖著滑。這時讓骨盆遷就腳。
+    if (k > 0 || n > 0 || f > 0) { const [x, y] = this.skeleton.stoop(pose, root, rootN, rootF); pose.x += x; pose.y += y; }
+    return { t, pose, root, rootN, rootF };
   }
 }
