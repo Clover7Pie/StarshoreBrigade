@@ -4,7 +4,7 @@ import { arrived, expect, stats, test } from './puppet-site';
 type Viewer = {
   puppet: {
     puppet: { wearing: string; holding: string; travel: number; sway: number; shading: boolean; player: { now: number; action: string; reset(): void; to(ms: number): void; posture(): { grip: [number, number]; handN: { at: [number, number] }; bones(): Record<string, [number, number]> } };
-      play(id: string, options?: object): void; advance(ms: number): void; edge(ago?: number): { from: [number, number]; tip: [number, number] }; root: { children: { visible: boolean }[] } };
+      play(id: string, options?: object): void; advance(ms: number): void; edge(ago?: number): { from: [number, number]; tip: [number, number] }; root: { children: { visible: boolean; renderOrder: number; material: { uniforms: Record<string, { value: number }> } }[] } };
     standee: { at: { x: number }; place(x: number): unknown };
     change(kind: string, value: string): Promise<void>; seek(ms: number): void; playing: boolean;
   };
@@ -80,6 +80,23 @@ test('在場景裡移動時，踩地的腳固定在同一點，揮中時劍在�
   expect(result.slide).toBeLessThan(.002);
   expect(result.hits).toHaveLength(1);
   expect(result.hits[0]![0]).toBeGreaterThan(1);
+});
+
+test('舉劍過頭時，手臂、手和劍畫在臉後面，其他時候畫在最前面', async ({ page, site }) => {
+  await page.goto(site + '&t=0');
+  await arrived(page, 'puppet');
+  // 臉的順序是 33，前髮是 35；握劍的手臂有袖口內裡、手、袖子、劍、手指五層。
+  const seen = await view(page, async w => {
+    const all: { front: number; under: number; veil: number[] }[] = [];
+    for (const [id, ms] of [['slash', 100], ['slash', 230], ['chop', 20], ['chop', 150], ['heavy', 700], ['heavy', 1000], ['heavy', 1100]] as const) {
+      await w.puppet.change('act', id); w.puppet.puppet.player.reset(); w.puppet.puppet.play(id); w.puppet.puppet.advance(ms);
+      const shown = w.puppet.puppet.root.children.filter(({ visible, material }) => visible && !material.uniforms.power), arm = shown.filter(({ renderOrder }) => renderOrder > 35 || renderOrder > 31 && renderOrder < 33);
+      all.push({ front: shown.filter(({ renderOrder }) => renderOrder > 35).length, under: arm.filter(({ renderOrder }) => renderOrder < 33).length, veil: [...new Set(arm.map(({ material }) => material.uniforms.veil!.value))] });
+    }
+    return all;
+  });
+  const front = { front: 5, under: 0, veil: [1] }, under = { front: 0, under: 5, veil: [1] };
+  expect(seen).toEqual([front, under, expect.objectContaining({ under: 5 }), front, front, under, front]);
 });
 
 test('減少動態時擺動減輕，低畫質時不畫身上的影子', async ({ page, site }) => {

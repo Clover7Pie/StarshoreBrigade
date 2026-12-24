@@ -13,6 +13,8 @@ export const channels = {
   head: 'head', hx: 'head', hy: 'head', yaw: 'head', nod: 'head',
   // 近側手臂：肩膀位移、上臂與前臂的角度、透視縮短
   shx: 'shoulderN', shy: 'shoulderN', n1: 'elbowN', n2: 'wristN', l1: 'elbowN', l2: 'wristN',
+  // 握劍的手臂連手帶劍畫在臉和前髮的哪一邊：0 在前面、1 在後面，中間值是兩種疊法淡入淡出
+  tuck: 'wristN',
   // 遠側手臂，hr 是手掌相對前臂的角度
   f1: 'elbowF', f2: 'wristF', m1: 'elbowF', m2: 'wristF', hr: 'handF',
   // 劍的角度與長度縮放
@@ -35,7 +37,7 @@ export interface Pose extends Numbers { face: Face; hand: Hand; behind: boolean 
 /** 站姿：動作的起點和終點。動作檔裡寫 'S' 就是取這裡的值。 */
 export const stance: Readonly<Numbers> = {
   x: 6, y: 40, pel: 3, spine: 2, tw: -.15, st: 1, br: 0, head: 1, hx: 0, hy: 0, yaw: .1, nod: 0,
-  shx: 0, shy: 0, n1: 112, n2: 24, l1: .96, l2: .94, f1: 74, f2: 36, m1: 1, m2: .98, hr: -14,
+  shx: 0, shy: 0, n1: 112, n2: 24, l1: .96, l2: .94, tuck: 0, f1: 74, f2: 36, m1: 1, m2: .98, hr: -14,
   sw: -46, sl: 1, emit: .7,
   nx: -14, ny: 0, nr: 0, fx: 26, fy: 0, fr: 0,
   go: 0, goN: 0, goF: 0, wind: 1, gust: 0,

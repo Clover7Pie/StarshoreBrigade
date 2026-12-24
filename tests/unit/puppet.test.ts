@@ -290,6 +290,26 @@ describe('播放', () => {
       planted(player, (foot, moved) => expect(moved, `第 ${round} 次換到 ${id}，${foot}`).toBeLessThan(.6), player.now + 80);
     }
   });
+  it('握劍的手臂不會蓋住臉：會經過臉的時候畫在後面，前後換邊時手臂離臉還有一段距離', () => {
+    const near = (p: Spot, a: Spot, b: Spot) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dy * k); };
+    let hidden = 0;
+    for (const ids of [...[...actions.keys()].filter(id => id !== 'chop').map(id => [id]), ['slash', 'chop'], ['dash', 'slash', 'back']]) {
+      const player = new Player(skeleton), face: Spot = [0, 0];
+      let total = 0;
+      for (const id of ids) total += actions.get(id)!.seconds * 1000;
+      chain(player, ids.map(id => [id, {}]));
+      for (let t = 0; t < total; t += 2) {
+        player.to(t);
+        const now = player.posture(), { armN: { root, joint, end }, grip, pose: { tuck } } = now, what = `${ids} 第 ${t} 毫秒`;
+        now.head(725, 225, face);
+        const far = Math.min(near(face, root, joint), near(face, joint, end), near(face, end, grip));
+        if (tuck < 1) expect(far, what).toBeGreaterThan(tuck > .1 ? 60 : 80); else if (far < 60) hidden++;
+        expect(now.pose.behind, what).toBe(false);
+      }
+    }
+    // 真的有經過臉，這項檢查才有意義。
+    expect(hidden).toBeGreaterThan(20);
+  });
   it('手腕不會折得太過', () => {
     for (const id of actions.keys()) {
       const player = new Player(skeleton), end = actions.get(id)!.seconds * 1000;
