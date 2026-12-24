@@ -168,7 +168,7 @@ export class Cast implements Actors {
     this.effects.advance(free);
     // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
     this.tick++;
-    this.fighters.forEach((fighter, seat) => fighter.update(rule, free, seat !== this.me && (this.tick + seat) % 2 === 1));
+    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, free, fighter.mate && (this.tick + seat) % 2 === 1); });
     this.foe.advance(this.pace(rule, free));
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;

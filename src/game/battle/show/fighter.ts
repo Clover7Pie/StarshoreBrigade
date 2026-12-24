@@ -40,6 +40,10 @@ export class Fighter {
   down = false;
   /** 待機時跳過沒算的時間，下一格一起補。 */
   private owed = 0;
+  /** 不是玩家操作的人。劍光小，路徑取樣可以疏一半。 */
+  mate = false;
+  /** 剛打中或剛換動作，這一格一定要畫。 */
+  private fresh = true;
   private plan: Plan | null = null;
   /** 跑回原位：從哪裡、花多久。 */
   private back: { readonly x: number; readonly z: number; readonly lift: number; wait: number; past: number; readonly walk: boolean } | null = null;
@@ -92,6 +96,7 @@ export class Fighter {
   guard(now: number, at: number) {
     if (this.down) return;
     this.finish();
+    this.fresh = true;
     const block = hitOf('guard'), from = Math.max(now, at - block);
     this.plan = { beats: [{ from, to: at, play: 'guard', clock: done => block * done }], orders: null, next: 0, done: 0, time: now, legs: [] };
   }
@@ -104,7 +109,7 @@ export class Fighter {
   hurt(dead: boolean) {
     this.finish();
     if (this.down) return;
-    this.down = dead;
+    this.down = dead; this.fresh = true;
     this.body.play(dead ? 'fall' : 'hurt');
     this.shoved = 1;
   }
@@ -118,7 +123,7 @@ export class Fighter {
   /** 不等了，照規則已經輪到下一件事。 */
   finish() { this.plan = null; this.close(); }
 
-  /** rule 是現在的規則時間，ms 是過了多少畫面時間。rest 是這一格可以休息：只有待機時才真的不動。 */
+  /** rule 是現在的規則時間，ms 是過了多少畫面時間。rest 是這一格可以休息：待機時完全不動；出招時位置照走，姿勢晚一格才換，打中的那一格除外。 */
   update(rule: number, ms: number, rest = false) {
     // 打完還在首領面前就要架劍或反擊：一邊跳回去一邊做，不會留在那裡。
     const { plan } = this, idle = !plan || !plan.orders && !plan.next && !plan.done && plan.beats[0]!.from > rule;
@@ -130,9 +135,10 @@ export class Fighter {
       if (this.back) this.leave(this.back, ms);
     }
     if (this.shoved > 0) this.shoved = Math.max(0, this.shoved - ms / 620);
-    this.owed = 0; this.standee.still = false;
-    this.body.follow(this.stage);
-    this.body.draw();
+    this.owed = 0;
+    this.standee.still = rest && !this.fresh;
+    this.fresh = false;
+    if (!this.standee.still) { this.body.follow(this.stage); this.body.draw(); }
     this.put();
     for (const ribbon of this.ribbons) ribbon.draw(this.effects.now, false);
   }
@@ -147,7 +153,7 @@ export class Fighter {
       // done 從 1 起算，0 代表這一段還沒開始
       let past = plan.done ? plan.done - 1 : 0, clock = beat.clock(past);
       if (!plan.done) plan.done = 1;
-      const span = beat.to - beat.from, until = span <= 0 ? 1 : Math.min(1, (rule - beat.from) / span), each = span <= 0 ? .04 : grain / span;
+      const span = beat.to - beat.from, until = span <= 0 ? 1 : Math.min(1, (rule - beat.from) / span), each = span <= 0 ? .04 : grain * (this.mate ? 2 : 1) / span;
       while (past < until) {
         past = Math.min(until, past + each);
         const next = beat.clock(past);
@@ -191,9 +197,10 @@ export class Fighter {
 
   /** 命中：劍光馬上掃完整刀，停頓時劍還停在打中的地方。 */
   private land(n: number, orders: Orders) {
+    this.fresh = true;
     const edge = this.body.edge()!, before = this.body.edge(5) ?? edge, angle = Math.atan2(edge.tip[1] - before.tip[1], edge.tip[0] - before.tip[0]);
     const action = actions.get(this.body.player.action)!, hit = hitOf(action.id);
-    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 8) this.sample(-ms);
+    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += this.mate ? 14 : 8) this.sample(-ms);
     this.close();
     const k = .82, x = this.x + edge.from[0] + (edge.tip[0] - edge.from[0]) * k, y = this.lift + edge.from[1] + (edge.tip[1] - edge.from[1]) * k;
     orders.struck(n, { x, y: Math.max(.35, y), z: this.z, angle });
