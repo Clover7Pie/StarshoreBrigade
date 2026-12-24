@@ -2,14 +2,14 @@
 // 所以組裝起來和母圖幾乎一樣。這裡只管切；讀檔、檢查、打包在 ../puppet.mjs。
 import { sharedRig } from '../../../src/game/puppet/rig.ts';
 import { bleedColor } from './clean.mjs';
-import { affine3, alphaMask, dilate, map, polyMask, ss } from './geo.mjs';
+import { affine3, alphaMask, dilate, map, polyMask, sd, ss } from './geo.mjs';
 import { clone, components, crop, drawAffine, make, sample } from './img.mjs';
 import { inverse, register } from './register.mjs';
 
 const { hipLine } = sharedRig;
 /** 看得到內裡的開口，由好幾小塊組成，其他零件只留最大的一塊。 */
 const openings = ['collarB', 'cuffB', 'guardB'];
-const over = (dst, src, m) => {
+export const over = (dst, src, m) => {
   for (let i = 0; i < dst.w * dst.h; i++) {
     const p = i * 4, sa = src.d[p + 3] / 255 * (m ? m[i] : 1);
     if (sa <= 0) continue;
@@ -18,6 +18,12 @@ const over = (dst, src, m) => {
     dst.d[p + 3] = oa * 255;
   }
   return dst;
+};
+/** 只留最大的一塊。 */
+export const main1 = (im) => {
+  const c = components(im, 24), id = c.list[0]?.id;
+  for (let i = 0; i < im.w * im.h; i++) if (c.L[i] !== id) im.d[i * 4 + 3] = 0;
+  return im;
 };
 const masked = (im, m) => { const o = clone(im); for (let i = 0; i < im.w * im.h; i++) o.d[i * 4 + 3] = im.d[i * 4 + 3] * m[i]; return o; };
 
@@ -53,17 +59,30 @@ export function fitParts(mother, sheet, template, known = {}) {
   return { fit, score };
 }
 
-/** 切一套衣服。回傳 { 層名: 母圖大小的圖 }。 */
-export function cutOutfit(M, B, O, T) {
-  const [MW, MH] = T.size, N = MW * MH, S = [MW, MH];
-  const L = { ...T.lines, ...O.cuts }, rev = (a) => [...a].reverse(), boxes = findParts(B, T);
-  const place = (k) => {
+/** 把每個零件照對位值擺到母圖上的位置。回傳 { 零件名: 母圖大小的圖 }。 */
+export function placeParts(B, O, T, boxes = findParts(B, T)) {
+  const [MW, MH] = T.size, place = (k) => {
     const im = make(MW, MH);
     if (!boxes[k] || !O.fit?.[k]) return im;
     const p = crop(B, ...boxes[k]), [x, y, r, s, l] = O.fit[k], R = Math.hypot(p.w * s, p.h * l) / 2 + 3;
     return drawAffine(im, p, inverse({ x, y, r, s, l }, p.w, p.h), { ss: 2, box: [x - R, y - R, x + R, y + R] });
   };
-  const P = Object.fromEntries(Object.keys(T.parts).filter((k) => !T.parts[k].unused).map((k) => [k, place(k)])), A = alphaMask(M);
+  return Object.fromEntries(Object.keys(T.parts).filter((k) => !T.parts[k].unused).map((k) => [k, place(k)]));
+}
+
+/** 遠側腿另外出一層（畫在後面）；兩層在髖部重疊一段，像素和權重都一樣，所以看不出接縫。 */
+export function splitLegs(skin, T) {
+  const [MW, MH] = T.size, N = MW * MH, S = [MW, MH], [c0, f0] = hipLine.far, sp = hipLine.split, nl = Math.hypot(f0[0] - c0[0], f0[1] - c0[1]), nx = -(f0[1] - c0[1]) / nl, ny = (f0[0] - c0[0]) / nl;
+  const farSide = polyMask(S, [...sp, [1000, 1342], [1000, 600], [815 + nx * 0, 640], [700, 690]], { feather: 1 });
+  const dF = (i) => ((i % MW) - c0[0]) * nx + (((i / MW) | 0) - c0[1]) * ny;
+  return { legF: masked(skin, map(N, (i) => (dF(i) > -26 ? farSide[i] : 0))), body: masked(skin, map(N, (i) => 1 - (dF(i) > 0 ? farSide[i] : 0) * ss(0, 30, dF(i)))) };
+}
+
+/** 切一套衣服。回傳 { 層名: 母圖大小的圖 }。 */
+export function cutOutfit(M, B, O, T) {
+  const [MW, MH] = T.size, N = MW * MH, S = [MW, MH];
+  const L = { ...T.lines, ...O.cuts }, rev = (a) => [...a].reverse(), boxes = findParts(B, T);
+  const P = placeParts(B, O, T, boxes), A = alphaMask(M);
   // 各部位在母圖上露出來的範圍
   const sleeve = polyMask(S, [...L.armhole, [586, 470], [572, 505], [540, 552], [500, 610], [462, 662], [436, 690], [418, 684], ...rev(L.cuffN), [349, 643], [330, 610], [380, 530], [440, 470], [480, 440], [500, 418], [516, 406], [521, 405.5], [532, 398.5], [537.5, 379], [544, 364.5], [551, 358.5]], { grow: 1.6 });
   const armF = polyMask(S, [...L.jacketR, [778, 496], [800, 530], [830, 570], [868, 632], [900, 676], [923, 684], ...L.guardF, [974, 652], [992, 640], [985, 600], [950, 560], [905, 480], [860, 430], [820, 385], [790, 360], [772, 362], [762, 380]], { grow: -1 });
@@ -121,11 +140,7 @@ export function cutOutfit(M, B, O, T) {
     const m = alphaMask(skin), e = dilate(map(N, (i) => 1 - m[i]), MW, MH, 3), o = dilate(map(N, (i) => 1 - e[i]), MW, MH, 4);
     for (let y = 440; y < 630; y++) for (let x = 740; x < 850; x++) { const i = y * MW + x; skin.d[i * 4 + 3] *= ss(0.2, 0.6, o[i]); }
   }
-  // 遠側腿另外出一層（畫在後面）；兩層在髖部重疊一段，像素和權重都一樣，所以看不出接縫
-  const [c0, f0] = hipLine.far, sp = hipLine.split, nl = Math.hypot(f0[0] - c0[0], f0[1] - c0[1]), nx = -(f0[1] - c0[1]) / nl, ny = (f0[0] - c0[0]) / nl;
-  const farSide = polyMask(S, [...sp, [1000, 1342], [1000, 600], [815 + nx * 0, 640], [700, 690]], { feather: 1 });
-  const dF = (i) => ((i % MW) - c0[0]) * nx + (((i / MW) | 0) - c0[1]) * ny;
-  const legF = masked(skin, map(N, (i) => (dF(i) > -26 ? farSide[i] : 0))), body = masked(skin, map(N, (i) => 1 - (dF(i) > 0 ? farSide[i] : 0) * ss(0, 30, dF(i))));
+  const { legF, body } = splitLegs(skin, T);
   // 開口的內裡（袖口、護臂、領口）
   const open = (k) => {
     const im = make(MW, MH), src = O.open?.[k];
@@ -137,11 +152,7 @@ export function cutOutfit(M, B, O, T) {
     const [a, b] = T.openTo[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = -(b[1] - a[1]) / l, uy = (b[0] - a[0]) / l;
     return masked(im, map(N, (i) => ss(-1, 1, sgn * (((i % MW) - a[0]) * ux + (((i / MW) | 0) - a[1]) * uy) + 9)));
   };
-  const out = {}, main1 = (im) => {
-    const c = components(im, 24), id = c.list[0]?.id;
-    for (let i = 0; i < N; i++) if (c.L[i] !== id) im.d[i * 4 + 3] = 0;
-    return im;
-  };
+  const out = {};
   const put = (k, im) => { out[k] = openings.includes(k) ? im : main1(im); };
   const bv = wide(bodyVis, 1), shut = (i) => Math.max(bv[i], wW[i]) * A[i];
   put('body', body);
@@ -186,9 +197,9 @@ export function cutOutfit(M, B, O, T) {
 }
 
 // ── 頭、手、劍（每位角色、每把劍只做一次） ──
-const toMother = ([cx, cy, r, s], w, h) => {
-  const c = Math.cos(r * Math.PI / 180) * s, q = Math.sin(r * Math.PI / 180) * s;
-  return [c, q, -q, c, cx - c * w / 2 + q * h / 2, cy - q * w / 2 - c * h / 2];
+const toMother = ([cx, cy, r, s, l = s], w, h) => {
+  const c = Math.cos(r * Math.PI / 180), q = Math.sin(r * Math.PI / 180);
+  return [c * s, q * s, -q * l, c * l, cx - c * s * w / 2 + q * l * h / 2, cy - q * s * w / 2 - c * l * h / 2];
 };
 const toLocal = (o, dir, s) => {
   const c = Math.cos(-dir * Math.PI / 180) * s, q = Math.sin(-dir * Math.PI / 180) * s;
@@ -201,8 +212,16 @@ export function cutHead(C, sheet) {
   const put = (slot, variant, im, map, grid, more) => out.push({ slot, ...variant ? { variant } : {}, im, map, grid, ...more });
   const F = C.face, b0 = F.boxes.normal, m = toMother(F.fit, b0[2], b0[3]), nk = F.neck.map(([x, y]) => [x - b0[0], y - b0[1]]), fs = [b0[2], b0[3]];
   const nOut = polyMask(fs, nk, { grow: 0.8 }), nIn = polyMask(fs, nk, { grow: -2.2 });
+  // tone：臉的膚色和母圖有一點差時，紅綠藍各乘多少（量母圖和組裝圖同一點的顏色算出來）
   // 半閉眼由程式做：把平常的眼睛往下眼瞼壓扁一半。每位角色只要填兩隻眼睛（含睫毛）的位置，不用另外畫
   const faces = Object.fromEntries(Object.entries(F.boxes).map(([k, b]) => [k, crop(base, ...b)]));
+  // 只換五官：其他表情的輪廓、耳朵和皮膚一律用一般臉的，換表情時頭才不會跳。only 是一般臉上五官的範圍
+  const spot = (line) => polyMask(fs, line.map(([x, y]) => [x - b0[0], y - b0[1]]), { feather: 6 });
+  /** 把另一張臉的五官貼到一般臉上。m 是一般臉像素 → 那張臉像素。 */
+  const patch = (im, m, only) => over(clone(faces.normal), drawAffine(make(...fs), im, m, { ss: 2 }), spot(only));
+  if (F.only) for (const k of Object.keys(F.boxes)) if (k !== 'normal') faces[k] = patch(faces[k], [1, 0, 0, 1, 0, 0], F.only);
+  // 後來補畫在別張圖上的表情，自己帶對位值 [中心x, 中心y, 旋轉度, 縮放]（一般臉的座標）
+  for (const [k, { sheet: from, box, fit: [x, y, r, s, l = s], only }] of Object.entries(F.more ?? {})) faces[k] = patch(crop(sheet(from), ...box), inverse({ x: x - b0[0], y: y - b0[1], r, s, l }, box[2], box[3]), only);
   {
     const N = faces.normal, H = make(b0[2], b0[3]), ct = Math.cos(F.eyes.tilt * Math.PI / 180), st = Math.sin(F.eyes.tilt * Math.PI / 180), o = [0, 0, 0, 0];
     for (let y = 0; y < b0[3]; y++) for (let x = 0; x < b0[2]; x++) {
@@ -218,9 +237,12 @@ export function cutHead(C, sheet) {
     }
     faces.half = H;
   }
+  // 脖子是從同一張頭圖切的，要一起乘，不然下巴底下會有一道色差
+  const toned = (im) => { if (F.tone) for (let i = 0; i < im.d.length; i++) if (i % 4 < 3) im.d[i] *= F.tone[i % 4]; return im; };
+  Object.values(faces).forEach(toned);
   for (const [k, im] of Object.entries(faces)) put('face', k, masked(im, map(b0[2] * b0[3], (i) => 1 - nOut[i])), m, 64);
   {
-    const im = crop(base, ...b0), a = alphaMask(im), n = b0[2] * b0[3];
+    const im = toned(crop(base, ...b0)), a = alphaMask(im), n = b0[2] * b0[3];
     const v = masked(im, nIn);
     bleedColor(v, 200, 30);
     const near = dilate(nIn, b0[2], b0[3], 26);
@@ -231,14 +253,17 @@ export function cutHead(C, sheet) {
   // 直直的一條（辮子）：鋪在同名的擺動鏈上
   for (const b of C.strips ?? []) put(b.slot, null, crop(base, ...b.box), null, 14, { strip: { top: 10, middle: b.box[2] / 2, along: b.along, across: b.across } });
   for (const [k, h] of Object.entries(C.hands)) {
-    const im = crop(sheet(h.sheet ?? C.sheet), ...h.box), n = im.w * im.h, at = toLocal([h.wrist[0] - h.box[0], h.wrist[1] - h.box[1]], h.dir, h.scale);
+    const whole = crop(sheet(h.sheet ?? C.sheet), ...h.box), n = whole.w * whole.h, at = toLocal([h.wrist[0] - h.box[0], h.wrist[1] - h.box[1]], h.dir, h.scale);
+    // keep：圖上連著別的東西時，只留這個範圍
+    const im = h.keep ? masked(whole, polyMask([whole.w, whole.h], h.keep.map(([x, y]) => [x - h.box[0], y - h.box[1]]), { grow: 0.6 })) : whole;
     if (k !== 'grip') { put('handF', k, im, at, 24); continue; }
     // 去掉當作劍柄的綠棒，和它露在手外面的描邊
-    const c = [h.at[0] - h.box[0], h.at[1] - h.box[1]], q = h.sword * Math.PI / 180, ux = Math.cos(q), uy = Math.sin(q);
+    // clear：從握點往劍尖、往劍柄尾各多遠以外才清描邊，以及棒子的半徑。深色手套分不出皮膚，要自己填
+    const [ahead, back, thick] = h.clear ?? [40, 38, 19], c = [h.at[0] - h.box[0], h.at[1] - h.box[1]], q = h.sword * Math.PI / 180, ux = Math.cos(q), uy = Math.sin(q);
     for (let i = 0; i < n; i++) {
       const p = i * 4, [r, g, b] = im.d.slice(p, p + 3), dx = (i % im.w) - c[0], dy = ((i / im.w) | 0) - c[1], t = dx * ux + dy * uy, v = Math.abs(-dx * uy + dy * ux);
-      const green = g > r * 1.18 && g > b * 1.18, skin = r > 150 && r > g + 18;
-      if (green || (v < 19 && (t > 40 || t < -38) && !skin)) im.d[p + 3] = 0;
+      const green = g > r * 1.18 && g > b * 1.18, skin = !h.clear && r > 150 && r > g + 18;
+      if (green || (v < thick && (t > ahead || t < -back) && !skin)) im.d[p + 3] = 0;
     }
     const { list, L } = components(im, 60);
     for (let i = 0; i < n; i++) if (L[i] !== list[0].id && im.d[i * 4 + 3] > 60) im.d[i * 4 + 3] = 0;
@@ -246,6 +271,8 @@ export function cutHead(C, sheet) {
     put('fingers', null, masked(im, polyMask([im.w, im.h], h.fingers.map(([x, y]) => [x - h.box[0], y - h.box[1]]), { grow: 0.8 })), at, 24);
     put('handN', null, im, at, 24);
   }
+  // 握在手裡的道具（鐵鎚）：原點是握點，柄的方向朝右，跟著劍的骨頭走
+  for (const [k, { sheet: from, box, grip, scale }] of Object.entries(C.props ?? {})) put('prop', k, crop(sheet(from), ...box), [scale, 0, 0, scale, (box[0] - grip[0]) * scale, (box[1] - grip[1]) * scale], 48);
   return out;
 }
 
@@ -253,4 +280,21 @@ export function cutHead(C, sheet) {
 export function gripOf({ wrist, at, dir, sword, scale }) {
   const c = Math.cos(-dir * Math.PI / 180) * scale, s = Math.sin(-dir * Math.PI / 180) * scale, dx = at[0] - wrist[0], dy = at[1] - wrist[1];
   return { at: [dx * c - dy * s, dx * s + dy * c].map((v) => +v.toFixed(3)), turn: +(sword - dir).toFixed(3) };
+}
+
+/** 每件道具敲到東西的那一點，離握點多遠、橫向多少。 */
+export const toolsOf = (props) => Object.fromEntries(Object.entries(props).map(([k, { grip, tip, scale }]) => [k, [(tip[0] - grip[0]) * scale, (tip[1] - grip[1]) * scale].map((v) => +v.toFixed(3))]));
+
+/** 頭的自動對位：臉和每片頭髮各找一組位置、角度、縮放，寫回 C。回傳分數。 */
+export function fitHead(C, mother, sheet) {
+  const base = sheet(C.sheet), score = {}, one = (name, box, [x, y, r, s, l = s], mask) => {
+    const q = register(crop(base, ...box), mother, { x, y, r, s, l }, { range: { s: .1, l: .1, r: 4, t: 22 }, iters: [5200, 2600, 1300, 600], mask });
+    score[name] = +q.score.toFixed(2);
+    return [q.x, q.y, q.r, q.s, q.l].map((v) => +v.toFixed(3));
+  };
+  // 臉大半被頭髮蓋住，只拿五官來對
+  const { only, boxes: { normal: [x0, y0] } } = C.face;
+  C.face.fit = one('face', C.face.boxes.normal, C.face.fit, only && ((x, y) => sd(only, x + x0, y + y0) > 0));
+  for (const h of C.hair) h.fit = one(h.slot, h.box, h.fit);
+  return score;
 }

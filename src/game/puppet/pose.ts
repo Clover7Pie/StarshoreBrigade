@@ -1,7 +1,11 @@
 import type { Bone } from './rig';
 
-export type Face = 'normal' | 'closed' | 'half' | 'shout' | 'hurt';
-export type Hand = 'relax' | 'claw' | 'fist' | 'vsign';
+export type Face = 'normal' | 'closed' | 'half' | 'shout' | 'hurt' | 'focus';
+export type Hand = 'relax' | 'claw' | 'fist' | 'vsign' | 'palm' | 'tongs';
+/** 可以拿來換掉劍的道具。 */
+export type Tool = 'hammer';
+/** 不是每位角色都有的表情和手型，沒畫的時候用哪一張代替。 */
+export const instead: Readonly<Partial<Record<Face | Hand, Face | Hand>>> = { focus: 'normal', palm: 'relax', tongs: 'fist' };
 
 /**
  * 動作能控制的數值，和它帶動的骨頭。動作檔只能寫這些名稱。
@@ -32,7 +36,7 @@ export const channelNames = Object.keys(channels) as Channel[];
 export const angles: readonly Channel[] = ['n1', 'n2', 'f1', 'f2', 'sw', 'head', 'hr'];
 
 export type Numbers = Record<Channel, number>;
-export interface Pose extends Numbers { face: Face; hand: Hand; behind: boolean }
+export interface Pose extends Numbers { face: Face; hand: Hand; behind: boolean; tool: Tool | null }
 
 /** 站姿：動作的起點和終點。動作檔裡寫 'S' 就是取這裡的值。 */
 export const stance: Readonly<Numbers> = {

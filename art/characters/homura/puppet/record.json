@@ -1,0 +1,22 @@
+{
+  "名字": "焰華",
+  "階段": "小人素材（票 11）",
+  "原圖": {
+    "零件圖": ".scratch/anime-overhaul/art-src/characters/puppet/homura-body.png",
+    "頭和手": ".scratch/anime-overhaul/art-src/characters/puppet/homura-head.png",
+    "鐵鎚和鉗子": ".scratch/anime-overhaul/art-src/characters/puppet/homura-props.png",
+    "千鳥補的臉和手掌": ".scratch/anime-overhaul/art-src/characters/puppet/homura-chidori-extra.png"
+  },
+  "用圖張數": 4,
+  "生圖": [
+    { "編號": "homura-body", "秒": 88, "結果": "採用" },
+    { "編號": "homura-head", "秒": 86, "結果": "採用" },
+    { "編號": "homura-chidori-extra", "秒": 53, "結果": "採用：只取五官貼回千鳥原本的臉，手掌縮成 0.55 倍" },
+    { "編號": "homura-props", "秒": 83, "結果": "採用" }
+  ],
+  "備註": [
+    "提示詞在 prompts/，參考圖是母圖和千鳥的零件圖（只當版面參考）。",
+    "放鬆的手直接用母圖那隻，零件圖畫成連著護手，沒有用。",
+    "褲管和靴子在母圖上看得到，零件圖只拿褲管補圍裙底下的大腿。"
+  ]
+}

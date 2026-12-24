@@ -99,6 +99,31 @@ test('舉劍過頭時，手臂、手和劍畫在臉後面，其他時候畫在�
   expect(seen).toEqual([front, under, expect.objectContaining({ under: 5 }), front, front, under, front]);
 });
 
+test('換角色後同一套動作直接能演：打鐵時拿鐵鎚和鉗子，沒畫鐵鎚的角色繼續拿劍', async ({ page, site }) => {
+  const forging = async (who: string) => {
+    await page.goto(site.replace('chidori', who) + '&t=0');
+    await arrived(page, 'puppet');
+    return view(page, w => {
+      const { puppet } = w.puppet as any, hits: [number, number][] = [], front: number[] = [], shown = () => [...puppet.head, ...puppet.outfit.layers, ...puppet.blade.layers].filter(({ mesh, under }: any) => mesh.visible || under?.mesh.visible).map(({ spec, variant }: any) => variant ? `${spec.slot}:${variant}` : spec.slot) as string[];
+      w.puppet.playing = false;
+      const show = (id: string, ms: number) => { puppet.player.reset(); puppet.play(id); puppet.advance(ms); return shown(); };
+      const forge = show('forge', 500), after = show('greet', 420), focus = show('heavy', 500);
+      puppet.player.reset(); puppet.play('forge', { on: (moment: string) => { if (moment === 'hit') hits.push(puppet.tip); } });
+      for (let t = 0; t < 2400; t += 16) puppet.advance(16);
+      // 敲到的時候手臂在最前面，不會躲在臉後面。
+      puppet.player.reset(); puppet.play('forge'); puppet.advance(800); front.push(puppet.player.posture().pose.tuck);
+      return { forge, after, focus, hits, front };
+    });
+  };
+  const smith = await forging('homura'), other = await forging('chidori');
+  expect(smith.forge).toEqual(expect.arrayContaining(['prop:hammer', 'handF:tongs', 'face:focus'])); expect(smith.forge).not.toContain('sword');
+  expect(other.forge).toEqual(expect.arrayContaining(['sword', 'handF:fist', 'face:focus'])); expect(other.hits).toEqual([null, null, null]);
+  for (const { after, focus } of [smith, other]) { expect(after).toEqual(expect.arrayContaining(['sword', 'handF:palm'])); expect(after).not.toContain('prop:hammer'); expect(focus).toContain('face:focus'); }
+  // 工坊要照這個落點放鐵砧：身高 2.4 公尺時往前 0.84、離地 1.04 公尺（說明寫在 art/characters/README.md）。
+  expect(smith.hits).toHaveLength(3); expect(smith.front).toEqual([0]);
+  for (const [x, y] of smith.hits) { expect(x).toBeCloseTo(.839, 2); expect(y).toBeCloseTo(1.039, 2); }
+});
+
 test('騰空時腳下是柔和的影子，越高越淡，落地時慢慢恢復；站著時和原本完全一樣', async ({ page, site }) => {
   await page.goto(site + '&t=0');
   await arrived(page, 'puppet');

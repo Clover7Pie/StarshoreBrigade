@@ -1,0 +1,10 @@
+{
+  "id": "swords/sand",
+  "use": "金沙劍",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":800,"height":224},"small":{"file":"small.webp","width":400,"height":112},"large":{"file":"large.webp","width":1200,"height":318},"icon":{"file":"icon.webp","width":128,"height":128}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/swords.mjs 切件、縮放後壓縮","record":"art/swords/record.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"},
+  "sword": {"name":"金沙劍","box":[-87.75,-91.8,628.61,176.4],"tip":[534.72,1.35],"edge":99.9,"light":["#fffaf0","#f5d68e","#b8843c"],"glow":"#f2d08a"}
+}

@@ -1,0 +1,58 @@
+{
+  "方式": "本機 Codex 內建生圖，透明底，一張畫兩把、上下排列。參考圖是既有三把劍去掉雜點、鋪灰底後的版面（只參考畫風和柄的粗細）。",
+  "用圖張數": 4,
+  "作廢": "無（四張都一次通過）",
+  "生圖": [
+    {
+      "編號": "a",
+      "劍": [
+        "dragon",
+        "lava"
+      ],
+      "秒": 71,
+      "結果": "採用",
+      "提示詞": "art/swords/prompts/a.txt",
+      "原始圖": ".scratch/anime-overhaul/art-src/swords/a.png"
+    },
+    {
+      "編號": "b",
+      "劍": [
+        "frost",
+        "forest"
+      ],
+      "秒": 83,
+      "結果": "採用",
+      "提示詞": "art/swords/prompts/b.txt",
+      "原始圖": ".scratch/anime-overhaul/art-src/swords/b.png"
+    },
+    {
+      "編號": "c",
+      "劍": [
+        "thunder",
+        "sand"
+      ],
+      "秒": 63,
+      "結果": "採用",
+      "提示詞": "art/swords/prompts/c.txt",
+      "原始圖": ".scratch/anime-overhaul/art-src/swords/c.png"
+    },
+    {
+      "編號": "d",
+      "劍": [
+        "silk",
+        "stone"
+      ],
+      "秒": 66,
+      "結果": "採用",
+      "提示詞": "art/swords/prompts/d.txt",
+      "原始圖": ".scratch/anime-overhaul/art-src/swords/d.png"
+    }
+  ],
+  "星岸旅劍、赤潮劍、蝕日劍": "沿用小人試作（票 10）的同一張圖 art-src/characters/puppet/swords.png，沒有重畫。",
+  "加工": [
+    "劍身太長的橫向收短（sword.json 的 shorten），柄和護手維持原比例；拿在手上的圖和圖示用收短後的版本，工坊大圖用原圖比例。",
+    "幽蛛劍、霜鏡劍的細劍身另外加厚 1.45、1.2 倍。",
+    "煉獄、幽蛛、玄武的小圖示提亮（lift）。",
+    "月華劍的光色從提示詞的 #8f9dff 改成 #b7a4ff，和赤潮劍的藍分開。"
+  ]
+}

@@ -1,6 +1,6 @@
 // 小人的資料格式。衣服和劍是素材，動作是共用資料，三邊互相不認識：
 // 動作裡出現任何衣服或劍的名字，單元測試就不會過。
-import type { Channel, Face, Hand } from './pose';
+import type { Channel, Face, Hand, Tool } from './pose';
 
 export type Point = readonly [x: number, y: number];
 /** 圖素 → 骨架座標：x' = a·x + c·y + e，y' = b·x + d·y + f。 */
@@ -33,6 +33,8 @@ export interface HeadLayout extends OutfitLayout {
   readonly grip: { readonly at: Point; readonly turn: number };
   /** 這位角色和共用骨架不同的地方。 */
   readonly rig?: Partial<RigSpec>;
+  /** 每件道具敲到東西的那一點：離握點多遠、橫向多少，方向和劍一樣。 */
+  readonly tools?: Partial<Readonly<Record<Tool, Point>>>;
 }
 
 /** 一把劍：寫在 `src/assets/swords/<代號>/asset.json` 的 `sword`。單位是骨架像素，原點是握點，劍尖朝右。 */
@@ -106,6 +108,25 @@ export interface RigSpec {
   readonly chains: Readonly<Record<string, ChainSpec>>;
   /** 由後往前。 */
   readonly layers: readonly LayerSpec[];
+  /** 這位角色演同一套動作時的個性。沒寫就完全照動作資料。 */
+  readonly manner?: Manner;
+}
+/** 個性：1 或 0 是不調整。只影響姿勢，時刻和總長不變。 */
+export interface Manner {
+  /** 重心平常就壓低幾像素。 */
+  readonly low?: number;
+  /** 往下蹲的幅度幾倍、往上跳的幅度幾倍（含抬腳）。 */
+  readonly dip?: number;
+  readonly rise?: number;
+  /** 彎腰和轉體的幅度幾倍。 */
+  readonly lean?: number;
+  /** 步伐幾倍大，以及站著時近側腳、遠側腳各往外多少像素（往前是正的）。 */
+  readonly stride?: number;
+  readonly stand?: readonly [near: number, far: number];
+  /** 握劍的手揮之前多往回帶、揮完多甩出去多少，0～1。 */
+  readonly swing?: number;
+  /** 快慢落差，0～.6：起步和收尾拖一點，揮下去和落地快一點。 */
+  readonly pace?: number;
 }
 
 // ── 動作 ──
@@ -134,6 +155,8 @@ export interface ActionSpec {
   readonly keys: Partial<Readonly<Record<Channel, readonly Key[]>>>;
   readonly face?: readonly (readonly [time: number, face: Face])[];
   readonly hand?: readonly (readonly [time: number, hand: Hand])[];
+  /** 手上改拿哪件道具，`null` 是換回劍。沒有這件道具的角色繼續拿劍。 */
+  readonly tool?: readonly (readonly [time: number, tool: Tool | null])[];
   /** 劍繞到身體後面的時段。 */
   readonly behind?: readonly (readonly [from: number, to: number])[];
   /** 在第幾秒眨眼。停在最後姿勢的動作可以寫超過長度的時間。 */

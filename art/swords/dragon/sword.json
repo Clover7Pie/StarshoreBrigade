@@ -1,0 +1,12 @@
+{
+  "name": "月華劍",
+  "sheet": "art-src/swords/a.png",
+  "box": [24,6,1728,416],
+  "grip": [232,240],
+  "tip": [1744,240],
+  "edge": 560,
+  "scale": 0.46,
+  "shorten": [660,0.68],
+  "light": ["#f6f7ff","#b3bcff","#4f5fe0"],
+  "glow": "#b7a4ff"
+}
