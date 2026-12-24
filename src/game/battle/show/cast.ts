@@ -12,6 +12,7 @@ import { type Contact, Fighter } from './fighter';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
 import { burst, forces, ribbonsFor, streak } from './impact';
+import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
 import { Words } from './words';
 
@@ -26,8 +27,10 @@ export interface Actors {
   cue(cue: Cue): void;
   /** 每格呼叫一次，在推進規則時間之後、畫圖之前。ms 是過了幾毫秒，還沒乘倍速。 */
   step(ms: number): void;
-  /** 玩家不想等首領蓄力。 */
+  /** 玩家不想等首領蓄力，或是要跳過大招特寫。 */
   hurry(): void;
+  /** 大招特寫正蓋住整個戰場。 */
+  readonly starring: boolean;
   /** 場地中央的大字。 */
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
   dispose(): void;
@@ -54,7 +57,7 @@ export async function loadCast({ stage, scope, layer, setup, session, me }: { re
   })]);
   // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, me));
+  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, new Special(stage, scope, layer, setup, session), me));
 }
 
 export class Cast implements Actors {
@@ -77,8 +80,9 @@ export class Cast implements Actors {
   private seed = 0;
   private tick = 0;
 
-  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, private me: number) {
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number) {
     this.crew = fighters.length;
+    special.prepare(me);
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el;
@@ -93,6 +97,7 @@ export class Cast implements Actors {
   render(_: BattleState, me: number) {
     if (me === this.me) return;
     this.me = me;
+    this.special.prepare(me);
     const homes = stations(this.crew, me), spots = perches(this.crew, me);
     this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
   }
@@ -109,7 +114,7 @@ export class Cast implements Actors {
   private open({ state }: Extract<Entry, { type: 'wave' }>) {
     const { form } = state.attack;
     this.words.clear();
-    this.due.length = 0; this.strike = null; this.evolving = null; this.broken = 0; this.session.resume(striking);
+    this.due.length = 0; this.strike = null; this.evolving = null; this.broken = 0; this.session.resume(striking); this.special.stop();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
     // 換階的演出還沒播就開下一波：現在播。重試退回前一階就直接換回去。
     if (this.boss === 'up' && form > this.form) { this.evolving = form; this.evolve(); }
@@ -122,6 +127,7 @@ export class Cast implements Actors {
   /** 一席開始行動：照每一連的命中時刻排好整串動作。 */
   private begin(entry: Move) {
     const seat = this.actor(entry), fighter = this.fighters[seat]!, blows = blowsOf(entry), mine = seat === this.me;
+    if (mine && entry.act === 'active') this.special.play(seat, entry.name);
     if (!blows.length) return;
     const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - fighter.front) > .4;
     fighter.attack(entry.at, blows, {
@@ -154,7 +160,11 @@ export class Cast implements Actors {
     this.foe.steady();
     this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); });
   }
-  hurry() { if (this.strike && this.session.holding(striking)) { const { long, at } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time)); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); } }
+  get starring() { return this.special.playing; }
+  hurry() {
+    if (this.starring) return this.special.skip();
+    if (this.strike && this.session.holding(striking)) { const { long, at } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time)); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); }
+  }
   /** 首領出手，規則時間繼續走；守得住的人舉劍。 */
   private release() {
     const { strike, session } = this;
@@ -172,6 +182,9 @@ export class Cast implements Actors {
 
   step(ms: number) {
     const { session } = this, rule = session.battle.time;
+    // 特寫蓋住戰場時，場上的一切停在原地：同一刻就打中的那一刀，也等畫面回來才看得到。
+    this.special.advance(ms * session.speed);
+    if (this.starring) return;
     // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
     const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
     this.effects.advance(free);
@@ -289,7 +302,8 @@ export class Cast implements Actors {
     const tongue = (i: number, high: number, wide: number, core: string, tint: string, behind: boolean) => { const s = i / 4 - 1, k = .7 + .3 * Math.cos(i * 2.6); this.effects[behind ? 'under' : 'add']({ shape: 'wedge', at: [x + .5 + s * 1.7, high * k * .5, z + .1], life: 420 + 60 * (i % 3), wait: 22 * (i % 4) + (behind ? 0 : 30), size: wide * k, long: high * k / wide / k, angle: Math.PI / 2 - s * .22, fly: [s * .5, 1.6], core, tint }); };
     for (let i = 0; i < 9; i++) { tongue(i, 2.5, .62, '#ff5a1c', '#b01c10', true); tongue(i, 1.75, .4, '#fff3b8', '#ff8a1e', false); }
     for (let i = 0; i < 18; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'spark', at: [x + .5 + s * 1.8, .4 + .5 * (i % 3), z + .15], life: 520 + 40 * (i % 5), wait: 18 * (i % 8), size: .05, long: 5, fly: [s * 1.2, 5 + 1.1 * (i % 4)], drag: 1.2, core: '#fff2b0', tint: i % 2 ? '#ff7a1c' : '#d42a12' }); }
-    this.words.shout(heroes[this.setup.seats[seat]!.hero].active + '！', 'good');
+    // 特寫裡已經有招式名稱，不再喊一次。
+    if (seat !== this.me || !this.special.ready(seat)) this.words.shout(heroes[this.setup.seats[seat]!.hero].active + '！', 'good');
   }
   private aura([x, y, z]: readonly [number, number, number], core: string, tint: string, size: number) {
     this.effects.add({ shape: 'ring', at: [x, y, z + .1], life: 420, size: size * 1.25, core, tint });

@@ -23,6 +23,8 @@ export class Explain {
   private timer = 0;
   /** 多久後自己收掉。和上面分開，手指或滑鼠移開時才不會把它一起取消。 */
   private leaving = 0;
+  /** 滑鼠沒動，是按鈕自己跑到游標底下。動了才算停留。 */
+  private resting = false;
 
   /** say 是唸給螢幕閱讀器，changed 是說明出現或收掉。 */
   constructor(private readonly say: (text: string) => void, private readonly changed: () => void) {}
@@ -40,7 +42,8 @@ export class Explain {
       clearTimeout(this.timer);
       if (this.from === source) { if (event.pointerType === 'mouse') this.hide(); else this.leave(); }
     });
-    button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') wait(hoverTime, false); });
+    button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !this.resting) wait(hoverTime, false); });
+    button.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' && this.resting) wait(hoverTime, false); });
     button.addEventListener('focus', () => { if (button.matches(':focus-visible')) this.show(source); });
     button.addEventListener('blur', () => { if (this.from === source) this.close(); });
     button.addEventListener('contextmenu', event => event.preventDefault());
@@ -66,6 +69,9 @@ export class Explain {
     const { name, what, why } = this.from.read();
     this.write(name, what, why ?? '');
   }
+  /** 介面剛收起來又回來：滑鼠再動之前，不把停在上面當成想看說明。 */
+  rest() { this.resting = true; if (this.from) this.hide(); }
+  wake() { this.resting = false; }
   hide() { clearTimeout(this.timer); this.close(); }
 
   /** 只收掉現在這一句。手指可能正按著另一顆等它的說明，不能取消那邊的計時。 */
