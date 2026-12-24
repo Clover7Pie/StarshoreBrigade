@@ -218,3 +218,30 @@ test('內部測速頁走完四個場景並能複製', async ({ page, site, conte
   await result.getByRole('button', { name: '關閉' }).click();
   await expect(result).toHaveCount(0);
 });
+
+test('在港口改完設定直接出發，這一場就照新的來', async ({ page, site }) => {
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
+  await tab(page, '戰鬥');
+  await option(page, '第一對守住時', '自己選').click();
+  await page.keyboard.press('Escape');
+  await arrived(page, 'port');
+  await page.getByRole('button', { name: /^出發討伐/ }).click();
+  await arrived(page, 'battle');
+  expect(await page.evaluate(() => (window as unknown as { battle: { session: { battle: { checkpoint(): string } } } }).battle.session.battle.checkpoint())).toContain('"autoFollow":false');
+});
+
+test('存檔損毀又救不回來時不匯出空白進度', async ({ page, site }) => {
+  await page.addInitScript(key => localStorage.setItem(key, '{壞掉'), campaignKey);
+  await start(page, site);
+  await tab(page, '進度');
+  let saved = false;
+  page.on('download', () => { saved = true; });
+  await dialog(page).getByRole('button', { name: /匯出進度/ }).click();
+  await expect(dialog(page).getByText(/^沒有匯出。/)).toBeVisible();
+  expect(saved).toBe(false);
+});

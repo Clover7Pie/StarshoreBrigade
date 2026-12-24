@@ -1,4 +1,5 @@
 // 進度轉移：匯出檔案、選檔、和目前進度對照、確認覆蓋。覆蓋後重新載入到港口。
+import { bossIds } from '../../../hunt/roster';
 import { openCampaign } from '../../campaign/store';
 import { exportCampaign, importCampaign } from '../../campaign/transfer';
 import type { CampaignSave } from '../../campaign/save';
@@ -81,9 +82,10 @@ export function moveView() {
 
   find('[data-do=export]').onclick = () => {
     const campaign = openCampaign();
-    // 本機存檔讀不到時，手上的是空白進度，匯出去反而會害人。
-    const blocked = campaign.issues.find(({ code }) => code === 'newer' || code === 'unreadable');
-    if (blocked) return say(blocked.message, true);
+    // 本機存檔讀不到、或損毀又救不回來時，手上的是空白進度，匯出去反而會害人。
+    const { issues, save } = campaign, blank = !bossIds.some(id => save[id].seen);
+    const blocked = issues.find(({ code }) => code === 'newer' || code === 'unreadable' || blank && (code === 'damaged' || code === 'legacyDamaged'));
+    if (blocked) return say('沒有匯出。' + blocked.message, true);
     const url = URL.createObjectURL(new Blob([exportCampaign(campaign.save)], { type: 'application/json' }));
     Object.assign(document.createElement('a'), { href: url, download: fileName }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
