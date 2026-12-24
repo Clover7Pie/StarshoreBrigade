@@ -170,7 +170,8 @@ test('可以收招時，還能放的主動技換到最上面一格，兩顆都�
     await page.setViewportSize({ width: 667, height: 375 });
     await expect.poll(() => page.evaluate(() => document.querySelector('.act-more .skill')!.getBoundingClientRect().height)).toBeLessThan(50);
     await tidy(page);
-    expect(await overlaps(page)).toEqual([]);
+    // 戰況列等版面重算才會縮，慢一格。
+    await expect.poll(() => overlaps(page)).toEqual([]);
   }
   await page.locator('.act-more .skill').click();
   expect(await kinds(page)).toEqual(['pair', 'active']);
