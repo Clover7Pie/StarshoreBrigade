@@ -53,7 +53,8 @@ export class Mates {
     const { armed } = this;
     this.armed = null;
     if (!this.view || event.detail && performance.now() - this.swapped < settleTime) return;
-    if (armed !== null && armed !== this.meaning(seat)) return this.host.notice('戰況變了，再點一次');
+    // 鍵盤沒有按下的那一刻，前一次拖開沒點成的不能算在它頭上。
+    if (event.detail && armed !== null && armed !== this.meaning(seat)) return this.host.notice('戰況變了，再點一次');
     if (this.view.needs.has(seat)) this.host.aid(seat); else this.host.take(seat);
   }
 

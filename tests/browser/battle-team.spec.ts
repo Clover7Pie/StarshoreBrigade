@@ -375,3 +375,19 @@ test('頭像、提示都不蓋住血量和守備數字；28 張牌時頭像不�
   })).toEqual([]);
   await tidy(page);
 });
+
+test('滑鼠按下頭像又拖開之後，改用鍵盤選另一位，第一下就生效', async ({ page, site }, info) => {
+  test.skip(touch(info), '滑鼠與鍵盤');
+  await enter(page, site, 225);
+  await canPick(page);
+  await clock(page, false);
+  await watch(page);
+  const { x, y } = await middle(page, '.mate-card[data-seat="1"]');
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x + 300, y + 60); await page.mouse.up();
+  expect(await kinds(page)).toEqual([]);
+  await mate(page, 3).focus();
+  await page.keyboard.press('Enter');
+  expect(await kinds(page)).toEqual(['takeover', 'delegate']);
+  expect(await seat(page)).toBe(3);
+});

@@ -1,11 +1,12 @@
 import { type Battle, type BattleSetup, type BattleSnapshot, type PairPreview, restoreBattle } from '../core';
+import { tempo } from '../core/tempo';
 import { standing } from './facts';
 
 /** 援護斬一張牌的結果。欄位和配對的預覽相同，戰況列用同一套畫法。 */
 export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'defeats'>;
 
-/** 電腦想一步最久要多少規則時間（毫秒），多留一點。 */
-const oneThought = 1000;
+/** 電腦想一步最久要多少規則時間（毫秒），多留一點。還沒出過招的想得比較久，越後面的席位越久。 */
+const oneThought = (seat: number) => Math.max(tempo.think(seat, false), tempo.think(seat, true)) + 100;
 
 /**
  * 援護斬的結果簿。核心還沒有援護的預覽，所以在快照還原的複本上真的斬一次再讀結果，不另寫一套計算；
@@ -31,7 +32,7 @@ export class AidBook {
     const state = battle.state(), { loss, markLoss } = standing(this.setup, state, seat);
     let needs = true;
     if (!state.manualSeats.includes(seat)) {
-      const next = restoreBattle(battle.snapshot()).advance(oneThought).find(entry => entry.type === 'move' && entry.seat === seat);
+      const next = restoreBattle(battle.snapshot()).advance(oneThought(seat)).find(entry => entry.type === 'move' && entry.seat === seat);
       needs = loss + markLoss > 0 && !(next?.type === 'move' && (next.act === 'ward' || next.act === 'active'));
     }
     this.asked.set(seat, { version, needs });
