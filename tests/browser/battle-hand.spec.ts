@@ -300,9 +300,17 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
 test('打贏後收掉下一招和守備提示，按回港口離開', async ({ page, site }) => {
   await enter(page, site, 11);
   await rehearse(page, { boss: 2, rival: 290 });
-  await canPick(page);
+  // 首領只剩 2 血，隊友隨時會打倒牠：輪到玩家的那一刻就停住時間，由玩家打最後一下。
+  await page.waitForFunction(() => {
+    if (!document.querySelector('.battle[data-state=pick]')) return false;
+    (window as unknown as BattleWindow).battle.session.hold('test');
+    return true;
+  }, null, { timeout: 60_000 });
   await record(page, 4);
   await choose(page, (await bestPair(page))!);
+  await clock(page, true);
+  // 出招後畫面晚一格才更新，先等舊的「可以選牌」過去。
+  await page.waitForSelector('.battle:not([data-state=pick])');
   expect(await turn(page)).toBe('end');
   expect(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.boss)).toBe(0);
   await expect(page.locator('.foe-next')).toBeHidden();

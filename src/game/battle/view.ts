@@ -4,8 +4,10 @@ import { html, icon } from '../ui/dom';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { Actions } from './actions';
 import { AidBook, type AidPreview } from './aid';
+import { Banner } from './banner';
 import { BossBar } from './boss-bar';
 import { debugging } from './debug';
+import { Explain } from './explain';
 import { bosses, heroes, standing } from './facts';
 import { Hand } from './hand';
 import { Mates } from './mates';
@@ -52,7 +54,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   };
 
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
-  const actors: Actors = new StandIns(setup, seat, device.calm), rail = new Rail(setup);
+  const actors: Actors = new StandIns(setup, seat, device.calm), rail = new Rail(setup), banner = new Banner(setup);
+  const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (open) session.hold('deck'); else session.resume('deck'); });
   const send = (command: Command) => {
     const refused = battle.refusal(command);
@@ -141,9 +144,10 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   const aidFirst = () => { if (rescue.seat === null) return false; notice('先斬一張，或按返回'); return true; };
   const mates = new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
-  const actions = new Actions(battle, crew, { send: command => { if (send(command)) render(); }, leave: () => nav.back(), aid: pressAid, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } });
+  const actions = new Actions(battle, setup, { send: command => { if (send(command)) render(); }, leave: () => nav.back(), aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
   el.prepend(actors.el);
-  tray.after(foe.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
+  tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
+  toast.after(explain.el);
   el.classList.toggle('alone', crew < 2);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
@@ -159,7 +163,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     actors.place(hand.layout, el.clientWidth);
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
-    toast.style.top = ask.style.top = hand.layout.rail - 38 + 'px';
+    toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(el);
@@ -188,6 +192,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
       const hits = cue.entry.steps.filter(step => step.kind === 'hit').length, now = standing(setup, session.shown, seat);
       if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。首領剩 ${session.shown.boss} 血`);
     } else if (cue.kind === 'act' && cue.entry.act === 'aid') notice(`${nameOf(cue.entry.by)}幫${nameOf(cue.entry.seat)}斬了一張`);
+    else if (cue.kind === 'act' && cue.entry.seat === seat && (cue.entry.act === 'active' || cue.entry.act === 'ward')) { actors.shout(`${cue.entry.name}！`, 'good'); say(`發動${cue.entry.name}`); }
     hand.dirty = true;
   });
 
@@ -215,6 +220,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan)); }
     foe.render(shown, form);
+    banner.render(shown);
     actors.render(shown, form, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
@@ -223,8 +229,10 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     actions.render(shown, seat, now, ended, { open: helping !== null, picked: rescue.pick !== null, wanted: needs.size > 0, keep }, quiet > 0);
     // 提問只有一句，選牌時說怎麼斬，等玩家決定時說還剩幾秒。
     const line = helping !== null ? rescue.pick !== null ? '再點一次，或按「斬！」' : helping === seat ? '選一張，請隊友斬掉' : `選一張，幫${nameOf(helping)}斬掉`
-      : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : '';
-    ask.hidden = !line || !toast.hidden;
+      : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
+    // 同一個位置一次只放一句：玩家正在查的說明最優先。
+    if (explain.showing) toast.hidden = true;
+    ask.hidden = !line || !toast.hidden || explain.showing;
     if (ask.textContent !== line) ask.textContent = line;
     hand.el.hidden = helping !== null;
     hand.el.inert = ended || quiet > 0;
@@ -236,6 +244,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     find('[data-act=hint]').classList.toggle('call', el.dataset.state === 'pick' && idle > 9000 && pick === null);
   };
 
+  /** 第一對就守住了，等玩家選追擊或繼續配對。 */
+  const choosing = () => { const { follow, continue: more } = battle.options(seat); return follow === null && more === null; };
   /** 有隊友開始求援：每次都唸出來，第一次另外教怎麼幫。 */
   const announce = (needs: Set<number>) => {
     for (const id of needs) if (id !== seat && !called.has(id) && rescue.seat === null) {
@@ -335,6 +345,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     dispose() {
       cancelAnimationFrame(request);
       clearTimeout(toastTimer);
+      explain.hide();
       sizes.disconnect();
       removeEventListener('keydown', keydown, { capture: true });
       document.removeEventListener('visibilitychange', background);

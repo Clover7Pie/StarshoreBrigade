@@ -43,9 +43,12 @@ export class Rail {
     guard.ariaLabel = now.safe ? '已經守住' : `還要消 ${now.outside} 張才守住`;
     // 第一對出手前只輕輕標出，打完還沒守住才加重，開場先看得到能做什麼。
     const early = playing && row.pairs === 2;
+    // 沒牌可配、收招就倒下：血格換成骷髏和字，不只是數字變大。
+    const doomed = playing && row.state === 'offer' && loss >= row.health;
     life.classList.toggle('early', early);
-    life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${playing && loss ? `<b>−${loss}</b>` : ''}`;
-    life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}` : ''}`;
+    life.classList.toggle('doomed', doomed);
+    life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${doomed ? `${icon('fall')}<b>會倒下</b>` : playing && loss ? `<b>−${loss}</b>` : ''}`;
+    life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}${doomed ? '，會倒下' : ''}` : ''}`;
     turns.innerHTML = [2, 1].map(n => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}</i>`).join('');
     turns.ariaLabel = `還能配 ${row.pairs} 對`;
     turns.classList.toggle('off', aiding);

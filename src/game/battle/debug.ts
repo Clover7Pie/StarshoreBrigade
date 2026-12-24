@@ -6,14 +6,14 @@ const read = () => new URLSearchParams(location.search);
 export const debugging = () => typeof location !== 'undefined' && read().has('debug');
 
 /**
- * 測試用入口：`game.html?debug&battle=crab&seed=7` 載入完直接開戰。正式流程由戰役那邊呼叫 requestBattle。
+ * 測試用入口：`game.html?debug&battle=crab&seed=7` 載入完直接開戰，加 `&follow=ask` 改成自己選追擊或繼續配對。正式流程由戰役那邊呼叫 requestBattle。
  * 沒有 ?debug 時什麼都不做。
  */
 export function watchDebugEntry() {
   if (!debugging()) return;
   const params = read(), boss = params.get('battle');
   if (boss === null) return;
-  requestBattle({ setup: { ...defaultSetup, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed) } });
+  requestBattle({ setup: { ...defaultSetup, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed), autoFollow: params.get('follow') !== 'ask' } });
   const page = document.documentElement;
   const watch = new MutationObserver(() => {
     const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;

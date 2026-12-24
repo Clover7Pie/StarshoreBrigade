@@ -1,0 +1,22 @@
+{
+  "id": "icons/skill-yukino",
+  "use": "主動技圖示：冰晶護盾",
+  "scene": "crab",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "icon.svg",
+      "width": 144,
+      "height": 144
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/ui/make-icons.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

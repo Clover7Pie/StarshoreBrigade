@@ -124,6 +124,24 @@
 .mate-card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .ask { position: absolute; left: calc(var(--sl) + 106px); z-index: 34; white-space: nowrap; font-size: 17px; pointer-events: none; animation: toast .25s var(--snap); }
 
+/* ── 首領血條下面的一條：跳過第四階、全隊合力 ── */
+.banner { position: absolute; left: calc(var(--sl) + 160px); top: calc(var(--st) + 50px); z-index: 32; height: 34px; padding: 0 17px 0 14px; display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 15px; color: var(--sail); isolation: isolate; pointer-events: none; animation: toast .3s var(--snap); }
+.battle.alone .banner { left: calc(var(--sl) + 62px); }
+.banner:empty { display: none; }
+.banner::before, .banner::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.banner::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 60%, var(--brass)); }
+.banner::after { inset: 2px 3px; background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); }
+.banner b { font-weight: 900; } .banner > .ic { font-size: 22px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.banner[data-kind=done]::after { background: linear-gradient(175deg, var(--safe), var(--safe-lo)); }
+.banner[data-kind=skip] { font-size: 18px; color: var(--ink); } .banner[data-kind=skip]::before { background: #fff; } .banner[data-kind=skip]::after { background: linear-gradient(175deg, #fff3a0, #ffc21f 55%, #ff9a2e); }
+.banner[data-kind=skip] > .ic { color: var(--go-lo); font-size: 26px; }
+.banner .parts { display: flex; gap: 4px; }
+.banner .part { position: relative; display: flex; gap: 2px; font-style: normal; }
+.banner .part > .ic { position: absolute; right: -5px; bottom: -5px; font-size: 16px; color: #fff; --cut: var(--safe-lo); stroke: var(--safe-lo); stroke-width: 5px; paint-order: stroke; }
+.banner .who > span { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #4b5478; box-shadow: 0 0 0 2px #7d87a8; } .banner .who:not(.ok) .face-art { filter: grayscale(.85) brightness(1.1); opacity: .75; }
+.banner .who.ok > span { background: var(--tint); box-shadow: 0 0 0 2px #fff; } .banner .who .face-art { width: 100%; height: 100%; }
+.banner .suit span { width: 20px; height: 25px; opacity: .62; filter: grayscale(.25); } .banner .suit .got { opacity: 1; filter: none; box-shadow: 0 0 0 2px #fff; } .banner .suit img { display: block; width: 100%; height: 100%; }
+
 /* ── 右上工具（自動、倍速、暫停由票 21 加入） ── */
 .tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
 .tools .plate { width: 50px; height: 44px; --slant: 8px; }
@@ -132,6 +150,10 @@
 @keyframes call { to { filter: drop-shadow(0 0 9px #fff3a0) brightness(1.35); } }
 /* 提示都放在戰況列上面，不蓋住血量和還差幾張。 */
 .toast { position: absolute; left: calc(var(--sl) + 106px); z-index: 35; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .25s var(--snap); }
+/* 按鈕說明：名稱、一句話、不能用的原因。 */
+.told { position: absolute; left: calc(var(--sl) + 106px); z-index: 36; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .2s var(--snap); }
+.told[hidden], .told > :empty { display: none; } .told b { font-weight: 900; color: var(--enamel-lo); }
+.told em { font-style: normal; font-weight: 900; color: #fff; background: var(--hurt-lo); padding: 0 8px; }
 @keyframes toast { from { transform: scale(.7); opacity: 0; } }
 
 /* ── 手牌底座與戰況列 ── */
@@ -161,6 +183,8 @@
 .rail .life b { font-size: 20px; font-weight: 900; color: #ffd0d4; -webkit-text-stroke: 4px var(--hurt-lo); paint-order: stroke fill; }
 .rail .early .pips .risk { background: linear-gradient(#ffb3bb, var(--life) 55%, #e23a53); box-shadow: inset 0 -4px 0 #5b1330; animation: none; }
 .rail .early b { font-size: 15px; color: #ffdfe2; -webkit-text-stroke: 0; opacity: .9; }
+.rail .doomed > .ic:nth-of-type(2) { font-size: 24px; color: #fff; stroke: none; --cut: #a3001c; }
+.rail .doomed b { padding: 0 9px 0 5px; color: #fff; -webkit-text-stroke: 0; background: linear-gradient(#ff2f45, #a3001c); line-height: 25px; }
 .rail .turns { right: 8px; gap: 3px; }
 .rail .turns.off { visibility: hidden; }
 .rail .turns i { width: 30px; height: 30px; display: grid; place-items: center; position: relative; }
@@ -227,21 +251,39 @@
 .hand.deal .hc { translate: 420px -190px !important; opacity: 0; transition: none; }
 .hand.dealt .hc { transition: translate .38s var(--wait, 0ms) var(--glide), opacity .1s var(--wait, 0ms); }
 
-/* ── 右下拇指區 ── */
-.acts { position: absolute; right: var(--sr); bottom: var(--sb); display: grid; justify-items: end; }
-.act-main { height: 78px; display: grid; align-items: end; justify-items: end; }
-/* 援護斬固定在主按鈕上面。選牌時同一顆變成返回，連點只會開了又關。 */
-.aid-slot { margin: 0 12px 10px 0; --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffd0a0; }
-.aid-slot .pic { position: relative; font-size: 25px; margin-top: -8px; --cut: var(--m-lo); }
-.acts .aid-slot > .name { font-size: 15px; bottom: -5px; }
+/* ── 右下拇指區：每一格的位置固定，由下往上是主按鈕、援護斬、護符，最上面偶爾多一格主動技 ── */
+.acts { position: absolute; right: var(--sr); bottom: var(--sb); display: grid; justify-items: end; touch-action: manipulation; }
+.act-main { min-width: 78px; height: 78px; display: grid; align-items: end; justify-items: end; }
+.act-aid, .act-ward, .act-more:not(:empty) { height: 62px; margin-right: 12px; }
+.acts .medal { -webkit-touch-callout: none; } .acts [hidden] { display: none; }
+.acts .medal .pic { position: relative; font-size: 25px; margin-top: -8px; --cut: var(--m-lo); }
+.acts .medal:not(.main) > .name { font-size: 15px; bottom: -5px; }
+.acts .badge { position: relative; display: block; width: 1.36em; height: 1.36em; pointer-events: none; }
+/* 選牌時援護斬變成返回，連點只會開了又關。 */
+.aid-slot { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffd0a0; }
 .aid-slot[data-mode=used] { --m: #7d87a8; --m-lo: #4b5478; } .aid-slot[data-mode=used] .pic { opacity: .45; } .aid-slot[data-mode=used] .name { color: #c9cfe2; }
 .aid-slot[data-mode=back] { --m: var(--enamel); --m-lo: var(--enamel-lo); }
+.acts .ward { --m: var(--fifth); --m-lo: var(--fifth-lo); --glow: #8dffe0; } .acts .onward { --glow: #a9c4ff; }
+/* 不能用：底色和圖案都變灰、變淡。主動技沒充滿時，屬性色由下往上填。 */
+.acts [data-look=off] { --m: #7d87a8 !important; --m-lo: #4b5478 !important; } .acts [data-look=off] .badge { filter: grayscale(1); opacity: .55; } .acts [data-look=off] .name { color: #c9cfe2; }
+.acts [data-look=wait] .badge { opacity: .7; }
+.acts .skill.main .pic { font-size: 36px; } .acts .skill.main > .name { font-size: 16px; }
+.skill .fill { position: absolute; left: 50%; top: 50%; width: 1.52em; height: 1.52em; margin: calc(-.76em + 4px) 0 0 -.76em; clip-path: circle(50%); }
+.skill .fill::before { content: ""; position: absolute; inset: 0; background: #ffce1f; opacity: .85; transform: scaleY(var(--full, 0)); transform-origin: 50% 100%; transition: transform .2s var(--glide); }
 .medal.main[data-tone=aid] { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffe36e; } .medal.main[data-tone=keep] { --m: var(--enamel); --m-lo: var(--enamel-lo); }
 .acts :is(.keep-aid, .cut-now) > .name { font-size: 18px; bottom: -4px; }
 .end-turn[data-tone=safe] { --m: var(--safe); --m-lo: var(--safe-lo); --glow: #8dffe0; } .end-turn[data-tone=hurt] { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ff9aa5; }
+/* 會倒下：黑底骷髏、鋸齒紅框、上面掛一塊牌子，和一般扣血的紅圓徽形狀就不一樣。 */
+.end-turn[data-tone=fatal] { --m: #4a1030; --m-lo: #12061c; --glow: #ff2f45; }
+.end-turn[data-tone=fatal]::before { content: ""; position: absolute; inset: -4px -9px -9px; background: linear-gradient(#ff5a4d, #c3001f); clip-path: polygon(50% 0, 59% 12%, 71% 4%, 75% 18%, 90% 15%, 87% 30%, 100% 36%, 90% 47%, 100% 59%, 87% 66%, 92% 81%, 77% 81%, 73% 96%, 60% 88%, 50% 100%, 40% 88%, 27% 96%, 23% 81%, 8% 81%, 13% 66%, 0 59%, 10% 47%, 0 36%, 13% 30%, 10% 15%, 25% 18%, 29% 4%, 41% 12%); }
+.end-turn[data-tone=fatal] > .ic { font-size: 29px; margin-top: 9px; color: #fff; --cut: #4a1030; }
+.end-turn .doom { position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 2; padding: 0 9px; font-size: 16px; line-height: 21px; font-weight: 900; white-space: nowrap; color: #fff; isolation: isolate; }
+.end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ff2f45, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
 .battle[data-state=end] .hc { opacity: .5; }
+/* 矮的手機把次要按鈕縮一點，才不會碰到首領的牌陣。 */
+@media (max-height: 385px) { .acts { --slot-side: 46px; } .act-aid, .act-ward, .act-more:not(:empty) { height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .hc.burst { opacity: 0; } }
 .battle.won :is(.rail, .foe-next) { visibility: hidden; }
 
