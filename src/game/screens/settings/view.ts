@@ -119,7 +119,12 @@ export function settingsView({ nav, stage }: ScreenContext): ScreenView {
   for (const input of sliders) {
     const kind = input.dataset.volume as 'music' | 'sfx';
     // 拖滑桿就是想聽到聲音。
-    input.oninput = () => { if (audio.settings.muted) audio.setMuted(false); audio.setVolume(kind, Number(input.value) / 100); };
+    input.oninput = () => {
+      // 先記下拖到哪：解除靜音的通知會把滑桿畫回舊值。
+      const value = Number(input.value) / 100;
+      if (audio.settings.muted) audio.setMuted(false);
+      audio.setVolume(kind, value);
+    };
     if (kind === 'sfx') input.onchange = () => audio.play('match', { chain: 2 });
   }
   mute.onclick = () => audio.toggleMute();

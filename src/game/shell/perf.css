@@ -1,12 +1,12 @@
 /* 內部測速頁。不隨介面等比放大，用螢幕上的實際大小。 */
-.perf { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-body); font-variant-numeric: tabular-nums;
+.perf { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-body); font-variant-numeric: tabular-nums; line-height: 20px;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
 .perf-now { align-self: start; }
 .perf-sheet { pointer-events: auto; box-sizing: border-box; width: min(760px, 100%); max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; background: linear-gradient(var(--sail), var(--sail-lo)); border: 3px solid var(--brass); box-shadow: 0 8px 20px #0a1038aa; -webkit-user-select: text; user-select: text; }
 .perf-sheet h2 { font-size: var(--t-title); font-weight: var(--w-heavy); }
 .perf-machine { overflow-wrap: anywhere; }
 .perf-scroll { min-height: 0; overflow: auto; }
-.perf-sheet table { width: 100%; border-collapse: collapse; }
+.perf-sheet table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .perf-sheet th, .perf-sheet td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #c9b183; }
 .perf-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-bottom: 4px; }
 .perf-copied { margin-right: auto; font-weight: var(--w-heavy); color: var(--safe-lo); }

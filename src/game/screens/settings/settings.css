@@ -19,6 +19,9 @@
 .set-choice button.plate > span { padding: 0 13px; font-weight: var(--w-heavy); white-space: nowrap; }
 .settings button.plate.on, .move button.plate.on { color: var(--ink); }
 
+/* 行高用整數，小字才不會因為四捨五入比 14 小。 */
+.set-name small, .move table, .move-big small, .move-status, .set-problem { line-height: 20px; }
+
 /* 滑桿：黃銅槽、舵輪色的圓把手，整條 46 高好按。 */
 .set-slide { flex: 1; min-width: 190px; max-width: 300px; display: flex; align-items: center; gap: 10px; }
 .set-slide output { width: 2.2em; text-align: right; font-size: 18px; font-weight: var(--w-heavy); }
@@ -53,7 +56,7 @@
 .move-verdict[data-tone=less], .move-verdict[data-tone=mixed] { background: var(--hurt-lo); }
 .move-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .move-scroll:focus-visible { outline: 3px solid var(--enamel); outline-offset: -3px; }
-.move table { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+.move table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-body); }
 .move th, .move td { padding: 3px 6px; text-align: left; border-bottom: 1px solid #c9b183; }
 .move thead th { position: sticky; top: 0; background: var(--sail-lo); font-weight: var(--w-heavy); }
 .move thead th + th { width: 37%; }
