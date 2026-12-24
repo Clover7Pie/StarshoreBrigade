@@ -1,0 +1,21 @@
+aspect: square, 1:1
+transparent: true
+refs:
+- guild.png: a finished building of the same set: authority for scale of details, line weight, paint handling, eye level and light. Do not repeat this building
+- refs/town.png: the same harbor town in an earlier picture of this game: authority for building materials, colors, painting technique, outline and light direction (upper left front)
+
+PURPOSE: the heroes sailing ship, a cut-out for a layered 2.5D harbor in an original fantasy RPG. It will rock gently on separate water.
+
+CONTENT: exactly ONE object on a fully transparent background, centered, filling about 90 percent of the picture height, nothing cut off by the picture edge: a friendly chubby two-masted sailing ship.
+- Seen from the side, bow pointing to the LEFT, slightly turned so that we see a little of the front. Eye level is at the height of the deck.
+- Cream upper hull, turquoise lower hull, a golden stripe between them, a row of round golden portholes, a raised stern cabin with warm yellow windows and a small lantern. A simple golden star as figurehead.
+- Two masts with cream sails, half gathered on their yards, softly filled with wind; thin rigging lines, few and clean. The mast tips are bare golden balls WITHOUT flags.
+- The lower edge of the hull is a gently curved line where it meets the water. Do not draw water.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around every shape, a little heavier on the outer silhouette. Shadow planes lean to soft lavender. Light comes from the upper left front, warm and sunny.
+- Storybook proportions: slightly chubby walls, big doors, few and large details, so that it still reads when it is only 150 pixels tall.
+
+AVOID
+- Any person, animal, monster, text, letters, numbers, runes, readable signs, labels, logos, signature, watermark, border, frame. Also no ground plate, no grass patch, no cast shadow on the ground, no sky, no sea, no glow or smoke outside the silhouette.

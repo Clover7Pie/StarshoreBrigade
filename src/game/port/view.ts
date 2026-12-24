@@ -212,6 +212,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     bubble.hidden = false;
     // 重新觸發彈出的動畫
     bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = '';
+    placePeople();
     quiet = window.setTimeout(hush, 2800);
   }
   async function arrive(who: Standing) {
@@ -235,7 +236,8 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     if (!speaker) return;
     // 主將的泡泡在臉旁邊；後面的夥伴比較小，放在頭的右上方才不會擋到別人。
     const lead = speaker === people[0], { x, z } = speaker.person.spot, [cx, head] = onScreen(x, tall * .97, z), side = onScreen(x + tall * (lead ? .3 : .12), 0, z)[0] - cx, w = bubble.offsetWidth;
-    bubble.style.transform = `translate(${clamp(cx + side, 8, wide - w - 8).toFixed(1)}px, ${clamp(head - (lead ? 6 : 38), 64, high).toFixed(1)}px)`;
+    // 用 translate 而不是 transform，彈出時的縮放才不會連位置一起縮。
+    bubble.style.translate = `${clamp(cx + side, 8, wide - w - 8).toFixed(1)}px ${clamp(head - (lead ? 6 : 38), 64, high).toFixed(1)}px`;
   }
 
   let request = 0, last = performance.now(), leaving = false;
