@@ -1,0 +1,190 @@
+import type { Page } from '@playwright/test';
+import { expectTidy } from './shell-audit';
+import { arrived, expect, stats, test } from './story-site';
+
+interface Look { shown: boolean; there: number; figure: { mood: string; light: number; shut: number; now: number }; root: { visible: boolean; children: { geometry: { attributes: { position: { array: Float32Array } } } }[] } }
+type Tale = {
+  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; loaded: Promise<void> };
+  starshore: { stage: { camera: { position: { z: number } }; current: string }; nav: { path: string[]; back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
+};
+const view = <T, A>(page: Page, run: (window: Tale, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
+const story = (page: Page) => page.locator('.story');
+const phase = (page: Page, now: string) => expect(story(page)).toHaveAttribute('data-phase', now, { timeout: 12_000 });
+const line = (page: Page, now: number) => expect(story(page)).toHaveAttribute('data-line', String(now));
+const saved = (page: Page) => page.evaluate(() => localStorage.getItem('starshore.hunt.port.26'));
+const seen = async (page: Page) => (JSON.parse(await saved(page) ?? '{"story":[]}') as { story: string[] }).story;
+/** 點畫面中間偏左的空處，不是按鈕。 */
+const tap = (page: Page) => page.mouse.click(300, 60);
+const start = async (page: Page, url: string) => { await page.goto(url); await arrived(page, 'story'); };
+
+let noise: string[];
+test.beforeEach(({ page }) => { noise = []; page.on('console', message => { if (message.type() === 'error') noise.push(message.text()); }); });
+test.afterEach(() => expect(noise, '主控台不能有錯誤').toEqual([]));
+
+test('點一下整句出來，再點一下換下一句；演完回到原本的畫面，記進存檔', async ({ page, site }) => {
+  await start(page, site + 'before-crab');
+  await phase(page, 'typing'); await line(page, 1);
+  await tap(page);
+  await phase(page, 'waiting'); await line(page, 1);
+  await expect(page.locator('.said')).toHaveText('好大！……管他的，我先上！');
+  await tap(page);
+  await line(page, 2); await phase(page, 'typing');
+  await expect(page.locator('.story-name')).toHaveText('焰華');
+  for (let i = 0; i < 6; i++) await tap(page);
+  await line(page, 5);
+  expect(await seen(page)).toEqual([]);
+  await tap(page); await tap(page);
+  await arrived(page, 'title');
+  expect(await seen(page)).toEqual(['before:crab']);
+});
+
+test('略過先看一句前情，再點就離開；略過也算看過', async ({ page, site }) => {
+  await start(page, site + 'prologue');
+  await page.getByRole('button', { name: '略過' }).click();
+  await phase(page, 'recap');
+  await expect(page.locator('.story-recap-text')).toContainText('巨蟹核心失控');
+  // 看到前情就算數，這時關掉網頁也不必重看。
+  expect(await seen(page)).toEqual(['prologue']);
+  await expectTidy(page);
+  await page.locator('.story-recap').click();
+  await arrived(page, 'title');
+  expect(await seen(page)).toEqual(['prologue']);
+});
+
+test('重播不會再寫一次存檔', async ({ page, site }) => {
+  const play = async () => { await start(page, site + 'after-crab'); await page.keyboard.press('Escape'); await phase(page, 'recap'); await page.keyboard.press('Enter'); await arrived(page, 'title'); };
+  await play();
+  const first = await saved(page);
+  expect(first).toContain('after:crab');
+  await play();
+  expect(await saved(page)).toBe(first);
+});
+
+test('鍵盤：Enter 和空白鍵往下，Esc 略過而不是返回，按住不會連跳', async ({ page, site }) => {
+  await start(page, site + 'prologue&line=5');
+  await page.keyboard.press('Enter'); await phase(page, 'waiting');
+  await page.keyboard.press('Space'); await line(page, 6);
+  await page.keyboard.press('Enter'); await phase(page, 'waiting');
+  await page.keyboard.down('Enter');
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await line(page, 7);
+  await page.keyboard.press('Escape');
+  await phase(page, 'recap');
+  expect(await view(page, w => w.starshore.nav.path.at(-1))).toBe('story');
+  await page.keyboard.press('Escape');
+  await arrived(page, 'title');
+});
+
+test('自動播放：按一下開始，會自己走到下一句；焦點在按鈕上時 Enter 只按那顆', async ({ page, site }) => {
+  await start(page, site + 'before-crab');
+  const auto = page.getByRole('button', { name: '自動' });
+  await auto.focus(); await page.keyboard.press('Enter');
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  await line(page, 1);
+  await expect(story(page)).toHaveAttribute('data-line', '3', { timeout: 20_000 });
+  await auto.click();
+  await expect(auto).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('換人說話：表情換掉、說話的人亮、聽的人暗，兩個人都還在動', async ({ page, site }) => {
+  await start(page, site + 'prologue&line=5');
+  const look = () => view(page, w => Object.fromEntries([...w.story.portraits].map(([id, p]) => [id, { mood: p.figure.mood, light: p.figure.light, shown: p.shown }])));
+  await expect.poll(look).toMatchObject({ chidori: { mood: 'angry', light: 1, shown: true }, homura: { shown: false } });
+  await tap(page); await tap(page); await line(page, 6);
+  await expect.poll(look).toEqual({ chidori: { mood: 'surprised', light: 0, shown: true }, homura: { mood: 'happy', light: 1, shown: true } });
+  // 肩膀附近的頂點在動，最下面一排不動。
+  const spots = () => view(page, w => [...w.story.portraits.values()].map(p => { const all = p.root.children[0]!.geometry.attributes.position.array; const row = 39 * 3; return [all.slice(row * 20, row * 20 + 9), all.slice(-9)].map(part => Array.from(part, value => Math.round(value * 10) / 10)); }));
+  const before = await spots();
+  await page.waitForTimeout(700);
+  const after = await spots();
+  for (const i of [0, 1]) { expect(after[i]![0]).not.toEqual(before[i]![0]); expect(after[i]![1]).toEqual(before[i]![1]); }
+});
+
+test('劇情圖出現時立繪收起來，換回場景再出來', async ({ page, site }) => {
+  await start(page, site + 'prologue&line=4');
+  await view(page, w => w.story.loaded);
+  const who = () => view(page, w => [...w.story.portraits.values()].filter(p => p.root.visible).length);
+  expect(await who()).toBe(0);
+  await tap(page); await tap(page); await line(page, 5);
+  await expect.poll(who).toBe(1);
+});
+
+test('每一句都放得下：不超出畫面、最多兩行', async ({ page, site }) => {
+  test.setTimeout(90_000);
+  for (const [id, count] of [['prologue', 15], ['before-crab', 5], ['after-crab', 3]] as const) {
+    await start(page, site + id);
+    for (let i = 1; i <= count; i++) {
+      await line(page, i);
+      await tap(page); await phase(page, 'waiting');
+      const [height, one, bottom, box] = await page.locator('.story-text').evaluate(el => { const text = document.createRange(); text.selectNodeContents(el); return [text.getBoundingClientRect().height, parseFloat(getComputedStyle(el).lineHeight) * parseFloat(document.documentElement.style.getPropertyValue('--u')), text.getBoundingClientRect().bottom, el.parentElement!.getBoundingClientRect().bottom]; });
+      expect(height, `${id} 第 ${i} 句`).toBeLessThan(one! * 2.2);
+      expect(bottom).toBeLessThan(box!);
+      if (i === 1 || i === count) await expectTidy(page);
+      await tap(page);
+    }
+    await arrived(page, 'title');
+  }
+});
+
+test('減少動態：整句直接出來，立繪不動', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page, site + 'prologue&line=6');
+  await phase(page, 'waiting');
+  await view(page, w => w.story.loaded);
+  await page.waitForTimeout(500);
+  const spots = () => view(page, w => [...w.story.portraits.values()].map(p => Array.from(p.root.children[0]!.geometry.attributes.position.array.slice(3000, 3060))));
+  const before = await spots();
+  await page.waitForTimeout(400);
+  expect(await spots()).toEqual(before);
+  await tap(page); await phase(page, 'waiting'); await line(page, 7);
+});
+
+test('手機直拿時停住，轉回來接著演', async ({ page, site }, info) => {
+  test.skip(info.project.name !== '橫向觸控模擬', '只有手機要轉向');
+  await start(page, site + 'prologue');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#rotate')).toBeVisible();
+  const at = await view(page, w => w.story.teller.shown);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  expect(await view(page, w => [w.story.teller.shown, w.story.teller.index])).toEqual([at, 0]);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await phase(page, 'waiting');
+});
+
+test('用系統返回中途離開不算看過', async ({ page, site }) => {
+  await start(page, site + 'before-crab');
+  await tap(page);
+  await page.goBack();
+  await arrived(page, 'title');
+  expect(await seen(page)).toEqual([]);
+});
+
+test('疊在現有戰場上演：不放巨蟹，也不動鏡頭', async ({ page, site }) => {
+  await start(page, site + 'before-crab&bare');
+  const near = await stats(page), camera = () => view(page, w => w.starshore.stage.camera.position.z);
+  const before = await camera();
+  await page.waitForTimeout(900);
+  expect(Math.abs(await camera() - before)).toBeLessThan(.12);
+  await start(page, site + 'before-crab');
+  expect((await stats(page)).textures).toBeGreaterThan(near.textures);
+  const from = await camera();
+  await page.waitForTimeout(900);
+  expect(from - await camera()).toBeGreaterThan(.04);
+});
+
+test('重進十次，貼圖和模型不會越用越多', async ({ page, site }) => {
+  test.setTimeout(120_000);
+  await start(page, site + 'before-crab');
+  await view(page, w => w.story.loaded);
+  await page.waitForTimeout(400);
+  const count = async () => { const { textures, geometries } = await stats(page); return { textures, geometries }; };
+  await view(page, w => w.starshore.rebuild());
+  await view(page, w => w.story.loaded); await page.waitForTimeout(400);
+  const first = await count(), empty = await view(page, w => w.starshore.rebuild());
+  for (let i = 0; i < 9; i++) await view(page, w => w.starshore.rebuild());
+  await view(page, w => w.story.loaded); await page.waitForTimeout(400);
+  expect(await count()).toEqual(first);
+  expect(await view(page, w => w.starshore.rebuild())).toMatchObject({ textures: empty.textures, geometries: empty.geometries });
+});
