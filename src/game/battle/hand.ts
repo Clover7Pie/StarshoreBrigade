@@ -1,3 +1,4 @@
+import { audio } from '../audio';
 import type { SeatState } from '../core';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
@@ -32,6 +33,8 @@ export class Hand {
   private keys = false;
   private moving = false;
   dirty = true;
+  /** 上次響過選牌聲的那張。 */
+  private heard: number | null = null;
 
   constructor(private readonly session: BattleSession, private readonly book: PairBook, private seat: number, private readonly host: HandHost) {
     this.layout = layoutHand(18, 6, this.frame);
@@ -41,7 +44,12 @@ export class Hand {
       can: (first, second) => this.book.partners(at(first)).includes(at(second)),
       print: () => book.print,
       commit: (first, second) => this.session.command({ kind: 'pair', seat: this.seat, indices: [at(first), at(second)] }),
-      changed: () => { this.dirty = true; host.touched(); },
+      changed: () => {
+        const { pick } = this.picker;
+        if (pick !== null && pick !== this.heard) audio.play('select');
+        this.heard = pick;
+        this.dirty = true; host.touched();
+      },
     });
     this.listen();
   }

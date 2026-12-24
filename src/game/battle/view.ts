@@ -6,6 +6,7 @@ import { Actions } from './actions';
 import { AidBook, type AidPreview } from './aid';
 import { Banner } from './banner';
 import { BossBar } from './boss-bar';
+import { audio, battleMusic, cueSounds } from '../audio';
 import { debugging } from './debug';
 import { Explain } from './explain';
 import { bosses, heroes, standing } from './facts';
@@ -180,10 +181,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     ended = true;
     actors.shout(text, !shown.boss || !fallen && !loss ? 'good' : 'bad');
     say(`第 ${cue.entry.report.wave} 波結束，${text}。首領剩 ${shown.boss} 血`);
-    if (!shown.boss) session.hold('won');
+    if (!shown.boss) { session.hold('won'); audio.music('victory'); }
   };
 
   session.on(cue => {
+    for (const sound of cueSounds(cue, seat)) audio.play(sound.name, sound);
+    if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form));
+    if (cue.kind === 'step' && cue.step.kind === 'evolve') audio.music(battleMusic(cue.step.to));
     hand.cue(cue);
     actors.cue(cue);
     if (cue.kind === 'wave') {
