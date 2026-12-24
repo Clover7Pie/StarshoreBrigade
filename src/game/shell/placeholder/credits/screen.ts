@@ -1,3 +1,4 @@
+import { audioCredits } from '../../../audio';
 import { panel } from '../../../ui/panel';
 import { assets } from '../../catalog';
 import type { ScreenDef } from '../../types';
@@ -9,12 +10,21 @@ export default {
   open({ nav }) {
     const list = document.createElement('dl');
     list.className = 'credits';
-    for (const { use, source, license } of assets.values()) {
+    for (const { id, use, source, license } of assets.values()) {
+      if (id.startsWith('audio/')) continue;
       const term = document.createElement('dt'), detail = document.createElement('dd');
       term.textContent = use;
       detail.textContent = [source.author, license.name].filter(Boolean).join('，');
       list.append(term, detail);
     }
+    // 音樂和音效照授權要求列出完整署名，網址換成可以點的字。
+    audioCredits().forEach(({ credit }, i) => {
+      const term = document.createElement('dt'), detail = document.createElement('dd');
+      term.textContent = i ? '' : '音樂與音效';
+      detail.append(...credit.split(/(https:\/\/[^\s，；）]+)/).map(part => part.startsWith('https:')
+        ? Object.assign(document.createElement('a'), { textContent: part.includes('creativecommons.org') ? '授權條款' : '作品頁', href: part, target: '_blank', rel: 'noreferrer' }) : part));
+      list.append(term, detail);
+    });
     return { el: panel(nav, '製作名單', list) };
   },
 } satisfies ScreenDef;
