@@ -121,6 +121,8 @@ export class Words {
     mate.box = best;
     mate.el.style.left = best[0].toFixed(1) + 'px'; mate.el.style.top = best[1].toFixed(1) + 'px';
   }
+  /** 最後一擊：只留下連數，其他的字收掉。 */
+  last() { for (const el of [...this.fx.children]) if (!el.matches('.combo-pop')) this.drop(el as HTMLElement); this.mates.clear(); }
   /** 新的一波開始，上一波的字全部收掉。 */
   clear() { this.fx.replaceChildren(); this.own.clear(); this.mates.clear(); this.plate = null; }
   dispose() { for (const timer of this.timers) clearTimeout(timer); this.timers.clear(); }
