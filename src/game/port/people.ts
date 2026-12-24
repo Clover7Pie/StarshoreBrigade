@@ -7,7 +7,7 @@ import { type CampaignSave, defaultCostume } from '../campaign/save';
 export interface Spot { readonly x: number; readonly z: number; readonly face: 'left' | 'right' }
 export const spots: readonly Spot[] = [
   { x: .45, z: 0, face: 'right' },
-  { x: -4.9, z: -5.3, face: 'right' },
+  { x: -4.65, z: -5.3, face: 'right' },
   { x: 2.9, z: -5.6, face: 'left' },
   { x: -1.2, z: -6.5, face: 'right' },
 ];
