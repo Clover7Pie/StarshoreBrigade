@@ -2,6 +2,7 @@ import type { Stage } from '../../stage/stage';
 import { html, icon } from '../../ui/dom';
 
 type At = readonly [x: number, y: number, z: number];
+type Box = readonly [left: number, top: number, right: number, bottom: number];
 /** 場上的字：連數、傷害、守住、扣血。跟著場景裡的位置出現，出現後就留在原地。 */
 export class Words {
   readonly el = html(`<div class="actors" aria-hidden="true"><i class="here"></i><div class="fx"></div></div>`);
@@ -45,7 +46,7 @@ export class Words {
   /** 隊友的連數，跟在她旁邊。 */
   tally(text: string, at: At, tint: string, seat: number) {
     this.fx.querySelector(`.tally[data-seat="${seat}"]`)?.remove();
-    this.add(`<b class="ol tally" data-seat="${seat}" style="${this.spot(at, 24, 30)};--stroke:${tint}">${text}</b>`, 900);
+    this.put(at, text.length > 2 ? 50 : 42, 24, 24, false, place => `<b class="ol tally" data-seat="${seat}" style="${place};--stroke:${tint}">${text}</b>`, 900);
   }
   damage(points: number, at: At, { mine, heat, tint, seat = -1, more }: { readonly mine: boolean; readonly heat: number; readonly tint?: string; readonly seat?: number; /** 附加的傷害，前一個數字留著。 */ readonly more?: boolean }) {
     if (!points) return;
@@ -54,25 +55,38 @@ export class Words {
     if (!more) this.fx.querySelectorAll<HTMLElement>(mine ? '.damage.mine' : `.damage[data-seat="${seat}"]:not(.old)`).forEach(el => { if (mine) el.remove(); else el.classList.add('old'); });
     // 連著打時一個往左一個往右，數字才不會疊在一起。
     const lane = this.rows++ % 3 - 1, size = mine ? [26, 31, 40, 44, 58][heat - 1]! : heat >= 3 ? 22 : 18;
-    this.add(`<b class="ol damage ${mine ? 'mine' : ''}" data-heat="${heat}" data-seat="${seat}" style="${this.spot(at, size / 2, size / 2 + 16)};--size:${size}px;--dx:${lane * (mine ? 26 : 16)}px${tint ? `;--stroke:${tint}` : ''}">${points}</b>`, 900);
+    this.put(at, String(points).length * size * .66 + 6, size, size / 2, mine, place => `<b class="ol damage ${mine ? 'mine' : ''}" data-heat="${heat}" data-seat="${seat}" style="${place};--size:${size}px;--dx:${lane * (mine ? 26 : 0)}px${tint ? `;--stroke:${tint}` : ''}">${points}</b>`, 900);
   }
-  heal(points: number, at: At) { this.add(`<b class="ol damage heal" style="${this.spot(at, 13, 30)};--size:26px;--dx:0px">＋${points}</b>`, 900); }
-  loss(points: number, at: At) { this.add(`<b class="ol loss" style="${this.spot(at, 41, 34)}">−${points}</b>`, 1100); }
-  held(at: At) { this.add(`<b class="held" style="${this.spot(at, 41, 20)}">${icon('shield')}</b>`, 1000); }
+  heal(points: number, at: At) { this.put(at, 60, 26, 13, true, place => `<b class="ol damage heal" style="${place};--size:26px;--dx:0px">＋${points}</b>`, 900); }
+  loss(points: number, at: At) { this.put(at, 68, 41, 41, true, place => `<b class="ol loss" style="${place}">−${points}</b>`, 1100); }
+  held(at: At) { this.put(at, 40, 41, 41, true, place => `<b class="held" style="${place}">${icon('shield')}</b>`, 1000); }
   /** 新的一波開始，上一波的字全部收掉。 */
-  clear() { this.fx.replaceChildren(); this.plate = null; }
+  clear() { this.fx.replaceChildren(); this.boxes.clear(); this.plate = null; }
   dispose() { for (const timer of this.timers) clearTimeout(timer); this.timers.clear(); }
 
-  /** 場景裡的一點在畫面哪裡。跳得再高，字也不會跑到血條上面，或壓到「下一招」和右邊的按鈕。up、side 是字從那一點往上、往旁邊占多少像素。 */
-  private spot(at: At, up: number, side: number) {
-    const [u, v] = this.stage.screen(...at), x = Math.min(.86, Math.max(.05, u)), plate = this.plate ?? this.next(), under = x * this.wide + side * this.scale > plate.left;
-    const y = Math.max(.27, v, under ? (plate.bottom + 3 + up * this.scale) / this.tall : 0);
-    return `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
+  /**
+   * 把一個字放到場景裡的一點。跳得再高，字也不會跑到血條上面，或壓到「下一招」和右邊的按鈕。
+   * wide、tall 是字的大小，up 是字從那一點往上占多少（像素，放大前）。firm 是一定放在原位；其他的會讓開還在畫面上的字。
+   */
+  private put(at: At, wide: number, tall: number, up: number, firm: boolean, make: (place: string) => string, life: number) {
+    const [u, v] = this.stage.screen(...at), { scale: k } = this, x = Math.min(.86, Math.max(.05, u)) * this.wide, half = wide * k / 2, plate = this.plate ?? this.next();
+    const top = Math.max(.27 * this.tall, v * this.tall, x + half > plate.left ? plate.bottom + 3 + up * k : 0), box = (dx: number, dy: number): Box => [x + dx - half, top + dy - up * k, x + dx + half, top + dy + (tall - up) * k];
+    const taken = [...this.boxes].filter(([el]) => el.isConnected && !el.classList.contains('old')).map(([, box]) => box);
+    let best: readonly [number, number] = [0, 0], least = Infinity;
+    // 先往旁邊、再往下找空位；都滿了就放在疊得最少的地方。
+    if (!firm) for (const dy of [0, 20, 40]) for (const dx of [0, 34, -34, 62]) {
+      const [a, b, c, d] = box(dx * k, dy * k), over = taken.reduce((sum, [e, f, g, h]) => sum + Math.max(0, Math.min(c, g) - Math.max(a, e)) * Math.max(0, Math.min(d, h) - Math.max(b, f)), 0) + (c > .9 * this.wide ? 1e6 : 0);
+      if (over < least - 1) { least = over; best = [dx * k, dy * k]; }
+    }
+    this.boxes.set(this.add(make(`left:${((x + best[0]) / this.wide * 100).toFixed(2)}%;top:${((top + best[1]) / this.tall * 100).toFixed(2)}%`), life), box(...best));
   }
+  /** 還在畫面上的字各占哪裡：左、上、右、下。 */
+  private readonly boxes = new Map<HTMLElement, Box>();
   private add(source: string, life: number) {
     const el = html(source);
     this.fx.append(el);
-    const timer = window.setTimeout(() => { el.remove(); this.timers.delete(timer); }, life);
+    const timer = window.setTimeout(() => { el.remove(); this.boxes.delete(el); this.timers.delete(timer); }, life);
     this.timers.add(timer);
+    return el;
   }
 }
