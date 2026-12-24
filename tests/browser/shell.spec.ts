@@ -43,7 +43,6 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
   await page.getByRole('button', { name: '開始冒險' }).click();
   await arrived(page, 'port');
   expect(await same()).toBe(true);
-  expect((await stats(page)).textures).toBe(before.textures - 1);
   await expect(page.locator('.screen')).toHaveCount(1);
   await expectTidy(page);
 
@@ -55,6 +54,8 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
   await arrived(page, 'title');
+  // 港口的人物和小圖都要收乾淨，回到標題原本的數量。
+  await expect.poll(async () => (await stats(page)).textures).toBe(before.textures);
   // 最底層再按兩次返回，還在遊戲裡，也還能操作
   for (let i = 0; i < 2; i++) { await page.evaluate(() => history.back()); await page.waitForTimeout(200); }
   expect(await same()).toBe(true);

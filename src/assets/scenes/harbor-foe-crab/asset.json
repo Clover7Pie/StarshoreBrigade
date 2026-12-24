@@ -1,0 +1,22 @@
+{
+  "id": "scenes/harbor-foe-crab",
+  "use": "出發討伐按鈕上探頭的巨蟹",
+  "scene": "port",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 480,
+      "height": 315
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "巨蟹定稿圖縮小後壓縮",
+    "record": "art/bosses/crab/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

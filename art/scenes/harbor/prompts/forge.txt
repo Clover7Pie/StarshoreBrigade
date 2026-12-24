@@ -1,0 +1,23 @@
+aspect: square, 1:1
+transparent: true
+refs:
+- guild.png: a finished building of the same set: authority for scale of details, line weight, paint handling, eye level and light. Do not repeat this building
+- refs/town.png: the same harbor town in an earlier picture of this game: authority for building materials, colors, painting technique, outline and light direction (upper left front)
+
+PURPOSE: one building cut-out for a layered 2.5D harbor plaza in an original fantasy RPG. The player taps it, so its job must be clear at a glance.
+
+CONTENT: exactly ONE object on a fully transparent background, centered, filling about 90 percent of the picture height, nothing cut off by the picture edge: the blacksmith workshop.
+- A compact, sturdy one-storey workshop, clearly lower and wider than a hall. Rough warm stone walls, thick dark timber, a low-pitched terracotta red tiled roof with a few patched tiles.
+- We see its wide front facing the viewer and slightly turned to the right, plus a narrow strip of its right side wall.
+- The whole middle of the front is OPEN like a stage: inside, a big round brick furnace mouth with glowing orange coals, warm orange light on the inner walls, tools hanging in a row. In front of the opening stands a large dark iron anvil on a wooden block.
+- On the right side of the roof a tall thick brick chimney with a flared top. No smoke.
+- Above the opening hangs a big golden emblem relief: one hammer over an anvil shape. A barrel with several swords standing in it, and a big bellows, stand beside the opening.
+- Seen from a standing person on the plaza in front of it: the eye level is at one quarter of the building height, so the base is an almost straight horizontal line and the roof is seen slightly from below.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around every shape, a little heavier on the outer silhouette. Shadow planes lean to soft lavender. Light comes from the upper left front, warm and sunny.
+- Storybook proportions: slightly chubby walls, big doors, few and large details, so that it still reads when it is only 150 pixels tall.
+
+AVOID
+- Any person, animal, monster, text, letters, numbers, runes, readable signs, labels, logos, signature, watermark, border, frame. Also no ground plate, no grass patch, no cast shadow on the ground, no sky, no sea, no glow or smoke outside the silhouette.
