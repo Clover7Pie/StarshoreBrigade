@@ -1,0 +1,13 @@
+{
+  "name": "幽蛛劍",
+  "sheet": "art-src/swords/d.png",
+  "box": [44,27,2087,325],
+  "grip": [275,191],
+  "tip": [2124,189],
+  "edge": 660,
+  "scale": 0.43,
+  "shorten": [735,0.565,1.45],
+  "lift": 1.4,
+  "light": ["#f7e6ff","#b45cff","#5a12b8"],
+  "glow": "#a43cff"
+}

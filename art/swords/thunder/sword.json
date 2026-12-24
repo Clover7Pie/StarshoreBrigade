@@ -1,0 +1,12 @@
+{
+  "name": "天雷劍",
+  "sheet": "art-src/swords/c.png",
+  "box": [26,20,1485,528],
+  "grip": [205,288],
+  "tip": [1504,282],
+  "edge": 520,
+  "scale": 0.45,
+  "shorten": [600,0.875],
+  "light": ["#fffde0","#ffef3a","#c79a00"],
+  "glow": "#fff02a"
+}

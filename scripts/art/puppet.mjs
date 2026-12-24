@@ -3,7 +3,7 @@
 //   node scripts/art/puppet.mjs chidori night        只做一套衣服（加上頭手）
 //   node scripts/art/puppet.mjs fit chidori night    新衣服自動對位，把數值寫回資料檔
 //   node scripts/art/puppet.mjs fit homura head      新角色的臉和頭髮自動對位
-//   node scripts/art/puppet.mjs swords [劍的代號]     做全部的劍，或只做一把
+// 劍另外用 node scripts/art/swords.mjs [劍的代號]
 // 需要 ImageMagick。原始大圖不進版控，預設從主專案的 .scratch/anime-overhaul/ 讀，可用 --source 指定；
 // 檢查圖預設放 .scratch/puppet-check/，可用 --out 指定。
 import { execFileSync } from 'node:child_process';
@@ -11,11 +11,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sharedRig } from '../../src/game/puppet/rig.ts';
-import { headProblems, outfitProblems, swordProblems } from './lib/check.mjs';
+import { headProblems, outfitProblems } from './lib/check.mjs';
 import { bleedColor, clean } from './lib/clean.mjs';
 import { cutHead, cutOutfit, findParts, fitHead, fitParts, gripOf, toolsOf } from './lib/cut.mjs';
 import { cutLayers } from './lib/layers.mjs';
-import { crop, drawAffine, load, magick, make, saveWebp, save } from './lib/img.mjs';
+import { drawAffine, load, magick, make, saveWebp, save } from './lib/img.mjs';
 import { half } from './lib/register.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
@@ -185,27 +185,9 @@ function character(who, only) {
     checkSheet(`${who}-${id}`, O, M, parts, head, C.rig);
   }
 }
-/** 劍的資料放 art/swords/<代號>/sword.json（正式的劍）或 art/characters/puppet/swords/<代號>.json（試作的三把）；同代號以前者為準。 */
-function swords(only) {
-  const all = new Map(), add = (folder, path) => { if (existsSync(join(root, folder))) for (const f of readdirSync(join(root, folder))) { const file = path(f); if (file && existsSync(join(root, file[1]))) all.set(...file); } };
-  add('art/characters/puppet/swords', (f) => [basename(f, '.json'), `art/characters/puppet/swords/${f}`]);
-  add('art/swords', (f) => [f, `art/swords/${f}/sword.json`]);
-  const list = [...all].filter(([id]) => !only || id === only).map(([id, file]) => [id, file, read(file)]);
-  if (!list.length) stop([`找不到劍「${only}」的資料，要放在 art/swords/${only}/sword.json`]);
-  const bad = list.flatMap(([, file, W]) => swordProblems(file, W, exists));
-  if (bad.length) stop(bad);
-  for (const [id, file, W] of list) {
-    const [x, y, w, h] = W.box, im = crop(sheet(W.sheet), ...W.box), k = W.scale, width = 800, height = Math.round(h * width / w / 2) * 2, scale = w / width, full = make(width, height);
-    drawAffine(full, im, [scale, 0, 0, h / height, 0, 0], { ss: 2 });
-    write(`swords/${id}`, full);
-    register(`swords/${id}`, W.name, [width, height], existsSync(join(root, dirname(file), 'record.json')) ? `${dirname(file)}/record.json` : file, { sword: {
-      name: W.name, box: [(x - W.grip[0]) * k, (y - W.grip[1]) * k, w * k, h * k].map((v) => round(v, 2)), tip: [(W.tip[0] - W.grip[0]) * k, (W.tip[1] - W.grip[1]) * k].map((v) => round(v, 2)), edge: round((W.edge - W.grip[0]) * k, 2), light: W.light, glow: W.glow } });
-  }
-}
-
 const [command, ...rest] = args;
 if (!command) stop(['要寫角色代號，例如 node scripts/art/puppet.mjs chidori']);
 if (command === 'fit' && rest[1] === 'head') { fitFace(rest[0]); character(rest[0]); }
 else if (command === 'fit') { if (rest.length < 2) stop(['fit 後面要寫角色和衣服，例如 fit chidori night']); fit(...rest); character(...rest); }
-else if (command === 'swords') swords(rest[0]);
+else if (command === 'swords') stop([`劍改用 node scripts/art/swords.mjs ${rest[0] ?? '[代號]'}`]);
 else character(command, rest[0]);

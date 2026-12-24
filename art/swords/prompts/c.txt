@@ -1,0 +1,32 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style.png: three finished swords of the same game: authority for rendering style, outline weight, shading, horizontal layout, and above all for the SIZE and THICKNESS of the handle (grip and pommel). Their blade and guard designs are NOT to be reused
+
+PURPOSE: weapon sprites for an original anime fantasy mobile RPG. Each sword is cut out and placed in a character's hand, and also shown large on the blacksmith screen.
+
+TASK: draw exactly TWO different swords, one above the other, each as large as possible, on a fully transparent background.
+- Each sword lies exactly HORIZONTAL, seen flat from the side: pommel at the far LEFT, tip pointing to the far RIGHT.
+- Each sword spans about 92 percent of the picture width. A wide empty gap separates the two swords; they never touch or overlap.
+
+HANDLE (important, identical proportions for both, same as the swords in image 1)
+- A STRAIGHT, plain, horizontal wrapped grip, about one sixth of the total sword length, with a thickness of about one seventeenth of the total length, parallel edges, fully visible. A closed hand must be able to hold it.
+- A small round or faceted pommel at its left end.
+- The guard sits right of the grip. No part of the guard reaches back to the left over the grip; guard ornaments point up, down or forward toward the tip.
+- The centre line of the grip continues straight into the blade, and the very tip of the blade ends close to that same centre line.
+- The blade is long: about 70 percent of the total sword length.
+
+SWORD 1 (top)
+"Thunder roc sword": the whole blade is shaped like a LIGHTNING BOLT: a sharp ZIGZAG with two strong angular steps up and down, still ending in a razor point on the centre line; dark gunmetal-indigo steel with a bright lemon-yellow (#fff02a) electric core line following the zigzag. Guard: a pair of large feathered eagle WINGS with separate pointed flight feathers in gold and white, raised wide up and down, swept slightly forward.
+
+SWORD 2 (bottom)
+"Golden sand sword": a curved sickle-like desert blade built like a SCORPION TAIL: armoured overlapping segments of sandy gold bronze along the spine, the blade arches upward in the middle like a khopesh, and the far end swells into a venom bulb with a long curved needle STINGER hooking down to the centre line. Keen crescent cutting edge. Pale sand-cream (#f2d08a) glowing lines. Guard: two open scorpion PINCERS reaching forward.
+
+RENDERING STYLE: premium anime game weapon art
+- Clean thin dark outlines, crisp cel shading with smooth gradients, strong material contrast: a bright bevel plane and a dark bevel plane meeting at a sharp ridge line, small hard specular glints along the cutting edge.
+- The blade is SHARP: thin keen edges, needle or razor point. It reads as a real forged weapon of a legendary hunter, never as a plastic toy: no rounded soft blobs, no thick cartoon rim, no candy gloss.
+- The two swords have completely different silhouettes: recognisable from a solid black shape alone.
+
+AVOID
+- Any glow halo, aura, flames, sparks, particles, smoke or light effects OUTSIDE the solid outline of the sword (glowing colour is painted only INSIDE the surface).
+- Stray specks or coloured fringes around the edges, drop shadows, background, hands, characters, scabbards, text, letters, numbers, logos, signature, watermark, border.

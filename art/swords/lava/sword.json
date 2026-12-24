@@ -1,0 +1,13 @@
+{
+  "name": "煉獄劍",
+  "sheet": "art-src/swords/a.png",
+  "box": [18,519,1744,321],
+  "grip": [245,693],
+  "tip": [1755,705],
+  "edge": 640,
+  "scale": 0.42,
+  "shorten": [660,0.78],
+  "lift": 1.4,
+  "light": ["#fff1c2","#ff6a1f","#b3140a"],
+  "glow": "#ff4a12"
+}

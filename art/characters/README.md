@@ -6,7 +6,7 @@
 |---|---|---|
 | 頭和手 | `art/characters/<角色>/puppet/head.json` | `src/assets/characters/<角色>/` |
 | 衣服 | `art/characters/<角色>/puppet/outfits/<衣服>.json` | `src/assets/characters/<角色>-<衣服>/` |
-| 劍 | `art/swords/<代號>/sword.json`；試作的三把在 `art/characters/puppet/swords/` | `src/assets/swords/<代號>/` |
+| 劍 | `art/swords/<代號>/sword.json`，步驟見 `art/swords/README.md` | `src/assets/swords/<代號>/` |
 | 動作 | `src/game/puppet/actions/<代號>.ts` | 同左 |
 | 共用切線、骨架 | `art/characters/puppet/template.json`、`src/game/puppet/rig.ts` | |
 
@@ -21,7 +21,7 @@ node scripts/art/puppet.mjs chidori              頭手和全部衣服
 node scripts/art/puppet.mjs chidori night        只做一套衣服
 node scripts/art/puppet.mjs fit chidori night    新衣服自動對位，數值寫回資料檔
 node scripts/art/puppet.mjs fit homura head      新角色的臉自動對位，數值寫回 head.json
-node scripts/art/puppet.mjs swords [代號]         劍
+node scripts/art/swords.mjs [代號]                劍（說明在 art/swords/README.md）
 ```
 
 缺圖、缺零件或缺數值時會停下，列出缺什麼、在哪個檔案。檢查圖在 `.scratch/puppet-check/`，四欄是：母圖、組裝結果、差異（越紅差越多）、切線。
@@ -44,9 +44,7 @@ node scripts/art/puppet.mjs swords [代號]         劍
 
 ## 加一把劍
 
-1. 一張透明底的圖，劍尖朝右、水平，柄的粗細和長度照現有的劍，手才握得住。
-2. 建 `art/swords/<代號>/sword.json`：`name`、`sheet`、`box`（在圖上的位置）、`grip`（劍柄中間）、`edge`（刃從哪個 x 開始）、`tip`（劍尖）、`scale`（握點到劍尖縮成 420～620 像素）、`light`（劍光由亮到暗三色）、`glow`（劍身發光色）。首領的劍用首領代號，基本劍是 `basic`。
-3. 跑 `swords <代號>`，開檢視頁看握點。手指要包住劍柄，護手不能壓到手。
+步驟、欄位和常見問題在 `art/swords/README.md`。每把劍的資料是 `art/swords/<代號>/sword.json`，用 `node scripts/art/swords.mjs <代號>` 產出成品。
 
 ## 加一個動作
 
