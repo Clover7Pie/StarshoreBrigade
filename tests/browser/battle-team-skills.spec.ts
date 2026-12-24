@@ -105,7 +105,7 @@ test('按住看一句說明，放開不出招；滑鼠停留和鍵盤也看得�
 
 test('護符：差幾張時用掉，防禦框變大，之後標成已用掉', async ({ page, site }) => {
   // 種子 2：第一對之後只差 1 張。
-  await begin(page, site, { seed: 2 });
+  await begin(page, site, { seed: 2, ask: true });
   await playPair(page, true);
   await clock(page, false);
   await expect(page.locator('.ward')).toHaveAttribute('data-look', 'on');
@@ -121,8 +121,44 @@ test('護符：差幾張時用掉，防禦框變大，之後標成已用掉', as
   await expect(page.locator('.ward .name')).toHaveText('已用掉');
 });
 
-test('追擊：看得懂後果，按下去補一刀就收招', async ({ page, site }) => {
+test('點過不能用的按鈕再把滑鼠移開，原因照樣會自己收掉', async ({ page, site }, info) => {
+  test.skip(touch(info), '滑鼠');
+  await begin(page, site);
+  await clock(page, false);
+  await press(page, '.ward');
+  await expect(page.locator(told)).toBeVisible();
+  await page.mouse.move(400, 100);
+  await expect(page.locator(told)).toBeHidden({ timeout: 4000 });
+});
+
+test('上一句說明到期時，正在長按的另一顆仍然只顯示說明，不會出招', async ({ page, site }, info) => {
+  test.skip(!touch(info), '觸控');
+  await begin(page, site, { seats: { 0: { charge: 20 } } });
+  await clock(page, false);
+  const ward = await middle(page, '.ward'), at = await middle(page, skill), finger = await Touch.on(page);
+  await finger.tap(ward);
+  await expect(page.locator(told)).toBeVisible();
+  // 上一句放開後 1.8 秒收掉，讓它在長按的 0.38 秒內到期。
+  await page.waitForTimeout(1600);
+  await finger.down(at);
+  await page.waitForTimeout(700);
+  await finger.up();
+  await page.waitForTimeout(100);
+  expect(await kinds(page)).toEqual([]);
+  await expect(page.locator(told)).toContainText('斬掉一張雷牌');
+  await expect(page.locator(told)).toBeHidden({ timeout: 4000 });
+});
+
+test('沒改設定時，第一對就守住會自動追擊並收招', async ({ page, site }) => {
   await begin(page, site, { seed: 8 });
+  await playPair(page, true);
+  expect(await kinds(page)).toEqual(['pair']);
+  expect((await state(page)).rows[0]!.state).toBe('ready');
+  await expect(page.locator('.onward')).toBeHidden();
+});
+
+test('追擊：看得懂後果，按下去補一刀就收招', async ({ page, site }) => {
+  await begin(page, site, { seed: 8, ask: true });
   await playPair(page, true);
   const chase = page.getByRole('button', { name: '守住了，追擊並收招' });
   await expect(chase).toBeVisible();
@@ -143,7 +179,7 @@ test('追擊：看得懂後果，按下去補一刀就收招', async ({ page, si
 });
 
 test('繼續配對：不追擊，再配一對，之後照常收招', async ({ page, site }) => {
-  await begin(page, site, { seed: 8 });
+  await begin(page, site, { seed: 8, ask: true });
   await playPair(page, true);
   await page.getByRole('button', { name: '繼續配對，再打一對，就不能追擊了' }).click();
   expect(await kinds(page)).toEqual(['pair', 'continue']);
@@ -159,7 +195,7 @@ test('繼續配對：不追擊，再配一對，之後照常收招', async ({ pa
 });
 
 test('可以收招時，還能放的主動技換到最上面一格，兩顆都按得到，也不擠到首領的牌陣', async ({ page, site }, info) => {
-  await begin(page, site, { seed: 8, seats: { 0: { charge: 20 } } });
+  await begin(page, site, { seed: 8, ask: true, seats: { 0: { charge: 20 } } });
   await playPair(page, true);
   await clock(page, false);
   await expect(page.locator('.act-more .skill')).toBeVisible();

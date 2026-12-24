@@ -2,10 +2,10 @@ import type { BattleSetup } from '../core';
 
 /**
  * 沒有指定時的一場：千鳥帶赤潮劍打巨蟹，其他三席交給電腦。
- * autoFollow 關著，第一對就守住時由玩家選追擊或繼續配對；只影響玩家操作的席位。
+ * 第一對就守住時自動追擊（核心的預設）。玩家在設定改成自己選時，由開戰的地方帶 autoFollow: false。
  */
 export const defaultSetup: BattleSetup = {
-  boss: 'crab', seed: 20261224, autoFollow: false,
+  boss: 'crab', seed: 20261224,
   seats: [
     { hero: 'chidori', weapon: 'crab', cpu: false },
     { hero: 'homura', cpu: true },

@@ -32,9 +32,9 @@ export async function until(page: Page, ready: (battle: Battle) => boolean) {
   }, ready.toString(), { timeout: 60_000 });
 }
 
-/** 從指定的戰況開場。seats 是席位編號對應要改的血量、充能、護符。 */
-export async function begin(page: Page, site: string, { boss = 'crab', seed = 7, life, seats }: { boss?: string; seed?: number; life?: number; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> } = {}) {
-  await page.goto(`${site}&battle=${boss}&seed=${seed}`);
+/** 從指定的戰況開場。ask 是守住後由玩家選追擊或繼續配對；seats 是席位編號對應要改的血量、充能、護符。 */
+export async function begin(page: Page, site: string, { boss = 'crab', seed = 7, ask = false, life, seats }: { boss?: string; seed?: number; ask?: boolean; life?: number; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> } = {}) {
+  await page.goto(`${site}&battle=${boss}&seed=${seed}${ask ? '&follow=ask' : ''}`);
   await arrived(page, 'battle');
   if (life !== undefined || seats) {
     await page.evaluate(async change => {

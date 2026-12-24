@@ -77,7 +77,7 @@ test('關掉自動追擊不影響電腦：同一個種子，電腦打的每一�
 
 test('關掉自動追擊後，守住了可以選：追擊只打一下就收招，繼續配對就不能再追擊', () => {
   const open = () => {
-    const battle = createBattle({ ...defaultSetup, seed: 8, freeControl: true }), { hand } = battle.state().rows[0]!;
+    const battle = createBattle({ ...defaultSetup, seed: 8, autoFollow: false, freeControl: true }), { hand } = battle.state().rows[0]!;
     const all = hand.flatMap((_, i) => battle.previewPartners(0, i).map(item => ({ indices: [i, item.index] as const, item })));
     battle.command({ kind: 'pair', seat: 0, indices: [...all.sort((a, b) => a.item.outside - b.item.outside || b.item.chain - a.item.chain)[0]!.indices] });
     while (battle.state().busySeats.includes(0)) battle.advance(50);
