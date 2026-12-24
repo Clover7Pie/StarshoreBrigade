@@ -79,7 +79,9 @@ export async function loadCast({ stage, scope, layer, setup, session, me, news }
   const special = new Special(stage, scope, layer, setup, session);
   await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, special, me, news));
+  const cast = scope.own(new Cast(stage, effects, foe, fighters, setup, session, special, me, news));
+  stage.warm();
+  return cast;
 }
 
 export class Cast implements Actors {

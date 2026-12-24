@@ -38,13 +38,20 @@ export class Words {
     // 圖示在牌子的最左邊，整塊靠右對齊，字變多時往左長。
     const plate = this.sign?.querySelector('.big')?.getBoundingClientRect(), { left, top, width } = this.el.getBoundingClientRect(), zoom = width / this.wide || 1;
     // 大畫面時整個介面等比放大，要換回介面自己的像素。
-    return plate?.width ? this.plate = { text, left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom } : { text, left: Infinity, bottom: 0 };
+    // 介面收起來、正要滑回來時，牌子不在原位。要算回來之後的位置。
+    const away = parseFloat(getComputedStyle(this.sign?.closest('.foe') ?? this.el).translate.split(' ')[1] ?? '0');
+    return plate?.width ? this.plate = { text, left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom - away } : { text, left: Infinity, bottom: 0 };
   }
   private sign: Element | null = null;
+  /** 隊友的字已經讓開的是哪一次量到的牌子。 */
+  private cleared: object | null = null;
   /** 每格呼叫：牌子變寬時，已經寫出來的隊友字也讓開。 */
   watch() {
-    if (!this.mates.size || !this.plate || this.plate.text === this.sign?.textContent) return;
-    const { left, bottom } = this.next();
+    if (!this.mates.size || !this.plate) return;
+    // 同一格裡別的字可能已經先重量過，所以比的是「上次讓開時」的牌子。
+    const plate = this.next(), { left, bottom } = plate;
+    if (plate === this.cleared) return;
+    this.cleared = plate;
     for (const [seat, mate] of [...this.mates]) if (mate.box[2] > left - 4 && mate.box[1] < bottom + 4) this.settle(seat, mate);
   }
   /** 玩家操作的是誰。null 是先收起來。 */

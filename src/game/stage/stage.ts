@@ -137,6 +137,8 @@ export class Stage {
   }
   /** 提早結束推近，回到鏡位。 */
   home(seconds?: number, soft?: boolean) { this.rig.home(seconds, soft); }
+  /** 場上每個角色還藏著的部分也先備好著色器。 */
+  warm() { for (const standee of this.standees) standee.warm(this.renderer); }
   /** 震動，power 1 大約是畫面高度的 2%。簡化演出時不動。 */
   shake(power: number, seconds?: number) { this.rig.shake(power, seconds); }
   /** 停頓：場景時間停住幾秒（最多 0.5），用在命中的瞬間。只影響畫面，不影響規則時間。 */
