@@ -1,6 +1,6 @@
 import {
   AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor,
-  OrthographicCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
+  type Camera, OrthographicCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import { drawOnce } from '../../stage/brush';
 import { type Beat, beatAt, calmSeconds, cue, hiltOf, onBlade, onScreen, spin, still, type Tug, tugAt } from './motion';
@@ -87,8 +87,14 @@ export class Cutin {
     // 每次畫到這張特寫之前，先把人和劍畫到暫存圖。還沒演過時，藉機把圖和著色器送進顯示卡。
     this.screen.onBeforeRender = (renderer, scene, camera) => {
       if (this.finish) this.draw(renderer);
-      else if (!this.warm && !this.warming) { this.warming = true; void this.prepare(renderer, scene as Scene, camera as OrthographicCamera).catch(() => { /* 送不進去就等演出時再送 */ }); }
+      else void this.prime(renderer, scene as Scene, camera);
     };
+  }
+  /** 把圖和著色器送進顯示卡，只做一次。載入畫面還在時先做，開打後就不會頓。送不進去就等演出時再送。 */
+  async prime(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+    if (this.warm || this.warming) return;
+    this.warming = true;
+    await this.prepare(renderer, scene, camera).catch(() => {});
   }
 
   get playing() { return this.finish !== null; }
@@ -195,7 +201,7 @@ export class Cutin {
    * 第一次畫到之後，趁沒在演時分幾步送進顯示卡：編著色器（不卡住）、傳圖、試畫一格。
    * 每一步之間讓出時間，戰鬥中才不會頓。
    */
-  private async prepare(renderer: WebGLRenderer, scene: Scene, camera: OrthographicCamera) {
+  private async prepare(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     await pause(0);
     if (this.gone) return;
     const before = renderer.getRenderTarget(), jobs: Promise<unknown>[] = [];

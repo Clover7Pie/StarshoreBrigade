@@ -60,7 +60,7 @@ export function opening(troupe: Troupe, done: () => void): Scene {
     pace: at => at < hush ? 0 : 1,
     beats: [
       [0, () => {
-        foe.enter(); foe.dark = .94;
+        foe.enter(); foe.dark = .94; titles.rehearse(name, forms[0]!);
         stage.focus({ to: [foe.x - .5, 2, foe.z], frame: [.57, .5], by: .34, seconds: 0 });
         stage.shake(.4, 1); rattle(troupe, foe.x, foe.z, 14, 2.4); dust(troupe, foe.x, foe.z, 5, .6);
       }],

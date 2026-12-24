@@ -75,8 +75,11 @@ export async function loadCast({ stage, scope, layer, setup, session, me, news }
     return { body, art };
   })]);
   // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
+  // 大招特寫也在載入畫面後面先準備好，登場時才不會頓；網路太慢就不等，之後在背景補。
+  const special = new Special(stage, scope, layer, setup, session);
+  await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, new Special(stage, scope, layer, setup, session), me, news));
+  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, special, me, news));
 }
 
 export class Cast implements Actors {
@@ -103,11 +106,12 @@ export class Cast implements Actors {
   /** 還在演重擊的反應，幾毫秒。 */
   private reeling = 0;
   private seed = 0;
+  /** 揭開畫面之後，連續幾格是順的、一共等了幾毫秒。 */
+  private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
 
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
     this.crew = fighters.length;
-    special.prepare(me);
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el; this.el.append(this.titles.el);
@@ -126,7 +130,7 @@ export class Cast implements Actors {
   render(_: BattleState, me: number) {
     if (me === this.me) return;
     this.me = me;
-    this.special.prepare(me);
+    void this.special.prepare(me);
     const homes = stations(this.crew, me), spots = perches(this.crew, me);
     this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
   }
@@ -224,11 +228,11 @@ export class Cast implements Actors {
     const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.evolving !== null || this.drama.playing !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
     if (this.evolving && !this.strike && (this.evolving.wait -= free) <= 0) { const { to } = this.evolving; this.evolving = null; this.words.clear(); this.drama.run(ascend(this.troupe, to, () => this.turn(to))); }
     // 慢動作只放慢場上的人和首領，規則時間照走。特效至少走三成，定格時斬痕才看得到長出來。
-    const slow = this.drama.advance(free);
+    const early = this.opening, slow = this.drama.advance(early && !this.settled(ms) ? 0 : free);
     this.effects.advance(this.drama.playing === 'finish' ? Math.max(slow, free * .3) : free);
     // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
     this.tick++;
-    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
+    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, early ? free : slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
     this.foe.advance(this.pace(rule, slow), free);
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;
@@ -237,6 +241,13 @@ export class Cast implements Actors {
     this.words.watch();
     const mine = this.fighters[this.me]!;
     this.words.point(mine.acting || mine.down || !session.shown.boss ? null : mine.head);
+  }
+  /** 剛揭開畫面的前幾格，瀏覽器常常還在忙。等畫面順了首領才落下來，重頭戲才不會掉格；最多等一秒半。 */
+  private settled(ms: number) {
+    const { start } = this;
+    if (start.quiet >= 4 || start.waited > 1500) return true;
+    start.quiet = ms < 45 ? start.quiet + 1 : 0; start.waited += ms;
+    return false;
   }
   /** 首領這一格走多少。蓄力時照畫面時間，放開之後照規則時間，打中的那一格才會準。 */
   private pace(rule: number, free: number) {

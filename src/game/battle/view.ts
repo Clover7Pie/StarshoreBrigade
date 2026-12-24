@@ -163,7 +163,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
   toast.after(explain.el);
-  el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare);
+  el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
   let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
@@ -346,7 +346,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const now = [actors.bare, actors.changing, actors.won].join();
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
     if (coming > 0) coming -= gap;
-    el.classList.toggle('bare', actors.bare); el.classList.toggle('back', coming > 0);
+    el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
     if (timing.length > 600) timing.shift();

@@ -4,6 +4,8 @@
 .battle.bare > :is(.tray, .rail, .hand, .acts) { translate: 0 64px; }
 .battle.bare > :is(.foe, .mates, .tools, .banner) { translate: 0 -36px; }
 .battle.back > :is(.tray, .rail, .hand, .acts, .foe, .mates, .tools, .banner) { transition: translate .26s var(--glide), opacity .16s linear; }
+/* 登場時介面淡到看不見，但還是畫著：回來的那一格才不用從頭畫。 */
+.battle.opening > :not(.actors) { opacity: .004; }
 /* 介面收起來之後鏡頭會動，連數改放左下角，不壓到人。 */
 .battle.bare .fx .combo-pop { left: 17%; bottom: 24px; }
 /* 頭上的箭頭也讓開。 */
@@ -66,5 +68,6 @@
 /* 簡化演出時鏡頭不動，人在畫面上半：大字放到下面的空地，不壓到臉。 */
 .title.calm[data-kind=win] { transform: translateY(186px); }
 
+.title.faint { opacity: .004; }
 .title.still *, .title.calm * { animation: none !important; }
 .title.calm { animation: plain .2s linear both; } @keyframes plain { from { opacity: 0; } }

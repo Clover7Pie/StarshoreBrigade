@@ -24,6 +24,8 @@ export class Titles {
     this.put('win', calm, `<span class="shine"></span><span class="band"></span><b class="big">${letters('討伐成功！')}</b><b class="tag">${name}</b>`);
     if (still) this.el.firstElementChild!.classList.add('still');
   }
+  /** 先在看不見的地方把整段動畫演一次。放大的字第一次畫，顯示卡要準備三百毫秒，不能等到要用的那一格。 */
+  rehearse(name: string, form: string) { this.name(name, form, false); this.el.firstElementChild!.classList.add('faint'); }
   /** 收起來。now 是馬上不見，不演退場。 */
   leave(now = false) { const plate = this.el.firstElementChild; if (now || !plate) this.el.replaceChildren(); else plate.classList.add('leave'); }
 

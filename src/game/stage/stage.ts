@@ -1,4 +1,4 @@
-import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
+import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, type Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import { sets } from '../shell/catalog';
 import { Air } from './air';
 import { below, type Level, type Quality, sharpness, SlowWatch } from './quality';
@@ -113,6 +113,9 @@ export class Stage {
 
   /** 在目前場景裡開一個群組放東西。 */
   layer(): Group { const group = new Group(); this.need().body.scene.add(group); return group; }
+
+  /** 還在載入時，先把等一下要畫的東西送進顯示卡，免得第一次出現時頓一下。 */
+  async prime(run: (renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera) => Promise<void>) { if (this.set) await run(this.renderer, this.set.body.scene, this.camera); }
 
   // ── 戰況帶動的場景變化 ──
   /** 首領換到第幾階（0～3）。不支援階段的場景會忽略。 */
