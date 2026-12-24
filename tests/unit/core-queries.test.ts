@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import {
   createBattle, refusalText, restoreBattle, resumeBattle,
   type Battle, type BattleSetup, type BattleSnapshot, type BattleState, type Command, type Entry, type Refusal,
@@ -11,7 +11,8 @@ import { bossIds, type BossId } from '../../src/hunt/roster';
 import { cascade, swords } from '../../src/hunt/rules';
 
 // 介面要問核心的事：配對預覽、能不能用與原因、中斷續打、換手與自動戰鬥。
-// 大範圍比對：CORE_QUERY_SEEDS=起點-終點 npx vitest run tests/unit/core-queries.test.ts -t 預覽
+// 大範圍比對，每個牌局的每一組牌都比，可依首領分段平行跑：
+// CORE_QUERY_SEEDS=起點-終點 npx vitest run tests/unit/core-queries.test.ts -t "相同：(crab|dragon) "
 const [firstSeed, lastSeed] = (process.env.CORE_QUERY_SEEDS ?? '0-1').split('-').map(Number);
 const wide = !!process.env.CORE_QUERY_SEEDS;
 const seeds = Array.from({ length: lastSeed - firstSeed }, (_, i) => firstSeed + i);
@@ -62,7 +63,7 @@ function wander(battle: Battle, seed: number, visit: (battle: Battle, turn: numb
   return battle;
 }
 
-type SavedData = { setup: BattleSetup; start: { progress: { boss: number }; rivalCards: number[]; seats: { health: number; charge: number; ward: boolean }[] } };
+type SavedData = { setup: BattleSetup; start: { progress: { boss: number; aid: boolean }; rivalCards: number[]; seats: { health: number; charge: number; ward: boolean }[] } };
 /** 從改過波初資料的續打文字開局，直接擺出少見的局面。 */
 function tampered(setup: BattleSetup, change: (data: SavedData) => void) {
   const { data } = JSON.parse(createBattle(setup).checkpoint()!) as { data: SavedData };
@@ -126,7 +127,7 @@ function compareLoss(battle: Battle, seat: number, loss: number, where: string) 
   const planned = battle.state().rows[seat];
   while (battle.state().busySeats.includes(seat)) battle.advance();
   const after = battle.state();
-  if (after.phase !== 'play' || after.rows[seat].state === 'free') return;
+  if (after.phase !== 'play' || !after.boss || after.rows[seat].state === 'free') return;
   if (after.rows[seat].state === 'offer') expect(battle.command({ kind: 'finish', seat }).accepted, where).toBe(true);
   for (const other of battle.state().manualSeats) if (other !== seat) battle.command({ kind: 'delegate', seat: other });
   let last = battle.state();
@@ -137,6 +138,8 @@ function compareLoss(battle: Battle, seat: number, loss: number, where: string) 
   expect(row.loss - row.extraLoss, where).toBe(loss);
   tally.settled++;
 }
+
+if (wide) afterAll(() => console.log(text(tally)));
 
 describe('配對預覽', () => {
   test.each(everyBoss)('預覽和實際出招相同：%s %i 人', (boss, crew) => {
@@ -161,10 +164,9 @@ describe('配對預覽', () => {
       const battle = tampered(setupFor(boss, 3, 5, () => false), data => { data.start.progress.boss = life; });
       compareBoard(battle, wide ? [0, 1, 2] : [bossIds.indexOf(boss) % 3], false);
     }
-  });
+  }, 600_000);
 
   test('預覽比對涵蓋劍技、引雷、流沙移動、連動、沒守住與實際扣血', () => {
-    if (wide) console.log(text(tally));
     for (const [key, count] of Object.entries(tally)) expect(count, key).toBeGreaterThan(0);
   });
 
@@ -212,7 +214,7 @@ describe('能不能用與原因', () => {
   };
   const met = new Set<Refusal>();
   test.each(bossIds)('%s 任何時刻，指令被拒絕與否都和查詢一致，問完戰況不變', boss => {
-    for (const crew of [1, 3, 4]) for (const freeControl of [false, true]) {
+    for (const crew of wide ? [1, 2, 3, 4] : [1, 4 - bossIds.indexOf(boss) % 3]) for (const freeControl of [false, true]) {
       const battle = createBattle(setupFor(boss, crew, 21, seat => seat % 2 === 1, { freeControl, autoFollow: false }));
       const check = (now: Battle) => {
         const before = text(now.snapshot());
@@ -245,7 +247,7 @@ describe('能不能用與原因', () => {
         if (seat !== undefined && now.command({ kind: 'aim', seat }).accepted) { check(now); now.command({ kind: 'aim', seat }); }
       }, 50, 3);
     }
-  });
+  }, 600_000);
 
   test('少見的原因：擺好局面後逐一確認', () => {
     const solo = (hero: string, change: (data: SavedData) => void = () => {}, boss: BossId = 'crab', seed = 1) =>
@@ -276,6 +278,16 @@ describe('能不能用與原因', () => {
     })!;
     expect(down.refusal({ kind: 'next' })).toBe('fallen'); met.add('fallen');
     expect(down.refusal({ kind: 'retry' })).toBeNull();
+    const used = solo('homura', data => { data.start.progress.aid = false; });
+    expect(used.refusal({ kind: 'aim', seat: 0 })).toBe('aid-used'); met.add('aid-used');
+    // 還剩一對可用，手上卻湊不出來，只剩主動技能放。
+    const stuck = Array.from({ length: 80 }, (_, seed) => solo('homura', undefined, 'crab', seed))
+      .flatMap(battle => allCombos(18).filter(([a, b]) => !battle.refusal({ kind: 'pair', seat: 0, indices: [a, b] })).slice(0, 12).map(indices => ({ battle, indices })))
+      .find(({ battle, indices: [a, b] }) => { const { hand } = battle.previewPair(0, a, b)!; return new Set(hand.map(card => card.color)).size === hand.length; })!;
+    stuck.battle.command({ kind: 'pair', seat: 0, indices: stuck.indices });
+    while (stuck.battle.state().busySeats.length) stuck.battle.advance();
+    expect(stuck.battle.state().rows[0].pairs).toBe(1);
+    expect(stuck.battle.options(0).pair).toBe('no-pair'); met.add('no-pair');
   });
 
   test('每個代號都有 12 字內的短句，而且實際出現過', () => {
@@ -319,7 +331,7 @@ describe('中斷續打', () => {
       const whole = play(createBattle(setup), now => now);
       expect(play(createBattle(setup), now => resumed(now.checkpoint()))).toEqual(whole);
     }
-  });
+  }, 600_000);
 
   test('還原後從開波演出開始，戰況和這一波開始時相同', () => {
     const battle = createBattle(setups[6]), start = battle.state(), next = resumed(battle.checkpoint());
@@ -429,7 +441,7 @@ describe('換手與自動戰鬥', () => {
       finishAlone(battle);
     }
     expect(busy).toBeGreaterThan(0);
-  });
+  }, 600_000);
 
   test('選援護目標時換手，先取消選牌再換', () => {
     let tried = 0;
