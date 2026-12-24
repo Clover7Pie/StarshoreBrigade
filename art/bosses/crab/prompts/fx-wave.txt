@@ -1,0 +1,23 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/water-sheet.png: finished water pieces of the same game. Authority for the water: colors, thick dark contour, cel shading, shape language of the foam
+- refs/base-final.png: the boss monster these effects belong to. Use it ONLY for materials, line weight and light. Do not draw the monster
+
+PURPOSE: sheet of separate effect pieces for an original fantasy RPG: one gigantic tidal wave in three moments of its life. Each piece is animated separately later.
+
+SHEET LAYOUT: exactly 3 separate pieces with wide empty space between them. No piece touches another one or the picture edge.
+1. LEFT, filling the left 58 percent of the picture and almost the full height: the wave at its PEAK. A colossal, menacing tidal wave, taller than wide, that rises like a cliff on the right side and curls far over toward the LEFT. Along the crest a row of big pointed white foam claws, like a hand about to grab. Inside the curl long sweeping curved bands of turquoise, blue and blue-violet lead the eye upward from the base into the crest. Broad heavy base with a smooth flat lower edge.
+2. RIGHT, upper half: the wave while it is still RISING. A steep pointed swell pushing upward, about as wide as high, leaning a little toward the LEFT, with sweeping upward bands and only a first small foam edge at its tip. Smooth flat lower edge.
+3. RIGHT, lower half: the wave when it has CRASHED. A low, wide, turbulent rush of foam and water rolling toward the LEFT, three times as wide as high, thick rounded foam lobes with pointed tips jumping up in front, smooth flat lower edge.
+
+RENDERING STYLE: identical to image 1: hand-drawn anime effect animation look, clean cel shading in three flat steps, thick dark navy outer contour, bold tapered inner lines, large clear graphic shapes with pointed ends, light from the upper left front. Opaque solid shapes.
+- Water colors as in image 1: deep ocean blue, blue-violet shadows, bright turquoise light areas, white foam with pale blue shadow shapes.
+- NO noise, NO tiny droplets, NO speckles, NO soft blur, NO glow, NO mist, NO transparency inside the shapes.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps and holes of the shapes. Clean anti-aliased edges, no halo, no ground shadow.
+
+AVOID
+- Small pretty waves, a thin or empty wave, realistic water, extra splashes floating around.
+- Text, letters, numbers, labels, arrows, logos, signature, watermark, border, frame lines, people, animals, monster, claws, fish, boats, sky, sand, scenery, extra pieces.

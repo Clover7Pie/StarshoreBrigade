@@ -2,10 +2,13 @@ import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, Do
 import { mix, smooth } from '../puppet/skeleton';
 import type { Stage } from '../stage/stage';
 import type { Standee } from '../stage/standee';
+import { CalmSkin } from './calm';
+import { EffectMesh } from './effect-mesh';
+import type { EffectNow } from './effects';
 import { type BossPlay, BossPlayer } from './player';
 import { BossSkeleton } from './skeleton';
 import { type Skin, skins } from './skins';
-import type { BossDef, BossLayout, Moment } from './types';
+import type { BossDef, BossLayout, Moment, ShowLayout } from './types';
 
 /**
  * 會動的首領。整隻一次畫完，原點是腳下正中央：
@@ -15,6 +18,8 @@ import type { BossDef, BossLayout, Moment } from './types';
  *     boss.play('claws', { ms: 1200, on: moment => … });
  *     boss.advance(經過的毫秒);      // 每格一次，會連站位、離地高度和畫面一起更新
  *     boss.form(2);                  // 換到第三階；第二個參數是花多久（毫秒）
+ *     boss.evolve(2);                // 換階的演出，外觀會在演出裡換好
+ *     boss.play('defeat');           // 被打倒，播完停在平靜的待機
  *     boss.dispose();
  *
  * 用 `loadBoss` 載入時，scope 釋放就會一起收掉，不必自己呼叫 `dispose()`。
@@ -32,11 +37,17 @@ export class Boss {
   private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) } };
   private readonly forms = [1, 0, 0, 0];
   private change: { readonly from: readonly number[]; readonly to: number; readonly ms: number; past: number } | null = null;
+  /** 正在演的換階：外觀跟著那個動作的時間換。 */
+  private evolving: { readonly action: string; readonly from: readonly number[]; readonly to: number } | null = null;
+  private readonly calm: CalmSkin | null = null;
+  private effects: EffectMesh | null = null;
+  private named: ReadonlyMap<string, EffectNow> = new Map();
+  private lit = false;
   private time = 0;
   private stand: { readonly stage: Stage; readonly standee: Standee; x: number; z: number } | null = null;
   private scale: number;
 
-  constructor(readonly def: BossDef, private readonly layout: BossLayout, map: Texture, on?: (moment: Moment, action: string, ms: number) => void) {
+  constructor(readonly def: BossDef, private readonly layout: BossLayout, map: Texture, on?: (moment: Moment, action: string, ms: number) => void, private readonly show?: { readonly layout: ShowLayout; readonly map: Texture }) {
     const { rig } = def, skeleton = this.skeleton = new BossSkeleton(layout, rig);
     this.player = new BossPlayer(skeleton, def.actions, on);
     this.skins = skins(layout, skeleton);
@@ -64,6 +75,7 @@ export class Boss {
     ]);
     this.mesh.frustumCulled = false;
     this.root.add(this.mesh);
+    if (show?.layout.calm) this.root.add((this.calm = new CalmSkin(show.layout, show.layout.calm, rig, show.map)).mesh);
     this.resize(def.height);
     this.draw();
   }
@@ -80,7 +92,9 @@ export class Boss {
     const standee = stage.stand(this.standing(height));
     // 腳下那灘水比腳底低，照實際深度會被沙灘切成平的一刀；把整張圖的深度往前挪，水才蓋得到沙上。
     // 要挪多少看深度緩衝：約 6 公尺，前景的角色仍然照順序畫在前面。
-    Object.assign((standee.root.children.at(-1) as Mesh<BufferGeometry, ShaderMaterial>).material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -60000 });
+    const { material } = standee.root.children.at(-1) as Mesh<BufferGeometry, ShaderMaterial>;
+    Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -60000 });
+    if (this.show) standee.root.add(...(this.effects = new EffectMesh(this.show.layout, this.show.map, this.player, material.uniforms)).meshes);
     this.stand = { stage, standee, x, z };
     this.follow(); this.draw();
     return this.stand.standee;
@@ -88,15 +102,41 @@ export class Boss {
   /** 換站位，公尺。 */
   move(x: number, z?: number) { if (this.stand) { this.stand.x = x; this.stand.z = z ?? this.stand.z; this.draw(); } }
   /** 下場，之後還可以再 `join()`。 */
-  leave() { if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
+  leave() { this.effects?.dispose(); this.effects = null; this.named = new Map(); if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
 
-  /** 回到待機的第 0 秒，海水也從頭算；階段不變。之後給同樣的時間會得到同樣的畫面。 */
-  reset() { this.player.reset(); this.time = 0; }
-  play(id: string, options?: BossPlay) { this.player.play(id, options); }
+  /** 回到待機的第 0 秒，海水也從頭算；階段不變，換到一半的外觀直接換完。之後給同樣的時間會得到同樣的畫面。 */
+  reset() {
+    const to = this.evolving?.to ?? this.change?.to;
+    this.player.reset(); this.time = 0; this.named = new Map();
+    if (to !== undefined) this.form(to);
+  }
+  play(id: string, options?: BossPlay) {
+    this.player.play(id, options);
+    // 換階演到一半被打斷：剩下的外觀很快換完，不會停在半途。
+    if (this.evolving) { const { to } = this.evolving; this.evolving = null; this.form(to, 240); }
+  }
+  /**
+   * 換階的演出：播 `evolve-2`～`evolve-4`，外觀在動作寫的 `morph` 那段時間換到第幾階（0～3，和 `form()` 相同）。
+   * 天色不會跟著換，收到 `launch` 時另外呼叫 `stage.phase()`。
+   */
+  evolve(to: number, options?: BossPlay) {
+    const action = `evolve-${to + 1}`;
+    if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
+    this.play(action, options);
+    // 前一次還沒換完就再換，從現在的樣子接著換。
+    this.change = null;
+    this.evolving = { action, from: [...this.forms], to };
+  }
   /** 往前推進幾毫秒並更新畫面。倍速就乘上倍數，停頓就不要呼叫。 */
   advance(ms: number) {
     this.player.advance(ms);
     this.time += ms / 1000;
+    if (this.evolving) {
+      const { action, from, to } = this.evolving, [at, span] = this.player.motions.get(action)!.spec.morph ?? [0, 0], over = this.player.action !== action;
+      const k = over ? 1 : smooth(at, at + span, this.player.progress);
+      from.forEach((share, i) => { this.forms[i] = mix(share, i === to ? 1 : 0, k); });
+      if (over) this.evolving = null;
+    }
     if (this.change) {
       const { from, to, ms: span } = this.change, k = smooth(0, span, this.change.past += ms);
       from.forEach((share, i) => { this.forms[i] = mix(share, i === to ? 1 : 0, k); });
@@ -108,6 +148,8 @@ export class Boss {
   /** 換到第幾階的外觀（0～3）。沒寫時間就立刻換。只換外觀，換階的演出是另一個動作。 */
   form(to: number, ms = 0) {
     if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
+    // 換階演到一半也以這次為準，不然兩邊會搶著改外觀。
+    this.evolving = null;
     if (ms > 0) { this.change = { from: [...this.forms], to, ms, past: 0 }; return; }
     this.change = null;
     this.forms.forEach((_, i) => { this.forms[i] = i === to ? 1 : 0; });
@@ -115,10 +157,10 @@ export class Boss {
   }
   /** 每一階的名字和顏色。 */
   get grades() { return this.layout.grades; }
-  /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`。 */
+  /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`；取了名字的特效（例如飛出來的核心）出現時也查得到。 */
   where(mark: string): Vector3 {
-    const posture = this.player.posture(), [x, y] = posture.mark(mark), { middle, ground } = this.skeleton.rig, { x: ox, z } = this.stand ?? { x: 0, z: 0 };
-    return new Vector3(ox + (x - middle) * this.scale, (ground - y + posture.value('lift')) * this.scale, z);
+    const posture = this.player.posture(), effect = this.named.get(mark), [x, y] = effect ? [effect.x, effect.y] : posture.mark(mark), { middle, ground } = this.skeleton.rig, { x: ox, z } = this.stand ?? { x: 0, z: 0 };
+    return new Vector3(ox + (x - middle) * this.scale, (ground - y + (effect ? 0 : posture.value('lift'))) * this.scale, z);
   }
 
   draw() {
@@ -128,17 +170,24 @@ export class Boss {
     this.spots.needsUpdate = this.cover.needsUpdate = true;
     this.look.grade.value.set(blend(i => grades[i]!.grade[0]), blend(i => grades[i]!.grade[1]), blend(i => grades[i]!.grade[2]));
     const flare = posture.value('glow');
-    this.look.shine.value.set(blend(i => grades[i]!.glow[0]) + flare * .45, blend(i => grades[i]!.glow[1]) + flare * .9);
+    this.look.shine.value.set(Math.max(0, blend(i => grades[i]!.glow[0]) + flare * .45), Math.max(0, blend(i => grades[i]!.glow[1]) + flare * .9));
+    this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
-    if (this.stand) this.stand.standee.place(this.stand.x, this.stand.z, posture.value('lift') * this.scale);
+    if (!this.stand) return;
+    const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
+    standee.place(x, z, posture.value('lift') * this.scale);
+    // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
+    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), '#e2f8ff'); this.lit = white > 0; }
+    if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
-  dispose() { this.leave(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
+  dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
 
   private follow() { const { calm, level } = this.stand!.stage; this.player.sway = calm ? .35 : 1; this.shading = level !== 'low'; }
   private resize(height: number) {
     const { tall, middle, ground } = this.skeleton.rig;
     this.scale = height / tall;
     this.mesh.position.set(-middle, -ground, 0);
+    this.calm?.mesh.position.copy(this.mesh.position);
     this.root.scale.set(this.scale, -this.scale, this.scale);
   }
 }

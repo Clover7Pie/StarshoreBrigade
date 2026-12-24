@@ -1,0 +1,28 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the boss monster these effects belong to. Use it ONLY for materials, line weight and light. Do not draw the monster
+- refs/water-sheet.png: finished water pieces of the same game. Authority for the water: colors, thick dark contour, cel shading, shape language of the foam
+
+PURPOSE: sheet of separate effect pieces for an original fantasy RPG, used when the giant crab of image 1 changes its form or is freed from the strange energy core inside its shell.
+
+SHEET LAYOUT: exactly 12 separate pieces with wide empty space between them. No piece touches another one or the picture edge.
+TOP ROW, three large pieces from left to right:
+1. The ENERGY CORE: a beautiful floating crystal heart of the sea, shape of a tall faceted teardrop, bright white-cyan in the middle, sea-blue facets toward the edge, with one slim splinter of dark, sharply angular unknown metal stuck inside it, slightly glowing thin lines on the metal. Dark contour.
+2. A round BURST OF LIGHT RAYS seen from the front: about sixteen long narrow pointed rays of very different length around one centre, white in the middle and pale cyan at the tips, flat graphic shapes, no contour.
+3. A round SHOCK RING: a thin irregular ring of energy, thick and thin in turns like a brush stroke, broken in three places, white with pale cyan inner edge, completely empty centre, no contour.
+MIDDLE ROW, five pieces from left to right: four different angular CHUNKS OF DARK REEF STONE in violet-grey, and one broken CORAL SPIKE, red at the base and bone-white at the tip. Each about 160 pixels wide, material exactly as in image 1.
+BOTTOM ROW, four pieces from left to right:
+9. a big rounded cartoon DUST CLOUD of warm sand color with violet-grey shadow shapes, three overlapping round lobes, dark contour;
+10. a second, flatter, wider dust cloud of the same kind;
+11. a long jagged CRACK IN THE GROUND seen at a low angle, dark violet-brown, wide in the middle with several branches, lying horizontally, with a few raised edges;
+12. a cluster of three separate small splinters of red shell plate.
+
+RENDERING STYLE: hand-drawn anime effect animation look, clean cel shading in three flat steps, thick dark contour like image 1, bold simple shapes, light from the upper left front. Opaque solid shapes. NO noise, NO speckles, NO soft blur, NO misty glow.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps and holes of the shapes. Clean anti-aliased edges, no halo, no ground shadow.
+
+AVOID
+- The monster itself, water, extra pieces.
+- Text, letters, numbers, labels, arrows, logos, signature, watermark, border, frame lines, people, animals, claws, fish, boats, sky, sand, scenery, extra pieces.
