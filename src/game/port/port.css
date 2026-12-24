@@ -1,0 +1,99 @@
+/* 港口的介面。顏色與節奏取自 tokens.css，牌子與主按鈕取自 components.css。 */
+.port { position: absolute; inset: 0; }
+.port .port-land { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.port-folk, .port-signs { position: absolute; inset: 0; pointer-events: none; }
+.port .c-guild { --c: #3f63dc; --c2: #1d318c; } .port .c-forge { --c: #ef5a34; --c2: #9c2012; }
+.port .c-codex { --c: #19a57f; --c2: #08594c; } .port .c-dock { --c: #1a9fc4; --c2: #0a4f7c; }
+
+/* 走進建築時介面往兩邊讓開，走回來再收攏 */
+.port-folk, .port-signs, .port-top, .port-nav, .port-depart { transition: opacity 260ms linear, translate var(--slow) var(--glide); }
+.port:not([data-mode=idle]) :is(.port-folk, .port-signs, .port-top, .port-nav, .port-depart) { opacity: 0; }
+.port:not([data-mode=idle]) .port-top { translate: 0 -30px; }
+.port:not([data-mode=idle]) .port-nav { translate: -60px 0; }
+.port:not([data-mode=idle]) .port-depart { translate: 60px 0; }
+
+/* 人：看得到的是 3D 小人，這裡只負責點 */
+.port-person { position: absolute; left: 0; top: 0; border-radius: 40% 40% 20% 20%; }
+
+/* 建築前的名牌 */
+.port-sign { position: absolute; left: 0; top: 0; min-height: 46px; padding: 6px 0; }
+.port-board { position: relative; isolation: isolate; display: flex; align-items: center; height: 34px; padding: 0 15px 0 38px; white-space: nowrap; font-size: 17px; font-weight: 900; color: #fff; -webkit-text-stroke: 3.5px var(--c2); paint-order: stroke fill; filter: drop-shadow(0 3px 2px #0a103866); animation: port-sway 2.4s ease-in-out infinite alternate; transition: scale var(--fast) var(--snap); }
+.port-sign:is(:hover, :focus-visible) .port-board { scale: 1.06; }
+.port-sign:active .port-board { scale: .95; }
+@keyframes port-sway { to { transform: translateY(-3px); } }
+.port-board::before, .port-board::after { content: ""; position: absolute; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.port-board::before { inset: 0; z-index: -2; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 50%, var(--brass-lo)); }
+.port-board::after { inset: 2.5px 4px; z-index: -1; background: linear-gradient(var(--c), var(--c2)); }
+.port-crest { position: absolute; left: -8px; top: -5px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff55 0 26%, transparent 27%), linear-gradient(var(--c), var(--c2)); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 5px var(--brass), inset 0 0 0 6px var(--ink); -webkit-text-stroke: 0; }
+.port-crest .ic { font-size: 22px; --cut: var(--c2); }
+
+/* 新東西：紅菱形，名牌和下方按鈕都有 */
+.port-new { position: absolute; right: -7px; top: -10px; z-index: 3; width: 24px; height: 24px; display: grid; place-items: center; font-size: 16px; line-height: 1; font-weight: 900; font-style: normal; color: #fff; -webkit-text-stroke: 0; animation: port-hop .6s ease-in-out infinite alternate; }
+.port-new::before { content: ""; position: absolute; inset: 2px; z-index: -1; rotate: 45deg; background: linear-gradient(135deg, #ff7d86, #d1122f); border: 2px solid #fff; }
+@keyframes port-hop { to { transform: translateY(-4px); } }
+.port-nav .port-new { right: 7px; top: -10px; }
+
+/* 左上：第幾章、打到哪 */
+.port-top { position: absolute; left: 0; right: 0; top: 0; }
+.port-chapter { position: absolute; left: var(--sl); top: var(--st); height: 50px; box-sizing: border-box; padding: 0 28px 0 58px; text-align: left; --slant: 14px; }
+.port-chapter .ic { position: absolute; left: 16px; top: 9px; font-size: 32px; color: var(--brass-hi); --cut: transparent; }
+.port-chapter b { display: block; margin-top: 4px; font-size: 17px; line-height: 22px; font-weight: 900; white-space: nowrap; }
+.port-trail { display: flex; align-items: center; height: 16px; }
+.port-trail i { box-sizing: border-box; width: 11px; height: 11px; rotate: 45deg; background: #101a50; border: 2px solid var(--brass); }
+.port-trail i.done { background: var(--brass-hi); }
+.port-trail i.now { background: var(--go); border-color: #fff; scale: 1.25; }
+.port-trail u { width: 18px; height: 3px; background: var(--brass); }
+.port-tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
+
+/* 左下：和四棟建築相同的大按鈕 */
+.port-nav { position: absolute; left: var(--sl); bottom: var(--sb); display: flex; gap: 2px; }
+.port-nav button { position: relative; isolation: isolate; width: 100px; height: 66px; color: #fff; filter: drop-shadow(0 3px 3px #0a103866); transition: translate var(--fast), scale var(--fast) var(--snap); }
+.port-nav button::before, .port-nav button::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.port-nav button::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.port-nav button::after { inset: 2.5px 4px; background: linear-gradient(104deg, #ffffff30 0 34%, transparent 34%), linear-gradient(var(--c), var(--c2)); }
+.port-nav button:active { translate: 0 3px; scale: .96; }
+.port-nav .ic { position: absolute; left: 50%; top: -10px; translate: -50% 0; font-size: 44px; stroke: var(--ink); stroke-width: 5px; paint-order: stroke; --cut: var(--c2); }
+.port-nav b { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 17px; line-height: 1.3; --stroke: var(--c2); }
+
+/* 右下：出發討伐，整個畫面最顯眼 */
+.port-depart { position: absolute; right: var(--sr); bottom: var(--sb); width: 236px; height: 82px; --slant: 14px; }
+.port-depart::after { animation: port-beat 1.2s ease-in-out infinite alternate; }
+@keyframes port-beat { to { filter: brightness(1.16); } }
+.port-foe { position: absolute; right: 2px; bottom: 50px; z-index: -2; width: 168px; height: 112px; }
+.port-foe > * { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; animation: port-peep 1.6s ease-in-out infinite alternate; }
+@keyframes port-peep { to { transform: translateY(-5px); } }
+.port-depart > b { position: absolute; left: 24px; right: 10px; bottom: 27px; text-align: center; white-space: nowrap; font-size: 34px; line-height: 1.1; letter-spacing: .04em; -webkit-text-stroke-width: 7px; }
+.port-depart > .ol { --stroke: var(--go-ink); }
+.port-depart > span.ol { position: absolute; left: 14px; right: 18px; bottom: 9px; text-align: center; font-size: 14px; line-height: 1.2; -webkit-text-stroke-width: 3.5px; }
+
+/* 說話 */
+.port-say { position: absolute; left: 0; top: 0; z-index: 4; padding: 8px 18px 8px 26px; white-space: nowrap; font-size: 16px; font-weight: 900; animation: port-pop 200ms var(--snap) backwards; transform-origin: 0 60%; pointer-events: none; }
+.port-say::before { clip-path: polygon(14px 0, 100% 0, calc(100% - 8px) 100%, 14px 100%, 14px 74%, 0 60%, 14px 46%); }
+@keyframes port-pop { from { scale: .6; opacity: 0; } }
+
+/* 還沒開放的建築：站在門口說明 */
+.port-card { position: absolute; left: 50%; bottom: var(--sb); translate: -50% 0; box-sizing: border-box; width: min(560px, 100% - var(--sl) - var(--sr)); min-height: 86px; padding: 14px 24px 14px 34px; display: flex; align-items: center; gap: 18px; isolation: isolate; color: var(--ink); filter: drop-shadow(0 5px 7px #0a103888); transition: opacity 200ms linear, translate var(--slow) var(--snap); }
+.port:not([data-mode=inside]) .port-card { opacity: 0; translate: -50% 40px; visibility: hidden; }
+.port-card::before, .port-card::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.port-card::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.port-card::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.port-card > div { flex: 1; min-width: 0; }
+.port-card h2 { display: flex; align-items: center; gap: 9px; font-size: 22px; line-height: 1.25; font-weight: 900; }
+.port-card h2 .ic { font-size: 28px; color: var(--c); --cut: var(--sail); }
+.port-card h2 em { padding: 1px 12px; font-size: 16px; font-style: normal; color: #fff; background: linear-gradient(var(--c), var(--c2)); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.port-card p, .port-card ul { font-size: 16px; line-height: 1.45; }
+.port-card ul { list-style: none; color: var(--hurt-lo); }
+.port-card li::before { content: "◆ "; }
+.port-return { flex: none; width: 150px; height: 56px; }
+.port-return b { font-size: 22px; -webkit-text-stroke-width: 5px; }
+
+/* 比 844 窄的手機：按鈕縮一點，還是比 44 大 */
+@media (max-width: 800px) {
+  .port-nav button { width: 86px; } .port-nav button::before, .port-nav button::after { clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }
+  .port-depart { width: 208px; height: 78px; } .port-depart > b { font-size: 30px; } .port-foe { width: 140px; height: 94px; bottom: 48px; }
+}
+@media (max-width: 640px) {
+  .port-nav button { width: 70px; height: 58px; } .port-nav .ic { font-size: 38px; } .port-nav b { font-size: 15px; }
+  .port-depart { width: 176px; height: 70px; } .port-depart > b { font-size: 25px; bottom: 25px; } .port-foe { width: 112px; height: 76px; bottom: 42px; }
+  .port-board { padding: 0 11px 0 34px; font-size: 15px; }
+}

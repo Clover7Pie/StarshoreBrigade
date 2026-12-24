@@ -3,13 +3,13 @@ import type { Hero } from '../../hunt/heroes';
 import { type BossId, bosses } from '../../hunt/roster';
 import { type CampaignSave, defaultCostume } from '../campaign/save';
 
-/** 站位：公尺，z 越大越靠近鏡頭。第一格是主將，其餘照加入順序。 */
+/** 站位：公尺，z 越大越靠近鏡頭。第一格是主將，其餘照加入順序；站在建築之間，不擋門口。 */
 export interface Spot { readonly x: number; readonly z: number; readonly face: 'left' | 'right' }
 export const spots: readonly Spot[] = [
-  { x: 0, z: 0, face: 'right' },
-  { x: -1.95, z: -.9, face: 'right' },
-  { x: 1.95, z: -1.1, face: 'left' },
-  { x: -3.5, z: -1.9, face: 'right' },
+  { x: .45, z: 0, face: 'right' },
+  { x: -4.9, z: -5.3, face: 'right' },
+  { x: 2.9, z: -5.6, face: 'left' },
+  { x: -1.2, z: -6.5, face: 'right' },
 ];
 
 /** 每個人輪流說的話。口吻照 `story/voices.ts`，單元測試會檢查。{首領} 換成目前主線的首領。 */
