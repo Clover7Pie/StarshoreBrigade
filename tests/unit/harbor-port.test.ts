@@ -6,7 +6,7 @@ import { roadOrder } from '../../src/game/campaign/road';
 import { createBattle } from '../../src/game/core';
 import { chapterCard, expedition, quarry } from '../../src/game/port/depart';
 import { afterword, chatter, crowd, outfitFor, sayings, spots } from '../../src/game/port/people';
-import { newsOf, noticed, places, skies, skyForm, skyOf } from '../../src/game/port/places';
+import { digest, newsOf, noticed, places, skies, skyForm, skyOf } from '../../src/game/port/places';
 import { moods } from '../../src/game/stage/sets/harbor/moods';
 import { banned, voices } from '../../src/game/story/voices';
 
@@ -67,6 +67,15 @@ describe('新東西的記號', () => {
     // 差一個材料、差一勝都不亮
     expect(texts(campaign({ crab: { seen: true, wins: 2, ore: 2, core: 1 } }))).toEqual([]);
     expect(texts(campaign({ crab: { seen: true, wins: 1, ore: 9, core: 9, owned: true } }))).toEqual([]);
+  });
+
+  it('說明不重複，太多就收成一行', () => {
+    const news = newsOf(campaign({ story: ['prologue', 'before:crab', 'after:crab'] }), nameOf);
+    expect(news).toHaveLength(3);
+    expect(digest(news)).toEqual(['有新的劇情可以重看']);
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: 'port:' + i, place: 'codex' as const, text: '新消息' + i }));
+    expect(digest(many.slice(0, 3))).toEqual(['新消息0', '新消息1', '新消息2']);
+    expect(digest(many)).toEqual(['新消息0', '新消息1', '還有 7 件新消息']);
   });
 
   it('看過就消失，存檔重新讀取後仍記得，其他建築不受影響', () => {

@@ -80,6 +80,61 @@ test('還在走進去就按返回，也會回到港口，不會跳到標題', as
   expect(await page.evaluate(() => document.documentElement.dataset.screen)).toBe('port');
 });
 
+test('用鍵盤走進建築再回來，焦點回到同一棟的按鈕', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, {}, false);
+  const forge = nav(page).getByRole('button', { name: '工坊' });
+  await forge.focus();
+  await page.keyboard.press('Enter');
+  await mode(page, 'inside');
+  await expect(page.getByRole('button', { name: '回港口' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await mode(page, 'idle');
+  await expect(forge).toBeFocused();
+});
+
+test('瀏覽器的下一頁不會讓返回失靈', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, {}, false);
+  await nav(page).getByRole('button', { name: '公會' }).click();
+  await mode(page, 'inside');
+  await page.goBack();
+  await mode(page, 'idle');
+  await page.evaluate(() => history.forward());
+  await expect.poll(() => page.evaluate(() => (history.state as { port?: string }).port ?? null)).toBe(null);
+  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: '回標題' }).click();
+  await arrived(page, 'title');
+});
+
+test('在別的畫面換了劍、用掉素材，回到港口就看得到', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, { crab: rich });
+  const forge = nav(page).getByRole('button', { name: /工坊/ });
+  await expect(forge).toHaveAccessibleName(/可以打造赤潮劍了/);
+  // 先走一趟，讓存檔寫成完整的內容
+  await nav(page).getByRole('button', { name: /圖鑑館/ }).click();
+  await mode(page, 'inside');
+  await page.getByRole('button', { name: '回港口' }).click();
+  await mode(page, 'idle');
+  const before = (await stats(page)).textures;
+  await nav(page).getByRole('button', { name: '公會' }).click();
+  await mode(page, 'inside');
+  // 代替還沒做好的工坊：打造完直接裝備
+  await page.evaluate(key => {
+    const save = JSON.parse(localStorage.getItem(key)!) as { crab: { owned: boolean; ore: number; core: number }; loadouts: { chidori: { weapon: string } }[] };
+    Object.assign(save.crab, { owned: true, ore: 2, core: 1 });
+    save.loadouts[0]!.chidori.weapon = 'crab';
+    localStorage.setItem(key, JSON.stringify(save));
+  }, key);
+  await page.getByRole('button', { name: '回港口' }).click();
+  await mode(page, 'idle');
+  await expect(forge).toHaveAccessibleName('工坊');
+  // 多載了一把劍，但場上還是同樣兩個人
+  await expect.poll(async () => (await stats(page)).textures).toBe(before + 1);
+  expect(await page.evaluate(() => (window as unknown as { starshore: { stage: { standees: Set<unknown> } } }).starshore.stage.standees.size)).toBe(2);
+});
+
 test('記號看過就消失並存檔，重新整理也不再出現', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, site, { crab: rich, story: ['prologue'] }, false);

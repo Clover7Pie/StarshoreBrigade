@@ -49,6 +49,12 @@ export function newsOf(save: Watched, nameOf: (hero: Hero) => string): News[] {
   return list.filter(({ id }) => !save.hints.includes(id));
 }
 
+/** 給玩家看的說明：一樣的只說一次，太多就收成一行，說明牌才不會長到蓋住畫面。 */
+export function digest(news: readonly News[], most = 3): string[] {
+  const texts = [...new Set(news.map(({ text }) => text))];
+  return texts.length <= most ? texts : [...texts.slice(0, most - 1), `還有 ${texts.length - most + 1} 件新消息`];
+}
+
 /** 看過了：把這些記號記進存檔。沒有新的就傳回同一份，不必寫入。 */
 export function noticed<T extends Pick<CampaignSave, 'hints'>>(save: T, news: readonly News[]): T {
   const fresh = news.map(({ id }) => id).filter(id => !save.hints.includes(id));

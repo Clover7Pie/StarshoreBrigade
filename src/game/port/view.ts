@@ -15,7 +15,7 @@ import type { Standee } from '../stage/standee';
 import { html, icon } from '../ui/dom';
 import { chapterCard, expedition, quarry } from './depart';
 import { crowd, outfitFor, type Person, sayings } from './people';
-import { newsOf, noticed, type Place, type PlaceId, placeOf, places, skyForm, skyOf } from './places';
+import { digest, newsOf, noticed, type Place, type PlaceId, placeOf, places, skyForm, skyOf } from './places';
 import { trip } from './trip';
 import './port.css';
 
@@ -32,7 +32,12 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
  * out 已經打開別的畫面；coming 正走回港口中間。
  */
 type Mode = 'idle' | 'going' | 'inside' | 'out' | 'coming';
-interface Standing { readonly person: Person; readonly button: HTMLButtonElement; readonly body?: { puppet: Puppet; standee: Standee }; seen: number }
+interface Standing { person: Person; readonly button: HTMLButtonElement; body?: { puppet: Puppet; standee: Standee }; seen: number }
+
+/** 最近一次是用鍵盤操作。從別的畫面走回來時，才知道要不要把焦點放回按鈕上。 */
+let keyed = false;
+addEventListener('keydown', () => { keyed = true; }, { capture: true });
+addEventListener('pointerdown', () => { keyed = false; }, { capture: true });
 
 let watched: Navigator | null = null;
 /** 一路退到標題（港口不在下面了），就不必再從建築拉回來。 */
@@ -92,7 +97,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       for (const button of el.querySelectorAll<HTMLElement>(`[data-place=${id}]`)) {
         button.querySelector('.port-new')?.remove();
         if (mine.length) (button.querySelector('.port-board') ?? button).append(html(fresh));
-        button.setAttribute('aria-label', mine.length ? `${name}，有新東西：${mine.map(({ text }) => text).join('、')}` : name);
+        button.setAttribute('aria-label', mine.length ? `${name}，有新東西：${digest(mine).join('、')}` : name);
       }
     }
     return news;
@@ -126,7 +131,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     if (!go) {
       const news = newsOf(campaign.save, nameOf).filter(item => item.place === place.id);
       if (news.length) campaign.update(now => ({ save: noticed(now, news) }));
-      show(place, news.map(({ text }) => text));
+      show(place, digest(news));
     }
     await (walk = stage.travel(place.id));
     if (mine !== turn) return;
@@ -147,11 +152,30 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     if (rushed) { stage.hurry(); await walk; if (mine !== turn) return; }
     await (walk = stage.travel('port'));
     if (mine !== turn) return;
-    badges();
+    refresh();
     set('idle');
+    // 說明牌收起來後焦點會掉到頁面上，鍵盤就按不到東西。放回剛才那棟的按鈕；從別的畫面回來時放在「出發討伐」。
+    const { activeElement: held } = document;
+    if (keyed && (!held || held === document.body || held.closest('[inert]'))) (here ? part(`.port-nav [data-place=${here}]`) : part('.port-depart')).focus({ preventScroll: true });
+  }
+  /** 剛才打開的畫面可能改過存檔：接上最新內容，換了劍或造型的人重新上場。 */
+  function refresh() {
+    campaign.update(save => ({ save }));
+    badges();
+    const now = crowd(campaign.save, hero => known.includes(hero));
+    for (const who of people) {
+      const next = now.find(({ hero }) => hero === who.person.hero);
+      if (!next || next.sword === who.person.sword && next.costume === who.person.costume) continue;
+      who.person = { ...next, spot: who.person.spot };
+      void arrive(who).catch(cause => { if (alive) console.warn('港口的人沒載到', next.hero, cause); });
+    }
   }
 
-  const popped = () => { if ((mode === 'going' || mode === 'inside') && !marked() && nav.path.at(-1) === 'port') void comeHome(); };
+  const popped = () => {
+    // 瀏覽器的「下一頁」會回到走進建築時多塞的那筆。人還在港口中間，直接退回來，不然下一次返回會沒反應。
+    if ((mode === 'idle' || mode === 'coming') && marked()) return history.back();
+    if ((mode === 'going' || mode === 'inside') && !marked() && nav.path.at(-1) === 'port') void comeHome();
+  };
   addEventListener('popstate', popped);
   // 從建築打開的面板關掉後，港口還在下面，自己走回來。
   const unwatch = nav.onChange(() => { if (mode === 'out' && nav.path.at(-1) === 'port') void comeHome(); });
@@ -216,11 +240,13 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     quiet = window.setTimeout(hush, 2800);
   }
   async function arrive(who: Standing) {
-    const { hero, costume, sword, spot: { x, z, face } } = who.person;
+    const { person } = who, { hero, costume, sword, spot: { x, z, face } } = person;
     const puppet = await loadPuppet(scope, hero, { outfit: outfitFor(costume, outfitsOf(hero)), sword: blades.includes(sword) ? sword : 'basic' });
-    if (!alive) return;
+    // 載入途中又換了一把，就讓後來的那一次上場。
+    if (!alive || who.person !== person) return;
+    if (who.body) stage.dismiss(who.body.standee);
     const standee = stage.stand(puppet.standing(tall)).place(x, z).face(face).fade(0);
-    Object.assign(who, { body: { puppet, standee } });
+    who.body = { puppet, standee };
     who.button.hidden = false;
     who.button.onclick = () => speak(who, true);
   }
