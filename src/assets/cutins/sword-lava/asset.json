@@ -1,0 +1,9 @@
+{
+  "id": "cutins/sword-lava",
+  "use": "煉獄劍，大招特寫用的正常長度平面圖",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":2114,"height":210},"small":{"file":"small.webp","width":1586,"height":158},"layout":{"file":"layout.json"}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 art/characters/chidori/cutin/make.mjs 去劍、配準、裁切後壓縮","record":"art/swords/lava/cutin.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"}
+}

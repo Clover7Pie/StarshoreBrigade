@@ -1,0 +1,12 @@
+{
+  "sheet": "art-src/cutins/swords-0.png",
+  "rows": [476, 724],
+  "axis": 588,
+  "pommel": 40,
+  "grip": [122, 330],
+  "thick": 62,
+  "edge": 503,
+  "tip": [2137, 590],
+  "wide": [0.88, 0.76],
+  "guard": 52
+}

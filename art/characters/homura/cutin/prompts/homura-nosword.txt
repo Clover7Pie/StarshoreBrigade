@@ -1,0 +1,25 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1671 x 941)
+transparent: true
+refs:
+- refs/homura-flat.png: the picture to edit; its plain grey background stands for transparency
+- refs/homura-face.png: approved design of the same heroine: shows where the hammer charm belongs; use it only for that
+
+PURPOSE: layer without the weapon for the animation of input image 1. The new picture will be laid exactly on top of input image 1, and a program will put other swords into the hands, so everything must line up to the pixel.
+
+EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face outline, the same hair strands, goggles, clothing, apron, belt, pouch and tools, the same line thickness, the same colors and the same light.
+
+CHANGE 1: the sword is completely gone.
+- Remove the long steel blade, the gold guard with both its spikes, the navy grip pieces beside and between the fists, and the gold pommel behind the rear fist.
+- BOTH GLOVED FISTS stay exactly as they are: same curled fingers, same thumbs, same golden knuckle plates, same outlines, same position and size. They are now closed around nothing, as if they held an invisible stick.
+- Paint what the sword was hiding: at the left end of the front fist the closed glove (thumb and first finger) in charcoal leather with its normal outline; between the two fists the dark inner side of the gloves in soft shadow; behind the rear fist the glove and the brown apron.
+- Where the blade was in front of nothing, there is only transparency.
+
+CHANGE 2: the small iron hammer charm on its short brass chain sits on the wrong strap.
+- Remove the flying charm and chain at the right side of the picture (behind her left upper arm); there is only transparency and the red sleeve now.
+- Put the same single charm on the apron strap at the LEFT side of the picture (her right chest), as in input image 2: the short brass chain starts at the round rivet just below the square buckle and hangs down on the brown apron, swinging slightly to the right.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, the same cut-out silhouette as in input image 1.
+
+AVOID
+- Any other change of pose, crop, scale, position, hair, face, clothing or color. Any rest of the sword, a stick, a hole through the fist, an open hand, extra fingers, a second charm, light effects, text, watermark, border, white outline, halo.

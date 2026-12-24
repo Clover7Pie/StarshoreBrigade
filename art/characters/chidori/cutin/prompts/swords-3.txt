@@ -1,0 +1,31 @@
+aspect: landscape 3:1
+transparent: true
+refs:
+- refs/sheet-3.png: authority for the design, colors and ornaments of the two swords, NOT for their proportions
+- refs/swords-done.png: three finished swords of the same set: authority for rendering style, true proportions, grip size, layout and how slender a real longsword looks; do not copy their designs
+
+PURPOSE: weapon artwork for the heroine close-up of an original fantasy RPG. A program will cut out each sword and tilt it in perspective, so each sword must be drawn perfectly flat from the side.
+
+TASK: input image 1 shows two swords in a shortened, chubby version. Draw the SAME TWO swords again, in the same order from top to bottom, but as real full-size longswords for an adult, matching the finished set in image 2.
+
+LAYOUT
+- two separate swords, one below the other, each perfectly horizontal, pommel at the left, tip at the right. All have the same total length and fill about 94 percent of the picture width, exactly like image 2. Clear empty space between them, nothing touches or overlaps.
+- Exact orthographic side view of the flat of the blade, no perspective, no tilt. For every sword the pommel, the grip, the middle of the guard and the point of the tip lie on ONE straight horizontal line, also when the blade itself is curved or wavy.
+
+REAL PROPORTIONS (most important)
+- Each sword is 103 cm long: pommel 4 cm, grip 14 cm, guard 5 cm thick, blade 80 cm. So the blade takes about four fifths of the total length and the grip only about one seventh.
+- The blade is about 5 cm wide near the guard: roughly SIXTEEN TIMES longer than wide. Long, slender, elegant. The special outline of a blade (waves, spikes, hooks, plates) is kept but stretched to this slender shape.
+- The guard spans about 18 cm, roughly three and a half times the blade width, and its ornaments grow up and down or toward the blade, never back over the grip. Grip about 3 cm thick, just right for one adult hand, plain wrapped leather, straight and completely visible, without any hand.
+
+THE SWORDS FROM TOP TO BOTTOM
+1. Spider sword: dark purple wrapped grip, round crimson gem pommel in dark metal, guard of four thin jointed black spider legs with an almond-shaped crimson gem, white silk threads wrapped around the root of the blade, very narrow dark purple blade with a violet glowing edge and two small thorns. This blade is only 3.5 cm wide but still clearly visible.
+2. Black tortoise sword: dark slate grip, octagonal teal gem pommel in bronze, guard shaped like an octagonal tortoise shell with hexagon tiles in bronze frames, broad straight blade about 6.5 cm wide of dark slate stone between two bright steel edges, glowing teal cracks, simple triangular point.
+
+DESIGN
+- Keep for each sword exactly the colors, materials, guard shape, pommel, ornaments and glowing lines of input image 1, so that everybody recognises it at once. Refine the details for a larger, more serious weapon: crisp facets, a visible cutting edge, fine engraving. Heavy, sharp, real material, not a toy.
+
+RENDERING STYLE: like input image 2: soft and bright anime, thin colored outlines, two-step cel shading with smooth gradients, soft key light from the upper left, clean highlights.
+
+BACKGROUND: fully transparent with a real alpha channel, clean anti-aliased edges, no glow outside the outline, no shadow, no halo.
+
+AVOID: short, stubby, wide or dagger-like blades, oversized guards, thick grips, tilted swords, hands, scabbards, more or fewer than two swords, text, labels, watermark, border.
