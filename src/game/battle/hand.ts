@@ -26,7 +26,7 @@ export class Hand {
   private readonly back = this.el.querySelector<HTMLElement>('.hand-back')!;
   private frame: Frame = { width: 844, height: 390, left: 18, right: 18, bottom: 14 };
   private active = 0;
-  private pointer: { id: number; x: number; y: number } | null = null;
+  private pointer: { id: number; card: number; x: number; y: number } | null = null;
   private lastUp = -1e9;
   private keys = false;
   private moving = false;
@@ -202,7 +202,7 @@ export class Hand {
       if (this.pointer || event.button > 0) return;
       const id = this.under(event);
       if (id === null) return;
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      this.pointer = { id: event.pointerId, card: id, x: event.clientX, y: event.clientY };
       try { el.setPointerCapture(event.pointerId); } catch { /* 指標已經離開，後面會收到取消 */ }
       this.active = this.shown.hand.findIndex(card => card.id === id);
       const why = this.blocked();
@@ -213,8 +213,10 @@ export class Hand {
       if (!this.pointer) { if (event.pointerType === 'mouse') picker.hover(this.under(event)); return; }
       if (event.pointerId !== this.pointer.id) return;
       const over = this.under(event), far = Math.hypot(event.clientX - this.pointer.x, event.clientY - this.pointer.y) > 10;
-      const from = this.shown.hand[this.active]?.id;
-      picker.move(over, far && over !== from);
+      // 隊友可能讓牌移位，所以記牌的代號，位置當下再查。
+      const { card } = this.pointer, slot = this.shown.hand.findIndex(item => item.id === card);
+      if (slot >= 0) this.active = slot;
+      picker.move(over, far && over !== card);
       if (picker.mode === 'drag') {
         const { x, y } = this.point(event), [left, top] = slotAt(this.layout, this.active);
         // 拿著的牌放在手指旁邊，才不會蓋住要配的那張，也不會躲到預覽後面。靠左緣時換到右邊。

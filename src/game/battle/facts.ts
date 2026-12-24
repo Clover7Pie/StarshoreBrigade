@@ -14,6 +14,8 @@ export function standing(setup: BattleSetup, state: BattleState, seat: number): 
   const defender = { ...row, hero, passive, row: row.cards }, out = outside(defender);
   const loss = Math.min(row.health, outsideDamage(defender));
   const left = row.hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
+  // 首領已經倒下就不再反擊。
+  if (!state.boss) return { safe: out === 0, outside: out, loss: 0, markLoss: 0 };
   return { safe: out === 0, outside: out, loss,
     markLoss: Math.min(row.health - loss, commissions.get(setup.boss)!.battle.danger?.(left) ?? 0) };
 }

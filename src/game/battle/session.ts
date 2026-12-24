@@ -38,11 +38,17 @@ export class BattleSession {
   private readonly listeners = new Set<(cue: Cue) => void>();
   private order = 0;
   private settled = -1;
+  private started = false;
 
   constructor(readonly battle: Battle) { this.shown = battle.state(); }
 
-  /** 訂閱完再開始，才收得到開場。 */
-  start() { this.take(this.battle.opening); this.play(); }
+  /** 訂閱完再開始，才收得到開場。畫面被叫回來時會再呼叫一次，開場只演一次。 */
+  start() {
+    if (this.started) return;
+    this.started = true;
+    this.take(this.battle.opening);
+    this.play();
+  }
   on(listener: (cue: Cue) => void) { this.listeners.add(listener); }
 
   /** 停住規則時間。每個理由分開記，全部解除才繼續。 */

@@ -59,7 +59,7 @@ export class PairBook {
     return found;
   }
 
-  /** 花最多 budget 毫秒往下算，傳回有沒有新答案。first 是玩家選的那張。 */
+  /** 花最多 budget 毫秒往下算，傳回玩家選的那張 first 有沒有新答案。隊友動過就全部重算，舊答案只供標示暫用。 */
   work(budget: number, first: number | null): boolean {
     if (!this.open) return false;
     const end = performance.now() + budget;
@@ -71,10 +71,9 @@ export class PairBook {
       found = true;
     }
     for (let a = 0; a < this.legal.length; a++) for (const b of this.legal[a]!) {
-      if (b < a || this.peek(a, b)) continue;
+      if (b < a || this.fresh.has(key(a, b))) continue;
       if (performance.now() >= end) return found;
       this.read(a, b);
-      found = true;
     }
     return found;
   }
@@ -85,7 +84,7 @@ export class PairBook {
     let top: readonly [number, number] | null = null, score = -1;
     for (let a = 0; a < this.legal.length; a++) for (const b of this.legal[a]!) {
       if (b < a) continue;
-      const found = this.peek(a, b);
+      const found = this.fresh.get(key(a, b));
       if (!found) return undefined;
       const value = (found.defeats ? 1e4 : 0) + found.chain * 100 - found.outside;
       if (value > score) { score = value; top = [a, b]; }

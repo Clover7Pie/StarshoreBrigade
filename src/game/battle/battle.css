@@ -191,3 +191,4 @@
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
 .battle[data-state=end] .hc { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .hc.burst { opacity: 0; } }
+.battle.won :is(.rail, .foe-next) { visibility: hidden; }

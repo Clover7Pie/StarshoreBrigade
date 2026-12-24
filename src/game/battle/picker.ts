@@ -73,8 +73,8 @@ export class Picker {
   up() {
     const gesture = this.gesture, { mode, target, pick } = this;
     this.end();
-    if (!gesture || gesture.spoiled || gesture.print !== this.host.print()) return this.host.changed();
     this.target = null;
+    if (!gesture || gesture.spoiled || gesture.print !== this.host.print()) return this.host.changed();
     if (mode === 'hold') this.rested = target ?? gesture.id;
     else if (mode === 'drag') { if (target !== null) this.commit(pick!, target); }
     else if (!gesture.fresh) this.tap(gesture.id);
@@ -119,7 +119,7 @@ export class Picker {
     const { gesture } = this;
     if (gesture && gesture.print !== this.host.print()) {
       if (this.mode === 'press' && this.host.has(gesture.id)) gesture.print = this.host.print();
-      else { gesture.spoiled = true; this.mode = 'idle'; }
+      else { gesture.spoiled = true; this.mode = 'idle'; this.target = null; }
     }
     if (this.pick !== null && !this.host.has(this.pick)) this.pick = null;
     if (this.target !== null) this.aim(this.target);

@@ -112,6 +112,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     actors.render(shown, form);
     actions.render(shown, now, ended);
     hand.el.inert = ended;
+    // 打贏了就沒有下一招，也不用再守。
+    el.classList.toggle('won', ended && !shown.boss);
     el.dataset.form = String(form);
     el.dataset.state = ended ? 'end' : session.holding('cast') ? 'cast' : book.open ? 'pick' : 'wait';
     find('[data-act=hint]').classList.toggle('call', el.dataset.state === 'pick' && idle > 9000 && pick === null);

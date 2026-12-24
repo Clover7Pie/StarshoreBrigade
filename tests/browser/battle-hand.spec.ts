@@ -297,6 +297,21 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
   await expect.poll(time).toBeGreaterThan(stopped);
 });
 
+test('打贏後收掉下一招和守備提示，按回港口離開', async ({ page, site }) => {
+  await enter(page, site, 11);
+  await rehearse(page, { boss: 2, rival: 290 });
+  await canPick(page);
+  await record(page, 4);
+  await choose(page, (await bestPair(page))!);
+  expect(await turn(page)).toBe('end');
+  expect(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.boss)).toBe(0);
+  await expect(page.locator('.foe-next')).toBeHidden();
+  await expect(page.locator('.rail .guard')).toBeHidden();
+  await tidy(page);
+  await page.getByRole('button', { name: '打贏了，回港口' }).click();
+  await expect(page.locator('.battle')).toHaveCount(0);
+});
+
 test('提示會亮出一組最好的配對，但不替玩家出招；按 Esc 取消', async ({ page, site }) => {
   await enter(page, site);
   await record(page);
@@ -308,4 +323,25 @@ test('提示會亮出一組最好的配對，但不替玩家出招；按 Esc 取
   await page.keyboard.press('Escape');
   expect((await picker(page)).pick).toBeNull();
   expect(await page.evaluate(() => (window as unknown as BattleWindow).starshore.nav.path.at(-1))).toBe('battle');
+});
+
+test('拿起牌之後前面的牌被消掉，拖曳的牌仍跟在手指旁邊', async ({ page, site }, info) => {
+  test.skip(!touch(info), '觸控');
+  await enter(page, site);
+  await canPick(page);
+  await clock(page, false);
+  const id = Number(await page.locator('.hc[data-slot="6"]').getAttribute('data-id')), from = await spot(page, id), finger = await Touch.on(page);
+  await finger.down(from);
+  // 畫面上前四張不見了，等同隊友的連動讓牌往前補位。
+  await page.evaluate(() => {
+    const { session, seat, hand } = (window as unknown as BattleWindow).battle, shown = structuredClone(session.shown);
+    shown.rows[seat]!.hand.splice(0, 4);
+    session.shown = shown; hand.dirty = true;
+  });
+  await expect(page.locator(`.hc[data-id="${id}"]`)).toHaveAttribute('data-slot', '2');
+  const to = { x: from.x - 60, y: from.y + 70 };
+  await finger.move(to);
+  await expect(page.locator(`.hc[data-id="${id}"]`)).toHaveClass(/drag/);
+  await expect.poll(async () => { const box = (await page.locator(`.hc[data-id="${id}"] .face`).boundingBox())!; return Math.abs(box.x + box.width / 2 - to.x) / box.width; }, { message: '離手指幾張牌寬' }).toBeLessThan(1.8);
+  await finger.cancel();
 });
