@@ -1,0 +1,27 @@
+{
+  "id": "scenes/harbor-shore",
+  "use": "星岸港對岸的小鎮",
+  "scene": "title",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1600,
+      "height": 396
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1024,
+      "height": 253
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，裁切後壓縮",
+    "record": "art/scenes/harbor/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

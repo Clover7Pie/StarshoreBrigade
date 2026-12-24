@@ -1,0 +1,22 @@
+aspect: extra wide panorama, 3:1
+transparent: true
+refs:
+- refs/town.png: the same harbor town in an earlier picture of this game: authority for building materials, colors, painting technique, outline and light direction (upper left front)
+- guild.png: a finished building of the same set: authority for scale of details, line weight, paint handling, eye level and light. Do not repeat this building
+
+PURPOSE: distant town layer of a layered 2.5D harbor in an original fantasy RPG. It stands far behind the plaza, beyond the water.
+
+CONTENT: one long low strip on a fully transparent background, running across the complete picture width: a green hillside town on the far shore.
+- At the LEFT end the hill is highest (about 80 percent of the picture height) with stacked cream houses with blue roofs, trees between them, one small bell tower and a round windmill WITHOUT its sails. From there it slopes down to the right.
+- The middle third is only a very low, calm green headland with two tiny houses (at most 25 percent of the picture height).
+- At the RIGHT end it rises again to a medium green hill with a few houses and trees (about 50 percent).
+- The bottom edge is a straight horizontal stone quay wall across the complete width. Above the skyline everything is transparent: no sky, no clouds.
+- Far away: fewer details, lighter and slightly bluish soft colors, thin soft contour lines.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around every shape, a little heavier on the outer silhouette. Shadow planes lean to soft lavender. Light comes from the upper left front, warm and sunny.
+- Storybook proportions: slightly chubby walls, big doors, few and large details, so that it still reads when it is only 150 pixels tall.
+
+AVOID
+- Any person, animal, monster, text, letters, numbers, runes, readable signs, labels, logos, signature, watermark, border, frame. Also no ground plate, no grass patch, no cast shadow on the ground, no sky, no sea, no glow or smoke outside the silhouette.
