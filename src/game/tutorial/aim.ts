@@ -37,10 +37,14 @@ export const sides: readonly Point[] = [{ x: s, y: s }, { x: 0, y: 1 }, { x: 1, 
 const handBoxes = (tip: Point, side: Point): Box[] => [[12, 16], [30, 34], [48, 38]].map(([far, wide]) =>
   ({ x: tip.x + side.x * far! - wide! / 2, y: tip.y + side.y * far! - wide! / 2, w: wide!, h: wide! }));
 
+/** 只是指著的時候，指尖離目標多遠。 */
+const outside = 5;
 /** 指尖落在哪。要點的停在目標裡面、靠手的那一側，圖案和數字才看得到；只是指著的停在外緣。depth 0 是正中央、1 是邊上。 */
 export function tipOn(target: Box, side: Point, gesture: Gesture, depth = .42): Point {
-  const reach = gesture === 'point' ? 1 : depth, gap = gesture === 'point' ? 5 : 0;
-  return { x: target.x + target.w / 2 + side.x * (target.w / 2 * reach + gap), y: target.y + target.h / 2 + side.y * (target.h / 2 * reach + gap) };
+  const from = { x: target.x + target.w / 2, y: target.y + target.h / 2 };
+  if (gesture !== 'point') return { x: from.x + side.x * target.w / 2 * depth, y: from.y + side.y * target.h / 2 * depth };
+  // 斜著伸過來也要停在上緣或下緣外面，不壓到字。
+  return { x: from.x + side.x * (target.w / 2 + outside), y: from.y + Math.sign(side.y) * target.h / 2 + side.y * outside };
 }
 
 export interface Reach { readonly side: Point; readonly tip: Point; readonly cost: number }

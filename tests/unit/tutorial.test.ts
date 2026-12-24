@@ -186,8 +186,8 @@ describe('手指和對話放哪裡', () => {
     for (const angle of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const side = { x: Math.cos(angle * Math.PI / 4), y: Math.sin(angle * Math.PI / 4) };
       expect(inside(card, tipOn(card, side, 'tap'))).toBe(true);
+      expect(inside(card, tipOn(card, side, 'point'))).toBe(false);
     }
-    expect(inside(card, tipOn(card, { x: 0, y: 1 }, 'point'))).toBe(false);
   });
   test('手避開連數；差不多好就不換邊', () => {
     const link = { x: 420, y: 282, w: 40, h: 16, weight: 120 }, first = reach(card, 'tap', room, [link]);

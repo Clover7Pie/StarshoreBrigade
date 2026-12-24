@@ -29,20 +29,32 @@ function plan(battle: Battle, want: (outside: number) => boolean): Pair[] | null
   }
   return null;
 }
+/** 自動打的時候，一格最多走多少規則時間（毫秒）。隊友求援只等一下子，走太大步會直接跳過。 */
+const stride = 100;
+/** 畫面上每一手會晚一兩格才下，差這一點也要等得到同一個結果。 */
+const paces = [0, stride, stride * 2];
 /** 玩家守住、隊友卻要人幫忙的一場。 */
 function needing(setup: BattleSetup, seat: number, change: Parameters<typeof rehearse>[2]): Pair[] {
-  for (let seed = 1; seed < 400; seed++) {
+  for (let seed = 1; seed < 2000; seed++) {
     const trial = { ...setup, seed };
     rehearse(trial, createBattle({ ...trial, freeControl: true }), change);
-    const battle = resumeBattle(requestedBattle().resume).battle!, moves = plan(battle, outside => outside === 0);
-    if (!moves) continue;
-    for (const pair of moves) { rest(battle); if (!battle.options(0).pair) battle.command({ kind: 'pair', seat: 0, indices: pair }); }
-    for (let version = 0; battle.nextIn !== null && battle.state().phase === 'play'; version++) {
-      if (new AidBook({ battle, version }, trial).needs(seat)) return moves;
-      battle.advance();
-    }
+    const start = () => resumeBattle(requestedBattle().resume).battle!, moves = plan(start(), outside => outside === 0);
+    if (moves && paces.every(late => asks(start(), trial, seat, moves, late))) return moves;
   }
   throw Error('找不到隊友求援的一場');
+}
+/** 照這幾手打，每手晚 late 毫秒，隊友最後會不會求援。 */
+function asks(battle: Battle, setup: BattleSetup, seat: number, moves: readonly Pair[], late: number) {
+  for (const indices of moves) {
+    rest(battle);
+    if (late) battle.advance(late);
+    if (!battle.command({ kind: 'pair', seat: 0, indices }).accepted) return false;
+  }
+  for (let version = 0; battle.nextIn !== null && battle.state().phase === 'play'; version++) {
+    if (new AidBook({ battle, version }, setup).needs(seat)) return true;
+    battle.advance();
+  }
+  return false;
 }
 
 /** 打到看得到這一則為止要配的對子，需要時先把戰況擺好。 */
@@ -81,11 +93,11 @@ export async function openViewer(context: ScreenContext): Promise<ScreenView> {
     todo = null;
   };
   /** 每格往前推一點，直到引導出現。 */
-  const drive = (parts: Parts) => {
+  const drive = (parts: Parts, gap: number) => {
     const { session, hand, book } = parts;
     if (!todo || !coach) return;
     if (coach.guide.showing && (!todo.open || parts.rescue.seat !== null)) return reached(parts);
-    session.speed = beat === 'chain' ? 1 : 6;
+    session.speed = beat === 'chain' ? 1 : Math.min(6, stride / Math.max(1, gap));
     if (session.holding('cast')) return session.resume('cast');
     if (coach.guide.showing) { view.el.querySelector<HTMLElement>('.mate-card.need')?.click(); return; }
     const send = (command: Command) => { session.command(command); };
@@ -105,7 +117,7 @@ export async function openViewer(context: ScreenContext): Promise<ScreenView> {
       const field: Field = { el: view.el, setup, session: parts.session, book: parts.book, hand: parts.hand, rescue: parts.rescue, aidBook: new AidBook(parts.session, setup), get seat() { return parts.seat; } };
       coach = new Coach(field, memory, { calm: () => context.device.calm, textures: context.device.textures });
       Object.assign(window, { coach });
-      unhook = context.stage.onFrame(gap => { drive(parts); coach!.step(gap, view.el.classList.contains('starring') || parts.session.holding('deck')); });
+      unhook = context.stage.onFrame(gap => { drive(parts, gap); coach!.step(gap, view.el.classList.contains('starring') || parts.session.holding('deck')); });
     },
     leave() { unhook(); view.leave?.(); },
     dispose() { unhook(); coach?.dispose(); view.dispose?.(); },
