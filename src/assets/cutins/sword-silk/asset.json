@@ -1,0 +1,9 @@
+{
+  "id": "cutins/sword-silk",
+  "use": "幽蛛劍，大招特寫用的正常長度平面圖",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":2103,"height":304},"small":{"file":"small.webp","width":1577,"height":228},"layout":{"file":"layout.json"}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 art/characters/chidori/cutin/make.mjs 去劍、配準、裁切後壓縮","record":"art/swords/silk/cutin.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"}
+}
