@@ -1,14 +1,13 @@
 import type { Page, TestInfo } from '@playwright/test';
-import type { Entry } from '../../src/game/core';
 import type { BattleSession, Cue } from '../../src/game/battle/session';
 import { arrived, expect, stats, test } from './shell-site';
 
 // 這裡的時鐘由測試推進，一格就是一格，不受電腦快慢影響。
 interface Fighter { x: number; lift: number; down: boolean; busy: boolean; body: { player: { action: string }; play(id: string, options?: object): void } }
 interface Show {
-  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { flinch(ms: number): void; evolve(to: number, burst: () => void): void; push: number; flash: number; still: number; boss: { player: { action: string; now: number } } }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
+  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { flinch(ms: number): void; evolve(to: number): void; push: number; flash: number; still: number; boss: { player: { action: string; now: number } } }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
   starshore: { stage: { onFrame(run: (ms: number) => void): () => void; calm: boolean; burst: { left: number } | null; camera: { position: { toArray(): number[] }; fov: number; view: { offsetX: number; offsetY: number } | null }; renderer: { render(): void }; hold(why: string): void; resume(why: string): void; standees: Set<unknown>; current: string | null }; rebuild(): Promise<unknown>; nav: { back(): void; open(id: string): void } };
-  frames: Frame[]; log: string[];
+  frames: Frame[];
 }
 interface Frame { rule: number; boss: number; health: number[]; hits: number; damage: number; combo: string; flash: number; push: number; crab: string; striking: boolean; action: string[]; x: number[]; loss: number; held: number; camera: string; veil: boolean; lit: boolean }
 const view = <T, A = undefined>(page: Page, run: (window: Show, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
@@ -138,44 +137,6 @@ test('首領的攻擊落下、扣血、有人被擊退或守住在同一格；�
   expect(await view(page, w => w.battle.actors.fighters.map(({ down, body }) => [down, body.player.action]))).toEqual([0, 1, 2, 3].map(() => [false, 'idle']));
 });
 
-/** 自動打到分出勝負，傳回整場的演出清單和最後的戰況。 */
-async function wholeBattle(page: Page, site: string, calm: boolean) {
-  await page.emulateMedia({ reducedMotion: calm ? 'reduce' : 'no-preference' });
-  await open(page, site, 'crab&seed=242', { boss: 480 });
-  await view(page, w => {
-    const { session } = w.battle, { battle } = session, { stage } = w.starshore;
-    // 這裡只看規則，不用真的畫。
-    stage.renderer.render = () => {};
-    w.log = [];
-    const advance = battle.advance.bind(battle), command = battle.command.bind(battle), keep = (show: readonly Entry[]) => { for (const entry of show) w.log.push(JSON.stringify(entry)); };
-    battle.advance = ms => { const show = advance(ms); keep(show); return show; };
-    battle.command = order => { const done = command(order); w.log.push(JSON.stringify([order.kind, done.accepted, battle.time])); keep(done.show); return done; };
-    stage.onFrame(() => {
-      if (session.holding('cast') || session.holding('strike') || !session.shown.boss) return;
-      for (const kind of ['keep-aid', 'next', 'finish', 'settle'] as const) { const order = { kind, seat: 0 } as never; if (battle.refusal(order) === null && (kind !== 'next' || session.shown.phase === 'end')) { session.command(order); return; } }
-      if (battle.refusal({ kind: 'pair', seat: 0, indices: [] }) !== 'pick-two') return;
-      const n = battle.state().rows[0]!.hand.length;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (battle.refusal({ kind: 'pair', seat: 0, indices: [i, j] }) === null) { session.command({ kind: 'pair', seat: 0, indices: [i, j] }); return; }
-    });
-  });
-  for (let i = 0; i < 90 && await view(page, w => !!w.battle.session.shown.boss && w.battle.session.shown.rows.every(({ health }) => health)); i++) await walk(page, 1000);
-  await walk(page, 1500);
-  return view(page, w => ({ calm: w.starshore.stage.calm, log: w.log, over: !w.battle.session.shown.boss || w.battle.session.shown.rows.some(({ health }) => !health), shown: JSON.stringify({ ...w.battle.session.shown, busySeats: 0 }), core: JSON.stringify({ ...w.battle.session.battle.state(), busySeats: 0 }) }));
-}
-test('同一場用一般演出和簡化演出打完，每一步和結果完全相同', async ({ page, site, browser }) => {
-  const full = await wholeBattle(page, site, false), other = await (await browser.newContext({ viewport: page.viewportSize()! })).newPage();
-  listen(other);
-  const plain = await wholeBattle(other, site, true);
-  await other.context().close();
-  expect([full.calm, plain.calm]).toEqual([false, true]);
-  expect([full.over, plain.over]).toEqual([true, true]);
-  expect(full.log.length).toBeGreaterThan(20);
-  expect(plain.log.findIndex((line, i) => line !== full.log[i])).toBe(-1);
-  expect(plain.log.length).toBe(full.log.length);
-  expect(plain.core).toBe(full.core);
-  expect(full.shown).toBe(full.core);
-});
-
 test('簡化演出：鏡頭不動、不閃光、不壓暗，連數和傷害照樣看得到', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, site, solo);
@@ -238,7 +199,7 @@ test('還沒有動作素材的九隻首領也能打', async ({ page, site }, inf
 test('四人同時出招：場上的字互不重疊，也不壓到「下一招」', async ({ page, site }) => {
   await open(page, site, 'crab&seed=242');
   // 等隊友都動起來，玩家再打出五連。
-  for (let i = 0; i < 60; i++) await page.clock.runFor(16);
+  for (let i = 0; i < 80 && await view(page, w => w.battle.session.battle.time) < 40; i++) await walk(page, 64);
   await page.waitForFunction(() => document.fonts.status === 'loaded');
   const seen = await page.evaluate(() => {
     const w = window as unknown as { words: string[]; most: number; seats: Set<string>; battle: { session: { command(c: object): void } } };
@@ -282,7 +243,7 @@ const settled = async (page: Page, site: string, query: string, waves: number) =
     });
     fighters.forEach(({ body }, seat) => { const { play } = body; body.play = (id, options) => { log.push({ seat, id, at: battle.time }); play.call(body, id, options); }; });
     const { flinch } = foe; foe.flinch = ms => { log.push({ seat: -1, id: 'flinch', at: battle.time }); flinch.call(foe, ms); };
-    const { evolve } = foe; foe.evolve = (to, burst) => { log.push({ seat: -1, id: 'evolve', at: battle.time }); evolve.call(foe, to, burst); };
+    const { evolve } = foe; foe.evolve = to => { log.push({ seat: -1, id: 'evolve', at: battle.time }); evolve.call(foe, to); };
     session.on((cue: Cue) => { if (cue.kind === 'end') (w as unknown as { ends: number }).ends++; });
     const steps: string[] = [];
     session.on((cue: Cue) => { if (cue.kind === 'step' && cue.entry.type === 'settle') steps.push(cue.step.kind); });

@@ -7,13 +7,16 @@ import { loadSword, swordIds } from '../../puppet/load';
 import type { SwordArt } from '../../puppet/types';
 import { bosses, elements, heroes } from '../facts';
 import type { BattleSession, Cue, Move } from '../session';
-import { blowsOf, forceOf, tierOf } from './choreo';
+import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
-import { burst, forces, ribbonsFor, streak } from './impact';
+import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
+import { Drama } from './drama';
+import { ascend, finish, type News, opening, type Troupe } from './scenes';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
+import { Titles } from './titles';
 import { Words } from './words';
 
 /** 場上的演員和特效。只看演出清單和規則時間，不改戰況。 */
@@ -27,10 +30,18 @@ export interface Actors {
   cue(cue: Cue): void;
   /** 每格呼叫一次，在推進規則時間之後、畫圖之前。ms 是過了幾毫秒，還沒乘倍速。 */
   step(ms: number): void;
-  /** 玩家不想等首領蓄力，或是要跳過大招特寫。 */
+  /** 玩家不想等：跳過大招特寫、登場、換階、最後一擊，或首領的蓄力。 */
   hurry(): void;
   /** 大招特寫正蓋住整個戰場。 */
   readonly starring: boolean;
+  /** 正在演登場、換階或最後一擊，介面要先收起來。 */
+  readonly bare: boolean;
+  /** 登場還沒演完，牌還不能發。 */
+  readonly opening: boolean;
+  /** 首領正要換階或正在換階，先不要給「下一波」。 */
+  readonly changing: boolean;
+  /** 首領已經倒下，不會再有戰鬥了。 */
+  readonly won: boolean;
   /** 場地中央的大字。 */
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
   dispose(): void;
@@ -40,15 +51,23 @@ type Settle = Extract<Entry, { type: 'settle' }>;
 /** 首領蓄力時，規則時間停住的理由。 */
 const striking = 'strike';
 /** 首領被一刀打中的反應多久，毫秒。照連數分級，越重越久；隊友打的都算輕的。 */
-const flinches = [520, 560, 700, 740, 900] as const;
+const flinches = [520, 560, 700, 740, 900, 900, 940, 980] as const;
 /** 玩家那位至少要往前衝幾公尺。 */
 const leap = 1.35;
+/** 最後一刀之後站多久才退回去，毫秒，照連數分級。 */
+const rests = [200, 210, 270, 270, 380, 390, 400, 420] as const;
 /** 沒有指定的時候拿哪把劍，和核心的規定相同。 */
 const plain = 'basic';
 const tints = ['#c4321a', '#1c6fc0', '#a87400', '#6a2fc0'] as const;
+/** 首領的攻擊落下後多久才換階，毫秒。先讓玩家看清楚扣了多少。 */
+const breath = 720;
+/** 換階和最後一擊剛開始多久以內不收跳過，毫秒。玩家可能正在點牌，不是要跳過。 */
+const deaf = { opening: 0, evolve: 260, finish: 520 } as const;
+/** 會打到首領的步驟。 */
+const blowing = new Set<Step['kind']>(['hit', 'pursuit', 'flames', 'counter', 'team-hit']);
 const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
 
-export async function loadCast({ stage, scope, layer, setup, session, me }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number }): Promise<Cast> {
+export async function loadCast({ stage, scope, layer, setup, session, me, news }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News }): Promise<Cast> {
   const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
   const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
     const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
@@ -56,36 +75,52 @@ export async function loadCast({ stage, scope, layer, setup, session, me }: { re
     return { body, art };
   })]);
   // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
+  // 大招特寫也在載入畫面後面先準備好，登場時才不會頓；網路太慢就不等，之後在背景補。
+  const special = new Special(stage, scope, layer, setup, session);
+  await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, new Special(stage, scope, layer, setup, session), me));
+  const cast = scope.own(new Cast(stage, effects, foe, fighters, setup, session, special, me, news));
+  stage.warm();
+  return cast;
 }
 
 export class Cast implements Actors {
   readonly el: HTMLElement;
   private readonly words: Words;
   private readonly crew: number;
-  private boss: 'new' | 'up' | 'down' = 'new';
+  private readonly titles = new Titles();
+  private readonly drama = new Drama();
+  private readonly troupe: Troupe;
+  /** dying 是血已經歸零，但這一招還有幾刀沒打完：演到最後一刀才倒下。 */
+  private boss: 'new' | 'up' | 'dying' | 'down' = 'new';
+  private last: Step | null = null;
   /** 這一格發生、等姿勢到位再演的事。 */
   private readonly due: { readonly entry: Move | Settle; readonly step: Step }[] = [];
   /** 這一格每一席打中的位置。 */
   private readonly contacts = new Map<Step, Contact>();
   /** 每一席最後打中哪裡，追加傷害的數字放那裡。 */
-  private readonly last = new Map<number, Contact>();
+  private readonly marks = new Map<number, Contact>();
   private strike: { readonly entry: Settle; readonly at: number; readonly long: number; /** 還沒輪到牠動時是負的。 */ past: number; begun: boolean } | null = null;
-  private evolving: number | null = null;
+  /** 等著換到第幾階，再過幾毫秒開始演。 */
+  private evolving: { readonly to: number; wait: number } | null = null;
   private form = -1;
   private broken = 0;
   /** 還在演重擊的反應，幾毫秒。 */
   private reeling = 0;
   private seed = 0;
+  /** 揭開畫面之後，連續幾格是順的、一共等了幾毫秒。 */
+  private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
 
-  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number) {
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
     this.crew = fighters.length;
-    special.prepare(me);
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
-    this.el = this.words.el;
+    this.el = this.words.el; this.el.append(this.titles.el);
+    const { name, forms } = bosses[setup.boss];
+    this.troupe = { stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    // 第一波要從畫面外登場，揭開之前先躲好。
+    if (this.fresh) foe.lurk();
   }
 
   place() {
@@ -97,7 +132,7 @@ export class Cast implements Actors {
   render(_: BattleState, me: number) {
     if (me === this.me) return;
     this.me = me;
-    this.special.prepare(me);
+    void this.special.prepare(me);
     const homes = stations(this.crew, me), spots = perches(this.crew, me);
     this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
   }
@@ -106,32 +141,37 @@ export class Cast implements Actors {
   cue(cue: Cue) {
     if (cue.kind === 'wave') this.open(cue.entry);
     else if (cue.kind === 'act') this.begin(cue.entry);
-    else if (cue.kind === 'step') { this.due.push(cue); if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
-    else if (cue.kind === 'end' && !this.session.shown.boss) for (const fighter of this.fighters) fighter.cheer();
+    else if (cue.kind === 'step') { this.due.push(cue); if (cue.step.kind === 'evolve') this.evolving = { to: cue.step.to, wait: breath }; if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
   }
 
   /** 開波、重試：倒下的人站起來，首領換成這一波的樣子。 */
   private open({ state }: Extract<Entry, { type: 'wave' }>) {
     const { form } = state.attack;
     this.words.clear();
-    this.due.length = 0; this.strike = null; this.evolving = null; this.broken = 0; this.session.resume(striking); this.special.stop();
+    // 換階的演出還沒播完就開下一波：不佔住畫面，牠自己變。重試退回前一階就直接換回去。
+    this.drama.skip();
+    const { evolving } = this, fresh = this.boss === 'new';
+    this.due.length = 0; this.strike = null; this.evolving = null; this.last = null; this.broken = 0; this.session.resume(striking); this.special.stop(); this.titles.leave(true);
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
-    // 換階的演出還沒播就開下一波：現在播。重試退回前一階就直接換回去。
-    if (this.boss === 'up' && form > this.form) { this.evolving = form; this.evolve(); }
-    else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, this.boss === 'new' ? 0 : 1.2); }
-    if (this.boss === 'new' && state.boss) this.foe.play('enter', moment => { if (moment === 'land') { this.stage.shake(1, .45); this.dust(this.foe.x, this.foe.z, 9); } });
-    if (this.boss !== 'down' || state.boss) this.boss = 'up';
-    this.words.shout(bosses[this.setup.boss].moves[form]!.title, 'boss');
+    if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
+    else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
+    this.boss = state.boss ? 'up' : 'down';
+    const title = bosses[this.setup.boss].moves[form]!.title;
+    if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
+    else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
   }
+  /** 外觀、天色、聲音換到第幾階。同一階只換一次。 */
+  private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.troupe.news.evolved(to); }
 
   /** 一席開始行動：照每一連的命中時刻排好整串動作。 */
   private begin(entry: Move) {
+    if (this.boss === 'down') return;
     const seat = this.actor(entry), fighter = this.fighters[seat]!, blows = blowsOf(entry), mine = seat === this.me;
     if (mine && entry.act === 'active') this.special.play(seat, entry.name);
     if (!blows.length) return;
     const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - fighter.front) > .4;
     fighter.attack(entry.at, blows, {
-      struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat([200, 210, 270, 270, 380][tierOf(blows[n]!.depth) - 1]!); },
+      struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat(rests[tierOf(blows[n]!.depth) - 1]!); },
       look: n => ribbonsFor(tierOf(blows[n]!.depth), fighter.sword, mine),
     });
     if (away) streak(this.effects, fighter.sword, from, [fighter.front, fighter.perch.lift, fighter.perch.z], mine);
@@ -158,11 +198,19 @@ export class Cast implements Actors {
   private wind() {
     this.strike!.begun = true;
     this.foe.steady();
-    this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); });
+    this.foe.strike(this.form, () => {});
   }
   get starring() { return this.special.playing; }
+  /** 登場還沒開始之前就先收起來，揭開畫面時才不會閃一下介面。 */
+  get bare() { return this.drama.bare || this.fresh; }
+  private get fresh() { return this.boss === 'new' && this.session.shown.wave === 1 && this.session.shown.boss > 0; }
+  get opening() { return this.drama.playing === 'opening'; }
+  get changing() { return this.evolving !== null || this.drama.playing === 'evolve'; }
+  get won() { return this.boss === 'down'; }
   hurry() {
     if (this.starring) return this.special.skip();
+    const { playing } = this.drama;
+    if (playing) { if (this.drama.past >= deaf[playing]) this.drama.skip(); return; }
     if (this.strike && this.session.holding(striking)) { const { long, at } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time)); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); }
   }
   /** 首領出手，規則時間繼續走；守得住的人舉劍。 */
@@ -173,25 +221,21 @@ export class Cast implements Actors {
     const loss = strike.entry.steps.find(step => step.kind === 'loss')!;
     if (loss.kind === 'loss') loss.losses.forEach((lost, seat) => { if (!lost) this.fighters[seat]!.guard(session.battle.time, strike.at); });
   }
-  private evolve() {
-    const { evolving } = this;
-    if (evolving === null) return;
-    this.evolving = null; this.form = evolving;
-    this.foe.evolve(evolving, () => { this.stage.phase(evolving); this.stage.shake(.9, .6); });
-  }
-
   step(ms: number) {
     const { session } = this, rule = session.battle.time;
     // 特寫蓋住戰場時，場上的一切停在原地：同一刻就打中的那一刀，也等畫面回來才看得到。
     this.special.advance(ms * session.speed);
     if (this.starring) return;
     // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
-    const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
-    this.effects.advance(free);
+    const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.evolving !== null || this.drama.playing !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
+    if (this.evolving && !this.strike && (this.evolving.wait -= free) <= 0) { const { to } = this.evolving; this.evolving = null; this.words.clear(); this.drama.run(ascend(this.troupe, to, () => this.turn(to))); }
+    // 慢動作只放慢場上的人和首領，規則時間照走。特效至少走三成，定格時斬痕才看得到長出來。
+    const early = this.opening, slow = this.drama.advance(early && !this.settled(ms) ? 0 : free);
+    this.effects.advance(this.drama.playing === 'finish' ? Math.max(slow, free * .3) : free);
     // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
     this.tick++;
-    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, free, fighter.mate && (this.tick + seat) % 2 === 1); });
-    this.foe.advance(this.pace(rule, free));
+    this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, early ? free : slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
+    this.foe.advance(this.pace(rule, slow), free);
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;
     for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
@@ -199,6 +243,13 @@ export class Cast implements Actors {
     this.words.watch();
     const mine = this.fighters[this.me]!;
     this.words.point(mine.acting || mine.down || !session.shown.boss ? null : mine.head);
+  }
+  /** 剛揭開畫面的前幾格，瀏覽器常常還在忙。等畫面順了首領才落下來，重頭戲才不會掉格；最多等一秒半。 */
+  private settled(ms: number) {
+    const { start } = this;
+    if (start.quiet >= 4 || start.waited > 1500) return true;
+    start.quiet = ms < 45 ? start.quiet + 1 : 0; start.waited += ms;
+    return false;
   }
   /** 首領這一格走多少。蓄力時照畫面時間，放開之後照規則時間，打中的那一格才會準。 */
   private pace(rule: number, free: number) {
@@ -216,9 +267,11 @@ export class Cast implements Actors {
 
   /** 一步生效。姿勢已經到位，這裡放特效、數字和首領的反應。 */
   private play(entry: Move | Settle, step: Step) {
-    const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.last.get(seat) ?? this.face();
-    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null); if (step.depth && seat === this.me) this.words.combo(step.depth); }
-    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
+    if (this.boss === 'down') return;
+    const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.marks.get(seat) ?? this.face();
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.words.combo(step.depth); }
+    // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
+    if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
@@ -228,21 +281,25 @@ export class Cast implements Actors {
     if (step.kind === 'team-hit') this.together(step.points);
     if (step.kind === 'roar') { this.stage.shake(1.2, .7); this.effects.add({ shape: 'ring', at: this.foe.where('face'), life: 600, size: 6, core: '#ffffff', tint: '#ff5f6d' }); }
     if (step.kind === 'loss') this.landed(step.losses);
-    if (step.kind === 'evolve') this.evolving = step.to;
-    if (!this.session.shown.boss && this.boss === 'up') this.fall();
+    if (this.session.shown.boss) return;
+    // 血歸零了，但這一招後面還有幾刀：照樣打完，演在最後那一刀。
+    if (this.boss === 'up') { this.boss = 'dying'; this.last = (entry.steps as readonly Step[]).slice(entry.steps.indexOf(step) + 1).filter(({ kind }) => blowing.has(kind)).at(-1) ?? step; }
+    if (step === this.last) this.fall(step, seat, contact);
   }
 
-  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null) {
+  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null, crown = false) {
     const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
-    this.last.set(seat, contact);
-    burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
-    if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.2, .08, sword.light[0]); }
+    this.marks.set(seat, contact);
+    burst(this.effects, this.stage, tier, sword, contact, { mine, crown, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
+    // 五連以上連著打，只有收尾那一下整個壓暗、閃光，中間幾刀壓一半，人一直看得到。
+    if (mine && crown) { this.effects.hush(1, 320 + (tier - 5) * 40, this.stage.screen(contact.x, contact.y, contact.z), tier === 5 ? '#ffffff' : heats[tier]!); this.stage.flash(.2, .08, sword.light[0]); }
+    else if (mine && tier >= 5) this.effects.hush(.5 + (tier - 5) * .06, 200, this.stage.screen(contact.x, contact.y, contact.z), heats[tier]!);
     else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
-    if (scattered) { this.broken = 1100; this.foe.play('broken'); this.debris(); }
+    if (scattered) { this.broken = 1100; this.foe.shatter(); this.debris(); }
     // 每一下都重新反應一次。被震碎趴在地上時不打斷，只看得到殼被打得一縮；隊友的小刀不蓋掉玩家重擊的反應。
     // 首領正在出招時也不打斷，只有位移、抖動和閃白，不然那一下就揮不下來。
-    else if (this.boss !== 'down' && !this.strike?.begun && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
-    this.foe.jolt(knock * k, this.session.shown.boss && !this.strike?.begun ? hold * k : 0, white * (mine ? 1 : .5));
+    else if (!this.strike?.begun && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
+    this.foe.jolt(knock * k, !this.strike?.begun ? (hold + (crown ? crownHold : 0)) * k : 0, white * (mine ? 1 : .5));
     const at = [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z] as const;
     // 援護斬的傷害算玩家的大字，連數還是寫在動手的人旁邊。
     if (mine) { this.words.damage(points, at, tier); if (label && seat !== this.me) this.words.mate(seat, label, 0, at, this.tint(seat)); }
@@ -273,10 +330,21 @@ export class Cast implements Actors {
         this.words.held(fighter.head);
       }
     });
+    this.lose();
   }
-  private fall() {
-    this.boss = 'down'; this.strike = null; this.session.resume(striking);
-    this.foe.jolt(.7, 150, 1, () => this.foe.play('defeat', moment => { if (moment === 'recover') { this.form = 0; this.stage.phase(0); } }));
+  /** 有人倒下，這一波就輸了：寫清楚是誰，倒下的人頭上掛牌子。 */
+  private lose() {
+    const fallen = this.fighters.filter(({ down }) => down), names = fallen.map(fighter => heroes[this.setup.seats[this.fighters.indexOf(fighter)]!.hero].name);
+    if (fallen.length) this.words.lost(`${names.length === this.crew && this.crew > 1 ? '全隊' : names.join('、')}倒下了`, fallen.map(({ home }) => [this.stage.across(home.across, home.z), .58 * home.tall, home.z] as const));
+  }
+  /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */
+  private fall(step: Step, seat: number, contact: Contact) {
+    this.boss = 'down'; this.strike = null; this.evolving = null; this.session.resume(striking);
+    const by = step.kind === 'counter' ? step.hits.at(-1)?.seat ?? -1 : seat, points = step.kind === 'team-hit' ? step.points : step.kind === 'counter' ? step.hits.reduce((sum, { blow }) => sum + blow.points, 0) : 'blow' in step ? step.blow.points : 0;
+    this.words.last();
+    this.drama.run(finish(this.troupe, { contact, sword: (this.fighters[by] ?? this.fighters[this.me]!).sword, points, by: this.fighters[by] }));
+    // 定格的那一格就要看得到斬痕。
+    this.effects.advance(34);
   }
 
   // ── 其他傷害來源 ──
@@ -318,7 +386,6 @@ export class Cast implements Actors {
     const [x, y, z] = this.foe.where('core');
     for (let i = 0; i < 18; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'shard', at: [x + s, y, z + .1], life: 800 + 200 * Math.abs(s), wait: 60, size: .16, fly: [s * 6, 5 + 3 * Math.abs(Math.sin(i * 3.3))], fall: 13, drag: .7, angle: i, spin: 10 * s, core: '#ffe9d8', tint: tints[i % 4]! }); }
   }
-  private dust(x: number, z: number, n: number) { for (let i = 0; i < n; i++) { const s = i / (n - 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x + s * 2.4, .25, z + .1], life: 460 + 90 * (i * 7 % 4), size: .3 + .17 * (i * 5 % 4), fly: [s * (5 + 2 * (i % 3)), .9 + .7 * (i * 3 % 4)], drag: 4, angle: i, core: '#fff6df', tint: '#dcbf94' }); } }
 
   dispose() {
     this.words.dispose();

@@ -25,15 +25,17 @@ export class Special {
   /** 這一席的特寫隨時可以演。 */
   ready(seat: number) { return this.people.get(seat)?.ready ?? false; }
 
-  /** 先在背景載好、送進顯示卡。沒有圖的角色和載入失敗都當作沒有特寫。 */
-  prepare(seat: number) {
+  /** 載好、送進顯示卡。沒有圖的角色和載入失敗都當作沒有特寫。 */
+  async prepare(seat: number) {
     if (this.people.has(seat)) return;
     this.people.set(seat, null);
     const { hero, weapon } = this.setup.seats[seat]!;
-    loadCutin(this.scope, hero, { sword: weapon ?? 'basic', calm: this.stage.calm, title: heroes[hero].active }).then(cutin => {
+    try {
+      const cutin = await loadCutin(this.scope, hero, { sword: weapon ?? 'basic', calm: this.stage.calm, title: heroes[hero].active });
       if (!cutin) return;
       this.layer.add(cutin.root); this.people.set(seat, cutin);
-    }, () => { this.people.delete(seat); });
+      await this.stage.prime((renderer, scene, camera) => cutin.prime(renderer, scene, camera));
+    } catch { this.people.delete(seat); }
   }
 
   /** 還沒準備好就不演，不讓玩家等。 */

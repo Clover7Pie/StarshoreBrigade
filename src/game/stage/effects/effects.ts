@@ -38,6 +38,6 @@ export class Effects {
   under(sprite: Sprite) { this.back.add(this.time, sprite); }
   ribbon(look: RibbonLook, z: number) { return this.ribbons.start(look, z); }
   /** 背景壓暗定格一下。簡化演出時不做。 */
-  hush(power: number, life: number, at: readonly [number, number], tint: string) { if (!this.stage.calm) this.veil.drop(this.time, power, life, at, tint); }
+  hush(power: number, life: number, at: readonly [number, number], tint: string, lines = power) { if (!this.stage.calm) this.veil.drop(this.time, power, life, at, tint, lines); }
   clear() { for (const part of this.parts) part.clear(); }
 }

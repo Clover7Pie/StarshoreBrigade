@@ -20,17 +20,20 @@ import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
 import { loadCast } from './show/cast';
+import type { News } from './show/scenes';
 
 /** 每格花在預先試算配對的時間（毫秒）。留大半格給畫面。 */
 const thinking = 5;
-/** 首領出招、牌飛進來的時間（毫秒）。點一下就跳過。 */
-const castTime = 900;
+/** 開波時牌飛進來的時間（毫秒）。點一下就跳過。首領登場演完之後，牌也要這麼久才收得到手上。 */
+const castTime = 900, dealTime = 480;
+/** 大場面演完，介面滑回來要多久（毫秒）。 */
+const backTime = 300;
 /** 只剩電腦在等援護時，停下來讓玩家選的時間（毫秒）。沒選就照電腦原本的做法。 */
 const askTime = 8000;
 /** 離開援護選牌後多久才收下一個操作（毫秒），擋住連點。 */
 const quietTime = 450;
 /** 大招特寫結束後多久才收操作（毫秒）。這段時間又點了，就從最後一下重新等，和按鈕的連點防護一樣久。 */
-const deafTime = 300, tapTime = 600;
+const deafTime = 300, tapTime = 600, startTime = 200;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
   const { setup, resume } = requestedBattle(), { boss } = setup, crew = setup.seats.length;
@@ -59,7 +62,14 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
   // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
-  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat }), rail = new Rail(setup), banner = new Banner(setup);
+  const news: News = {
+    noise: what => audio.play(what === 'land' ? 'hurt' : 'phase'),
+    // 外觀、天色、血條上的名稱、聲音和音樂在同一刻換。
+    evolved: to => { form = to; hand.dirty = true; audio.play('phase'); audio.music(battleMusic(to)); },
+    beaten: () => audio.music(null),
+    won: () => audio.music('victory'),
+  };
+  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news }), rail = new Rail(setup), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (open) session.hold('deck'); else session.resume('deck'); });
   const send = (command: Command) => {
@@ -153,13 +163,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
   toast.after(explain.el);
-  el.classList.toggle('alone', crew < 2);
+  el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
   let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
   stage.phase(form, 0);
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
-  let askLeft = askTime, asked = false, quiet = 0, aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false, deaf = 0;
+  let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false, deaf = 0;
   const later: ReturnType<typeof cueSounds> = [];
 
   const measure = () => {
@@ -182,27 +192,28 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, loss = shown.rows[seat]!.loss;
     const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? `受傷 −${loss}` : '守住了！';
     ended = true;
-    actors.shout(text, !shown.boss || !fallen && !loss ? 'good' : 'bad');
+    // 打倒的大字和音樂由最後一擊的演出放；有人倒下時，戰場上會一直寫著是誰。
+    if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
     say(`第 ${cue.entry.report.wave} 波結束，${text}。首領剩 ${shown.boss} 血`);
-    if (!shown.boss) { session.hold('won'); audio.music('victory'); }
+    if (!shown.boss) session.hold('won');
   };
 
   session.on(cue => {
     // 特寫蓋住戰場時，同一刻打中的聲音等畫面回來再放。
-    const sounds = cueSounds(cue, seat);
+    const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving === null ? cueSounds(cue, seat) : [];
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
     if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form));
-    if (cue.kind === 'step' && cue.step.kind === 'evolve') audio.music(battleMusic(cue.step.to));
+    // 開始出招了，提示就收起來，不壓到連數。
+    if (cue.kind === 'act' && cue.entry.seat === seat) toast.hidden = true;
     hand.cue(cue);
     actors.cue(cue);
     if (cue.kind === 'wave') {
       const { state } = cue.entry;
-      form = state.attack.form; ended = false; wantHint = false; cast = device.calm ? 200 : castTime;
+      form = state.attack.form; ended = false; wantHint = false; cast = actors.opening ? Infinity : device.calm ? 200 : castTime;
       say(`第 ${state.wave} 波，${bosses[boss].name}${state.attack.title}，你有 ${state.rows[seat]!.hand.length} 張牌`);
     } else if (cue.kind === 'end') results(cue);
-    else if (cue.kind === 'step') {
-      if (cue.step.kind === 'evolve') { form = cue.step.to; actors.shout(bosses[boss].forms[form]!, 'boss'); }
-    } else if (cue.kind === 'rest' && cue.entry.seat === seat) {
+    else if (evolving !== null) say(`${bosses[boss].name}第 ${evolving + 1} 階，${bosses[boss].forms[evolving]!}`);
+    else if (cue.kind === 'rest' && cue.entry.seat === seat) {
       const hits = cue.entry.steps.filter(step => step.kind === 'hit').length, now = standing(setup, session.shown, seat);
       if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。首領剩 ${session.shown.boss} 血`);
     } else if (cue.kind === 'act' && cue.entry.act === 'aid') notice(`${nameOf(cue.entry.by)}幫${nameOf(cue.entry.seat)}斬了一張`);
@@ -240,7 +251,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
     mates.el.inert = ended && !shown.boss;
     announce(needs);
-    actions.render(shown, seat, now, ended, { open: helping !== null, picked: rescue.pick !== null, wanted: needs.size > 0, keep }, quiet > 0);
+    // 換階演完還有一小段不收操作，等真的按得下去，「下一波」才出來。
+    actions.render(shown, seat, now, ended, { open: helping !== null, picked: rescue.pick !== null, wanted: needs.size > 0, keep }, quiet > 0 || actors.changing || ended && deaf > 0);
     // 提問只有一句，選牌時說怎麼斬，等玩家決定時說還剩幾秒。
     const line = helping !== null ? rescue.pick !== null ? '再點一次，或按「斬！」' : helping === seat ? '選一張，請隊友斬掉' : `選一張，幫${nameOf(helping)}斬掉`
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
@@ -252,7 +264,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     hand.el.inert = ended || quiet > 0;
     el.classList.toggle('aiding', helping !== null);
     // 打贏了就沒有下一招，也不用再守。
-    el.classList.toggle('won', ended && !shown.boss);
+    el.classList.toggle('won', actors.won);
     el.dataset.state = ended ? 'end' : session.holding('cast') ? 'cast' : book.open ? 'pick' : 'wait';
     find('[data-act=hint]').classList.toggle('call', el.dataset.state === 'pick' && idle > 9000 && pick === null);
   };
@@ -301,7 +313,17 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (Math.ceil(askLeft / 1000) !== before) hand.dirty = true;
   };
 
-  let request = 0, unhook = () => {};
+  let request = 0, unhook = () => {}, warm = false;
+  /** 第一次有牌爆開時，瀏覽器要先準備裁切加淡出的畫法，會頓一格五六十毫秒。趁發牌先在看不見的地方做一次。 */
+  const warmUp = () => {
+    const card = hand.el.querySelector('.hc');
+    if (!card) return;
+    warm = true;
+    const box = html(`<div class="warmup"><div class="hc burst">${card.innerHTML}</div></div>`);
+    actors.el.append(box);
+    // 牌爆開只有 0.3 秒，畫完馬上收，不留一張多的牌。
+    setTimeout(() => box.remove(), 340);
+  };
   const timing: number[] = [];
   // 轉成直拿、切到背景時，舞台會停：規則時間跟著停，進行中的手勢作廢。
   const watch = () => { request = requestAnimationFrame(watch); if (stage.paused) hand.abort(); };
@@ -318,10 +340,17 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (wantHint) giveHint();
     if (!taught && session.shown.wave === 1 && el.dataset.state === 'pick') { taught = true; if (pick === null) notice('點一張牌，再點發亮的牌', status.textContent!); }
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
+    if (!warm && !actors.bare) warmUp();
     actors.step(gap);
+    // 首領登場演完，介面回來的同一格就發牌，不會先閃一下整排牌。
+    if (cast === Infinity && !actors.bare) { cast = dealTime; hand.deal(); }
     // 特寫蓋住畫面時收起介面。跳過的那一下手指放開時，底下的按鈕剛回來，也不能算按到。
-    if (actors.starring) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0) deaf -= gap; }
+    if (actors.starring || actors.bare) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0 && (deaf -= gap) <= 0) hand.dirty = true; }
     if (deaf > 0) explain.rest();
+    const now = [actors.bare, actors.changing, actors.won].join();
+    if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
+    if (coming > 0) coming -= gap;
+    el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
     if (timing.length > 600) timing.shift();
@@ -333,11 +362,11 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     keyboard = true;
     // 按著不放會連續送出，確認鍵只認第一下。
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault();
-    if (actors.starring || deaf > 0) {
+    if (actors.starring || actors.bare || deaf > 0) {
       // 切視窗、縮放網頁的組合鍵照常，不算跳過。
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault(); event.stopImmediatePropagation();
-      if (['Enter', ' ', 'Escape'].includes(event.key)) { deaf = tapTime; actors.hurry(); }
+      if (['Enter', ' ', 'Escape'].includes(event.key)) { deaf = tapTime; hurry(); }
       return;
     }
     if (event.key === 'Escape') {
@@ -346,10 +375,12 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       return;
     }
     if (foe.showing) { if (event.key === 'Tab') event.preventDefault(); return; }
-    skipCast(); actors.hurry();
+    hurry();
     if (rescue.seat !== null ? rescue.key(event) : hand.key(event)) event.preventDefault();
   };
-  const press = () => { idle = 0; keyboard = false; if (deaf > 0) deaf = tapTime; skipCast(); actors.hurry(); };
+  /** 跳過正在演的。登場跳過就直接可以打，不等發牌，只擋住同一下手指按到剛回來的按鈕。 */
+  const hurry = () => { const { opening } = actors; actors.hurry(); if (opening) deaf = startTime; skipCast(); };
+  const press = () => { idle = 0; keyboard = false; if (deaf > 0) deaf = tapTime; hurry(); };
   const background = () => { if (document.hidden) hand.abort(); };
 
   return {

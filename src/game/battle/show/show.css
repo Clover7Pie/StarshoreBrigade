@@ -1,0 +1,73 @@
+/* 大場面：登場的名牌、換階、討伐成功。用一條斜切的深色墨帶壓住畫面，字一個一個砸下來。
+   大小照介面的 844×390 算，大螢幕會整體放大。只動 transform 和 opacity。 */
+.battle.bare > :not(.actors) { opacity: 0; pointer-events: none; }
+.battle.bare > :is(.tray, .rail, .hand, .acts) { translate: 0 64px; }
+.battle.bare > :is(.foe, .mates, .tools, .banner) { translate: 0 -36px; }
+.battle.back > :is(.tray, .rail, .hand, .acts, .foe, .mates, .tools, .banner) { transition: translate .26s var(--glide), opacity .16s linear; }
+/* 登場時介面淡到看不見，但還是畫著：回來的那一格才不用從頭畫。 */
+.battle.opening > :not(.actors) { opacity: .004; }
+/* 介面收起來之後鏡頭會動，連數改放左下角，不壓到人。 */
+.battle.bare .fx .combo-pop { left: 17%; bottom: 24px; }
+/* 頭上的箭頭也讓開。 */
+.battle.bare .here { visibility: hidden; }
+
+.titles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 40; }
+.title, .title > * { position: absolute; }
+.title { inset: 0; }
+.title b { font-weight: 900; font-style: italic; white-space: nowrap; line-height: 1; paint-order: stroke fill; }
+.title .big i { display: inline-block; font-style: inherit; margin-right: .05em; animation: slam .3s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(var(--d, 60ms) + var(--i) * 46ms); }
+@keyframes slam { 0% { transform: scale(3.1) translate(8%, -14%); opacity: 0; } 34% { opacity: 1; } 55% { transform: scale(.9); } 76% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
+.title .band { left: -4%; right: -4%; transform-origin: 0 50%; animation: band .2s var(--glide) both; }
+@keyframes band { from { transform: scaleX(0); } }
+.title .edge { left: -4%; right: -4%; height: 5px; background: linear-gradient(90deg, var(--hot), var(--hot) 58%, transparent 92%); transform-origin: 100% 50%; rotate: var(--slope); animation: band .26s .05s var(--glide) both; }
+.title .tag { color: var(--ink); animation: tag .2s .3s var(--snap) both; }
+@keyframes tag { from { transform: translateX(-46px); opacity: 0; } }
+.title.leave { opacity: 0; transform: translateX(-46px); transition: transform .18s ease-in, opacity .16s linear; }
+
+/* 登場 */
+.title[data-kind=name] { --hot: #ff2d4a; --slope: -2.5deg; }
+.title[data-kind=name] .band { bottom: 26px; height: 128px; rotate: var(--slope); background: linear-gradient(90deg, #150922f7, #1d0a2cee 52%, #2a0b3300 94%); }
+.title[data-kind=name] .edge { bottom: 156px; } .title[data-kind=name] .edge.low { bottom: 20px; height: 3px; opacity: .75; }
+.title[data-kind=name] .big { left: 46px; bottom: 58px; font-size: 92px; color: #fff; -webkit-text-stroke: 13px #7a0f2c; rotate: var(--slope); }
+.title[data-kind=name] .ghost { left: 20px; bottom: 14px; font-size: 172px; color: transparent; -webkit-text-stroke: 2px #ff5a6e; opacity: .2; rotate: var(--slope); animation: ghost 2.4s linear both; }
+@keyframes ghost { from { transform: translateX(60px); } to { transform: translateX(-60px); } }
+.title[data-kind=name] .tag { left: 40px; bottom: 150px; font-size: 24px; padding: 5px 24px 6px 18px; color: #fff; background: #d81c3e; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
+
+/* 換階：越後面的階越凶 */
+.title[data-kind=form] { --hot: #ff8a2e; --deep: #7a2a05; --slope: -4deg; }
+.title[data-kind=form][data-step="3"] { --hot: #ff3350; --deep: #6e0a26; } .title[data-kind=form][data-step="4"] { --hot: #b45cff; --deep: #35106b; }
+.title[data-kind=form] .band { bottom: 18px; height: 122px; rotate: var(--slope); background: linear-gradient(90deg, #12071ff2, #12071fe0 50%, #12071f00 92%); }
+.title[data-kind=form] .edge { bottom: 146px; } .title[data-kind=form] .edge.low { bottom: 12px; height: 3px; opacity: .8; }
+.title[data-kind=form] .big { left: 52px; bottom: 34px; font-size: 104px; color: #fff; -webkit-text-stroke: 14px var(--deep); rotate: var(--slope); --d: 0ms; }
+.title[data-kind=form] .tag { left: 40px; bottom: 142px; font-size: 24px; padding: 5px 24px 6px 18px; color: #fff; background: var(--deep); clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); animation-delay: .16s; }
+
+/* 最後一擊的傷害 */
+.title[data-kind=last] .big { left: 66%; top: 21%; font-size: 118px; color: #fff; -webkit-text-stroke: 16px #b3121f; --d: 0ms; }
+.title[data-kind=last].leave { transform: scale(.8); }
+
+/* 討伐成功。打完了，畫面留給隊伍和平靜下來的巨獸，只剩「回港口」。 */
+.battle.won > :is(.tray, .hand, .foe, .mates, .tools, .banner), .battle.won .acts > :not(.act-main) { opacity: 0; visibility: hidden; pointer-events: none; transition: none !important; }
+.title[data-kind=win] { --slope: -3deg; }
+.title[data-kind=win] .band { top: 50px; height: 104px; rotate: var(--slope); background: linear-gradient(90deg, #1c287000, #1c2870e0 16%, #1c2870f0 70%, #1c287000); }
+.title[data-kind=win] .shine { left: 0; right: 0; top: 44px; height: 116px; rotate: var(--slope); background: linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 100% / 100% 4px no-repeat; animation: band .34s .05s var(--glide) both; transform-origin: 50% 50%; }
+.title[data-kind=win] .big { left: 0; right: 0; top: 56px; text-align: center; font-size: 88px; color: #ffe04a; -webkit-text-stroke: 13px #a3340a; rotate: var(--slope); --d: 40ms; }
+.title[data-kind=win] .tag { left: 118px; top: 164px; font-size: 20px; padding: 2px 18px 3px 14px; color: #fff; background: #1c2870; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
+
+/* 先做一次牌爆開的畫法，淡到看不見。 */
+.warmup { position: absolute; left: 40%; top: 30%; width: 60px; height: 76px; opacity: .012; }
+.warmup .hc { animation-iteration-count: 1; }
+
+/* 有人倒下：戰場暗下來，寫著誰倒下，直到再試一次。字先讓出位置給扣血的數字。 */
+.actors::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--ground); opacity: 0; background: radial-gradient(90% 120% at 34% 78%, #24082e33 0 24%, #1c0628b3 78%, #14041ecc); }
+.actors.lost::before { opacity: 1; transition: opacity .5s .25s linear; }
+.fx .fallen { top: calc(var(--st) + 44px); translate: -50% 0; font-size: calc(34px * var(--u)); font-style: italic; line-height: 1.1; white-space: nowrap; color: #fff; --stroke: #a3001c; -webkit-text-stroke-width: 9px; animation: fallen .34s .1s var(--snap) both; z-index: 31; }
+@keyframes fallen { from { transform: scale(2); opacity: 0; } }
+.fx .kneel { translate: -50% -100%; padding: 1px calc(9px * var(--u)) 2px; font-size: calc(15px * var(--u)); font-weight: 900; line-height: 1.2; white-space: nowrap; color: #fff; background: #c3001f; box-shadow: 0 0 0 2px #fff; animation: fallen .24s .85s var(--snap) both; z-index: 30; }
+.fx .kneel::after { content: ""; position: absolute; left: 50%; top: 100%; width: 12px; height: 8px; translate: -50% 1px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+/* 簡化演出時鏡頭不動，人在畫面上半：大字放到下面的空地，不壓到臉。 */
+.title.calm[data-kind=win] { transform: translateY(186px); }
+
+.title.faint { opacity: .004; }
+.title.still *, .title.calm * { animation: none !important; }
+.title.calm { animation: plain .2s linear both; } @keyframes plain { from { opacity: 0; } }

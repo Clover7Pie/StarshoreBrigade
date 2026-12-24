@@ -113,6 +113,14 @@ export class Standee {
     renderer.setRenderTarget(before);
   }
 
+  /** 還藏著的部分（例如巨獸平靜下來的樣子）也先備好著色器，第一次出現時才不會頓一格。 */
+  warm(renderer: WebGLRenderer) {
+    if (!this.live) return;
+    const { scene, camera, target } = this.live, before = renderer.getRenderTarget();
+    // 著色器分輸出到哪裡，所以要對著同一張圖準備。
+    renderer.setRenderTarget(target); renderer.compile(scene, camera); renderer.setRenderTarget(before);
+  }
+
   /** 離開場景時舞台會收。`art` 是別人給的貼圖或物件時不動它。 */
   dispose() {
     this.root.removeFromParent();

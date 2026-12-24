@@ -38,13 +38,20 @@ export class Words {
     // 圖示在牌子的最左邊，整塊靠右對齊，字變多時往左長。
     const plate = this.sign?.querySelector('.big')?.getBoundingClientRect(), { left, top, width } = this.el.getBoundingClientRect(), zoom = width / this.wide || 1;
     // 大畫面時整個介面等比放大，要換回介面自己的像素。
-    return plate?.width ? this.plate = { text, left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom } : { text, left: Infinity, bottom: 0 };
+    // 介面收起來、正要滑回來時，牌子不在原位。要算回來之後的位置。
+    const away = parseFloat(getComputedStyle(this.sign?.closest('.foe') ?? this.el).translate.split(' ')[1] ?? '0');
+    return plate?.width ? this.plate = { text, left: (plate.left - left) / zoom, bottom: (plate.bottom - top) / zoom - away } : { text, left: Infinity, bottom: 0 };
   }
   private sign: Element | null = null;
+  /** 隊友的字已經讓開的是哪一次量到的牌子。 */
+  private cleared: object | null = null;
   /** 每格呼叫：牌子變寬時，已經寫出來的隊友字也讓開。 */
   watch() {
-    if (!this.mates.size || !this.plate || this.plate.text === this.sign?.textContent) return;
-    const { left, bottom } = this.next();
+    if (!this.mates.size || !this.plate) return;
+    // 同一格裡別的字可能已經先重量過，所以比的是「上次讓開時」的牌子。
+    const plate = this.next(), { left, bottom } = plate;
+    if (plate === this.cleared) return;
+    this.cleared = plate;
     for (const [seat, mate] of [...this.mates]) if (mate.box[2] > left - 4 && mate.box[1] < bottom + 4) this.settle(seat, mate);
   }
   /** 玩家操作的是誰。null 是先收起來。 */
@@ -69,8 +76,8 @@ export class Words {
   /** 玩家自己的連數，一次只有一個。 */
   combo(depth: number) {
     this.fx.querySelectorAll<HTMLElement>('.combo-pop, .shout, .extra').forEach(el => this.drop(el));
-    const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 5)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), half = (depth >= 5 ? 150 : 110) * this.scale;
-    this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 : 105) * this.scale, .26 * this.wide + half, this.ground]);
+    const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 8)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), more = Math.min(3, Math.max(0, depth - 5)), half = (depth >= 5 ? 150 + more * 16 : 110) * this.scale;
+    this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 + more * 14 : 105) * this.scale, .26 * this.wide + half, this.ground]);
   }
   /** 玩家自己的傷害。more 是附加的傷害，前一個數字留著。 */
   damage(points: number, at: At, heat: number, more = false) {
@@ -78,7 +85,7 @@ export class Words {
     // 字很大，前一個馬上收掉，不然兩個 13 會看成 113。
     if (!more) for (const [el] of this.own) if (el.matches('.damage.mine')) this.drop(el);
     // 連著打時一個往左一個往右，看得出是新的一下。
-    const lane = (this.rows++ % 3 - 1) * 26, size = [26, 31, 40, 44, 58][heat - 1]!;
+    const lane = (this.rows++ % 3 - 1) * 26, size = [26, 31, 40, 44, 58, 61, 64, 68][heat - 1]!;
     this.put(at, String(points).length * size * .66, size, lane, false, place => `<b class="ol damage mine" data-heat="${heat}" style="${place};--size:${size}px">${points}</b>`, 900);
   }
   heal(points: number, at: At) { this.put(at, 60, 26, 0, false, place => `<b class="ol damage heal" style="${place};--size:26px">＋${points}</b>`, 900); }
@@ -121,8 +128,18 @@ export class Words {
     mate.box = best;
     mate.el.style.left = best[0].toFixed(1) + 'px'; mate.el.style.top = best[1].toFixed(1) + 'px';
   }
+  /** 有人倒下：誰倒下了一直寫著，倒下的人頭上掛牌子，直到再試一次。at 是跪下之後頭上的位置。 */
+  lost(who: string, places: readonly At[]) {
+    this.el.classList.add('lost');
+    this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
+    const half = lengthOf(who) * 17 * this.scale + 8, x = Math.min(.5 * this.wide, this.next().left - half - 10);
+    this.fx.append(html(`<b class="ol fallen" style="left:${(x / this.wide * 100).toFixed(2)}%">${who}</b>`));
+    for (const at of places) { const [u, v] = this.stage.screen(...at); this.fx.append(html(`<b class="kneel" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">倒下</b>`)); }
+  }
+  /** 最後一擊：只留下連數，其他的字收掉。 */
+  last() { for (const el of [...this.fx.children]) if (!el.matches('.combo-pop')) this.drop(el as HTMLElement); this.mates.clear(); }
   /** 新的一波開始，上一波的字全部收掉。 */
-  clear() { this.fx.replaceChildren(); this.own.clear(); this.mates.clear(); this.plate = null; }
+  clear() { this.el.classList.remove('lost'); this.fx.replaceChildren(); this.own.clear(); this.mates.clear(); this.plate = null; }
   dispose() { for (const timer of this.timers) clearTimeout(timer); this.timers.clear(); }
 
   /**
@@ -143,6 +160,9 @@ export class Words {
     for (const other of this.own.values()) if (touching(box(top), other, 0) && !rise) top = Math.min(this.ground - high, other[1] + drift + (other[3] - other[1] - drift) / pop + 6);
     // 招式牌和手牌之間擠不下時，往左移到招式牌外面。
     if (box(top)[2] > plate.left - 4 && box(top)[1] < plate.bottom + 2) x = plate.left - 7 - half;
+    // 傷害不壓在玩家臉上，往下讓到胸口以下。
+    const face = this.face();
+    if (!rise && touching([x - half / pop, top, x + half / pop, top + high], face, 0)) top = Math.min(this.ground - high - 2, Math.max(top, face[3]));
     const origin = upward(top) ? ';transform-origin:50% 100%' : '';
     const el = this.add(make(`left:${x.toFixed(1)}px;top:${top.toFixed(1)}px${origin}`), life, () => this.own.delete(el));
     this.claim(el, box(top));

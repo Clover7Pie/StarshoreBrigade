@@ -101,7 +101,9 @@ export class Hand {
   }
 
   /** 牌由首領那邊依序飛進來。 */
-  private deal() {
+  deal() {
+    // 前一次還沒發完也從頭來。
+    this.settled();
     this.el.classList.add('deal');
     this.render();
     void this.el.offsetWidth;

@@ -6,6 +6,7 @@ export class Veil {
   private born = 0;
   private life = 0;
   private power = 0;
+  private lines = 0;
 
   constructor(order: number) {
     this.mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -15,9 +16,9 @@ export class Veil {
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
   }
-  /** power 是壓暗的程度 0～1，x、y 是集中的那一點（畫面比例，左上是原點）。 */
-  drop(now: number, power: number, life: number, [x, y]: readonly [number, number], tint: string) {
-    this.born = now; this.life = life; this.power = power;
+  /** power 是壓暗的程度 0～1，x、y 是集中的那一點（畫面比例，左上是原點），lines 是集中線多亮。 */
+  drop(now: number, power: number, life: number, [x, y]: readonly [number, number], tint: string, lines = power) {
+    this.born = now; this.life = life; this.power = power; this.lines = lines;
     this.mesh.material.uniforms.center!.value.set(x, 1 - y); this.mesh.material.uniforms.tint!.value.set(tint);
   }
   at(now: number, aspect: number) {
@@ -26,7 +27,7 @@ export class Veil {
     if (!on) { uniforms.dim!.value = uniforms.lines!.value = 0; return; }
     // 前四成停住不動，後面才退掉
     const left = 1 - Math.max(0, (age - .4) / .6) ** 1.5;
-    uniforms.dim!.value = this.power * .82 * left; uniforms.lines!.value = this.power * left; uniforms.beat!.value = Math.floor((now - this.born) / 45); uniforms.aspect!.value = aspect;
+    uniforms.dim!.value = this.power * .82 * left; uniforms.lines!.value = this.lines * left; uniforms.beat!.value = Math.floor((now - this.born) / 45); uniforms.aspect!.value = aspect;
   }
   clear() { this.life = 0; }
 }

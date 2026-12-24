@@ -130,7 +130,8 @@ export class Fighter {
   }
   /** 站起來、回到原位待機。 */
   rise() { if (this.down) { this.down = false; this.body.play('idle'); } }
-  cheer() { this.finish(); if (!this.down) { this.body.play('win'); } }
+  /** 歡呼，一直維持到離開。跳過最後一擊時可能還在首領面前，直接回到自己的位置，不然跑回去之後會變回待機。 */
+  cheer() { this.finish(); if (this.down) return; if (this.back) this.settle(); this.body.play('win'); }
   /** 在原地做一個動作。 */
   pose(id: string, ms?: number) { if (!this.down && !this.busy) this.body.play(id, { ms }); }
   /** 最後一刀打完後多久開始跳回去。 */

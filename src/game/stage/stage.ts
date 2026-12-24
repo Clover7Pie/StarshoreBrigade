@@ -1,9 +1,9 @@
-import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
+import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, type Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import { sets } from '../shell/catalog';
 import { Air } from './air';
 import { below, type Level, levels, type Quality, sharpness, SlowWatch } from './quality';
 import { disposeTree, ResourceScope } from './resources';
-import { type Push, Rig } from './rig';
+import { type Focus, type Push, Rig } from './rig';
 import { Standee, type StandeeSpec } from './standee';
 import type { Shot, StageSet, Walk } from './types';
 
@@ -91,7 +91,7 @@ export class Stage {
     body.update?.(this.time, 0, this.camera);
     this.refresh();
     this.spark();
-    this.warm();
+    this.warmGrades();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
     this.slow.restart();
@@ -118,6 +118,9 @@ export class Stage {
   /** 在目前場景裡開一個群組放東西。 */
   layer(): Group { const group = new Group(); this.need().body.scene.add(group); return group; }
 
+  /** 還在載入時，先把等一下要畫的東西送進顯示卡，免得第一次出現時頓一下。 */
+  async prime(run: (renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera) => Promise<void>) { if (this.set) await run(this.renderer, this.set.body.scene, this.camera); }
+
   // ── 戰況帶動的場景變化 ──
   /** 首領換到第幾階（0～3）。不支援階段的場景會忽略。 */
   phase(form: number, seconds = 2.6) { this.set?.body.phase?.(form, seconds); }
@@ -127,8 +130,19 @@ export class Stage {
   // ── 鏡頭小動作，隨時可以打斷，結束後都回到鏡位 ──
   /** 推近世界座標的一點，那一點在畫面上不會移動。 */
   push(to: Push) { if (this.base) this.rig.push(this.base, to, this.set?.body.room); }
+  /** 大場面的鏡頭：把場上的一點帶到畫面的 frame 那裡。左右和遠近移動鏡頭，上下只挪畫面，地平線才不會跑掉。簡化演出時不動。 */
+  focus({ to: [x, y, z], frame: [u, v], by = 0, ...rest }: Focus) {
+    if (!this.base || this.rig.calm) return;
+    const { at, look, fov } = this.base, tan = Math.tan(fov * Math.PI / 360), side = (look[0] - at[0]) / (at[2] - look[2]), tilt = Math.atan2(at[1] - look[1], at[2] - look[2]);
+    const near = (at[2] - z) * by, left = at[2] - z - near, rise = (y - at[1]) * by;
+    // 靠近之後，那一點原本會落在畫面多高。
+    const down = Math.atan2(at[1] + rise - y, left), now = .5 + Math.tan(down - tilt) / tan / 2 - this.shift();
+    this.rig.glide(x - at[0] - side * left - (u * 2 - 1) * tan * this.camera.aspect * left, rise, -near, now - v, rest);
+  }
   /** 提早結束推近，回到鏡位。 */
-  home(seconds?: number) { this.rig.home(seconds); }
+  home(seconds?: number, soft?: boolean) { this.rig.home(seconds, soft); }
+  /** 場上每個角色還藏著的部分也先備好著色器。 */
+  warm() { for (const standee of this.standees) standee.warm(this.renderer); }
   /** 震動，power 1 大約是畫面高度的 2%。簡化演出時不動。 */
   shake(power: number, seconds?: number) { this.rig.shake(power, seconds); }
   /** 停頓：場景時間停住幾秒（最多 0.5），用在命中的瞬間。只影響畫面，不影響規則時間。 */
@@ -237,12 +251,17 @@ export class Stage {
 
   /** 上下平移畫面，讓地面 z=0 落在指定的高度。 */
   private align() {
-    const { camera, line } = this;
-    if (line === null) { if (camera.view?.enabled) camera.clearViewOffset(); return; }
-    const { at, look, fov } = this.base!, tilt = Math.atan2(at[1] - look[1], at[2] - look[2]), down = Math.atan2(at[1], at[2]);
-    const now = .5 + Math.tan(down - tilt) / Math.tan(fov * Math.PI / 360) / 2, shift = Math.round((now - line) * 1e4) / 1e4;
+    const { camera } = this, shift = Math.round((this.shift() + this.rig.lens) * 1e4) / 1e4;
+    if (!shift) { if (camera.view?.enabled) camera.clearViewOffset(); return; }
     if (camera.view?.enabled && camera.view.offsetY === shift) return;
     camera.setViewOffset(camera.aspect, 1, 0, shift, camera.aspect, 1);
+  }
+
+  /** 要往上挪多少（畫面高度的比例），角色腳底才會落在指定的高度。 */
+  private shift() {
+    if (this.line === null) return 0;
+    const { at, look, fov } = this.base!, tilt = Math.atan2(at[1] - look[1], at[2] - look[2]), down = Math.atan2(at[1], at[2]);
+    return .5 + Math.tan(down - tilt) / Math.tan(fov * Math.PI / 360) / 2 - this.line;
   }
 
   private refresh() {
@@ -258,7 +277,7 @@ export class Stage {
   }
 
   /** 其他畫質要用的著色器先交給顯示卡在背景編好，換畫質的那一格才不會卡住。 */
-  private warm() {
+  private warmGrades() {
     const { body } = this.set!;
     if (!body.tune) return;
     // 同一格裡換過去又換回來，畫面上看不到；編好的程式會留在材質身上。
