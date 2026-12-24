@@ -17,6 +17,8 @@ const bosses = Object.entries(defs).map(([path, def]) => {
   return { id, def, layout, skeleton, make: () => new BossPlayer(skeleton, def.actions) };
 });
 type Shot = Record<string, Spot>;
+/** 每個零件的關節，加上離關節很遠的一點，才看得出只有轉動的差別。 */
+const shot = (player: BossPlayer): Shot => { const posture = player.posture(); return { ...posture.spots(), ...Object.fromEntries(posture.skeleton.bones.map(({ id, pivot: [x, y] }) => [id + ' 外端', posture.at(id, [x + 200, y])])) }; };
 const apart = (a: Shot, b: Shot) => Math.max(...Object.keys(a).map(key => Math.hypot(a[key]![0] - b[key]![0], a[key]![1] - b[key]![1])));
 /** 播一次，記下每個時刻。step 是一格幾毫秒。 */
 const listen = (player: BossPlayer, action: string, step: number, options: BossPlay = {}) => {
@@ -67,22 +69,22 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
   });
 
   it('同一時刻永遠是同樣的姿勢，和畫面速度無關', () => {
-    const pose = (step: number) => { const player = make(); player.play('claws' in def.actions ? 'claws' : moves[0]![0]); while (player.now < 900) player.advance(Math.min(step, 900 - player.now)); return player.posture().spots(); };
+    const pose = (step: number) => { const player = make(); player.play('claws' in def.actions ? 'claws' : moves[0]![0]); while (player.now < 900) player.advance(Math.min(step, 900 - player.now)); return shot(player); };
     expect(apart(pose(4), pose(100 / 3))).toBeLessThan(.5);
   });
   it('任何動作播到任何時候都能打斷，不會跳動', () => {
     for (const [from] of moves) for (const [to] of moves) for (const share of [.03, .2, .37, .5, .8]) {
       const player = make();
       player.play(from); player.advance(player.length * share);
-      const before = player.posture().spots(), lift = player.posture().value('lift');
+      const before = shot(player), lift = player.posture().value('lift');
       player.play(to);
-      expect(apart(before, player.posture().spots()), `${from} ${share} → ${to} 換的那一刻`).toBeLessThan(.01);
+      expect(apart(before, shot(player)), `${from} ${share} → ${to} 換的那一刻`).toBeLessThan(.01);
       expect(player.posture().value('lift'), `${from} → ${to} 的高度`).toBeCloseTo(lift, 6);
       // 連續打斷也一樣
       player.advance(30);
-      const again = player.posture().spots();
+      const again = shot(player);
       player.play(from);
-      expect(apart(again, player.posture().spots()), `${from} → ${to} → ${from}`).toBeLessThan(.01);
+      expect(apart(again, shot(player)), `${from} → ${to} → ${from}`).toBeLessThan(.01);
     }
   });
 
@@ -131,11 +133,11 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
         const posture = player.posture(), forms = [0, 1, 2, 3].map(i => i === form ? 1 : 0);
         for (const skin of list) {
           const spots = new Float32Array(skin.count * 3), cover = new Float32Array(skin.count);
-          skin.place({ posture, forms, time: t / 1000, stir: 1 }, spots, cover, 0);
-          for (let i = 0; i < skin.count; i++) if (cover[i]! > 0) {
-            const x = Math.abs(spots[i * 3]! - middle), y = ground - spots[i * 3 + 1]!, where = `${action} 第 ${form + 1} 階 ${t} 毫秒 ${skin.art.id}`;
-            expect(x, where).toBeLessThan(room.side); expect(y, where).toBeLessThan(room.up); expect(-y, where).toBeLessThan(room.down);
-          }
+          skin.place({ posture, forms, time: t / 1000 + form, stir: 1 }, spots, cover, 0);
+          // 只記超出最多的那一點，逐點比對會慢到逾時
+          let over = -Infinity;
+          for (let i = 0; i < skin.count; i++) if (cover[i]! > 0) { const y = ground - spots[i * 3 + 1]!; over = Math.max(over, Math.abs(spots[i * 3]! - middle) - room.side, y - room.up, -y - room.down); }
+          expect(over, `${action} 第 ${form + 1} 階 ${t} 毫秒 ${skin.art.id} 超出立牌`).toBeLessThan(0);
         }
       }
     }
