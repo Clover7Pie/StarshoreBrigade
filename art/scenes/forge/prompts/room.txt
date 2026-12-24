@@ -1,0 +1,26 @@
+aspect: landscape 3:2
+transparent: false
+refs:
+- refs/forge-house.png: the outside of this very blacksmith workshop, from the same game: authority for materials, colors, line weight and paint handling
+- refs/town.png: the harbor town of the same game: authority for painting technique and outline
+
+PURPOSE: background painting of the INSIDE of the blacksmith workshop for an original fantasy RPG. Characters and interface are drawn on top of it later.
+
+CONTENT
+- A cozy, sturdy stone smithy interior seen straight on, standing eye level, camera level (verticals stay vertical). Warm rough stone and brick wall facing the viewer, thick dark timber posts and beams.
+- At 30 percent from the left: a big arched brick forge furnace with glowing orange coals and flames inside, a wide copper smoke hood above it. It is the main light source and throws warm light on the wall and floor around it.
+- On the wall to the right of the furnace: a wide wooden tool board full of hanging tongs, hammers, files and chisels, and above it a few finished long swords on wall pegs.
+- Far left edge: a shelf with iron ingots and a small high arched window showing blue evening sky.
+- Far right edge: more shelves, hanging leather aprons and coiled chain.
+- Bottom part: a flat stone slab floor seen in gentle perspective. The line where the wall meets the floor is at 68 percent of the picture height, straight and horizontal. The floor in front is completely EMPTY, no objects standing on it.
+- Top 15 percent: only plain dark ceiling beams.
+
+LIGHT AND VALUE
+- Warm and inviting, medium-dark overall so that bright characters stand out in front of it; the wall behind the floor area is calmer and less detailed than the furnace.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style game art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around shapes. Shadow planes lean to deep plum and violet. Same hand as image 1 and image 2.
+
+AVOID
+- Any person, animal, monster, anvil, barrel in the foreground, text, letters, numbers, runes, signs, logos, signature, watermark, border, frame.

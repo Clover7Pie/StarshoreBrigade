@@ -1,0 +1,27 @@
+{
+  "id": "scenes/forge-props",
+  "use": "鐵砧、木桶等工坊小物件圖集",
+  "scene": "forge",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1024,
+      "height": 636
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 768,
+      "height": 477
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，清掉髒點、排成圖集後壓縮",
+    "record": "art/scenes/forge/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

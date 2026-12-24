@@ -1,0 +1,27 @@
+{
+  "id": "scenes/forge-room",
+  "use": "工坊室內背景",
+  "scene": "forge",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1536,
+      "height": 1024
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1152,
+      "height": 768
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，壓縮",
+    "record": "art/scenes/forge/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

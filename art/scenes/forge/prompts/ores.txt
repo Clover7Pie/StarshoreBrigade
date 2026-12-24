@@ -1,0 +1,18 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/forge-house.png: line weight and paint handling of this game
+
+PURPOSE: a sheet of 20 crafting material icons for an original fantasy RPG, Japanese mobile game item icon style.
+
+LAYOUT: exactly 20 separate icons on a fully transparent background in a strict regular grid of 5 columns and 4 rows, all the same size, centered in their cells, wide empty gaps, nothing touching.
+
+Rows 1 and 2 are RAW PARTS taken from beasts (chunky solid pieces). Rows 3 and 4 are CORES: each a round glowing gem orb held in a small claw-like golden setting.
+Row 1: (a) a red crab shell plate with barnacles; (b) a pale lavender silver dragon scale with a crescent sheen; (c) a dark red crystal cluster with molten orange cracks; (d) a fluffy white and ice-blue fox tail tuft with ice crystals; (e) a pale wooden deer antler with small green leaves.
+Row 2: (a) a golden bird feather with a lightning-yellow edge; (b) a golden scorpion pincer; (c) a skein of pale violet spider silk on a small bone spool; (d) a slab of grey-teal rock turtle shell with hexagon pattern; (e) a tuft of black wolf mane with a red-violet glow.
+Row 3, cores matching row 1: (a) coral red orb with a blue water swirl; (b) silver-violet orb with a crescent moon inside; (c) fiery orange-red orb with flames; (d) icy white-blue orb with a snowflake facet; (e) emerald green orb with a sprout.
+Row 4, cores matching row 2: (a) yellow orb with a lightning bolt; (b) amber sand-gold orb with swirling sand; (c) deep purple orb with fine web lines; (d) teal-grey stone orb with a mountain facet; (e) black orb with a golden and crimson eclipse ring.
+
+STYLE: bright clean hand-painted anime item icons, bold dark plum outline, strong simple shading with one highlight, very readable at 48 pixels.
+
+AVOID: any text, letters, numbers, labels, frames, tiles, background shapes, watermark.
