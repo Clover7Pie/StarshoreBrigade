@@ -72,7 +72,7 @@ export function createAudio(host: AudioHost) {
     master = context.createGain(); musicBus = context.createGain(); sfxBus = context.createGain();
     // 很多音效疊在一起時壓住峰值，免得爆音。
     const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12;
+    limiter.threshold.value = -3; limiter.knee.value = 3; limiter.ratio.value = 12;
     limiter.attack.value = .003; limiter.release.value = .15;
     sfxBus.connect(limiter).connect(master);
     musicBus.connect(master);

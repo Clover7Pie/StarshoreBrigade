@@ -1,7 +1,9 @@
+import { statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { battleMusic, cueSounds } from '../../src/game/audio/cues';
 import { clips, entries } from '../../src/game/audio/library';
 import { layersFor } from '../../src/game/audio/mix';
+import { fileKeys } from '../../src/game/audio/names';
 import { type AudioEntry, audioProblems } from '../../src/game/audio/registry';
 import type { Cue } from '../../src/game/battle/session';
 
@@ -31,6 +33,19 @@ describe('聲音登記', () => {
   it('正式素材全部通過，也都拿得到網址', () => {
     expect(audioProblems(entries)).toEqual([]);
     expect(Object.keys(clips)).toHaveLength(entries.length);
+  });
+
+  it('每個叫得出名字的聲音都有檔案', () => expect(Object.keys(clips).sort()).toEqual([...fileKeys].sort()));
+
+  it('手機下載量：音樂 6 MB、音效 0.5 MB 以內', () => {
+    const total = (prefix: string) => entries.filter(item => item.id.startsWith('audio/' + prefix))
+      .reduce((sum, item) => sum + statSync(`src/assets/${item.id}/${item.files.full.file}`).size, 0);
+    expect(total('music-')).toBeLessThan(6e6);
+    expect(total('sfx-')).toBeLessThan(5e5);
+  });
+
+  it('循環的音樂都登記了起訖', () => {
+    for (const item of entries) if (item.sound.loop) expect(item.sound.loopEnd!, item.id).toBeGreaterThan(item.sound.loopStart!);
   });
 });
 
