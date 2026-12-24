@@ -1,0 +1,165 @@
+/* 工坊。顏色、節奏取自 tokens.css，牌子與主按鈕取自 components.css。 */
+.forge { position: absolute; inset: 0; --panel: 284px; --rail: 70px; }
+.forge-main { position: absolute; inset: 0; transition: opacity 220ms linear; }
+.screen.scene .forge-main { pointer-events: none; }
+.forge[data-phase=forging] .forge-main { opacity: 0; }
+.forge[data-phase=result] .forge-main { opacity: 0; }
+
+.forge-title { position: absolute; left: var(--sl); top: var(--st); margin: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 30px 0 22px; font-size: var(--t-title); --slant: 14px; }
+.forge-title .ic { font-size: 28px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.forge-main > .home-button { position: absolute; right: var(--sr); top: var(--st); width: 52px; pointer-events: auto; }
+
+/* 中間：浮在半空的劍 */
+.forge-show { position: absolute; left: calc(var(--sl) + 222px); right: calc(var(--sr) + var(--panel)); top: 52px; bottom: calc(var(--sb) + var(--rail)); display: grid; place-items: center; pointer-events: none; animation: forge-arrive var(--slow) var(--snap) backwards; transition: opacity var(--slow) linear; container-type: size; }
+@keyframes forge-arrive { from { opacity: 0; translate: 40px 0; scale: .9; } }
+.forge-halo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(300px, 110%); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 55%, transparent), color-mix(in srgb, var(--glow) 16%, transparent) 55%, transparent); mix-blend-mode: screen; animation: forge-breathe var(--idle) ease-in-out infinite alternate; }
+@keyframes forge-breathe { to { opacity: .6; scale: 1.08; } }
+.forge-float { position: relative; grid-area: 1 / 1; animation: forge-float 2.6s ease-in-out infinite alternate; }
+@keyframes forge-float { from { translate: 0 -5px; } to { translate: 0 7px; } }
+.forge-blade { display: block; width: min(340px, 128cqw, 126cqh); max-width: none; rotate: -50deg; filter: drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 14px var(--glow)) drop-shadow(0 12px 8px #16062899); }
+.forge-show > .ic { position: absolute; font-size: 56px; color: var(--sail); filter: drop-shadow(0 2px 3px #000a); display: none; }
+.forge-show.s-locked .forge-blade { filter: brightness(0) opacity(.72) drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 12px var(--glow)); }
+.forge-show.s-locked > .ic { display: block; }
+.forge.showcasing .forge-show { opacity: 0; }
+
+/* 右邊：這把劍的資料 */
+.forge-info { position: absolute; right: var(--sr); top: calc(var(--st) + 52px); bottom: calc(var(--sb) + var(--rail) + 6px); max-height: 272px; width: var(--panel); box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; padding: 7px 16px 9px 18px; isolation: isolate; color: var(--ink); filter: drop-shadow(0 5px 8px #0a103899); pointer-events: auto; }
+.forge-info::before, .forge-info::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.forge-info::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.forge-info::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.forge-info header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.forge-info h2 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 900; white-space: nowrap; }
+.forge-state { padding: 1px 11px; font-size: 14px; line-height: 20px; font-style: normal; font-weight: 900; white-space: nowrap; color: #fff; background: #5a6290; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.forge-state.s-owned { background: linear-gradient(var(--safe), var(--safe-lo)); }
+.forge-state.s-craftable { background: linear-gradient(var(--go), var(--go-lo)); }
+.forge-state.s-short { background: linear-gradient(var(--enamel), var(--enamel-lo)); }
+.forge-skill { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 3px 8px; }
+.forge-skill > b { white-space: nowrap; line-height: 18px; font-size: 14px; font-weight: 900; color: var(--enamel-lo); }
+.forge-skill > p { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 18px; }
+.forge-diagram { order: -1; width: 110px; height: 36px; overflow: visible; }
+.forge-card { stroke: var(--ink); stroke-width: 1.500; fill: #b9b3c4; }
+.forge-card.plain { fill: #cfc4ab; }
+.forge-card.fire { fill: var(--fire); } .forge-card.ice { fill: var(--ice); } .forge-card.thunder { fill: var(--thunder); } .forge-card.dark { fill: var(--dark); }
+.forge-diagram use { color: #fff; --cut: transparent; }
+.forge-diagram text { font-size: 20px; font-weight: 900; fill: var(--ink); text-anchor: middle; }
+.forge-link { fill: none; stroke: var(--go-lo); stroke-width: 2.500; stroke-linecap: round; }
+
+.forge-mats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.forge-mat { position: relative; display: grid; grid-template-columns: 42px 1fr; grid-template-areas: "ore name" "ore pips"; align-items: center; column-gap: 3px; padding: 3px 4px; border: 2px solid #a5906a; background: #fffdf4; }
+.forge-mat.enough { border-color: var(--safe-lo); background: #e6fbf2; }
+.forge-mat.lacking { border-color: var(--hurt-lo); background: #fff0ee; }
+.forge-ore { position: relative; grid-area: ore; width: 40px; height: 40px; background-image: var(--ores); background-size: 500% 400%; }
+
+.forge-mat > b { grid-area: name; font-size: 14px; line-height: 18px; font-weight: 900; white-space: nowrap; }
+.forge-ore > em { position: absolute; left: -2px; right: -2px; bottom: -4px; text-align: center; font-size: 14px; line-height: 16px; font-style: normal; font-weight: 900; -webkit-text-stroke: 3.500px #fff; paint-order: stroke fill; }
+.forge-mat.lacking em { color: var(--hurt-lo); }
+.forge-mat.enough em { color: var(--safe-lo); }
+.forge-pips { grid-area: pips; display: flex; gap: 2px; }
+.forge-pips u { width: 9px; height: 9px; margin: 2px 1px; rotate: 45deg; border: 1.500px solid var(--ink); background: #fff; }
+.forge-pips u.on { background: linear-gradient(135deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo)); }
+
+.forge-make, .forge-hunt { margin-top: auto; width: 100%; height: 48px; flex: none; }
+.forge-make b { font-size: 28px; letter-spacing: .2em; -webkit-text-stroke-width: 6px; }
+.forge-hunt b { font-size: 19px; -webkit-text-stroke-width: 4.500px; }
+.forge-make::after { animation: forge-beat 1s ease-in-out infinite alternate; }
+@keyframes forge-beat { to { filter: brightness(1.2); } }
+.forge-locked { margin: auto 0 0; min-height: 48px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 18px; font-weight: 900; color: var(--enamel-lo); }
+.forge-locked .ic { font-size: 26px; flex: none; }
+.forge-problem { margin: 0; font-size: 14px; color: var(--hurt-lo); }
+
+/* 裝備給誰 */
+.forge-ask { margin: auto 0 0; line-height: 18px; font-size: 14px; font-weight: 900; color: var(--enamel-lo); }
+.forge-crew { display: flex; justify-content: center; gap: 6px; }
+.forge-crew button { position: relative; width: 56px; height: 66px; flex: none; display: block; color: var(--ink); }
+.forge-face { position: absolute; left: 2px; top: 0; width: 52px; height: 52px; border-radius: 50%; border: 2.500px solid var(--brass); background-color: #5a6290; background-repeat: no-repeat; box-shadow: 0 2px 3px #0a103866; }
+.forge-crew button > img { position: absolute; right: -3px; top: 24px; width: 28px; height: 28px; }
+.forge-crew button > span { position: absolute; left: -4px; right: -4px; bottom: -3px; font-size: 14px; line-height: 17px; font-weight: 900; text-align: center; white-space: nowrap; }
+.forge-crew button.mine .forge-face { border-color: #fff; box-shadow: 0 0 0 3px var(--safe-lo), 0 0 10px var(--safe); }
+.forge-crew button.mine > span { color: var(--safe-lo); }
+.forge-crew button:active { scale: .94; }
+
+/* 下面：十一把劍 */
+.forge-rail { position: absolute; left: var(--sl); right: var(--sr); bottom: var(--sb); height: 64px; display: flex; justify-content: center; gap: 4px; overflow-x: auto; overflow-y: visible; pointer-events: auto; }
+.forge-rail button { position: relative; flex: 1 0 44px; max-width: 70px; height: 64px; isolation: isolate; color: #fff; transition: translate var(--fast), scale var(--fast) var(--snap); }
+.forge-rail button::before, .forge-rail button::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.forge-rail button::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.forge-rail button::after { inset: 2px 3px; background: linear-gradient(var(--enamel), var(--enamel-lo)); }
+.forge-rail img { position: absolute; left: 50%; top: 1px; translate: -50% 0; width: 46px; height: 46px; max-width: 100%; }
+.forge-rail span { position: absolute; left: -2px; right: -2px; bottom: 1px; font-size: 14px; line-height: 17px; font-weight: 900; text-align: center; white-space: nowrap; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.forge-rail .ic { position: absolute; left: 50%; top: 12px; translate: -50% 0; font-size: 24px; color: var(--sail); display: none; filter: drop-shadow(0 1px 2px #000c); }
+.forge-rail .s-owned::after { background: radial-gradient(90% 70% at 50% 35%, color-mix(in srgb, var(--glow) 65%, var(--enamel)), var(--enamel-lo)); }
+.forge-rail .s-craftable::before { background: linear-gradient(#fff, #ffd84a 40%, var(--go)); }
+.forge-rail .s-craftable::after { background: linear-gradient(#ff9a4d, var(--go-lo)); animation: forge-beat .8s ease-in-out infinite alternate; }
+.forge-rail .s-craftable span { color: #fff3a0; }
+.forge-rail .s-short::after { background: linear-gradient(#4a5488, #232a58); }
+.forge-rail .s-short img { filter: saturate(.55) brightness(.82); }
+.forge-rail .s-locked::before { background: linear-gradient(#b4b8cc, #5c6184); }
+.forge-rail .s-locked::after { background: linear-gradient(#2e3150, #171931); }
+.forge-rail .s-locked img { filter: brightness(0) opacity(.75); }
+.forge-rail .s-locked span { color: #b9bdd4; }
+.forge-rail .s-locked .ic { display: block; }
+.forge-rail button[aria-pressed=true] { translate: 0 -8px; filter: drop-shadow(0 0 7px #fff) drop-shadow(0 4px 3px #0a1038aa); }
+
+/* 焰華說話 */
+.forge-say { position: absolute; left: 0; top: 0; z-index: 4; margin: 0; padding: 7px 18px; white-space: nowrap; font-size: 15px; font-weight: 900; pointer-events: none !important; animation: forge-pop 200ms var(--snap) backwards; }
+@keyframes forge-pop { from { scale: .6; opacity: 0; } }
+
+/* 演出中：整個畫面可以點掉 */
+.forge-perform { position: absolute; inset: 0; z-index: 5; }
+.forge-skip { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; }
+.forge-skip span { position: absolute; right: var(--sr); bottom: var(--sb); font-size: 16px; }
+
+/* 成品 */
+.forge-result { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; pointer-events: auto; background: radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--glow) 45%, #1a0d2ecc), #140a24e6 70%, #0c0618f2); animation: forge-veil 260ms linear backwards; }
+@keyframes forge-veil { from { opacity: 0; } }
+.forge-rays { position: absolute; left: 50%; top: 40%; width: 900px; height: 900px; margin: -450px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--light) 36%, transparent) 0 7deg, transparent 7deg 20deg); mask: radial-gradient(closest-side, #000 10%, transparent 75%); animation: wheel 24s linear infinite; }
+.forge-done { position: relative; margin: 0; font-size: 22px; color: var(--brass-hi); animation: forge-pop 320ms var(--snap) 80ms backwards; }
+.forge-prize { position: relative; height: 132px; display: grid; place-items: center; animation: forge-prize 520ms var(--snap) backwards; }
+@keyframes forge-prize { from { scale: 2.2; opacity: 0; filter: brightness(5); } }
+.forge-prize img { display: block; width: 520px; max-width: 80vw; max-height: 150px; object-fit: contain; rotate: -8deg; filter: drop-shadow(0 0 4px var(--light)) drop-shadow(0 0 20px var(--glow)) drop-shadow(0 12px 10px #0008); animation: forge-float 2.6s ease-in-out infinite alternate; }
+.forge-name { position: relative; margin: 0; font-size: 44px; line-height: 1.15; font-weight: 900; letter-spacing: .12em; -webkit-text-stroke-width: 8px; --stroke: var(--go-ink); animation: forge-shout 460ms var(--snap) 140ms backwards; }
+@keyframes forge-shout { from { scale: 2.4; opacity: 0; } }
+.forge-art { position: relative; margin: 0; max-width: 100%; animation: forge-veil 260ms linear 360ms backwards; }
+.forge-give { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 8px; animation: forge-rise 320ms var(--snap) 420ms backwards; }
+@keyframes forge-rise { from { translate: 0 30px; opacity: 0; } }
+.forge-give > p { margin: 0; font-size: 18px; }
+.forge-give .forge-crew button { color: #fff; }
+.forge-give .forge-crew button > span { -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; }
+.forge-give .forge-crew button.mine > span { color: #8ff5d8; }
+.forge-keep { height: 48px; margin-left: 8px; }
+
+/* 第三下的白光 */
+.forge-flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: radial-gradient(70% 70% at 34% 62%, #fff 10%, #fff6c8 40%, #ffd98a88 75%, transparent); }
+.forge.flashing .forge-flash { animation: forge-flash 780ms ease-out; }
+@keyframes forge-flash { 0% { opacity: 0; } 14% { opacity: 1; } 55% { opacity: .9; } 100% { opacity: 0; } }
+
+/* 比 844 窄的手機 */
+@media (max-width: 800px) {
+  .forge { --panel: 264px; }
+  .forge-show { left: calc(var(--sl) + 180px); }
+  .forge-info { padding-inline: 16px 14px; }
+}
+@media (max-width: 800px) { .forge-rail { gap: 2px; } }
+@media (max-width: 640px) {
+  .forge { --panel: 250px; }
+  .forge-show { left: var(--sl); }
+  .forge-crew { gap: 2px; }
+}
+
+/* 很矮的手機：拿掉劍技的示意圖和名稱，只留那一句話 */
+@media (max-height: 350px) {
+  .forge { --rail: 60px; }
+  .forge-rail, .forge-rail button { height: 56px; }
+  .forge-rail img { width: 36px; height: 36px; }
+  .forge-rail .ic { top: 8px; }
+  .forge-info { top: calc(var(--st) + 48px); bottom: calc(var(--sb) + var(--rail)); gap: 3px; padding-block: 5px 7px; }
+  .forge-info h2 { font-size: 19px; }
+  .forge-skill > b, .forge-diagram, .forge-ask { display: none; }
+  .forge-mat { padding-block: 1px; }
+  .forge-make, .forge-hunt { height: 44px; }
+  .forge-locked { min-height: 36px; }
+  .forge-show { top: 48px; }
+  .forge-prize { height: 92px; }
+  .forge-prize img { max-height: 100px; width: 380px; }
+  .forge-name { font-size: 34px; }
+}
