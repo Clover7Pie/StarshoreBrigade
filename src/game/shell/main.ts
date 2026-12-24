@@ -34,6 +34,7 @@ async function boot() {
     // 測速與測試用：網址加 ?debug 才有。
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { starshore: app, audio });
     await app.sync();
+    if (new URLSearchParams(location.search).has('debug') && new URLSearchParams(location.search).has('perf')) void (await import('./perf')).runPerf(app);
     const next = arrival();
     if (next && app.nav.has(next)) app.nav.open(next);
   } catch (error) {

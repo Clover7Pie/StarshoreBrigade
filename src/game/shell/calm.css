@@ -1,5 +1,5 @@
 /* 面板永遠在底下畫面之上，港口的對話泡泡這類有自己層級的東西才不會蓋上來。 */
-.screen.panel { z-index: 10; }
+.screen.panel { z-index: 70; }
 
 /* 玩家選了「簡化演出」：和系統的「減少動態」同樣處理（見 art/ui/components.css）。 */
 :root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { animation: none !important; transition-duration: 1ms !important; }
