@@ -1,0 +1,10 @@
+{
+  "id": "swords/basic",
+  "use": "星岸旅劍",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":800,"height":168},"small":{"file":"small.webp","width":400,"height":84}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/puppet.mjs 切件、對位、排成圖集後壓縮","record":"art/characters/puppet/swords/basic.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"},
+  "sword": {"name":"星岸旅劍","box":[-84.96,-66.24,605.28,127.68],"tip":[516.96,0],"edge":113.76,"light":["#f4ffff","#5df0ff","#1f6dff"],"glow":"#12eaff"}
+}

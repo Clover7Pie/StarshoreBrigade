@@ -1,0 +1,11 @@
+{
+  "name": "赤潮劍",
+  "sheet": "art-src/characters/puppet/swords.png",
+  "box": [21,456,1243,300],
+  "grip": [203,610],
+  "tip": [1257,652],
+  "edge": 512,
+  "scale": 0.48,
+  "light": ["#fff4ea","#ff7a5c","#1e7dff"],
+  "glow": "#2f8dff"
+}

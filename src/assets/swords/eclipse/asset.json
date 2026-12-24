@@ -1,0 +1,10 @@
+{
+  "id": "swords/eclipse",
+  "use": "蝕日劍",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":800,"height":164},"small":{"file":"small.webp","width":400,"height":82}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/puppet.mjs 切件、對位、排成圖集後壓縮","record":"art/characters/puppet/swords/eclipse.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"},
+  "sword": {"name":"蝕日劍","box":[-88.8,-62.88,613.92,126.24],"tip":[520.32,0],"edge":81.12,"light":["#fffbe0","#ffb02e","#f0380c"],"glow":"#ffb01e"}
+}

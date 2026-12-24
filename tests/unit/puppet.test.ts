@@ -1,0 +1,213 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { actions } from '../../src/game/puppet/actions';
+import { Action } from '../../src/game/puppet/action';
+import { channels, stance } from '../../src/game/puppet/pose';
+import { Player, type PlayOptions } from '../../src/game/puppet/player';
+import { roomFor } from '../../src/game/puppet/puppet';
+import { bones, sharedRig } from '../../src/game/puppet/rig';
+import { Skeleton, type Spot } from '../../src/game/puppet/skeleton';
+import { hairSwing, mover, net } from '../../src/game/puppet/skins';
+import type { HeadLayout, Moment, OutfitLayout, SwordArt } from '../../src/game/puppet/types';
+// @ts-expect-error 素材工具是純 JavaScript，沒有型別
+import { headProblems, outfitProblems, swordProblems } from '../../scripts/art/lib/check.mjs';
+
+const json = <T = any>(file: string): T => JSON.parse(readFileSync(file, 'utf8'));
+const list = (folder: string) => existsSync(folder) ? readdirSync(folder) : [];
+const people = list('art/characters').filter(who => existsSync(`art/characters/${who}/puppet/head.json`));
+const outfitFiles = people.flatMap(who => list(`art/characters/${who}/puppet/outfits`).map(file => ({ who, id: file.replace('.json', ''), file: `art/characters/${who}/puppet/outfits/${file}` })));
+const swordFiles = [...list('art/characters/puppet/swords').map(file => ({ id: file.replace('.json', ''), file: `art/characters/puppet/swords/${file}` })),
+  ...list('art/swords').map(id => ({ id, file: `art/swords/${id}/sword.json` })).filter(({ file }) => existsSync(file))];
+const template = json('art/characters/puppet/template.json');
+const head = json<HeadLayout>('src/assets/characters/chidori/layout.json'), skeleton = new Skeleton(head.grip, head.rig);
+const swords = list('src/assets/swords').map(id => json<{ sword: SwordArt }>(`src/assets/swords/${id}/asset.json`).sword);
+
+type Shot = Record<string, Spot>;
+const shot = (player: Player): Shot => { const p = player.posture(); return { ...p.bones(), ...Object.fromEntries([...player.drape(p)].map(([name, at]) => [name, [at.at(-2)!, at.at(-1)!] as Spot])) }; };
+const apart = (a: Shot, b: Shot) => Math.max(...Object.keys(a).map(key => Math.hypot(a[key]![0] - b[key]![0], a[key]![1] - b[key]![1])));
+/** 一段連續的出招：衝上去、連斬、跳回來。 */
+const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}], ['chop', { ms: 260 }], ['slash', { ms: 420 }], ['back', { move: -1180 }]];
+/** 前一個播完就接下一個。 */
+const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
+
+describe('動作資料', () => {
+  it('前半段的動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back'])));
+  it('沒有任何衣服或劍的名字', () => {
+    const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
+    expect(words.length).toBeGreaterThanOrEqual(10);
+    for (const file of readdirSync('src/game/puppet/actions')) {
+      const text = readFileSync('src/game/puppet/actions/' + file, 'utf8');
+      for (const word of words) expect(text.includes(word), `${file} 出現「${word}」`).toBe(false);
+    }
+  });
+  it('用到的骨頭都存在，數值名稱都有定義', () => {
+    for (const { id, spec } of actions.values()) for (const name of Object.keys(spec.keys)) expect(bones, `${id} 的 ${name}`).toContain(channels[name as keyof typeof channels]);
+    expect(Object.keys(channels).sort()).toEqual(Object.keys(stance).sort());
+    expect(Object.keys(skeleton.bind.bones()).sort()).toEqual([...bones].sort());
+  });
+  it('寫錯數值名稱、時間沒有遞增、超出長度都會講清楚', () => {
+    const make = (keys: object) => () => new Action('試', { name: '試', seconds: 1, keys });
+    expect(make({ elbow: [[0, 1]] })).toThrow(/試：沒有「elbow」/);
+    expect(make({ n1: [[.5, 1], [.4, 2]] })).toThrow(/n1 的時間沒有遞增/);
+    expect(make({ n1: [[0, 1], [1.4, 2]] })).toThrow(/超出動作長度/);
+  });
+});
+
+describe('素材與對位資料', () => {
+  it('每份資料都齊全', () => {
+    expect(people).toContain('chidori');
+    for (const who of people) { const file = `art/characters/${who}/puppet/head.json`; expect(headProblems(file, json(file))).toEqual([]); }
+    for (const { file } of outfitFiles) expect(outfitProblems(file, json(file), template)).toEqual([]);
+    for (const { file } of swordFiles) expect(swordProblems(file, json(file))).toEqual([]);
+  });
+  it('缺圖、缺數值時說出缺什麼、在哪個檔案', () => {
+    const { fit: { torso: _, ...fit }, ...rest } = json(outfitFiles[0]!.file);
+    expect(outfitProblems('新衣.json', { ...rest, fit, parts: 'x.png', open: { ...rest.open, collar: undefined } }, template, { exists: (path: string) => path !== 'x.png' }))
+      .toEqual([expect.stringMatching(/^新衣\.json：parts（零件圖）找不到圖檔 x\.png/), expect.stringMatching(/open 缺「collar」.*領口/), expect.stringMatching(/fit 缺「torso」（軀幹）/)]);
+    const { grip: _g, glow: _w, ...blade } = json(swordFiles[0]!.file);
+    expect(swordProblems('新劍.json', blade)).toEqual([expect.stringMatching(/新劍\.json：缺 grip（握點/), expect.stringMatching(/缺 glow/)]);
+    const face = json('art/characters/chidori/puppet/head.json');
+    expect(headProblems('頭.json', { ...face, hands: { ...face.hands, grip: undefined } }).join()).toMatch(/頭\.json：hands 缺「grip」/);
+  });
+  it('成品和資料對得上：每套衣服、每把劍都有做出來', () => {
+    for (const { who, id } of outfitFiles) expect(json(`src/assets/characters/${who}-${id}/asset.json`).files.layout.file).toBe('layout.json');
+    for (const { id } of swordFiles) expect(json(`src/assets/swords/${id}/asset.json`).sword.name).toBeTruthy();
+  });
+  it('握點在劍柄上，劍尖朝右，長度差不多', () => {
+    expect(swords.length).toBeGreaterThanOrEqual(3);
+    for (const { name, box: [x, y, w, h], tip, edge } of swords) {
+      expect(x, name).toBeLessThan(-30); expect(y, name).toBeLessThan(0); expect(y + h, name).toBeGreaterThan(0);
+      expect(edge, name).toBeGreaterThan(40); expect(tip[0], name).toBeGreaterThan(edge + 200); expect(tip[0], name).toBeLessThanOrEqual(x + w + 2);
+      expect(Math.hypot(...tip), name).toBeGreaterThan(420); expect(Math.hypot(...tip), name).toBeLessThan(620);
+    }
+  });
+  it('擺成母圖的姿勢時，每個零件都回到母圖上的位置', () => {
+    const posture = skeleton.bind, drape = new Map([...skeleton.chains].map(([name, { points }]) => [name, new Float64Array(points.flat())])), frame = { posture, drape, hair: 0 }, out: Spot = [0, 0];
+    for (const { who, id } of outfitFiles.filter(({ who }) => who === 'chidori')) for (const art of json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers) {
+      const mesh = net(art), move = mover(sharedRig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton);
+      for (let i = 0; i < mesh.x.length; i++) { move(frame, i, out); if (Math.hypot(out[0] - mesh.x[i]!, out[1] - mesh.y[i]!) > 1.5) throw Error(`${id} 的 ${art.slot} 在 ${mesh.x[i]},${mesh.y[i]} 跑到 ${out}`); }
+    }
+  });
+});
+
+describe('播放', () => {
+  it('同一時間得到同一個姿勢，和每格多長無關', () => {
+    const run = (step: () => number, until = 2600) => { const player = new Player(skeleton); player.to(300); chain(player, combo); while (player.now < until) player.to(Math.min(until, player.now + step())); return shot(player); };
+    const once = run(() => 1000 / 60);
+    let seed = 5;
+    for (const step of [() => 1000 / 144, () => 1000 / 24, () => 7 + (seed = seed * 16807 % 2147483647) % 90, () => 700]) expect(apart(once, run(step))).toBeLessThan(1e-6);
+    expect(apart(once, run(() => 1000 / 60, 2550))).toBeGreaterThan(.1);
+  });
+  it('事件在指定長度下的正確時刻，各送一次', () => {
+    const { seconds, moments } = actions.get('slash')!, heard = (ms: number, step: number) => {
+      const got: [Moment, number][] = [], player = new Player(skeleton);
+      player.to(100); player.play('slash', { ms, on: (moment, at) => got.push([moment, at]) });
+      while (player.now < 2000) player.advance(step);
+      return got;
+    };
+    for (const [ms, step] of [[seconds * 1000, 16], [200, 16], [900, 3], [300, 64], [300, 1900]] as const) {
+      const got = heard(ms, step);
+      expect(got.map(([name]) => name)).toEqual(['hit', 'recover', 'end']);
+      got.forEach(([, at], i) => expect(at).toBeCloseTo(100 + moments[i]!.at / seconds * ms, 6));
+      expect(got[2]![1]).toBeCloseTo(100 + ms, 6);
+    }
+  });
+  it('在事件裡接下一個動作，跳一大步也從正確的時刻接起', () => {
+    const got: string[] = [], player = new Player(skeleton, (moment, action, at) => { if (moment === 'end') got.push(`${action} ${Math.round(at)}`); });
+    player.play('dash', { ms: 200, on: a => a === 'end' && player.play('slash', { ms: 300, on: b => b === 'end' && player.play('back', { ms: 500 }) }) });
+    player.to(3000);
+    expect(got).toEqual(['dash 200', 'slash 500', 'back 1000']);
+    expect(player.action).toBe('idle');
+  });
+  it('命中停頓時劍幾乎不動，總長度仍照指定', () => {
+    const player = new Player(skeleton);
+    let hit = 0;
+    player.play('chop', { ms: 1000, on: (moment, at) => { if (moment === 'hit') hit = at; } });
+    player.to(400);
+    const angle = (ms: number) => player.posture(player.now - ms).pose.sw;
+    expect(Math.abs(angle(hit + 100) - angle(hit))).toBeLessThan(8);
+    expect(Math.abs(angle(hit) - angle(hit - 50))).toBeGreaterThan(40);
+  });
+
+  const planted = (player: Player, check: (foot: string, moved: number) => void, until: number, step = 4) => {
+    let last = player.posture();
+    while (player.now < until) {
+      player.advance(step);
+      const now = player.posture();
+      for (const [foot, y] of [['footN', 'ny'], ['footF', 'fy']] as const) if (Math.abs(now.pose[y]) < 1e-6 && Math.abs(last.pose[y]) < 1e-6) check(foot, Math.hypot(now[foot].at[0] - last[foot].at[0], now[foot].at[1] - last[foot].at[1]));
+      last = now;
+    }
+  };
+  it.each([600, 1180, 2600])('踩在地上的腳不滑（移動 %i 像素）', move => {
+    const player = new Player(skeleton);
+    let count = 0;
+    chain(player, [['dash', { move, ms: 330 }], ['slash', {}], ['chop', {}], ['slash', {}], ['heavy', {}], ['back', { move: -move }]]);
+    planted(player, (foot, moved) => { count++; expect(moved, `${foot} 在 ${player.now} 毫秒（${player.action}）`).toBeLessThan(.6); }, 5200);
+    expect(count).toBeGreaterThan(800);
+    expect(player.action).toBe('idle');
+    expect(player.travel).toBeCloseTo(0, 6);
+  });
+  it('隨時打斷換動作：那一刻姿勢不變，接下來每毫秒的位移有上限，腳也不滑', () => {
+    let seed = 11;
+    const random = (n: number) => (seed = seed * 16807 % 2147483647) % n, ids = [...actions.keys()], player = new Player(skeleton);
+    const options = (id: string) => ({ move: id === 'dash' ? 900 : id === 'back' ? -900 : 0 });
+    // 每個動作自己最快的時候，2 毫秒內動多少。
+    const own = new Map(ids.map(id => { const alone = new Player(skeleton); alone.to(500); alone.play(id, options(id)); let last = shot(alone), most = 0; while (alone.now < 500 + alone.length && alone.action === id && alone.now < 4000) { alone.advance(2); const now = shot(alone); most = Math.max(most, apart(last, now)); last = now; } return [id, most]; }));
+    for (let round = 0; round < 60; round++) {
+      player.advance(20 + random(500));
+      const before = shot(player), id = ids[random(ids.length)]!;
+      player.play(id, options(id));
+      expect(apart(before, shot(player)), `切到 ${id}`).toBeLessThan(.01);
+      let last = before;
+      for (let i = 0; i < 40; i++) { player.advance(2); const now = shot(player), most = apart(last, now); expect(most, `${id} 開始後 ${i * 2} 毫秒`).toBeLessThan(own.get(id)! + 45); last = now; }
+      planted(player, (foot, moved) => expect(moved, `第 ${round} 次換到 ${id}，${foot}`).toBeLessThan(.6), player.now + 80);
+    }
+  });
+  it('手腕不會折得太過', () => {
+    for (const id of actions.keys()) {
+      const player = new Player(skeleton), end = actions.get(id)!.seconds * 1000;
+      player.play(id);
+      for (let t = 125; t < end; t += 5) { player.to(t); expect(Math.abs(player.posture().wrist), `${id} 第 ${t} 毫秒`).toBeLessThan(66); }
+    }
+  });
+  it('重新開始後，同一刻的姿勢和衣物都一樣', () => {
+    const player = new Player(skeleton), at = (ms: number) => { player.reset(); player.play('slash'); player.advance(ms); return shot(player); };
+    const first = at(100);
+    player.advance(1234);
+    expect(apart(first, at(100))).toBeLessThan(1e-6);
+  });
+  it('循環動作寫了事件時刻會被擋下來', () => {
+    expect(() => new Action('試', { name: '試', seconds: 1, loop: true, keys: {}, moments: [[.5, 'step']] })).toThrow(/循環/);
+  });
+  it('減輕擺動時幅度變小，切換的那一刻不跳', () => {
+    const swing = (sway: number) => { const player = new Player(skeleton); player.sway = sway; let low = Infinity, high = -Infinity; for (let t = 0; t < 4800; t += 20) { player.to(t); const p = player.drape().get('tail1')!, y = p.at(-1)! - p[1]!; low = Math.min(low, y); high = Math.max(high, y); } return high - low; };
+    expect(swing(.35)).toBeLessThan(swing(1) * .8);
+    const player = new Player(skeleton);
+    player.to(1000);
+    const before = shot(player);
+    player.sway = .35; player.advance(.01);
+    expect(apart(before, shot(player))).toBeLessThan(12);
+  });
+  it('所有動作和劍都裝得進角色的畫布', () => {
+    const tall = sharedRig.tall, room = [0, 0, 0, 0], layers = [...head.layers, ...outfitFiles.filter(({ who }) => who === 'chidori').flatMap(({ who, id }) => json<OutfitLayout>(`src/assets/characters/${who}-${id}/layout.json`).layers), ...swords.map(({ box }) => ({ slot: 'sword', rect: box, at: [0, 0, 1, 1] as const, grid: 4000, cells: [[-1, -1, 0], [0, -1, 0]] as const }))];
+    const meshes = layers.map(art => { const mesh = net(art); return { n: mesh.x.length, move: mover(sharedRig.layers.find(({ slot }) => slot === art.slot)!, mesh, art, skeleton) }; }), out: Spot = [0, 0];
+    for (const id of actions.keys()) {
+      const player = new Player(skeleton);
+      player.play(id, { move: id === 'back' ? -1600 : id === 'dash' ? 1600 : 0 });
+      for (let t = 0; t < actions.get(id)!.seconds * 1000; t += 24) {
+        player.to(t);
+        const posture = player.posture(), drape = player.drape(posture), frame = { posture, drape, hair: hairSwing(posture, drape) };
+        for (const { n, move } of meshes) for (let i = 0; i < n; i += 3) {
+          move(frame, i, out);
+          const x = (out[0] - sharedRig.middle - posture.root) / tall, y = (sharedRig.ground - out[1]) / tall;
+          room[0] = Math.min(room[0]!, x); room[1] = Math.max(room[1]!, x); room[2] = Math.min(room[2]!, y); room[3] = Math.max(room[3]!, y);
+        }
+      }
+    }
+    const [left, right, low, high] = room as [number, number, number, number];
+    console.log('動作範圍（身高 1）', room.map(v => v.toFixed(3)).join(' '));
+    expect(Math.max(-left, right)).toBeLessThan(roomFor.width / 2);
+    expect(-low).toBeLessThan(roomFor.height * roomFor.foot);
+    expect(high).toBeLessThan(roomFor.height * (1 - roomFor.foot));
+  });
+});
