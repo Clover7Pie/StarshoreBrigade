@@ -1,0 +1,54 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/guide-homura.png: LAYOUT GUIDE calculated with true measurements: authority for camera, head size and head position, position of the two fists, and the exact position, length, width and perspective of the sword. It is a rough block figure: do not copy its flat drawing style, colors or stiff body
+- refs/homura-face.png: the approved heroine: authority for face, hair, goggles, costume, gloves, accessories, colors, linework and rendering style; do not copy its pose or background
+- refs/homura-full.png: the same heroine full body: authority for body proportions and for which accessory is on which side; do not copy its pose
+- refs/sister.png: finished picture of a teammate from the same series: authority for the level of finish, line quality, light and how a full-size longsword is drawn in strong perspective; do not copy her pose, face, hair or clothes
+- refs/sword-basic.png: the sword, flat side view: authority for its decoration and slenderness
+
+PURPOSE: dramatic close-up picture shown when the heroine of an original fantasy RPG releases her strongest sword technique.
+
+TASK: draw the woman of image 2 in the action pose described below, landscape picture, low camera, strong dynamic perspective, exactly in the layout of image 1.
+
+LAYOUT GUIDE (image 1, highest priority)
+- Place the head at the same position and the same SMALL size as in the guide. Do not zoom in on the face. Keep the empty space on the left for the sword and the lower left corner completely empty.
+- Trace the sword of the guide exactly: same start at the fists, same direction up to the upper left, same length, same width along its whole length. It is a real 100 cm longsword next to a 22 cm head. Do not shorten it and do not let the figure grow.
+- Replace the block figure by the living heroine in a heavy, powerful two-handed pose that fits the marked fists, head and hips.
+
+POSE: THE END OF A MIGHTY TWO-HANDED SWING FROM BELOW
+- She has just heaved the longsword upward from the ground with BOTH HANDS and now drives its point straight at the viewer. The fists are low in front of her right hip, the blade rises diagonally to the UPPER LEFT and comes toward the camera, the sharp point almost touches the camera.
+- Wide low stance, hips turned, weight thrown forward behind the sword, shoulders broad and squared, her right shoulder (left in the picture) lower and closer to the viewer. You feel the weight of the steel and the strength of a blacksmith.
+- BOTH GLOVED HANDS hold the same grip, one close behind the other, firmly closed: her right hand (nearer to the guard, in front) and her left hand directly behind it, near the pommel, partly hidden by the right hand. Each hand has four fingers and one thumb wrapped around the grip. A short piece of the navy grip is visible between the front fist and the gold guard, and the gold pommel sticks out behind the rear fist.
+- Her right arm (left in the picture) is bent and close to her body, her left arm (right in the picture) reaches across in front of the apron to the grip. Both sleeves rolled up at the elbows, bare forearms, thick gloves.
+- Extreme wide-angle foreshortening: the blade starts narrow at the guard and becomes about TWICE AS WIDE toward the upper left; the taper happens only in the last sixth of the blade. Long straight parallel-looking edges that diverge toward the camera, never leaf-shaped or curved. The near part of the blade is the most detailed and brightest object: crisp steel facets, a thick visible cutting edge, the glowing cyan line growing wider toward the viewer.
+- The guard is seen almost edge-on, in front of the front fist. The whole sword from pommel to tip is inside the picture.
+- Head completely unobstructed, no part of sword, arm or hair in front of the face, three-quarter view turned to the viewer.
+- Strong hot wind from the lower left to the upper RIGHT: the big flame-like ponytail streams to the RIGHT and slightly up in thick spiky tufts, the loose temple strands, the apron skirt and the hammer charm on its chain fly in the same direction. All hair stays inside the picture with empty space above and beside it.
+
+REAL SIZE OF THE SWORD
+- A full-size steel longsword for an adult: total length about FOUR AND A HALF TIMES THE HEIGHT OF HER HEAD. Slender blade, about as wide as two of her gloved fingers. The guard is about as wide as her glove is long. Heavy, sharp, real metal with crisp reflections. Never short, never stubby, never wide like a dagger, a toy or a foam prop.
+
+EXPRESSION: hearty and fearless battle cry. Wide open laughing, roaring mouth with the upper teeth visible, bright orange-gold eyes wide open and looking straight at the viewer, strong brows drawn down with confidence. She enjoys this. Loud, warm, overwhelming.
+
+CHARACTER (design is fixed)
+- Adult woman in her mid-twenties, workshop blacksmith and fighter. Athletic, broad shoulders.
+- Bright crimson hair in one high spiky ponytail like a flame, loose strands at the temples, one light smudge of soot on HER RIGHT cheek (left in the picture).
+- Round brass-rimmed forge goggles with amber lenses pushed up on the forehead, brown strap with a small brass buckle.
+- Crimson work jacket with stand collar and brass trim, charcoal lining, sleeves rolled up with a brass-buttoned tab; charcoal high-neck undershirt closed up to the throat; over it a brown leather blacksmith apron with brass rivets and two buckled shoulder straps; charcoal trousers.
+- Big charcoal leather gloves with wide cuffs and golden knuckle plates on BOTH hands.
+- Brown tool belt with one square brass buckle, one larger leather pouch at her right hip, small tongs and two files hanging at the front.
+- Exactly one small iron hammer charm on a short brass chain on the apron strap at her right chest (left in the picture).
+
+SWORD DESIGN: exactly image 5: polished steel, one thin glowing cyan line along the middle, gold guard shaped like a zigzag lightning bolt, dark navy leather grip, small gold pommel.
+
+RENDERING STYLE: identical to image 2 and image 4. Soft and bright anime. Thin, soft, colored outlines, two-step cel shading with smooth pastel gradients, soft key light from the upper LEFT, light airy colors, clean highlights. Very clean, highly detailed face and hands.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between arms and body and between hair tufts. Clean anti-aliased edges, no glow, no colored fringe, no white outline, no shadow, no flames, no speed lines, no effects.
+
+AVOID
+- Short sword, dagger, thick chunky blade, oversized guard, toy look, bent or broken blade, second weapon, scabbard, hands far apart, a hand on the blade, motion blur.
+- Extra or missing fingers, extra hands or limbs, second hammer charm, missing goggles, missing gloves.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, sexualized pose, childlike look, large head.
+- Text, letters, logos, signature, watermark, border, second figure.
