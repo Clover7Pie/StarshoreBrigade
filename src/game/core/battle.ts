@@ -18,9 +18,11 @@ import { passiveFor, passiveName } from '../../hunt/passives';
 import type { BossId } from '../../hunt/roster';
 import { cascade, partition, swords, type Weapon } from '../../hunt/rules';
 import { baseDefense, startHuntWave } from '../../hunt/wave';
+import { readCheckpoint, writeCheckpoint, type Checkpoint, type ResumeFailure } from './checkpoint';
 import { createDice, type DiceCount } from './dice';
+import type { Refusal } from './refusal';
 import type { ActKind, Blow, DetailOf, Entry, HuntReport, MoonHit, Show, Step, StepKind } from './show';
-import { changeBetween, noRivalChange, type BattleState, type SeatPhase } from './state';
+import { changeBetween, noRivalChange, type BattleState, type SeatPhase, type SeatState } from './state';
 import { tempo } from './tempo';
 
 export type SeatSetup = {
@@ -29,7 +31,14 @@ export type SeatSetup = {
   cpu: boolean;
   name?: string;
 };
-export type BattleSetup = { boss: BossId; seed: number; seats: readonly SeatSetup[]; autoFollow?: boolean };
+export type BattleSetup = {
+  boss: BossId; seed: number; seats: readonly SeatSetup[]; autoFollow?: boolean;
+  /**
+   * 任何席位隨時都能換手，包含 1P 主將和正在選援護目標的席位（會先取消選牌）。
+   * 預設關閉，維持舊版規則：1P 固定手動，選援護目標時不能換手。
+   */
+  freeControl?: boolean;
+};
 
 export type Command =
   /** 配對指定兩張牌，援護斬指定要消的一張。 */
@@ -42,6 +51,10 @@ export type Command =
   | { kind: 'takeover' | 'delegate'; seat: number }
   /** 只剩電腦隊友等待援護時，保留援護讓他們收招。 */
   | { kind: 'keep-aid' }
+  /**
+   * 換波與重試一律由外面下指令，自動戰鬥也一樣，推進時間不會自己換波。自動戰鬥在 end 之後下 next，
+   * 有人倒下時會以 fallen 拒絕，這時停下來讓玩家選重試或回港。
+   */
   | { kind: 'next' | 'retry' }
   | { kind: 'auto-follow'; on: boolean };
 export type TimedCommand = Command & { at: number };
@@ -51,6 +64,38 @@ export type Watch = {
   act?(act: { wave: number; seat: number; kind: ActKind; indices: number[] }): void;
   step?(step: Step): void;
 };
+
+/**
+ * 一對牌配下去的結果，涵蓋到這道指令算完的那一刻：整段連消、首領在一對結束後移動手牌（流沙），
+ * 以及同一道指令接著發生的跨排連動與自動追擊。
+ * 不含之後才會發生的事：目標那一排正在選援護目標而延後的連動、隊友之後的出招、收招結算的反擊與咆哮。
+ */
+export type PairPreview = {
+  /** 靠什麼配成：同色、劍技、引雷。 */
+  by: 'same' | 'sword' | 'surge';
+  /** 這一對自己打出幾連，不含之後的跨排連動。首領中途倒下就停在那一連。 */
+  chain: number;
+  /** 這一對自己消掉幾張。 */
+  removed: number;
+  /** 合攏後留下的牌，依新的順序。id 和戰況裡的牌相同。 */
+  hand: SeatState['hand'];
+  /** 是否守住，也就是沒有牌在框外。 */
+  safe: boolean;
+  /** 框外幾張。 */
+  outside: number;
+  /** 就此收招時框外會扣幾血，已算進被動減免，不超過剩餘血量。 */
+  loss: number;
+  /** 留下的首領標記在收招時另外扣幾血。守住了也會扣。 */
+  markLoss: number;
+  /** 依序被帶動連消的席位。 */
+  linkedSeats: number[];
+  /** 這道指令就會打倒首領。 */
+  defeats: boolean;
+};
+/** 選了第一張之後能配的另一張。 */
+export type PairPartner = PairPreview & { index: number };
+/** 一席現在能做什麼。null 是可以用，否則是原因。aid 是求援，follow 是收招時能不能追擊。 */
+export type SeatOptions = Record<'pair' | 'active' | 'ward' | 'aid' | 'follow' | 'finish' | 'continue' | 'settle', Refusal | null>;
 
 type Hit = ReturnType<typeof elementHit<ReturnType<typeof handMove>['hits'][number]>>;
 type Strike = { points: number; damage: number[]; fixed?: number; draws?: number; effective?: number; healed?: number };
@@ -75,13 +120,13 @@ type Seat = WaveSeat & {
   /** 已排定的出招全部播完的時刻。 */
   until: number;
 };
-type Opening = { wave: number; chain: number; power: number; pursuit?: number; [key: string]: unknown };
+export type Opening = { wave: number; chain: number; power: number; pursuit?: number; [key: string]: unknown };
 
 type Task = { id: number; at: number } & ({ type: 'think' | 'show'; seat: number } | { type: 'end' });
 /** 同一時刻接著要做的事，依排入順序執行，不跨越公開呼叫。 */
 type Job = { type: 'pending' } | { type: 'shown' | 'run'; seat: number };
 
-type WaveStart = {
+export type WaveStart = {
   wave: number; rivalCards: number[]; dice: DiceCount;
   progress: { boss: number; aid: boolean; best: number; bestOpening: Opening | null; flawless: boolean };
   seats: WaveSeat[];
@@ -103,9 +148,20 @@ const wardBonus = 3;
 const waveSeat = ({ health, charge, ward, chances, progress, shellUsed, blessingStreak }: WaveSeat): WaveSeat =>
   ({ health, charge, ward, chances, progress, shellUsed, blessingStreak });
 
+type HuntWave = ReturnType<typeof startHuntWave<Opening | null>>;
+/** 這一波已經備妥的牌堆與首領出招。預覽用的複本直接沿用，不必從頭重抽。 */
+type Supply = { plan: HuntWave['plan']; deck: readonly number[] };
+// 從抽到的位置接著發牌。預覽不能抽技能或重新開波，碰到就報錯，才不會洩漏抽選結果。
+function borrowWave({ plan, deck }: Supply, drawn: number): HuntWave {
+  const refuse = () => { throw Error('預覽不能動用亂數'); };
+  return { plan, restore: refuse, skillRoll: refuse, get drawn() { return drawn; },
+    drawCards: count => deck.slice(drawn, drawn += count) };
+}
+
 // 規則照搬 src/hunt/battle.js，函式名稱與判斷順序盡量相同，方便逐段對照。
 // 這裡不碰畫面，也不讀系統時間、亂數或瀏覽器儲存；時間由 advance 推進，亂數由種子決定。
-function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Watch) {
+function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Watch,
+    { resume = null, supply = null }: { resume?: Checkpoint | null; supply?: Supply | null } = {}) {
   const found = commissions.get(setup.boss);
   if (!found) throw Error('找不到對應的討伐委託');
   const enemy = found, { battle, id: enemyId } = enemy;
@@ -129,8 +185,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   });
 
   // 還原時從波初的位置開始，openWave 會照原樣再抽一次。
-  const dice = createDice(setup.seed, saved?.start.dice);
-  let start: WaveStart, huntWave: ReturnType<typeof startHuntWave<Opening | null>>, action: ReturnType<typeof spellAt>, encounter: Encounter;
+  const dice = createDice(setup.seed, supply ? undefined : (saved ?? resume)?.start.dice);
+  let start: WaveStart, huntWave: HuntWave, deck: readonly number[], action: ReturnType<typeof spellAt>, encounter: Encounter;
   let rolls = 0, rolled = 0;
   let wave: number, phase: BattleState['phase'], boss: number, total: number, aid: boolean, best: number, bestOpening: Opening | null;
   let flawless: boolean, paid: number, settled: boolean, teamHit: number, roarLoss: number, brokenBy: string;
@@ -138,7 +194,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   let autoFollow = saved?.autoFollow ?? setup.autoFollow ?? true;
 
   // ── 規則時間 ──
-  let time = saved?.time ?? 0, lastTask = saved?.lastTask ?? 0;
+  let time = (saved ?? resume)?.time ?? 0, lastTask = saved?.lastTask ?? 0;
   const tasks: Task[] = saved ? structuredClone(saved.tasks) : [];
   const jobs: Job[] = [];
   function schedule(ms: number, task: { type: 'think' | 'show'; seat: number } | { type: 'end' }) {
@@ -227,14 +283,35 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   const idle = (p: Seat) => unlocked(p) && !p.shows.length;
   const raging = () => action.id === 'moon' && !brokenBy && boss > 0;
   const safe = (p: Seat) => outside(p) === 0;
-  const wardOK = (p: Seat) => p.ward && !safe(p) && (p.left === 0 || p.left === 1 && outside(p) <= wardBonus);
-  const canPursue = (p: Seat) => p.left === 1 && !p.continuing && safe(p);
+  // 每項判斷只寫一次，說得出原因就是不能用。
+  function whyNoWard(p: Seat): Refusal | null {
+    if (!p.ward) return 'ward-used';
+    if (safe(p)) return 'already-safe';
+    if (p.left > 1) return 'pair-first';
+    return p.left === 1 && outside(p) > wardBonus ? 'too-many' : null;
+  }
+  const wardOK = (p: Seat) => !whyNoWard(p);
+  function whyNoPursuit(p: Seat): Refusal | null {
+    if (p.left > 1) return 'pair-first';
+    if (p.left < 1) return 'pairs-done';
+    if (p.continuing) return 'continuing';
+    return safe(p) ? null : 'not-safe';
+  }
+  const canPursue = (p: Seat) => !whyNoPursuit(p);
   const canFinish = (p: Seat) => p.state === 'offer' || p.state === 'free' && canPursue(p);
   const helperFor = (p: Seat) => players.find(q => q !== p && q.state === 'ready' && safe(q));
   const pendingAid = () => players.find(p => p.aim === 'aid');
   // 手上無合法對子時也會進入待收招，仍可求援，避免電腦等待一個不能用的援護。
-  const eligible = (p: Seat) => aid && p.state === 'offer' && !safe(p) && !!helperFor(p);
-  const canAid = (p: Seat) => eligible(p) && (!pendingAid() || p.aim === 'aid');
+  function whyNotEligible(p: Seat): Refusal | null {
+    if (!aid) return 'aid-used';
+    if (p.state !== 'offer') return p.left > 1 ? 'pair-first' : 'pairs-left';
+    if (safe(p)) return 'already-safe';
+    if (crew === 1) return 'alone';
+    return helperFor(p) ? null : 'no-helper';
+  }
+  const eligible = (p: Seat) => !whyNotEligible(p);
+  const whyNoAid = (p: Seat): Refusal | null => whyNotEligible(p) ?? (!pendingAid() || p.aim === 'aid' ? null : 'aid-busy');
+  const canAid = (p: Seat) => !whyNoAid(p);
   const allowed = (p: Seat) => (index: number) => selectable(encounter, p.id, index);
   const readySkill = (p: Seat) => activeReady(p, dragonCards, allowed(p));
   const canCast = (p: Seat) => unlocked(p) && !p.aim && readySkill(p);
@@ -673,6 +750,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   function openWave() {
     const { rivalCards, progress, seats } = start;
     huntWave = startHuntWave<Opening | null>(enemy, start.wave, rivalCards, progress, seats, dice);
+    // 先看過整副牌堆供預覽沿用。接著一定會用 restore 回到第一張。
+    deck = huntWave.drawCards(Infinity);
     action = huntWave.plan.spell;
     rolls = rolled = 0;
   }
@@ -697,74 +776,111 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   }
 
   // ── 指令 ──
-  function setDriver(p: Seat | undefined, auto: boolean) {
-    // 1P 固定由玩家操作，不能換手。
-    if (!p?.id || p.auto === auto || p.aim) return false;
-    p.auto = auto;
+  // 能不能用只在這裡判斷。指令先問過才執行，所以查詢的答案和實際下指令一定一致。
+  function whyNoControl(p: Seat | undefined, auto: boolean): Refusal | null {
+    if (!p) return 'no-seat';
+    if (!p.id && !setup.freeControl) return 'leader-fixed';
+    if (p.auto === auto) return auto ? 'already-cpu' : 'already-manual';
+    return p.aim && !setup.freeControl ? 'aiming' : null;
+  }
+  const waitingAid = () => players.filter(p => p.auto && eligible(p));
+  function whyNoKeepAid(): Refusal | null {
+    if (phase !== 'play') return closed();
+    if (pendingAid()) return 'aid-busy';
+    if (acting()) return 'busy';
+    const waiting = waitingAid();
+    return waiting.length && players.every(p => p.state === 'ready' || waiting.includes(p)) ? null : 'nobody-waiting';
+  }
+  const closed = (): Refusal => phase === 'busy' ? 'settling' : 'wave-over';
+  function whyNotIdle(p: Seat): Refusal | null {
+    if (phase !== 'play') return closed();
+    if (!boss) return 'boss-down';
+    if (!unlocked(p)) return 'stopped';
+    return idle(p) ? null : 'busy';
+  }
+  function whyNoActive(p: Seat): Refusal | null {
+    if (canCast(p)) return null;
+    if (p.charge < maxCharge) return 'charging';
+    if (p.hero === 'yozuki') return 'low-health';
+    if (p.hero === 'yukino') return 'no-ice';
+    if (p.hero === 'homura') return 'no-fire';
+    return p.row.includes(heroes.chidori.element) ? 'thunder-locked' : 'no-thunder';
+  }
+  // 指令可能來自重播或外部資料，'0'、'length' 這類也不能當成牌位。
+  const hasCard = (p: Seat, index: number) => Number.isInteger(index) && p.row[index] !== undefined;
+  function whyNoPair(p: Seat, indices: readonly number[]): Refusal | null {
+    const [a, b, ...extra] = indices;
+    if (indices.some(i => hasCard(p, i) && !allowed(p)(i))) return 'card-locked';
+    if (extra.length || a === b || !hasCard(p, a) || !hasCard(p, b)) return 'pick-two';
+    return mayPair(p, a, b) ? null : 'no-match';
+  }
+  function refusal(command: Command): Refusal | null {
+    switch (command.kind) {
+      case 'next': return phase !== 'end' ? 'wave-running' : !boss ? 'hunt-won' : fallen() ? 'fallen' : null;
+      case 'retry': return phase === 'busy' ? 'settling' : acting() ? 'busy' : settled ? 'hunt-won' : null;
+      case 'keep-aid': return whyNoKeepAid();
+      case 'auto-follow': return null;
+      case 'takeover': return whyNoControl(players[command.seat], false);
+      case 'delegate': return whyNoControl(players[command.seat], true);
+    }
+    const p = players[command.seat], waiting = p ? whyNotIdle(p) : 'no-seat';
+    if (waiting) return waiting;
+    // 電腦隊友也能由玩家代為求援。
+    if (command.kind === 'aim') return whyNoAid(p);
+    if (command.kind === 'aid') return whyNoAid(p) ?? (command.indices.length === 1 && hasCard(p, command.indices[0]) ? null : 'pick-one');
+    if (p.auto) return 'cpu-seat';
+    if (p.aim) return 'aiming';
+    if (command.kind === 'active') return whyNoActive(p);
+    if (command.kind === 'ward') return whyNoWard(p);
+    if (command.kind === 'finish') return canFinish(p) ? null : whyNoPursuit(p);
+    if (p.state !== 'free' || p.left < 1) return p.left > 0 && !hasPair(p) ? 'no-pair' : 'pairs-done';
+    if (command.kind === 'pair') return whyNoPair(p, command.indices);
+    if (command.kind === 'settle') return hasPair(p) ? 'pairs-left' : null;
+    return whyNoPursuit(p);
+  }
+  function options(seat: number): SeatOptions {
+    const p = players[seat], ask = (kind: 'active' | 'ward' | 'finish' | 'continue' | 'settle' | 'aim') => refusal({ kind, seat });
+    const settle = ask('settle'), finish = ask('finish');
+    return {
+      // 沒有可配的牌才能直接收招，所以收招的答案反過來就是能不能配對。
+      pair: settle === 'pairs-left' ? null : settle ?? 'no-pair',
+      active: ask('active'), ward: ask('ward'), aid: ask('aim'),
+      follow: finish ?? whyNoPursuit(p), finish, continue: ask('continue'), settle,
+    };
+  }
+  function setDriver(p: Seat, auto: boolean) {
+    p.auto = auto; p.aim = '';
     stopThinking(p);
     refresh();
     entries.push({ type: 'control', at: time, change: takeChange(), manual: manualSeats() });
-    return true;
-  }
-  function keepAid() {
-    const waiting = players.filter(p => p.auto && eligible(p));
-    if (phase !== 'play' || pendingAid() || acting() || !waiting.length ||
-        !players.every(p => p.state === 'ready' || waiting.includes(p))) return false;
-    for (const p of waiting) if (eligible(p)) lockIn(p);
-    return true;
   }
   function toggleAim(p: Seat) {
-    if (!canAid(p)) return false;
     p.aim = p.aim ? '' : 'aid';
     refresh();
-    return true;
   }
   function perform(command: Command): boolean {
+    if (refusal(command)) return false;
     switch (command.kind) {
-      case 'next':
-        if (phase !== 'end' || !boss || fallen()) return false;
-        wave++; prepare();
-        return true;
-      case 'retry':
-        if (phase === 'busy' || acting() || settled) return false;
-        prepare(true);
-        return true;
-      case 'keep-aid': return keepAid();
+      case 'next': wave++; prepare(); return true;
+      case 'retry': prepare(true); return true;
+      case 'keep-aid': for (const p of waitingAid()) if (eligible(p)) lockIn(p); return true;
       case 'auto-follow': autoFollow = command.on; return true;
-      case 'takeover': return setDriver(players[command.seat], false);
-      case 'delegate': return setDriver(players[command.seat], true);
     }
     const p = players[command.seat];
-    if (!p || !idle(p)) return false;
-    if (command.kind === 'aim') return toggleAim(p);
-    if (command.kind === 'aid') {
-      const [index, ...extra] = command.indices;
-      if (!canAid(p) || extra.length || !Number.isInteger(index) || index < 0 || index >= p.row.length) return false;
-      if (!p.aim) toggleAim(p);
-      execute(p, 'aid', index);
-      return true;
+    switch (command.kind) {
+      case 'takeover': setDriver(p, false); return true;
+      case 'delegate': setDriver(p, true); return true;
+      case 'aim': toggleAim(p); return true;
+      case 'aid':
+        if (!p.aim) toggleAim(p);
+        execute(p, 'aid', command.indices[0]);
+        return true;
+      case 'active': execute(p, 'active'); return true;
+      case 'ward': return lockIn(p, true);
+      case 'finish': return lockIn(p);
+      case 'pair': execute(p, 'pair', command.indices[0], command.indices[1]); return true;
+      case 'settle': finishAction(p); return true;
     }
-    if (p.auto || p.aim) return false;
-    if (command.kind === 'active') {
-      if (!canCast(p)) return false;
-      execute(p, 'active');
-      return true;
-    }
-    if (command.kind === 'ward') return lockIn(p, true);
-    if (command.kind === 'finish') return canFinish(p) && lockIn(p);
-    if (p.state !== 'free') return false;
-    if (command.kind === 'pair') {
-      const [a, b, ...extra] = command.indices;
-      if (extra.length || p.left < 1 || !mayPair(p, a, b)) return false;
-      execute(p, 'pair', a, b);
-      return true;
-    }
-    if (command.kind === 'settle') {
-      if (hasPair(p)) return false;
-      finishAction(p);
-      return true;
-    }
-    if (command.kind !== 'continue' || !canPursue(p)) return false;
     watch.act?.({ wave, seat: p.id, kind: 'continue', indices: [] });
     p.continuing = true;
     const played = scriptFor(p);
@@ -772,6 +888,35 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     record(p, played, { act: 'continue', indices: [], name: '繼續配對' });
     refresh();
     return true;
+  }
+
+  // ── 預覽 ──
+  // 在複本上真的下一次指令再讀結果，不另寫一套計算。原本的戰況和亂數都不會動到。
+  function preview(from: BattleSnapshot, seat: number, a: number, b: number): PairPreview {
+    const trial = openBattle(setup, from, {}, { supply: { plan: huntWave.plan, deck } });
+    const moves = trial.command({ kind: 'pair', seat, indices: [a, b] }).show.filter(entry => entry.type === 'move');
+    const hits = moves[0].steps.filter(step => step.kind === 'hit');
+    const now = trial.state(), { hand, cards, ...row } = now.rows[seat], { hero, passive } = players[seat];
+    const defender = { ...row, hero, passive, row: cards };
+    const left = hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
+    const loss = now.boss ? Math.min(row.health, outsideDamage(defender)) : 0;
+    return {
+      by: !moves[0].art ? 'same' : hasSurge(players[seat]) ? 'surge' : 'sword',
+      chain: hits.length, removed: hits.reduce((sum, hit) => sum + hit.cards.length, 0), hand,
+      safe: outside(defender) === 0, outside: outside(defender), loss,
+      markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
+      linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
+    };
+  }
+  function previewPair(seat: number, a: number, b: number): PairPreview | null {
+    return refusal({ kind: 'pair', seat, indices: [a, b] }) ? null : preview(snapshot(), seat, a, b);
+  }
+  function previewPartners(seat: number, first: number): PairPartner[] {
+    const partners = (players[seat]?.row ?? []).flatMap((_, index) =>
+      refusal({ kind: 'pair', seat, indices: [first, index] }) ? [] : [index]);
+    if (!partners.length) return [];
+    const from = snapshot();
+    return partners.map(index => ({ index, ...preview(from, seat, first, index) }));
   }
 
   // ── 對外 ──
@@ -803,6 +948,13 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
         resonanceGain: p.resonanceGain, carry: p.damageWave.carry.slice() })),
     };
   }
+  function checkpoint(): string | null {
+    if (settled) return null;
+    return writeCheckpoint({ time, paid, start, rolls, setup: {
+      boss: enemyId, seed: setup.seed, autoFollow, freeControl: !!setup.freeControl,
+      seats: players.map(p => ({ hero: p.hero, weapon: p.weapon, passive: p.passive, style: p.cpuStyle, cpu: p.auto, name: p.name })),
+    } });
+  }
   function snapshot(): BattleSnapshot {
     return structuredClone({
       version: snapshotVersion, setup, autoFollow, time, tasks, lastTask, start, rolls, rolled, drawn: huntWave.drawn,
@@ -815,11 +967,16 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   if (saved) {
     // 牌堆與首領出招由波初狀態重算，再把抽牌與技能抽選推進到存下的位置。
     start = structuredClone(saved.start);
-    openWave();
-    for (let i = 0; i < saved.rolls; i++) huntWave!.skillRoll();
-    huntWave!.restore();
-    for (let i = 0; i < saved.rolled; i++) huntWave!.skillRoll();
-    huntWave!.drawCards(saved.drawn);
+    if (supply) {
+      huntWave = borrowWave(supply, saved.drawn);
+      ({ deck } = supply); action = supply.plan.spell;
+    } else {
+      openWave();
+      for (let i = 0; i < saved.rolls; i++) huntWave!.skillRoll();
+      huntWave!.restore();
+      for (let i = 0; i < saved.rolled; i++) huntWave!.skillRoll();
+      huntWave!.drawCards(saved.drawn);
+    }
     ({ rolls, rolled } = saved);
     const { landed: hits, ...team } = structuredClone(saved.team);
     ({ wave, phase, boss, total, aid, best, bestOpening, flawless, paid, settled, teamHit, roarLoss, brokenBy,
@@ -827,6 +984,14 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     landed = new Map(hits);
     encounter = structuredClone(saved.encounter);
     seen = state();
+  } else if (resume) {
+    start = structuredClone(resume.start);
+    ({ wave } = start); ({ paid } = resume); settled = false;
+    openWave();
+    // 這一波用掉的技能抽選照樣算數，續打才不能拿來重抽下一波。
+    for (let i = 0; i < resume.rolls; i++) huntWave!.skillRoll();
+    ({ rolls } = resume);
+    prepare(true);
   } else {
     wave = 1; boss = healthAtForm(0); best = 0; aid = true; flawless = true; bestOpening = null; paid = 0; settled = false;
     dragonCards = dice.draw(30 * crew);
@@ -860,7 +1025,20 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       return task ? task.at - time : null;
     },
     state,
+    /** 這道指令現在不能用的原因，null 是可以用。command 會不會成立一律和這裡相同。 */
+    refusal,
+    /** 一席現在的每項操作能不能用。主動技只回答能不能用，不透露會抽中哪張牌。 */
+    options,
+    /** 這兩張配下去的結果。不能配就是 null，原因用 refusal 問。 */
+    previewPair,
+    /** 選了第一張之後，每張能配的牌各會打出什麼結果。 */
+    previewPartners,
     snapshot,
+    /**
+     * 這一波開頭的續打文字，交給 resumeBattle。每波開始時存一次，發動主動技後再存一次。打到一半或倒下後呼叫也是回到波初，
+     * 但保留已領的報酬、用掉的技能抽選、目前的操作者與自動追擊設定。已經打贏則是 null。
+     */
+    checkpoint,
     /** 給港口的回報內容。離開戰鬥時用 finish。 */
     report,
   };
@@ -881,4 +1059,13 @@ export function restoreBattle(snapshot: BattleSnapshot, commands: readonly Timed
     battle.command(command);
   }
   return battle;
+}
+
+/** 從續打文字接著打，回到那一波的開頭。opening 是重新開波的演出。文字不能用時傳回原因，不會丟出錯誤。 */
+export function resumeBattle(text: unknown, watch: Watch = {}): { battle: Battle; failure: null } | { battle: null; failure: ResumeFailure } {
+  const point = readCheckpoint(text);
+  if (typeof point === 'string') return { battle: null, failure: point };
+  try {
+    return { battle: openBattle(point.setup, null, watch, { resume: point }), failure: null };
+  } catch { return { battle: null, failure: 'damaged' }; }
 }
