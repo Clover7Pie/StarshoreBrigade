@@ -80,8 +80,13 @@ test('鍵盤也能跳過，不會同時按到別的', async ({ page, site }, inf
   await page.keyboard.press('Enter');
   await expect.poll(() => starring(page)).toBe(true);
   await page.waitForTimeout(450);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control');
+  expect(await starring(page)).toBe(true);
+  // 連按：第一下跳過，後幾下在介面剛回來時不算。
+  await page.evaluate(() => { for (const key of ['Enter', 'ArrowRight', 'Enter', ' ']) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
   expect(await starring(page)).toBe(false);
+  expect(await page.evaluate(() => (window as unknown as { battle: { hand: { picker: { pick: number | null } } } }).battle.hand.picker.pick)).toBeNull();
+  await page.keyboard.press('Escape');
   expect((await log(page)).map(({ kind }) => kind)).toEqual(['active']);
   expect(await page.evaluate(() => document.documentElement.dataset.screen)).toBe('battle');
 });

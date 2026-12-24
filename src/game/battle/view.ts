@@ -29,8 +29,8 @@ const castTime = 900;
 const askTime = 8000;
 /** 離開援護選牌後多久才收下一個操作（毫秒），擋住連點。 */
 const quietTime = 450;
-/** 大招特寫結束後，手指停下多久才收操作（毫秒）。還在連點就繼續等。 */
-const deafTime = 300;
+/** 大招特寫結束後多久才收操作（毫秒）。這段時間又點了，就從最後一下重新等，和按鈕的連點防護一樣久。 */
+const deafTime = 300, tapTime = 600;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
   const { setup, resume } = requestedBattle(), { boss } = setup, crew = setup.seats.length;
@@ -320,7 +320,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
     actors.step(gap);
     // 特寫蓋住畫面時收起介面。跳過的那一下手指放開時，底下的按鈕剛回來，也不能算按到。
-    if (actors.starring) deaf = deafTime; else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0) deaf -= gap; }
+    if (actors.starring) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0) deaf -= gap; }
     if (deaf > 0) explain.rest();
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
@@ -333,9 +333,11 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     keyboard = true;
     // 按著不放會連續送出，確認鍵只認第一下。
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault();
-    if (actors.starring && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (actors.starring || deaf > 0) {
+      // 切視窗、縮放網頁的組合鍵照常，不算跳過。
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault(); event.stopImmediatePropagation();
-      if (['Enter', ' ', 'Escape'].includes(event.key)) actors.hurry();
+      if (['Enter', ' ', 'Escape'].includes(event.key)) { deaf = tapTime; actors.hurry(); }
       return;
     }
     if (event.key === 'Escape') {
@@ -347,7 +349,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     skipCast(); actors.hurry();
     if (rescue.seat !== null ? rescue.key(event) : hand.key(event)) event.preventDefault();
   };
-  const press = () => { idle = 0; keyboard = false; if (deaf > 0) deaf = deafTime; skipCast(); actors.hurry(); };
+  const press = () => { idle = 0; keyboard = false; if (deaf > 0) deaf = tapTime; skipCast(); actors.hurry(); };
   const background = () => { if (document.hidden) hand.abort(); };
 
   return {
