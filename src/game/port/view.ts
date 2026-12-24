@@ -232,7 +232,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       button.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${(cx - w / 2).toFixed(1)}px, ${head.toFixed(1)}px)`;
     }
     if (!speaker) return;
-    const { x, z } = speaker.person.spot, [cx, head] = onScreen(x, tall * .97, z), side = onScreen(x + tall * .19, 0, z)[0] - cx, w = bubble.offsetWidth;
+    const { x, z } = speaker.person.spot, [cx, head] = onScreen(x, tall * .97, z), side = onScreen(x + tall * .3, 0, z)[0] - cx, w = bubble.offsetWidth;
     bubble.style.transform = `translate(${clamp(cx + side, 8, wide - w - 8).toFixed(1)}px, ${clamp(head - 6, 64, high).toFixed(1)}px)`;
   }
 
@@ -242,11 +242,12 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     const ms = Math.min(100, now - last);
     last = now;
     if (stage.paused) return;
-    // 走進建築時人淡出，鏡頭才不會穿過去。
-    const wanted = leaving || mode === 'going' || mode === 'inside' || mode === 'out' ? 0 : 1;
+    // 走進建築時人淡出，鏡頭才不會穿過去；走回來時等鏡頭退到人前面再出現。
+    // 從標題走過來時，要等標題的大立繪離開畫面，才不會同時看到兩個千鳥。
+    const away = leaving || mode === 'going' || mode === 'inside' || mode === 'out', eye = stage.camera.position.z;
     for (const who of people) {
       if (!who.body) continue;
-      const { puppet, standee } = who.body;
+      const { puppet, standee } = who.body, wanted = away || mode === 'coming' && (eye > 12.2 || eye - who.person.spot.z < 6) ? 0 : 1;
       who.seen = stage.calm ? wanted : clamp(who.seen + Math.sign(wanted - who.seen) * ms / 320, 0, 1);
       standee.fade(who.seen);
       standee.root.visible = who.seen > 0;
