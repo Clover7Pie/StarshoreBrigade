@@ -113,9 +113,9 @@ export type Easing = 'lin' | 'io' | 'in' | 'out' | 'in3' | 'inout3' | 'hop';
 export type Key = readonly [time: number, value: number | 'S', easing?: Easing];
 /**
  * 動作送出的時刻：
- * launch 起步、land 到位、hit 揮中、recover 收勢（之後可以接別的動作）、step 腳落地、end 播完。
+ * launch 起步、land 到位、hit 揮中、block 擋到、recover 收勢（之後可以接別的動作）、step 腳落地、end 播完。
  */
-export type Moment = 'launch' | 'land' | 'hit' | 'recover' | 'step' | 'end';
+export type Moment = 'launch' | 'land' | 'hit' | 'block' | 'recover' | 'step' | 'end';
 /** 一個動作。時間單位是秒，指的是自然速度；播放時可以指定總長度，會等比例縮放。 */
 export interface ActionSpec {
   readonly name: string;
@@ -123,6 +123,8 @@ export interface ActionSpec {
   readonly loop?: boolean;
   /** 播完接哪個動作。沒寫就停在最後的姿勢，等下一個指令。 */
   readonly next?: string;
+  /** 從這個動作離開時，至少花多久接到下一個姿勢（毫秒）。姿勢離站姿很遠時才要寫。 */
+  readonly leave?: number;
   /** 呼吸幅度，0～1。 */
   readonly breath?: number;
   readonly keys: Partial<Readonly<Record<Channel, readonly Key[]>>>;

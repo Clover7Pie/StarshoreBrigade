@@ -18,6 +18,8 @@ interface Run {
   readonly action: Action; readonly start: number; readonly rate: number; readonly move: number; readonly base: number;
   /** 接上前一個姿勢用的差值，會慢慢歸零。 */
   readonly gap: Partial<Record<Channel, number>>;
+  /** 前一個動作要求至少花多久接過來（毫秒）。 */
+  readonly leave: number;
   readonly on?: PlayOptions['on'];
   sent: number;
 }
@@ -34,7 +36,7 @@ export class Player {
   private steps = 0;
 
   constructor(readonly skeleton: Skeleton, private readonly otherwise?: (moment: Moment, action: string, ms: number) => void) {
-    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, sent: 0 };
+    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, sent: 0 };
     this.cloth = new Cloth(skeleton, this.posture());
     this.warm();
   }
@@ -64,7 +66,7 @@ export class Player {
     }
     // 腳還留在原地，換成以身體新起點計算。
     gap.nx = (gap.nx ?? 0) + rootN - base; gap.fx = (gap.fx ?? 0) + rootF - base;
-    this.run = { action, start: this.clock, rate: ms ? action.seconds * 1000 / Math.max(1, ms) : 1, move, base, gap, on, sent: 0 };
+    this.run = { action, start: this.clock, rate: ms ? action.seconds * 1000 / Math.max(1, ms) : 1, move, base, gap, leave: this.run.action.spec.leave ?? 0, on, sent: 0 };
   }
 
   /** 推進到某一刻。跳很大一步時，中間的事件還是照順序各送一次。 */
@@ -84,7 +86,7 @@ export class Player {
   /** 立刻回到原點待機，時刻從 0 重新算，衣物也歸位。之後給同樣的時間會得到同樣的樣子。 */
   reset() {
     this.clock = 0;
-    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, sent: 0 };
+    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, leave: 0, sent: 0 };
     this.cloth.reset(this.posture()); this.warm();
   }
 
@@ -113,8 +115,8 @@ export class Player {
 
   /** 某一刻的動作數值，已經和前一個動作接好。 */
   private timing(at = this.clock) {
-    const { action, start, rate, gap, move, base } = this.run, past = Math.max(0, at - start), t = action.clock(past * rate / 1000), pose = action.sample(t);
-    const whole = action.spec.loop ? Infinity : action.seconds * 1000 / rate, left = (span: number) => 1 - smooth(0, Math.min(span, whole / 2), past), k = left(settle);
+    const { action, start, rate, gap, leave, move, base } = this.run, past = Math.max(0, at - start), t = action.clock(past * rate / 1000), pose = action.sample(t);
+    const whole = action.spec.loop ? Infinity : action.seconds * 1000 / rate, left = (span: number) => 1 - smooth(0, Math.min(Math.max(span, leave), whole / 2), past), k = left(settle);
     if (k > 0) for (const name of numeric) if (gap[name] && !still.has(name)) pose[name] += gap[name]! * k;
     // 腳：動作自己會抬腳，就等那一步再移過去；不會抬腳，就小小踏一步。踩在地上時絕不滑動。
     const foot = (x: 'nx' | 'fx', y: 'ny' | 'fy', r: 'nr' | 'fr', flight: Action['flights']['N']) => {
