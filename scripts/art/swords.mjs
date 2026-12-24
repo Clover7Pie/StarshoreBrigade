@@ -22,13 +22,16 @@ const sheet = (file) => { if (!sheets.has(file)) sheets.set(file, clean(load(joi
 const round = (v, n = 2) => +v.toFixed(n);
 const LARGE = 1200, ICON = 128;
 
-/** 切出這把劍，寬度做成 width。shorten 之後的部分橫向乘上倍率，用來把太長的劍身收短而不動到柄和護手。 */
-function cut(im, [x, y, w, h], width, shorten, ss) {
-  const [from, k] = shorten ?? [x + w, 1], head = from - x, long = head + (w - head) * k;
+/**
+ * 切出這把劍，寬度做成 width。shorten 是 [從哪個 x 起, 長度倍率, 厚度倍率]：之後的部分橫向收短，
+ * 細長的劍身可以再以握點為中心加厚；柄和護手都不動。
+ */
+function cut(im, { box: [x, y, w, h], grip, shorten }, width, ss) {
+  const [from, k, tall = 1] = shorten ?? [x + w, 1], head = from - x, long = head + (w - head) * k;
   const step = long / width, height = Math.round(h * width / long / 2) * 2, out = make(width, height), seam = Math.round(head / step);
   const part = crop(im, x, y, w, h);
   drawAffine(out, part, [step, 0, 0, h / height, 0, 0], { ss, box: [0, 0, seam, height] });
-  if (seam < width) drawAffine(out, part, [step / k, 0, 0, h / height, head - head / k, 0], { ss, box: [seam, 0, width, height] });
+  if (seam < width) drawAffine(out, part, [step / k, 0, 0, h / height / tall, head - head / k, (grip[1] - y) * (1 - 1 / tall)], { ss, box: [seam, 0, width, height] });
   return out;
 }
 
@@ -75,12 +78,12 @@ function build(id, W) {
   const im = sheet(W.sheet), [x, y, w, h] = W.box, [gx, gy] = W.grip, s = W.scale, folder = join(root, 'src/assets/swords', id);
   const [from, k] = W.shorten ?? [x + w, 1], along = (px) => (Math.min(px, from) - gx + Math.max(0, px - from) * k) * s;
   mkdirSync(folder, { recursive: true });
-  const full = cut(im, W.box, 800, W.shorten, W.shorten ? 3 : 2);
-  const large = cut(im, W.box, LARGE, undefined, 3);
+  const full = cut(im, W, 800, W.shorten ? 3 : 2);
+  const large = cut(im, { ...W, shorten: undefined }, LARGE, 3);
   const out = {
     // 縮小版要從補過邊色的大版做（和原本的做法一樣），所以先補大版。
     full: ['full.webp', bleedColor(full, 200, 7), 90, 0], small: ['small.webp', half(full), 90, 4],
-    large: ['large.webp', large, 90, 4], icon: ['icon.webp', icon(cut(im, W.box, Math.round((from - x + (x + w - from) * k)), W.shorten, 2), { glow: W.glow, lift: W.lift }), 92, 0],
+    large: ['large.webp', large, 90, 4], icon: ['icon.webp', icon(cut(im, W, Math.round(from - x + (x + w - from) * k), 2), { glow: W.glow, lift: W.lift }), 92, 0],
   };
   const files = {};
   for (const [key, [file, image, quality, bleed]] of Object.entries(out)) {
