@@ -59,12 +59,12 @@
 .port-depart { position: absolute; right: var(--sr); bottom: var(--sb); width: 236px; height: 82px; --slant: 14px; }
 .port-depart::after { animation: port-beat 1.2s ease-in-out infinite alternate; }
 @keyframes port-beat { to { filter: brightness(1.16); } }
-.port-foe { position: absolute; right: 2px; bottom: 50px; z-index: -2; width: 168px; height: 112px; }
+.port-foe { pointer-events: none; position: absolute; right: 2px; bottom: 50px; z-index: -2; width: 168px; height: 112px; }
 .port-foe > * { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; animation: port-peep 1.6s ease-in-out infinite alternate; }
 @keyframes port-peep { to { transform: translateY(-5px); } }
 .port-depart > b { position: absolute; left: 24px; right: 10px; bottom: 27px; text-align: center; white-space: nowrap; font-size: 34px; line-height: 1.1; letter-spacing: .04em; -webkit-text-stroke-width: 7px; }
 .port-depart > .ol { --stroke: var(--go-ink); }
-.port-depart > span.ol { position: absolute; left: 14px; right: 18px; bottom: 9px; text-align: center; font-size: 14px; line-height: 1.2; -webkit-text-stroke-width: 3.5px; }
+.port-depart > span.ol { position: absolute; left: 14px; right: 18px; bottom: 8px; text-align: center; font-size: 15px; line-height: 1.2; -webkit-text-stroke-width: 3.5px; }
 
 /* 說話 */
 .port-say { position: absolute; left: 0; top: 0; z-index: 4; padding: 8px 18px 8px 26px; white-space: nowrap; font-size: 16px; font-weight: 900; animation: port-pop 200ms var(--snap) backwards; transform-origin: 0 60%; pointer-events: none; }
