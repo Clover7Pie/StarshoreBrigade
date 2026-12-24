@@ -17,7 +17,7 @@ import { rehearse } from './rehearsal';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
-import { type Actors, StandIns } from './stand-ins';
+import { type Actors, footGap, StandIns } from './stand-ins';
 
 /** 每格花在預先試算配對的時間（毫秒）。留大半格給畫面。 */
 const thinking = 5;
@@ -151,7 +151,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   el.classList.toggle('alone', crew < 2);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
-  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
+  let form = session.shown.attack.form, staged = form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
+  stage.phase(form, 0);
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
   let askLeft = askTime, asked = false, quiet = 0, aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false;
 
@@ -161,6 +162,8 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
     actors.place(hand.layout, el.clientWidth);
+    // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
+    stage.footing((hand.layout.rail - footGap) / el.clientHeight);
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
@@ -239,7 +242,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     el.classList.toggle('aiding', helping !== null);
     // 打贏了就沒有下一招，也不用再守。
     el.classList.toggle('won', ended && !shown.boss);
-    el.dataset.form = String(form);
+    if (form !== staged) { staged = form; stage.phase(form); }
     el.dataset.state = ended ? 'end' : session.holding('cast') ? 'cast' : book.open ? 'pick' : 'wait';
     find('[data-act=hint]').classList.toggle('call', el.dataset.state === 'pick' && idle > 9000 && pick === null);
   };
