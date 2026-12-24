@@ -1,0 +1,32 @@
+aspect: landscape 3:1
+transparent: true
+refs:
+- refs/sheet-2.png: authority for the design, colors and ornaments of the three swords, NOT for their proportions
+- refs/swords-done.png: three finished swords of the same set: authority for rendering style, true proportions, grip size, layout and how slender a real longsword looks; do not copy their designs
+
+PURPOSE: weapon artwork for the heroine close-up of an original fantasy RPG. A program will cut out each sword and tilt it in perspective, so each sword must be drawn perfectly flat from the side.
+
+TASK: input image 1 shows three swords in a shortened, chubby version. Draw the SAME THREE swords again, in the same order from top to bottom, but as real full-size longswords for an adult, matching the finished set in image 2.
+
+LAYOUT
+- three separate swords, one below the other, each perfectly horizontal, pommel at the left, tip at the right. All have the same total length and fill about 94 percent of the picture width, exactly like image 2. Clear empty space between them, nothing touches or overlaps.
+- Exact orthographic side view of the flat of the blade, no perspective, no tilt. For every sword the pommel, the grip, the middle of the guard and the point of the tip lie on ONE straight horizontal line, also when the blade itself is curved or wavy.
+
+REAL PROPORTIONS (most important)
+- Each sword is 103 cm long: pommel 4 cm, grip 14 cm, guard 5 cm thick, blade 80 cm. So the blade takes about four fifths of the total length and the grip only about one seventh.
+- The blade is about 5 cm wide near the guard: roughly SIXTEEN TIMES longer than wide. Long, slender, elegant. The special outline of a blade (waves, spikes, hooks, plates) is kept but stretched to this slender shape.
+- The guard spans about 18 cm, roughly three and a half times the blade width, and its ornaments grow up and down or toward the blade, never back over the grip. Grip about 3 cm thick, just right for one adult hand, plain wrapped leather, straight and completely visible, without any hand.
+
+THE SWORDS FROM TOP TO BOTTOM
+1. Forest sword: dark green wrapped grip with gold wire, round green crystal pommel in gold, guard of two bone-white antlers with small green leaves, one tiny orange bud and a green diamond gem, slender green blade with glowing yellow-green leaf veins, only slightly wider in the outer half.
+2. Frost sword: navy grip, round ice-blue crystal pommel in silver, guard like a fan of white fox tails with blue tips and a blue diamond gem, straight narrow blade of clear blue faceted ice, a few tiny ice crystals near the tip.
+3. Thunder sword: purple grip, faceted gold pommel, guard like two raised golden and white eagle wings with a golden eagle head in the middle, dark steel blade in the shape of a stretched lightning bolt with two zigzag steps and one bright yellow glowing line that follows them.
+
+DESIGN
+- Keep for each sword exactly the colors, materials, guard shape, pommel, ornaments and glowing lines of input image 1, so that everybody recognises it at once. Refine the details for a larger, more serious weapon: crisp facets, a visible cutting edge, fine engraving. Heavy, sharp, real material, not a toy.
+
+RENDERING STYLE: like input image 2: soft and bright anime, thin colored outlines, two-step cel shading with smooth gradients, soft key light from the upper left, clean highlights.
+
+BACKGROUND: fully transparent with a real alpha channel, clean anti-aliased edges, no glow outside the outline, no shadow, no halo.
+
+AVOID: short, stubby, wide or dagger-like blades, oversized guards, thick grips, tilted swords, hands, scabbards, more or fewer than three swords, text, labels, watermark, border.

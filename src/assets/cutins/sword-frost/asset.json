@@ -1,0 +1,9 @@
+{
+  "id": "cutins/sword-frost",
+  "use": "霜鏡劍，大招特寫用的正常長度平面圖",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":2105,"height":220},"small":{"file":"small.webp","width":1579,"height":165},"layout":{"file":"layout.json"}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 art/characters/chidori/cutin/make.mjs 去劍、配準、裁切後壓縮","record":"art/swords/frost/cutin.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"}
+}

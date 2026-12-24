@@ -1,0 +1,19 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1671 x 941)
+transparent: true
+refs:
+- refs/homura-flat.png: the picture to edit; its plain grey background stands for transparency
+
+PURPOSE: first frame of a short animation: the heroine gathers her strength for an instant before her eyes snap open and she roars. The new picture will be laid exactly on top of input image 1 and only the eyes and the mouth will be used, so everything must line up to the pixel.
+
+EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face outline, the same hair strands, goggles, clothing, apron, belt, pouch and tools, the same line thickness, the same colors and the same light. Keep also the smudge of soot, nose, cheeks, ear and the strands that fall over the forehead.
+
+THE ONLY CHANGES
+- BOTH EYES are fully closed in concentration. Each closed eye is one clean, dark, tapered lash line that curves gently downward and sits where the lower lid is in input image 1, from the same inner corner to the same outer corner, with the same small outer wing. Above it only smooth eyelid skin and one thin crease. No iris, no white of the eye.
+- THE BROWS stay strong and drawn down in the same place.
+- THE MOUTH is closed: one short, firm line with a hint of a confident smile at one corner, at about the middle height of the present mouth, no teeth. Smooth skin where the open mouth was. The chin and jaw outline stay exactly where they are.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, the same cut-out silhouette as in input image 1.
+
+AVOID
+- Any change of pose, crop, scale, position, hair, clothing or color. Half-open eyes, a wink, tears, blush, sad or sleepy look, text, watermark, border, white outline, halo.
