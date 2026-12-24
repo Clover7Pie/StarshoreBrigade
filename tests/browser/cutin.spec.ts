@@ -12,6 +12,10 @@ const endings = (page: Page) => view(page, ({ cutin }) => [...cutin.endings]);
 /** 停在某一刻，等畫面真的畫出來，讀回整張圖的一小塊平均色（畫面比例座標）。 */
 const colors = async (page: Page, ms: number, spots: readonly (readonly [number, number])[]) => {
   await view(page, ({ cutin }, ms) => cutin.seek(ms), ms);
+  return still(page, spots);
+};
+/** 同上，但不動特寫，照現在的樣子讀。 */
+const still = async (page: Page, spots: readonly (readonly [number, number])[]) => {
   await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
   const png = (await page.screenshot()).toString('base64');
   return page.evaluate(async ([png, spots]) => {
@@ -46,6 +50,23 @@ test('還沒叫用就先送進顯示卡，送完藏起來', async ({ page, site 
   await open(page, site + 'chidori&bare&t=0');
   await view(page, ({ cutin }) => cutin.now!.skip());
   await expect.poll(() => view(page, ({ cutin }) => [cutin.now!.ready, cutin.now!.root.visible]), { timeout: 15_000 }).toEqual([true, false]);
+});
+
+test('還沒準備好就跳過，技能名稱不會留在戰場上', async ({ page, site }) => {
+  await settled(page, site + 'chidori&bare&t=900');
+  // 編譯一直沒做完（或失敗）的情形。
+  await view(page, ({ starshore }) => { (starshore as unknown as { stage: { renderer: { compileAsync: unknown } } }).stage.renderer.compileAsync = () => new Promise(() => {}); });
+  await view(page, async ({ cutin }) => cutin.change('chidori', 'crab'));
+  // 技能名稱經過的一整排。
+  const row = Array.from({ length: 40 }, (_, i) => [.03 + i * .01, .22] as const);
+  const shown = await colors(page, 900, row);
+  await view(page, ({ cutin }) => cutin.now!.skip());
+  expect(await view(page, ({ cutin }) => [cutin.now!.ready, cutin.now!.playing])).toEqual([false, false]);
+  const after = await still(page, row);
+  await view(page, ({ cutin }) => { cutin.now!.root.visible = false; });
+  const empty = await still(page, row);
+  expect(shown).not.toEqual(empty);
+  expect(after.map((rgb, i) => Math.max(...rgb.map((c, k) => Math.abs(c - empty[i]![k]!)))).filter(gap => gap > 40)).toEqual([]);
 });
 
 test('亮劍時蓋滿畫面，換劍後劍身換顏色', async ({ page, site }) => {

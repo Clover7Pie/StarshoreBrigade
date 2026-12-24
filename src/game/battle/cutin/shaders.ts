@@ -234,13 +234,13 @@ export const sparkFragment = `
   }`;
 
 export const titleVertex = `
-  attribute vec2 middle; attribute float order; uniform vec2 anchor; uniform float time, start, unit, aspect, white, still; varying vec2 vUv; varying float vShow, vOrder, vX;
+  attribute vec2 middle; attribute float order; uniform vec2 anchor; uniform float time, start, unit, aspect, white, still, shown; varying vec2 vUv; varying float vShow, vOrder, vX;
   void main() {
     vUv = uv; vOrder = order; vX = position.x;
     float k = mix(clamp((time - start - (order > 90. ? .16 : max(0., order) * .045)) / .13, 0., 1.), 1., still), back = 1. + 2.2 * pow(k - 1., 3.) + 1.2 * pow(k - 1., 2.);
     // 每個字從近處砸下來；底下的筆刷從左邊掃出來。
     vec2 p = order < 0. ? vec2(position.x * mix(k, 1., still), position.y) : middle + (position.xy - middle) * mix(2.6, 1., order > 90. ? 1. : back);
-    p.x += p.y * .16; vShow = smoothstep(0., .45, k) * (1. - smoothstep(.35, 1., white));
+    p.x += p.y * .16; vShow = shown * smoothstep(0., .45, k) * (1. - smoothstep(.35, 1., white));
     // 畫面越方，字越小、越貼邊，才不會壓到手和臉。
     float fit = min(1., aspect / 1.95); vec2 spot = vec2(anchor.x * fit - aspect * .5, sign(anchor.y) * (.5 - (.5 - abs(anchor.y)) * fit));
     p = p * unit * fit * (1. + .25 * white) + spot + vec2((time - start) * .03 * (1. - still), 0.);

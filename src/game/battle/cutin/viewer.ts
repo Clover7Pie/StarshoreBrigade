@@ -21,10 +21,12 @@ export async function openCutinViewer({ stage, scope, layer }: ScreenContext): P
     clock.textContent = `${(at / 1000).toFixed(2)} 秒 ${endings.at(-1) ?? ''}`;
   };
   const start = () => { const mine = cutin; if (!mine) return; void mine.play({ title: title() }).then(how => { if (mine === cutin) { endings.push(how); mark(); } }); };
-  const seek = (ms: number) => { playing = false; at = Math.max(0, ms); if (cutin && !cutin.playing) start(); cutin?.seek(at); mark(); };
+  const seek = (ms: number) => { playing = false; at = Math.min((cutin?.seconds ?? Infinity) * 1000, Math.max(0, ms)); if (cutin && !cutin.playing) start(); cutin?.seek(at); mark(); };
   const replay = () => { playing = true; at = 0; start(); };
   const change = async () => {
-    const mine = ++order, next = await loadCutin(scope, who, { sword, calm, title: title() });
+    const mine = ++order, next = await loadCutin(scope, who, { sword, calm, title: title() }).catch(() => null);
+    // 沒載到就留著原本那張，按鈕也跳回來。
+    if (!next && cutin && mine === order) { who = cutin.who.id; sword = cutin.sword.id; mark(); return; }
     if (mine !== order) { next?.dispose(); return; }
     cutin?.dispose(); cutin = next;
     if (cutin) layer.add(cutin.root);
