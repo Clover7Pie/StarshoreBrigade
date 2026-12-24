@@ -237,10 +237,12 @@ export function cutHead(C, sheet) {
     }
     faces.half = H;
   }
-  if (F.tone) for (const im of Object.values(faces)) for (let i = 0; i < im.d.length; i++) if (i % 4 < 3) im.d[i] *= F.tone[i % 4];
+  // 脖子是從同一張頭圖切的，要一起乘，不然下巴底下會有一道色差
+  const toned = (im) => { if (F.tone) for (let i = 0; i < im.d.length; i++) if (i % 4 < 3) im.d[i] *= F.tone[i % 4]; return im; };
+  Object.values(faces).forEach(toned);
   for (const [k, im] of Object.entries(faces)) put('face', k, masked(im, map(b0[2] * b0[3], (i) => 1 - nOut[i])), m, 64);
   {
-    const im = crop(base, ...b0), a = alphaMask(im), n = b0[2] * b0[3];
+    const im = toned(crop(base, ...b0)), a = alphaMask(im), n = b0[2] * b0[3];
     const v = masked(im, nIn);
     bleedColor(v, 200, 30);
     const near = dilate(nIn, b0[2], b0[3], 26);

@@ -12,6 +12,10 @@ import { hairSwing, mover, net } from '../../src/game/puppet/skins';
 import type { HeadLayout, Moment, OutfitLayout, SwordArt } from '../../src/game/puppet/types';
 // @ts-expect-error 素材工具是純 JavaScript，沒有型別
 import { headProblems, outfitProblems, swordProblems } from '../../scripts/art/lib/check.mjs';
+// @ts-expect-error 素材工具是純 JavaScript，沒有型別
+import { cutHead } from '../../scripts/art/lib/cut.mjs';
+// @ts-expect-error 素材工具是純 JavaScript，沒有型別
+import { make } from '../../scripts/art/lib/img.mjs';
 
 const json = <T = any>(file: string): T => JSON.parse(readFileSync(file, 'utf8'));
 const list = (folder: string) => existsSync(folder) ? readdirSync(folder) : [];
@@ -53,6 +57,7 @@ describe('動作資料', () => {
     expect(make({ elbow: [[0, 1]] })).toThrow(/試：沒有「elbow」/);
     expect(make({ n1: [[.5, 1], [.4, 2]] })).toThrow(/n1 的時間沒有遞增/);
     expect(make({ n1: [[0, 1], [1.4, 2]] })).toThrow(/超出動作長度/);
+    expect(() => new Action('試', { name: '試', seconds: 1, keys: {}, moments: [[1.2, 'hit']] })).toThrow(/事件 hit 的時間 1\.2 超出動作長度/);
   });
 });
 
@@ -60,7 +65,7 @@ describe('素材與對位資料', () => {
   it('每份資料都齊全', () => {
     expect(people).toContain('chidori');
     for (const who of people) { const file = `art/characters/${who}/puppet/head.json`; expect(headProblems(file, json(file))).toEqual([]); }
-    for (const { file } of outfitFiles) expect(outfitProblems(file, json(file), template)).toEqual([]);
+    for (const { who, file } of outfitFiles) expect(outfitProblems(file, json(file), template, { rig: json(`art/characters/${who}/puppet/head.json`).rig })).toEqual([]);
     for (const { file } of swordFiles) expect(swordProblems(file, json(file))).toEqual([]);
   });
   it('缺圖、缺數值時說出缺什麼、在哪個檔案', () => {
@@ -71,6 +76,19 @@ describe('素材與對位資料', () => {
     expect(swordProblems('新劍.json', blade)).toEqual([expect.stringMatching(/新劍\.json：缺 grip（握點/), expect.stringMatching(/缺 glow/)]);
     const face = json('art/characters/chidori/puppet/head.json');
     expect(headProblems('頭.json', { ...face, hands: { ...face.hands, grip: undefined } }).join()).toMatch(/頭\.json：hands 缺「grip」/);
+  });
+  it('衣服的圖層名稱打錯時，做素材的時候就擋下來', () => {
+    const { rig } = json('art/characters/homura/puppet/head.json'), suit = json('art/characters/homura/puppet/outfits/smith.json'), at = suit.layers.findIndex(({ slot }: { slot?: string }) => slot && slot !== 'body');
+    const layers = suit.layers.map((layer: object, i: number) => i === at ? { ...layer, slot: 'coatf' } : layer);
+    expect(outfitProblems('新衣.json', { ...suit, layers }, template, { rig })).toEqual([expect.stringMatching(/^新衣\.json：layers 的 slot「coatf」不是骨架裡的圖層/)]);
+  });
+  it('調整臉的顏色時，脖子一起調，下巴底下沒有色差', () => {
+    const sheet = make(200, 200);
+    for (let i = 0; i < sheet.d.length; i++) sheet.d[i] = [200, 160, 140, 255][i % 4]!;
+    const head = { sheet: '頭', hair: [], hands: {}, face: { boxes: { normal: [0, 0, 200, 200] }, fit: [100, 100, 0, 1], tone: [1, 1.1, 1.2], eyes: { tilt: 0, list: [] }, neck: [[60, 120], [140, 120], [140, 190], [60, 190]] } };
+    const cut = cutHead(head, () => sheet) as { slot: string; variant?: string; im: { d: ArrayLike<number> } }[], color = (at: number, slot: string, variant?: string) => { const { d } = cut.find(one => one.slot === slot && one.variant === variant)!.im; return [0, 1, 2].map(i => Math.round(d[at * 4 + i]!)); };
+    expect(color(60 * 200 + 100, 'face', 'normal')).toEqual([200, 176, 168]);
+    expect(color(160 * 200 + 100, 'neck')).toEqual([200, 176, 168]);
   });
   it('成品和資料對得上：每套衣服、每把劍都有做出來', () => {
     for (const { who, id } of outfitFiles) expect(json(`src/assets/characters/${who}-${id}/asset.json`).files.layout.file).toBe('layout.json');
@@ -113,7 +131,8 @@ describe('個性', () => {
   it('有個性也不改總長、每個時刻的時間，動作時間只會往前走', () => {
     for (const action of actions.values()) {
       const { seconds, moments = [], loop } = action.spec;
-      expect(new Player(heavy.skeleton).length).toBe(new Player(plain.skeleton).length);
+      const ends = [heavy, plain].map(({ skeleton }) => { const got: number[] = [], player = new Player(skeleton, (moment, _, at) => { if (moment === 'end') got.push(at); }); player.play(action.id); player.to(action.seconds * 1000 + 50); return got[0]; });
+      if (!loop) { expect(ends[0], action.id).toBeCloseTo(action.seconds * 1000, 6); expect(ends[1], action.id).toBe(ends[0]); }
       expect(paced(action, 0, 1)).toBe(0); expect(paced(action, seconds, 1)).toBeCloseTo(seconds, 9);
       for (const [at, name] of moments) expect(paced(action, at, 1), `${action.id} 的 ${name}`).toBeCloseTo(at, 9);
       if (!loop) for (let t = 0, last = 0; t <= seconds; t += .002) { const now = paced(action, t, 1); expect(now, `${action.id} ${t}`).toBeGreaterThanOrEqual(last - 1e-9); last = now; }
@@ -226,6 +245,12 @@ describe.each(cast)('播放：$who', ({ who, head, skeleton, hair, loose }) => {
     }
     const names = actions.get('guard')!.moments.map(({ name }) => name);
     expect(names).toContain('block'); expect(names).not.toContain('hit');
+  });
+  it('長度給 0 時立刻播完，事件一樣各送一次', () => {
+    const got: Moment[] = [], player = new Player(skeleton);
+    player.play('slash', { ms: 0, on: moment => got.push(moment) });
+    player.advance(2);
+    expect(got).toEqual(['hit', 'recover', 'end']);
   });
   it('在事件裡接下一個動作，跳一大步也從正確的時刻接起', () => {
     const got: string[] = [], player = new Player(skeleton, (moment, action, at) => { if (moment === 'end') got.push(`${action} ${Math.round(at)}`); });

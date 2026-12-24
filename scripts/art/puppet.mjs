@@ -148,7 +148,7 @@ const templateOf = (O) => O.pieces ? { ...T, parts: O.pieces } : T;
 const missingParts = (file, O) => { const list = []; if (O.parts && exists(O.parts)) findParts(sheet(O.parts), templateOf(O), list); return list.map((what) => `${file}：零件圖 ${O.parts} 裡找不到${what}`); };
 
 function fit(who, id) {
-  const file = `art/characters/${who}/puppet/outfits/${id}.json`, O = needs(file, '這套衣服的資料'), bad = [...outfitProblems(file, O, T, { exists, fitting: true }), ...missingParts(file, O)];
+  const file = `art/characters/${who}/puppet/outfits/${id}.json`, O = needs(file, '這套衣服的資料'), bad = [...outfitProblems(file, O, T, { exists, fitting: true, rig: needs(`art/characters/${who}/puppet/head.json`, '這位角色的頭和手').rig }), ...missingParts(file, O)];
   if (bad.length) stop(bad);
   const { fit, score } = fitParts(sheet(O.mother), sheet(O.parts), templateOf(O), O.fit);
   writeFileSync(join(root, file), pretty({ ...O, fit }) + '\n');
@@ -172,7 +172,7 @@ function character(who, only) {
   const ids = readdirSync(join(root, folder, 'outfits')).filter((f) => f.endsWith('.json')).map((f) => basename(f, '.json')).filter((id) => !only || id === only).sort();
   if (!ids.length) stop([`沒有 ${folder}/outfits/${only ?? '<衣服>'}.json（衣服的資料）`]);
   const outfits = ids.map((id) => [id, `${folder}/outfits/${id}.json`, read(`${folder}/outfits/${id}.json`)]);
-  const bad = [...headProblems(headFile, C, exists), ...outfits.flatMap(([, file, O]) => [...outfitProblems(file, O, T, { exists }), ...missingParts(file, O)])];
+  const bad = [...headProblems(headFile, C, exists), ...outfits.flatMap(([, file, O]) => [...outfitProblems(file, O, T, { exists, rig: C.rig }), ...missingParts(file, O)])];
   if (bad.length) stop(bad);
   const head = cutHead(C, sheet), { size, layers } = pack(`characters/${who}`, head, 1024), record = `art/characters/${who}/record.json`;
   register(`characters/${who}`, `${C.name}小人的頭和手`, size, record, {}, { name: C.name, grip: gripOf(C.hands.grip), ...C.rig ? { rig: C.rig } : {}, ...C.props ? { tools: toolsOf(C.props) } : {}, layers });

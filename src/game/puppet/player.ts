@@ -62,7 +62,7 @@ export class Player {
     const action = actions.get(id);
     if (!action) throw Error('沒有這個動作：' + id);
     const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = acted(action, 0, this.skeleton.rig.manner), gap: Run['gap'] = {};
-    const { run } = this, { spec } = run.action, past = this.clock - run.start, rate = ms ? action.seconds * 1000 / Math.max(1, ms) : 1;
+    const { run } = this, { spec } = run.action, past = this.clock - run.start, rate = ms !== undefined ? action.seconds * 1000 / Math.max(1, ms) : 1;
     const unwind = !!spec.unwind || run.unwind && past < Math.max(settle, run.leave);
     // 打到或擋到的那一刻姿勢一定要到位，不能為了慢慢接而錯過。
     const touch = action.moments.find(({ name }) => name === 'hit' || name === 'block')?.at ?? Infinity;

@@ -38,13 +38,13 @@ export function headProblems(file, C, exists = () => true) {
   return list;
 }
 
-/** 一套衣服：`art/characters/<角色>/puppet/outfits/<衣服>.json`。fitting 為真時還沒對位也可以。 */
-export function outfitProblems(file, O, T, { exists = () => true, fitting = false } = {}) {
+/** 一套衣服：`art/characters/<角色>/puppet/outfits/<衣服>.json`。rig 是這位角色 head.json 裡的骨架；fitting 為真時還沒對位也可以。 */
+export function outfitProblems(file, O, T, { exists = () => true, fitting = false, rig } = {}) {
   const { list, need } = book(file);
   need(O.name, '沒有填 name（衣服名字）');
   picture(need, exists, 'mother', '穿好衣服的母圖', O.mother);
   picture(need, exists, 'parts', '零件圖', O.parts);
-  if (O.layers) return layerProblems(O, need, fitting), list;
+  if (O.layers) return layerProblems(O, need, fitting, slotsOf(rig)), list;
   for (const k of ['cuffN', 'guardF', 'collar']) need(O.open?.[k]?.length === 3 && O.open[k].every((p) => numbers(p, 2)), `open 缺「${k}」的三個點（${{ cuffN: '近側袖口', guardF: '遠側護臂口', collar: '領口' }[k]}的左端、右端、最凸點，零件圖座標），開口會看穿`);
   for (const [k, line] of Object.entries(O.cuts ?? {})) need((T.lines[k] || /^coat[NF]$/.test(k)) && line.every((p) => numbers(p, 2)), `cuts 的「${k}」不是樣板裡的切線，或有不完整的點`);
   if (!fitting) for (const [k, t] of Object.entries(T.parts)) if (!t.unused && !t.optional || O.fit?.[k]) need(numbers(O.fit?.[k], 5), `fit 缺「${k}」（${t.what}）的對位值，先跑 fit`);
@@ -52,12 +52,13 @@ export function outfitProblems(file, O, T, { exists = () => true, fitting = fals
 }
 
 /** 用 layers 寫的衣服：每一層的範圍和零件。 */
-function layerProblems(O, need, fitting) {
+function layerProblems(O, need, fitting, slots) {
   const parts = O.pieces ?? {}, known = (k) => need(parts[k], `layers 用到「${k}」，但 pieces 沒有這個零件`);
   for (const [k, t] of Object.entries(parts)) {
     need(t.what && numbers(t.at, 2) && numbers(t.fit, 5), `pieces.${k} 要有 what（中文名）、at（在零件圖上的中心）、fit（對位起點 5 個數字）`);
     if (!fitting) need(numbers(O.fit?.[k], 5), `fit 缺「${k}」（${t.what}）的對位值，先跑 fit`);
   }
+  for (const { slot } of O.layers) if (slot) need(slots.has(slot), `layers 的 slot「${slot}」不是骨架裡的圖層`);
   for (const { slot = '（只遮住）', region, parts: used = [], art } of O.layers) {
     if (region) need(region.length && region.every((line) => line.length >= 3 && line.every((p) => numbers(p, 2))), `layers「${slot}」的 region 要是一組多邊形，每個至少 3 個點`);
     else need(used.length, `layers「${slot}」沒有 region，至少要有一個 parts`);
