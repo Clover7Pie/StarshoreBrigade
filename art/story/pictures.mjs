@@ -1,13 +1,16 @@
 // 序章劇情圖：把「完整的圖」和「拿掉主角的背景」相減，切成背景和前景，鏡頭移動時才有層次。
 // 用法：node art/story/pictures.mjs [圖…]　需要 ImageMagick。原始大圖不進版控。
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bleedColor } from '../../scripts/art/lib/clean.mjs';
 import { blur1, clone, components, crop, load, magick, make, sample, saveWebp } from '../../scripts/art/lib/img.mjs';
 import { mask, shrink } from './shapes.mjs';
 
 const at = path => fileURLToPath(new URL(path, import.meta.url));
-const source = process.env.STORY_SOURCE ?? 'F:/開發資料/StarshoreBrigade/.scratch/anime-overhaul/art-src/story/', pad = 6;
+const root = at('../../'), main = () => dirname(resolve(root, execFileSync('git', ['-C', root, 'rev-parse', '--git-common-dir']).toString().trim()));
+const source = process.env.STORY_SOURCE ?? join(main(), '.scratch/anime-overhaul/art-src/story/'), pad = 6;
 
 /** 背景的顏色：晴天是天藍、粉紫雲、海水；暴風雨是藍紫天空、青色的浪和白沫。 */
 const fair = (r, g, b) => b > r - 3 && r + g + b > 285, storm = (r, g, b) => b - r > 36 && g + b > 100 || Math.min(r, g, b) > 185 && b >= r;

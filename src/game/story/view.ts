@@ -21,12 +21,17 @@ export interface TellOptions {
   readonly seen?: () => void;
 }
 
+export type Ending = 'read' | 'skipped' | 'left';
+/** 前情剛蓋上來時，連點「略過」的第二下不算。 */
+const settleMs = 400;
+
 /** 演一段劇情。`el` 放進畫面，準備好就 `start()`，等 `done`。畫面離開時要 `dispose()`；three 的資源跟著 scope 釋放。 */
 export interface Telling {
   readonly el: HTMLElement;
   readonly teller: Teller;
   readonly portraits: ReadonlyMap<string, Portrait>;
-  readonly done: Promise<'read' | 'skipped'>;
+  /** 看完、略過，或還沒演完就被 `dispose()` 收掉（left）。 */
+  readonly done: Promise<Ending>;
   /** 用到的圖全部載好了。 */
   readonly loaded: Promise<void>;
   start(): void;
@@ -54,7 +59,10 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
     }
   };
   const urgent = first.picture ? [picture(first.picture)] : [...first.cast.keys()].map(person);
-  await Promise.all([...urgent, company()]);
+  const dismiss = () => { boss?.leave(); if (extra) stage.dismiss(extra); if (sleeper) disposeTree(sleeper); };
+  // 有一樣沒載到就全部收掉再報錯。還在載的要等它載完，不然收完才站上去，重試後會有兩隻。
+  const failed = (await Promise.allSettled([...urgent, company()])).find(job => job.status === 'rejected');
+  if (failed) { dismiss(); throw failed.reason; }
   const later = [...shots.filter(id => id !== first.picture).map(picture), ...cast.filter(id => first.picture || !first.cast.has(id)).map(person)].map(job => job.catch(error => console.warn(error)));
   const loaded = Promise.all(later).then(() => {});
 
@@ -66,8 +74,8 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   const part = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
   const box = part('.story-box'), name = part('.story-name'), label = part('.story-name .ol'), said = part('.said'), rest = part('.rest'), auto = part('[data-do=auto]');
 
-  let finish: (how: 'read' | 'skipped') => void = () => {}, told = false, line = -1, phase = '', letters: string[] = [], count = -1, last = 0, request = 0, alive = true;
-  const done = new Promise<'read' | 'skipped'>(resolve => { finish = resolve; });
+  let finish: (how: Ending) => void = () => {}, told = false, line = -1, phase = '', letters: string[] = [], count = -1, last = 0, request = 0, alive = true;
+  const done = new Promise<Ending>(resolve => { finish = resolve; });
   const tell = () => { if (!told) { told = true; seen?.(); } };
 
   const view = (): View => {
@@ -84,7 +92,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
     seenView = view();
   };
 
-  /** 照現在演到的地方擺好畫面。instant 是一開場，已經在場的人不必再走進來。 */
+  /** 照現在演到的地方擺好畫面。instant 是一開場，表情和明暗直接到位；人還是從旁邊走進來。 */
   const compose = (instant = false) => {
     const now = tableau(script, teller.index), over = teller.phase === 'recap' || teller.phase === 'done';
     for (const [id, painting] of paintings) painting.show(!over && id === now.picture);
@@ -124,7 +132,8 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
     const card = html(`<button class="story-recap"><span class="sheet"><span class="plate sheet-title"><span>前情</span></span><span class="story-recap-text"></span><span class="story-recap-go">點一下繼續</span></span></button>`);
     // 一句一行，不會斷在詞的中間。
     card.querySelector('.story-recap-text')!.append(...script.recap.split(/(?<=。)/).map(text => Object.assign(document.createElement('span'), { textContent: text })));
-    card.onclick = tap;
+    const since = performance.now();
+    card.onclick = event => { if (!event.detail || performance.now() - since > settleMs) tap(); };
     el.append(card);
     card.focus({ preventScroll: true });
   };
@@ -169,7 +178,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
 
   const { place } = script;
   if (!bare && place.phase !== undefined) stage.phase(place.phase, 0);
-  if (!bare && place.footing !== undefined) stage.footing(place.footing);
+  const foot = !bare && place.footing !== undefined ? stage.footing(place.footing) : null;
   return {
     el, teller, portraits, done, loaded,
     start() {
@@ -183,12 +192,12 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       alive = false;
       cancelAnimationFrame(request);
       removeEventListener('keydown', key, { capture: true });
-      if (!bare) { stage.home(.4); if (place.footing !== undefined) stage.footing(null); }
-      boss?.leave();
-      if (extra) stage.dismiss(extra);
-      if (sleeper) disposeTree(sleeper);
+      if (!bare) stage.home(.4);
+      if (foot !== null) stage.unfoot(foot);
+      dismiss();
       for (const item of [...portraits.values(), ...paintings.values()]) item.dispose();
       el.remove();
+      finish('left');
     },
   };
 }

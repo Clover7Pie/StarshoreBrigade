@@ -1,11 +1,13 @@
 import type { Page } from '@playwright/test';
+import { statSync } from 'node:fs';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, stats, test } from './story-site';
 
 interface Look { shown: boolean; there: number; figure: { mood: string; light: number; shut: number; now: number }; root: { visible: boolean; children: { geometry: { attributes: { position: { array: Float32Array } } } }[] } }
 type Tale = {
-  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; loaded: Promise<void> };
-  starshore: { stage: { camera: { position: { z: number } }; current: string }; nav: { path: string[]; back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
+  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; loaded: Promise<void>; done: Promise<string> };
+  ending?: string;
+  starshore: { stage: { line: number | null; standees: Set<unknown>; camera: { position: { z: number } }; current: string }; nav: { path: string[]; back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
 };
 const view = <T, A>(page: Page, run: (window: Tale, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
 const story = (page: Page) => page.locator('.story');
@@ -49,6 +51,46 @@ test('略過先看一句前情，再點就離開；略過也算看過', async ({
   await page.locator('.story-recap').click();
   await arrived(page, 'title');
   expect(await seen(page)).toEqual(['prologue']);
+});
+
+test('連點兩下略過，前情還在；隔一下再點才離開', async ({ page, site }) => {
+  await start(page, site + 'prologue');
+  await page.getByRole('button', { name: '略過' }).dblclick();
+  await page.waitForTimeout(500);
+  await phase(page, 'recap');
+  await page.locator('.story-recap').click();
+  await arrived(page, 'title');
+});
+
+test('一段直接接下一段：3D 場景跟著換，返回一次就離開', async ({ page, site }) => {
+  await start(page, site + 'prologue,before-crab,after-crab');
+  const now = () => view(page, w => [w.starshore.stage.current, w.starshore.stage.line, w.starshore.nav.path.join()]), chapter = (id: string) => expect(story(page).last()).toHaveAttribute('data-story', id, { timeout: 25_000 });
+  const over = async () => { await page.keyboard.press('Escape'); await phase(page, 'recap'); await page.keyboard.press('Enter'); };
+  expect(await now()).toEqual(['harbor', null, 'title,story']);
+  await over(); await chapter('before-crab'); await expect(story(page)).toHaveCount(1); await arrived(page, 'story');
+  expect(await now()).toEqual(['reef', .62, 'title,story']);
+  // 同一個場景接著演：前一段收掉時，不能清掉這一段設好的腳底線，也不能留下前一段的巨蟹。
+  await over(); await chapter('after-crab'); await expect(story(page)).toHaveCount(1); await arrived(page, 'story');
+  expect(await now()).toEqual(['reef', .62, 'title,story']);
+  expect(await view(page, w => w.starshore.stage.standees.size)).toBe(1);
+  await page.goBack();
+  await arrived(page, 'title');
+});
+
+test('開場圖沒載到：重試後照演，場上只有一隻巨蟹', async ({ page, site }) => {
+  // 建置後的檔名看不出是誰的圖，用檔案大小認出千鳥。
+  const sizes = ['full', 'small'].map(name => statSync(`src/assets/portraits/chidori/${name}.webp`).size);
+  let broken = 0;
+  await page.route('**/*.webp', async route => {
+    const response = await route.fetch();
+    if (sizes.includes((await response.body()).length) && !broken++) await route.abort(); else await route.fulfill({ response });
+  });
+  await page.goto(site + 'after-crab');
+  await page.getByRole('button', { name: '再試一次' }).click({ timeout: 25_000 });
+  await arrived(page, 'story');
+  expect(broken).toBeGreaterThan(1);
+  expect(await view(page, w => w.starshore.stage.standees.size)).toBe(1);
+  noise = [];
 });
 
 test('重播不會再寫一次存檔', async ({ page, site }) => {
@@ -161,9 +203,12 @@ test('手機直拿時停住，轉回來接著演', async ({ page, site }, info) 
 test('用系統返回中途離開不算看過', async ({ page, site }) => {
   await start(page, site + 'before-crab');
   await tap(page);
+  await view(page, w => { void w.story.done.then(how => { w.ending = how; }); });
   await page.goBack();
   await arrived(page, 'title');
   expect(await seen(page)).toEqual([]);
+  // 等著這段演完的程式也要收到通知，不會永遠卡住。
+  expect(await view(page, w => w.ending)).toBe('left');
 });
 
 test('疊在現有戰場上演：不放巨蟹，也不動鏡頭', async ({ page, site }) => {

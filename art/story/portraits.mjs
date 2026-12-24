@@ -2,14 +2,17 @@
 // 每位角色輸出一張拼圖：去背的半身、六種表情和各自的閉眼版、要另外擺動的零件（例如辮子）。
 // 表情以「一般」為底，只換五官的範圍，所以換表情時瀏海和臉的輪廓一個像素都不動。
 // 對位資料在 portraits/<角色>.json，座標都是定稿圖（1024×1536）的像素；原始大圖不進版控。
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bleedColor } from '../../scripts/art/lib/clean.mjs';
 import { clone, crop, load, magick, make, saveWebp } from '../../scripts/art/lib/img.mjs';
 import { mask, shrink } from './shapes.mjs';
 
 const at = path => fileURLToPath(new URL(path, import.meta.url));
-const finals = process.env.PORTRAIT_SOURCE ?? 'F:/開發資料/StarshoreBrigade/.scratch/anime-overhaul/art-src/characters/final/';
+const root = at('../../'), main = () => dirname(resolve(root, execFileSync('git', ['-C', root, 'rev-parse', '--git-common-dir']).toString().trim()));
+const finals = process.env.PORTRAIT_SOURCE ?? join(main(), '.scratch/anime-overhaul/art-src/characters/final/');
 const moods = ['normal', 'happy', 'angry', 'sad', 'surprised', 'closed'], pad = 8;
 
 const blend = (to, from, m) => { for (let i = 0; i < to.w * to.h; i++) for (let c = 0; c < 3; c++) to.d[i * 4 + c] = to.d[i * 4 + c] + (from.d[i * 4 + c] - to.d[i * 4 + c]) * m[i]; return to; };

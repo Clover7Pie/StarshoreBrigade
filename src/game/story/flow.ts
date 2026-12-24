@@ -44,7 +44,8 @@ export const booked = () => booking;
  */
 export async function openStory(nav: Navigator, id: string, options: StoryOptions = {}) {
   booking = { script: await findStory(id), options };
-  if (options.replace) nav.replace('story'); else nav.open('story');
+  // 上一段演完直接接下一段時，換掉它，不能疊在同一個畫面上。
+  if (options.replace || nav.path.at(-1) === 'story') nav.replace('story'); else nav.open('story');
 }
 
 /**
