@@ -87,6 +87,7 @@ export class Stage {
     body.enter?.(this.renderer);
     body.update?.(this.time, 0, this.camera);
     this.refresh();
+    this.spark();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
     this.slow.restart();
@@ -131,7 +132,13 @@ export class Stage {
   /** 整個畫面閃一下。簡化演出時不閃。 */
   flash(power = .6, seconds = .18, color: string | Color = '#ffffff') {
     if (this.rig.calm || !this.set) return;
-    if (!this.burst) {
+    this.spark();
+    this.burst!.mesh.material.uniforms.color!.value.set(color);
+    Object.assign(this.burst!, { power: Math.min(.85, power), left: seconds, seconds });
+  }
+  /** 準備好閃光用的那一片。換鏡位時就先做，第一次閃才不用等著色器。 */
+  private spark() {
+    if (!this.burst && this.set) {
       const mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
         uniforms: { color: { value: new Color() }, power: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending,
         vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
@@ -139,10 +146,9 @@ export class Stage {
       }));
       mesh.frustumCulled = false; mesh.renderOrder = 100;
       this.burst = { mesh, power: 0, left: 0, seconds: 1 };
+      mesh.visible = false;
       this.set.body.scene.add(mesh);
     }
-    this.burst.mesh.material.uniforms.color!.value.set(color);
-    Object.assign(this.burst, { power: Math.min(.85, power), left: seconds, seconds });
   }
 
   // ── 角色與位置 ──

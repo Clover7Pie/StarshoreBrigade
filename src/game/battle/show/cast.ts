@@ -36,8 +36,8 @@ export interface Actors {
 type Settle = Extract<Entry, { type: 'settle' }>;
 /** 首領蓄力時，規則時間停住的理由。 */
 const striking = 'strike';
-/** 蓄力最多讓人等多久，毫秒。更長的招式會播快一點。 */
-const patience = 1350;
+/** 首領被一刀打中的反應多久，毫秒。照連數分級，越重越久；隊友打的都算輕的。 */
+const flinches = [520, 560, 700, 740, 900] as const;
 /** 沒有指定的時候拿哪把劍，和核心的規定相同。 */
 const plain = 'basic';
 const tints = ['#c4321a', '#1c6fc0', '#a87400', '#6a2fc0'] as const;
@@ -65,10 +65,12 @@ export class Cast implements Actors {
   private readonly contacts = new Map<Step, Contact>();
   /** 每一席最後打中哪裡，追加傷害的數字放那裡。 */
   private readonly last = new Map<number, Contact>();
-  private strike: { readonly entry: Settle; readonly at: number; readonly long: number; readonly rate: number; past: number } | null = null;
+  private strike: { readonly entry: Settle; readonly at: number; readonly long: number; past: number } | null = null;
   private evolving: number | null = null;
   private form = -1;
   private broken = 0;
+  /** 還在演重擊的反應，幾毫秒。 */
+  private reeling = 0;
   private seed = 0;
 
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, private me: number) {
@@ -135,11 +137,11 @@ export class Cast implements Actors {
       for (const seat of seats) this.fighters[seat]!.sweep(this.session.battle.time, step.at);
     }
     if (!loss || life <= 0) return;
-    const long = this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); }), rate = Math.max(1, long / patience);
-    this.strike = { entry, at: loss.at, long, rate, past: 0 };
+    const long = this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); });
+    this.strike = { entry, at: loss.at, long, past: 0 };
     this.session.hold(striking);
   }
-  hurry() { if (this.strike && this.session.holding(striking)) { const { long, at, rate } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time) * rate); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); } }
+  hurry() { if (this.strike && this.session.holding(striking)) { const { long, at } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time)); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); } }
   /** 首領出手，規則時間繼續走；守得住的人舉劍。 */
   private release() {
     const { strike, session } = this;
@@ -163,6 +165,7 @@ export class Cast implements Actors {
     for (const fighter of this.fighters) fighter.update(rule, free);
     this.foe.advance(this.pace(rule, free));
     if (this.broken > 0) this.broken -= free;
+    if (this.reeling > 0) this.reeling -= free;
     for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
     this.contacts.clear();
     const mine = this.fighters[this.me]!;
@@ -172,9 +175,9 @@ export class Cast implements Actors {
   private pace(rule: number, free: number) {
     const { strike } = this;
     if (!strike) return free;
-    const before = strike.past, left = (strike.at - rule) * strike.rate;
+    const before = strike.past, left = strike.at - rule;
     if (this.session.holding(striking)) {
-      strike.past = Math.min(strike.long - left, before + free * strike.rate);
+      strike.past = Math.min(strike.long - left, before + free);
       if (strike.past >= strike.long - left) this.release();
     } else strike.past = strike.long - left;
     if (rule >= strike.at) this.strike = null;
@@ -205,9 +208,10 @@ export class Cast implements Actors {
     burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
     if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.2, .08, sword.light[0]); }
     else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
-    const reel = scattered ? () => { this.broken = 1500; this.foe.play('broken'); } : tier >= 3 && mine && this.broken <= 0 ? () => this.foe.play('hurt') : undefined;
-    if (scattered) this.debris();
-    this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5), this.boss === 'down' ? undefined : reel);
+    if (scattered) { this.broken = 1100; this.foe.play('broken'); this.debris(); }
+    // 每一下都重新反應一次。被震碎趴在地上時不打斷，只看得到殼被打得一縮；隊友的小刀不蓋掉玩家重擊的反應。
+    else if (this.boss !== 'down' && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
+    this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5));
     this.words.damage(points, [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z], { mine, heat: tier, tint: mine ? undefined : this.tint(seat), seat });
   }
   private tell(seat: number, depth: number) { if (seat === this.me) this.words.combo(depth); else { const { head } = this.fighters[seat]!; this.words.tally(depth + ' 連', [head[0] - .3, head[1] - (this.fighters[seat]!.lift ? 0 : .5), head[2]], this.tint(seat), seat); } }

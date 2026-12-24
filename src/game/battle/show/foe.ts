@@ -11,12 +11,19 @@ import { foeSpot } from './spots';
 /** 規則裡的招式代號對應到動作檔。沒列的用同名動作，再沒有就用第一個有命中的動作。 */
 const moves: Readonly<Record<string, string>> = { pincer: 'claws', breaker: 'breaker', surf: 'surf', eddy: 'eddy' };
 
-type Feat = 'enter' | 'hurt' | 'broken' | 'defeat';
+type Feat = 'enter' | 'broken' | 'defeat';
+/** 出招在戰場上的節奏：蓄力、揮下去各幾毫秒。動作檔是照單獨觀賞做的，放進戰鬥要快得多。 */
+const tempos: Readonly<Record<string, readonly [wind: number, swing: number]>> = { claws: [500, 130], surf: [560, 260], eddy: [480, 400], breaker: [780, 250] };
+/** 命中後先停一下看清楚，再加快收招。 */
+const linger = 150, recovery = 1.9;
+/** 被打中的那一格直接從受擊動作的第幾毫秒開始，反應不用等。 */
+const jump = 42;
 /** 場上的首領：有動作的用 `Boss`，還沒畫的用舊版的圖，對外一樣。 */
 export abstract class Foe {
   /** 受擊的位移和抖動，公尺。 */
   private push = 0;
   private speed = 0;
+  private bump = 0;
   private tremble = 0;
   /** 停住幾毫秒：重擊打中時先定格，再開始演受擊。 */
   private still = 0;
@@ -27,6 +34,8 @@ export abstract class Foe {
   protected constructor(public x: number, readonly z: number, protected readonly stage: Stage) {}
 
   abstract play(id: Feat, on?: (moment: string) => void): void;
+  /** 被打中的反應，馬上開始；打中途再被打就重新來一次。ms 是整個反應多久。 */
+  abstract flinch(ms: number): void;
   /** 出招，傳回從開始到打中要幾毫秒（自然速度）。 */
   abstract strike(form: number, on: (moment: string) => void): number;
   /** 直接換成第幾階的樣子。 */
@@ -36,11 +45,13 @@ export abstract class Foe {
   /** 身上的一點，公尺。 */
   abstract where(mark: 'core' | 'face'): readonly [x: number, y: number, z: number];
   protected abstract step(ms: number): void;
-  protected abstract show(shift: number, white: number): void;
+  /** bump 是剛被打中時殼往下一縮的程度，0～1。 */
+  protected abstract show(shift: number, white: number, bump: number): void;
 
   /** 被打中：power 0～1 是往後退多少，hold 是定格幾毫秒，white 是閃白多亮。after 在定格之後做。 */
   jolt(power: number, hold: number, white: number, after?: () => void) {
-    this.speed += power * 9.5; this.tremble = Math.max(this.tremble, power);
+    // 直接推到定位再彈回來，打中的那一格就看得到。
+    this.push = Math.max(this.push, 0) * .5 + power; this.speed = 0; this.bump = Math.min(1, .35 + power * 1.2); this.tremble = Math.max(this.tremble, power);
     if (hold >= this.still) { this.still = hold; this.after = after ?? this.after; }
     this.white = white * (this.stage.calm ? .3 : 1); this.flash = 1;
   }
@@ -50,11 +61,11 @@ export abstract class Foe {
     let left = ms;
     if (this.still > 0) { const used = Math.min(left, this.still); this.still -= used; left -= used; if (this.still <= 0) { const { after } = this; this.after = null; after?.(); } }
     // 往後退再彈回來。時間切小塊，倍速時才不會彈過頭。
-    for (let rest = ms / 1000; rest > 0; rest -= .008) { const d = Math.min(rest, .008); this.speed += (-190 * this.push - 19 * this.speed) * d; this.push += this.speed * d; }
-    this.tremble *= Math.exp(-ms / 90); this.flash = Math.max(0, this.flash - ms / 85);
+    for (let rest = ms / 1000; rest > 0; rest -= .008) { const d = Math.min(rest, .008); this.speed += (-150 * this.push - 21 * this.speed) * d; this.push += this.speed * d; }
+    this.tremble *= Math.exp(-ms / 90); this.bump *= Math.exp(-ms / 75); this.flash = Math.max(0, this.flash - ms / 85);
     if (left > 0) this.step(left);
     const shake = this.stage.calm ? 0 : this.tremble * .16 * Math.sin(this.clock * .13);
-    this.show(this.push + shake, this.white * this.flash ** 1.6);
+    this.show(this.push + shake, this.white * this.flash ** 1.6, this.bump);
   }
 }
 
@@ -64,23 +75,39 @@ class Beast extends Foe {
     super(x, foeSpot.z, stage);
     this.standee = boss.join(stage, { x, z: foeSpot.z, height: foeSpot.height });
   }
-  play(id: Feat, on?: (moment: string) => void) { if (this.boss.player.motions.has(id)) this.boss.play(id, { on }); }
+  /** 正在出的招：過了幾毫秒、動作時間走到哪裡、每個時刻各走多快。 */
+  private swing: { readonly id: string; past: number; at: number; readonly wind: readonly [wall: number, own: number]; readonly hit: readonly [wall: number, own: number] } | null = null;
+  play(id: Feat, on?: (moment: string) => void) { this.swing = null; if (this.boss.player.motions.has(id)) this.boss.play(id, { on, ms: id === 'broken' ? this.boss.player.motions.get(id)!.seconds * 620 : undefined }); }
+  flinch(ms: number) { this.swing = null; if (this.boss.player.motions.has('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
   strike(form: number, on: (moment: string) => void) {
     const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, name = [moves[id], id].find(name => name && motions.has(name)) ?? [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
+    const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), [wind, swing] = tempos[name] ?? [520, 150];
     this.boss.play(name, { on });
-    return motions.get(name)!.touch * 1000;
+    this.swing = { id: name, past: 0, at: 0, wind: [wind, launch], hit: [wind + swing, hit] };
+    return wind + swing;
   }
   form(to: number) { this.boss.form(to); }
   evolve(to: number, burst: () => void) {
+    this.swing = null;
     if (!this.boss.player.motions.has(`evolve-${to + 1}`)) { this.boss.form(to, 600); burst(); return; }
     this.boss.evolve(to, { on: moment => { if (moment === 'launch') burst(); } });
   }
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
-  protected step(ms: number) { this.boss.advance(ms); }
+  protected step(ms: number) {
+    const { swing } = this;
+    if (!swing) { this.boss.advance(ms); return; }
+    const { wind: [w, a], hit: [h, b] } = swing, now = swing.past += ms;
+    const at = now < w ? a * now / w : now < h ? a + (b - a) * (now - w) / (h - w) : b + Math.min(linger, now - h) + Math.max(0, now - h - linger) * recovery;
+    const own = at - swing.at;
+    swing.at = at;
+    this.boss.advance(own);
+    if (this.boss.player.action !== swing.id) this.swing = null;
+  }
   // 首領本體登記在畫面的 scope，會一起收掉。
   dispose() { this.boss.leave(); }
   private at = NaN;
-  protected show(shift: number, white: number) {
+  protected show(shift: number, white: number, bump: number) {
+    this.squash(bump);
     const x = Math.round((this.x + shift) * 1e3) / 1e3;
     // 換位置要重畫整隻，沒動就不換。
     if (x !== this.at) { this.at = x; this.boss.move(x); }
@@ -88,6 +115,16 @@ class Beast extends Foe {
     this.lit = white > 0;
   }
   private lit = false;
+  private base: readonly [x: number, y: number] | null = null;
+  /** 整隻被壓扁一下、往後仰，腳底不動。疊在任何動作上，趴著被打也看得到反應。 */
+  private squash(bump: number) {
+    const { root } = this.boss, k = bump < .02 ? 0 : bump;
+    if (!k && !this.base) return;
+    this.base ??= [root.scale.x, root.scale.y];
+    root.scale.x = this.base[0] * (1 + .035 * k); root.scale.y = this.base[1] * (1 - .06 * k); root.rotation.z = -.035 * k;
+    if (!k) this.base = null;
+    this.at = NaN;
+  }
 }
 
 /** 還沒有動作的首領：舊版的四張圖，整張移動。 */
@@ -96,8 +133,9 @@ class Sketch extends Foe {
   private act: { readonly id: string; readonly long: number; readonly hit: number; past: number; readonly on?: (moment: string) => void; sent: boolean } | null = null;
   private gone = 0;
   constructor(private readonly forms: readonly Standee[], stage: Stage, x: number) { super(x, foeSpot.z, stage); this.form(0); }
-  play(id: Feat, on?: (moment: string) => void) { this.act = { id, long: { enter: 700, hurt: 320, broken: 900, defeat: 1600 }[id], hit: id === 'enter' ? 350 : Infinity, past: 0, on: id === 'enter' ? () => on?.('land') : on, sent: false }; }
-  strike(_: number, on: (moment: string) => void) { this.act = { id: 'strike', long: 1500, hit: 760, past: 0, on, sent: false }; return 760; }
+  play(id: Feat, on?: (moment: string) => void) { this.act = { id, long: { enter: 700, broken: 900, defeat: 1600 }[id], hit: id === 'enter' ? 350 : Infinity, past: 0, on: id === 'enter' ? () => on?.('land') : on, sent: false }; }
+  flinch() { /* 位移、抖動和閃白就是反應 */ }
+  strike(_: number, on: (moment: string) => void) { this.act = { id: 'strike', long: 1200, hit: 640, past: 0, on, sent: false }; return 640; }
   form(to: number) { this.now = to; this.forms.forEach((standee, i) => { standee.root.visible = i === to; }); }
   evolve(to: number, burst: () => void) { this.form(to); this.act = { id: 'broken', long: 900, hit: Infinity, past: 0, sent: false }; this.jolt(.2, 0, 1); burst(); }
   where(mark: 'core' | 'face') { return [this.x, mark === 'core' ? 2.4 : 1.8, this.z] as const; }
