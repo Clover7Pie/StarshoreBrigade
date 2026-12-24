@@ -1,7 +1,7 @@
 import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import { sets } from '../shell/catalog';
 import { Air } from './air';
-import { below, type Level, type Quality, sharpness, SlowWatch } from './quality';
+import { below, type Level, levels, type Quality, sharpness, SlowWatch } from './quality';
 import { disposeTree, ResourceScope } from './resources';
 import { type Push, Rig } from './rig';
 import { Standee, type StandeeSpec } from './standee';
@@ -26,6 +26,7 @@ export class Stage {
   private plain: Air | null = null;
   private wanted: Quality = 'auto';
   private grade: Level = 'high';
+  private readonly downgrades = new Set<(level: Level) => void>();
   private base: Shot | null = null;
   /** 角色腳底（z=0）要落在畫面多高，0 是上緣。null 是照鏡位原本的構圖。 */
   private line: number | null = null;
@@ -64,6 +65,8 @@ export class Stage {
   set quality(to: Quality) { this.wanted = to; this.grade = to === 'auto' ? 'high' : to; this.tune(); }
   /** 現在實際用的那一級。 */
   get level() { return this.grade; }
+  /** 太慢而自動降級時呼叫。回傳取消用的函式。 */
+  onDowngrade(listener: (level: Level) => void): () => void { this.downgrades.add(listener); return () => { this.downgrades.delete(listener); }; }
 
   /** 換上場景：先釋放舊的再載新的，手機記憶體不會同時裝兩份。同場景不動作。 */
   async prepare(id: string, loaded?: (asset: string) => void) {
@@ -88,6 +91,7 @@ export class Stage {
     body.update?.(this.time, 0, this.camera);
     this.refresh();
     this.spark();
+    this.warm();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
     this.slow.restart();
@@ -253,6 +257,15 @@ export class Stage {
     this.set?.body.tune?.(this.grade, this.rig.calm);
   }
 
+  /** 其他畫質要用的著色器先交給顯示卡在背景編好，換畫質的那一格才不會卡住。 */
+  private warm() {
+    const { body } = this.set!;
+    if (!body.tune) return;
+    // 同一格裡換過去又換回來，畫面上看不到；編好的程式會留在材質身上。
+    for (const level of levels) if (level !== this.grade) { body.tune(level, this.rig.calm); this.renderer.compile(body.scene, this.camera); }
+    body.tune(this.grade, this.rig.calm);
+  }
+
   private endFlash() { if (this.burst) { this.burst.left = 0; this.burst.mesh.visible = false; } }
 
   private resize() {
@@ -281,7 +294,11 @@ export class Stage {
     if (this.frames.length > 240) this.frames.shift();
     for (const run of [...this.before]) run(delta * 1000);
     if (!this.set) return;
-    if (this.wanted === 'auto' && this.grade !== 'low' && this.slow.feed(gap)) { this.grade = below(this.grade); this.tune(); }
+    if (this.wanted === 'auto' && this.grade !== 'low' && this.slow.feed(gap)) {
+      this.grade = below(this.grade);
+      this.tune();
+      for (const listener of this.downgrades) listener(this.grade);
+    }
     const moving = this.rig.step(delta, this.set.body.sway);
     this.time += moving;
     if (this.walk) this.step(moving); else this.settle();

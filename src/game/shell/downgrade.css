@@ -1,0 +1,8 @@
+/* 降畫質提示：只有自己佔的那一小塊能點，其餘照常操作。 */
+.slow-note { position: absolute; z-index: 65; left: 50%; top: calc(var(--st) + 52px); translate: -50% 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: auto; animation: slow-in var(--slow) var(--snap); }
+.slow-note button.plate { min-height: 46px; }
+.slow-note .note { padding: 7px 14px; }
+.slow-note .plate-row { padding: 0 14px; }
+@keyframes slow-in { from { opacity: 0; translate: -50% -14px; } }
+/* 很窄的手機上，上方那一帶有首領的招式牌，往下讓一格。 */
+@media (max-width: 700px) { .slow-note { top: calc(var(--st) + 98px); } }

@@ -22,7 +22,7 @@ export function assetUrl(entry: AssetEntry, size: 'full' | 'small' | 'large' | '
  * `shell/placeholder` 是還沒做的畫面，正式版一出現就自動讓位。
  */
 export const screens = collect('畫面', import.meta.glob<ScreenDef>(
-  ['../screens/*/screen.ts', '../*/screen.ts', './placeholder/*/screen.ts'], { eager: true, import: 'default' }));
+  ['../screens/*/screen.ts', '../screens/*/*/screen.ts', '../*/screen.ts', './placeholder/*/screen.ts'], { eager: true, import: 'default' }));
 
 /** 3D 場景：`src/game/stage/sets/<代號>/set.ts`，或跟著畫面放在 `src/game/<代號>/set.ts`。進場時才載入程式。 */
 export const sets = collectLazy(import.meta.glob<StageSetDef>(
