@@ -67,7 +67,6 @@ export default {
     const prints: Print[] = [...Object.values(buildings), ...props].filter(({ id }) => id !== 'dock').map(({ x, z, wide, id }) => ({ x, z: z + .1, wide: wide * (id ? 1.04 : 1.1), deep: id ? .75 : .4, kind: 'foot' }));
     for (const { on, size, at } of lights) if (on !== ship && on.id !== 'dock') prints.push({ x: spotOn(on, ...at)[0], z: on.z + 1.2, wide: size * 3.2, deep: size * 1.3, kind: 'light' });
     const lit = Object.fromEntries(buildingIds.map(id => [id, 0])) as Record<typeof buildingIds[number], number>;
-    let calm = false;
     return {
       scene, air, sway: .05,
       room: { side: 1.2, up: .4, down: .3, near: 2.5 },
@@ -107,11 +106,10 @@ export default {
       },
       /** 天色：0 晴朗、1 黃昏、2 陰天、3 黑日、4 放晴。 */
       phase(form: number, seconds: number) { mood.turn(moods[MathUtils.clamp(Math.round(form), 0, moods.length - 1)]!, seconds); },
-      tune(level: Level, still: boolean) {
-        calm = still;
+      tune(level: Level) {
         drops.geometry.setDrawRange(0, { high: Infinity, mid: 900, low: 480 }[level]);
       },
-      leave() { pointed.at = null; void calm; },
+      leave() { pointed.at = null; },
     };
   },
 } satisfies StageSetDef;
