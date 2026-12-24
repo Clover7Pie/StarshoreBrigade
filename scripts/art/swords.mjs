@@ -32,7 +32,12 @@ function cut(im, { box: [x, y, w, h], grip, shorten }, width, ss) {
   const step = long / width, height = Math.round(h * width / long / 2) * 2, out = make(width, height), seam = Math.round(head / step);
   const part = crop(im, x, y, w, h);
   drawAffine(out, part, [step, 0, 0, h / height, 0, 0], { ss, box: [0, 0, seam, height] });
-  if (seam < width) drawAffine(out, part, [step / k, 0, 0, h / height / tall, head - head / k, (grip[1] - y) * (1 - 1 / tall)], { ss, box: [seam, 0, width, height] });
+  // 厚度一欄一欄慢慢加上去，接縫才不會出現斷差。
+  const ramp = width / 8;
+  for (let u = seam; u < width; u = tall === 1 ? width : u + 1) {
+    const r = Math.min(1, (u + .5 - seam) / ramp), t = 1 + (tall - 1) * r * r * (3 - 2 * r);
+    drawAffine(out, part, [step / k, 0, 0, h / height / t, head - head / k, (grip[1] - y) * (1 - 1 / t)], { ss, box: [u, 0, tall === 1 ? width : u + 1, height] });
+  }
   return out;
 }
 
