@@ -7,11 +7,11 @@ import { loadSword, swordIds } from '../../puppet/load';
 import type { SwordArt } from '../../puppet/types';
 import { bosses, elements, heroes } from '../facts';
 import type { BattleSession, Cue, Move } from '../session';
-import { blowsOf, forceOf, tierOf } from './choreo';
+import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
-import { burst, forces, ribbonsFor, streak } from './impact';
+import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
 import { ascend, finish, type News, opening, type Troupe } from './scenes';
 import { Special } from './special';
@@ -51,9 +51,11 @@ type Settle = Extract<Entry, { type: 'settle' }>;
 /** 首領蓄力時，規則時間停住的理由。 */
 const striking = 'strike';
 /** 首領被一刀打中的反應多久，毫秒。照連數分級，越重越久；隊友打的都算輕的。 */
-const flinches = [520, 560, 700, 740, 900] as const;
+const flinches = [520, 560, 700, 740, 900, 900, 940, 980] as const;
 /** 玩家那位至少要往前衝幾公尺。 */
 const leap = 1.35;
+/** 最後一刀之後站多久才退回去，毫秒，照連數分級。 */
+const rests = [200, 210, 270, 270, 380, 390, 400, 420] as const;
 /** 沒有指定的時候拿哪把劍，和核心的規定相同。 */
 const plain = 'basic';
 const tints = ['#c4321a', '#1c6fc0', '#a87400', '#6a2fc0'] as const;
@@ -163,7 +165,7 @@ export class Cast implements Actors {
     if (!blows.length) return;
     const from = [fighter.x, fighter.lift, fighter.z] as const, away = Math.abs(fighter.x - fighter.front) > .4;
     fighter.attack(entry.at, blows, {
-      struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat([200, 210, 270, 270, 380][tierOf(blows[n]!.depth) - 1]!); },
+      struck: (n, contact) => { this.contacts.set(entry.steps[blows[n]!.step]!, contact); if (n === blows.length - 1) fighter.retreat(rests[tierOf(blows[n]!.depth) - 1]!); },
       look: n => ribbonsFor(tierOf(blows[n]!.depth), fighter.sword, mine),
     });
     if (away) streak(this.effects, fighter.sword, from, [fighter.front, fighter.perch.lift, fighter.perch.z], mine);
@@ -252,8 +254,9 @@ export class Cast implements Actors {
   private play(entry: Move | Settle, step: Step) {
     if (this.boss === 'down') return;
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.marks.get(seat) ?? this.face();
-    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null); if (step.depth && seat === this.me) this.words.combo(step.depth); }
-    if (step.kind === 'pursuit') { this.hit(seat, 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.words.combo(step.depth); }
+    // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
+    if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
@@ -269,17 +272,19 @@ export class Cast implements Actors {
     if (step === this.last) this.fall(step, seat, contact);
   }
 
-  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null) {
+  private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null, crown = false) {
     const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
     this.marks.set(seat, contact);
-    burst(this.effects, this.stage, tier, sword, contact, { mine, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
-    if (mine && tier === 5) { this.effects.hush(1, 300, this.stage.screen(contact.x, contact.y, contact.z), '#ffffff'); this.stage.flash(.2, .08, sword.light[0]); }
+    burst(this.effects, this.stage, tier, sword, contact, { mine, crown, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
+    // 五連以上連著打，只有收尾那一下整個壓暗、閃光，中間幾刀壓一半，人一直看得到。
+    if (mine && crown) { this.effects.hush(1, 320 + (tier - 5) * 40, this.stage.screen(contact.x, contact.y, contact.z), tier === 5 ? '#ffffff' : heats[tier]!); this.stage.flash(.2, .08, sword.light[0]); }
+    else if (mine && tier >= 5) this.effects.hush(.5 + (tier - 5) * .06, 200, this.stage.screen(contact.x, contact.y, contact.z), heats[tier]!);
     else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
     if (scattered) { this.broken = 1100; this.foe.shatter(); this.debris(); }
     // 每一下都重新反應一次。被震碎趴在地上時不打斷，只看得到殼被打得一縮；隊友的小刀不蓋掉玩家重擊的反應。
     // 首領正在出招時也不打斷，只有位移、抖動和閃白，不然那一下就揮不下來。
     else if (!this.strike?.begun && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
-    this.foe.jolt(knock * k, !this.strike?.begun ? hold * k : 0, white * (mine ? 1 : .5));
+    this.foe.jolt(knock * k, !this.strike?.begun ? (hold + (crown ? crownHold : 0)) * k : 0, white * (mine ? 1 : .5));
     const at = [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z] as const;
     // 援護斬的傷害算玩家的大字，連數還是寫在動手的人旁邊。
     if (mine) { this.words.damage(points, at, tier); if (label && seat !== this.me) this.words.mate(seat, label, 0, at, this.tint(seat)); }

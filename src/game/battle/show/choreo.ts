@@ -2,12 +2,12 @@
 import { actions } from '../../puppet/actions';
 import type { Entry } from '../../core';
 
-/** 連數分五級，五連以上都是最高級。 */
-export type Tier = 1 | 2 | 3 | 4 | 5;
-export const tierOf = (depth: number) => Math.min(5, Math.max(1, Math.round(depth))) as Tier;
+/** 連數分八級，八連以上都是最高級。五連以後很少打得到，每多一連都要看得出還在往上。 */
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const tierOf = (depth: number) => Math.min(8, Math.max(1, Math.round(depth))) as Tier;
 
 /** 規則時間的第 at 毫秒打中。 */
-export interface Blow { readonly at: number; readonly depth: number }
+export interface Blow { readonly at: number; readonly depth: number; /** 五連以上的收尾：整串裡最重的一下。 */ readonly crown?: boolean }
 
 /** 一刀怎麼揮：哪個動作、命中前要看清楚的那一段有多長（毫秒，自然速度）、跳多高（公尺）、命中後停多久才接下一刀。 */
 export interface Swing { readonly id: string; readonly lead: number; readonly hop: number; readonly rest: number }
@@ -57,7 +57,7 @@ export function windup(id: string, lead: number): (done: number) => number {
 export function choreograph(start: number, blows: readonly Blow[], away: boolean): Beat[] {
   const beats: Beat[] = [];
   let at = start, before: Swing | null = null;
-  blows.forEach(({ at: hit, depth }, i) => {
+  blows.forEach(({ at: hit, depth, crown }, i) => {
     if (before) {
       // 前一刀的停頓和收勢，留至少一半時間給下一刀。
       const to = Math.max(at, Math.min(at + before.rest, at + (hit - at) * .5)), from = at, base = hitOf(before.id);
@@ -69,7 +69,8 @@ export function choreograph(start: number, blows: readonly Blow[], away: boolean
       beats.push({ from, to, play: 'dash', rush: true, clock: done => done < .12 ? 200 * done / .12 : 200 + 128 * (done - .12) / .88 });
       at = to;
     }
-    const wanted = swingFor(depth), swing = wanted.hop && hit - at < leapTime ? swings[1]! : wanted, { id, lead, hop } = swing;
+    // 收尾一定是跳起來的重劈，不照輪流的順序。
+    const wanted = crown ? swings[4]! : swingFor(depth), swing = wanted.hop && hit - at < leapTime ? swings[1]! : wanted, { id, lead, hop } = swing;
     beats.push({ from: Math.min(at, hit), to: hit, play: id, blow: i, hop: hit - at > instant ? hop : 0, clock: windup(id, lead) });
     at = hit; before = swing;
   });
@@ -79,12 +80,20 @@ export function choreograph(start: number, blows: readonly Blow[], away: boolean
 /** 主動技的那一刀不算連數（0 連），力道和四連一樣。 */
 export const forceOf = (depth: number) => depth || 4;
 
+/** 五連以上的那一串，收尾的是哪一步。沒有就是 -1。追擊接在後面，不算收尾。 */
+export function crownOf(entry: Entry): number {
+  if (entry.type !== 'move') return -1;
+  const last = entry.steps.reduce((found, step, i) => step.kind === 'hit' ? i : found, -1), step = entry.steps[last];
+  return step?.kind === 'hit' && step.depth >= 5 ? last : -1;
+}
+
 /** 這一次行動裡，誰在什麼時候打中首領。不是揮劍打中的（放火、護盾）傳回空的。 */
 export function blowsOf(entry: Extract<Entry, { type: 'move' }>): (Blow & { readonly step: number })[] {
   const blows: (Blow & { step: number })[] = [];
+  const crown = crownOf(entry);
   let depth = 0;
   entry.steps.forEach((step, i) => {
-    if (step.kind === 'hit') blows.push({ at: step.at + step.impact, depth: depth = forceOf(step.depth), step: i });
+    if (step.kind === 'hit') blows.push({ at: step.at + step.impact, depth: depth = forceOf(step.depth), step: i, ...i === crown ? { crown: true } : {} });
     // 追擊接在連消後面，至少有三連的力道。
     else if (step.kind === 'pursuit') blows.push({ at: step.at, depth: Math.max(3, Math.min(5, depth + 1)), step: i });
     else if (step.kind === 'flames') blows.push({ at: step.at, depth: 4, step: i });

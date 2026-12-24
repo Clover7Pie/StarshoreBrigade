@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createBattle, type Battle, type BattleSetup, type Entry } from '../../src/game/core';
-import { blowsOf, choreograph, forceOf, hitOf, rushTime, swingFor, tierOf } from '../../src/game/battle/show/choreo';
-import { forces, ribbonsFor } from '../../src/game/battle/show/impact';
+import { blowsOf, choreograph, crownOf, forceOf, hitOf, rushTime, swingFor, tierOf } from '../../src/game/battle/show/choreo';
+import { forces, heats, ribbonsFor } from '../../src/game/battle/show/impact';
 import { Fighter } from '../../src/game/battle/show/fighter';
 import type { Body } from '../../src/game/battle/show/flat';
 import { type Perch, perches, type Station, stations } from '../../src/game/battle/show/spots';
@@ -71,23 +71,39 @@ describe('揮劍配合規則時間', () => {
   });
 });
 
-test('一連比一連更用力，三連是明顯的分水嶺，五連以上都是最高級', () => {
+test('一連比一連更用力，三連是明顯的分水嶺；五連以上還在往上，八連是最高級', () => {
   const rising = ['reach', 'life', 'sparks', 'shards', 'star', 'cut', 'shake', 'knock', 'white'] as const;
   for (const key of rising) for (const tier of [2, 3, 4, 5] as const) expect(forces[tier][key], `${key} 第 ${tier} 級`).toBeGreaterThan(forces[(tier - 1) as 1][key]);
   expect(forces[2].push).toBe(0);
   expect(forces[3].push).toBeGreaterThan(0);
   expect(forces[3].shake).toBeGreaterThan(forces[2].shake * 2);
-  expect([1, 2, 3, 4, 5, 6, 9, 14].map(tierOf)).toEqual([1, 2, 3, 4, 5, 5, 5, 5]);
+  for (const key of ['cut', 'push', 'shake', 'knock', 'sparks'] as const) for (const tier of [6, 7, 8] as const) expect(forces[tier][key], `${key} 第 ${tier} 級`).toBeGreaterThan(forces[(tier - 1) as 5][key]);
+  expect(new Set([5, 6, 7, 8].map(tier => heats[tier as 5])).size).toBe(4);
+  // 劍光和閃白到五連為止，再大人就看不到了。
+  for (const tier of [6, 7, 8] as const) { expect(forces[tier].reach).toBe(forces[5].reach); expect(forces[tier].white).toBeLessThanOrEqual(forces[5].white); }
+  expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(tierOf)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 8]);
 });
 
 test('隊友的劍光比玩家自己的小、層數少', () => {
   const sword = { light: ['#ffffff', '#8888ff', '#0000ff'], glow: '#88f' } as unknown as SwordArt;
-  for (const tier of [1, 2, 3, 4, 5] as const) {
+  for (const tier of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
     const mine = ribbonsFor(tier, sword, true), other = ribbonsFor(tier, sword, false);
     expect(other).toHaveLength(1);
     expect(mine.length).toBeGreaterThanOrEqual(other.length);
     expect(Math.max(...other.map(({ reach }) => reach))).toBeLessThan(Math.max(...mine.map(({ reach }) => reach)));
   }
+});
+
+test('五連以上只有最後一下是收尾，用跳起來的重劈；追擊不算', () => {
+  const chain = (n: number) => ({ type: 'move', at: 0, steps: [...Array.from({ length: n }, (_, i) => ({ kind: 'hit', at: i * 300, impact: 138, depth: i + 1 })), { kind: 'pursuit', at: n * 300 }] }) as unknown as Move;
+  expect([3, 4, 5, 6, 8].map(n => crownOf(chain(n)))).toEqual([-1, -1, 4, 5, 7]);
+  for (const n of [5, 6, 7, 8]) {
+    const blows = blowsOf(chain(n));
+    expect(blows.map(({ crown }) => !!crown)).toEqual([...Array.from({ length: n }, (_, i) => i === n - 1), false]);
+    const beat = choreograph(0, blows, true).find(({ blow }) => blow === n - 1)!;
+    expect(beat.play).toBe('heavy'); expect(beat.hop).toBeGreaterThan(1);
+  }
+  expect(blowsOf(chain(4)).some(({ crown }) => crown)).toBe(false);
 });
 
 describe('站位', () => {

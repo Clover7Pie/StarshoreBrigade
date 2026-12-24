@@ -69,8 +69,8 @@ export class Words {
   /** 玩家自己的連數，一次只有一個。 */
   combo(depth: number) {
     this.fx.querySelectorAll<HTMLElement>('.combo-pop, .shout, .extra').forEach(el => this.drop(el));
-    const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 5)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), half = (depth >= 5 ? 150 : 110) * this.scale;
-    this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 : 105) * this.scale, .26 * this.wide + half, this.ground]);
+    const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 8)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), more = Math.min(3, Math.max(0, depth - 5)), half = (depth >= 5 ? 150 + more * 16 : 110) * this.scale;
+    this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 + more * 14 : 105) * this.scale, .26 * this.wide + half, this.ground]);
   }
   /** 玩家自己的傷害。more 是附加的傷害，前一個數字留著。 */
   damage(points: number, at: At, heat: number, more = false) {
@@ -78,7 +78,7 @@ export class Words {
     // 字很大，前一個馬上收掉，不然兩個 13 會看成 113。
     if (!more) for (const [el] of this.own) if (el.matches('.damage.mine')) this.drop(el);
     // 連著打時一個往左一個往右，看得出是新的一下。
-    const lane = (this.rows++ % 3 - 1) * 26, size = [26, 31, 40, 44, 58][heat - 1]!;
+    const lane = (this.rows++ % 3 - 1) * 26, size = [26, 31, 40, 44, 58, 61, 64, 68][heat - 1]!;
     this.put(at, String(points).length * size * .66, size, lane, false, place => `<b class="ol damage mine" data-heat="${heat}" style="${place};--size:${size}px">${points}</b>`, 900);
   }
   heal(points: number, at: At) { this.put(at, 60, 26, 0, false, place => `<b class="ol damage heal" style="${place};--size:26px">＋${points}</b>`, 900); }
