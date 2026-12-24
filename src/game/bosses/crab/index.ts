@@ -7,7 +7,7 @@ export default {
   id: 'crab', name: '潮甲巨蟹', height: 6.48, actions,
   rig: {
     ground: 944, middle: 800, tall: 876,
-    room: { side: 1070, up: 1250, down: 184 },
+    room: { side: 1110, up: 1350, down: 184 },
     body: { part: 'body', center: [905, 470], radius: [450, 230], shift: [34, 22] },
     // 正數靠近鏡頭。遠側的腳和小鉗在身體後面，轉身時往反方向移
     depth: {
@@ -31,6 +31,10 @@ export default {
       { parts: ['shoulder', 'big-upper-arm', 'big-fore', 'big-lower', 'big-claw'], by: [14, 20], power: .42 },
     ],
     eyes: ['eye-far', 'eye-near'],
+    // 平靜圖上會動的三塊：殼、小鉗、大鉗。範圍到腳的上半截為止，腳尖不動
+    calm: [
+      { on: 'body', at: [900, 330], radius: [760, 520] }, { on: 'small-palm', at: [290, 495], radius: [240, 200] }, { on: 'big-claw', at: [330, 740], radius: [380, 250] },
+    ],
     marks: {
       clash: { on: 'big-claw', at: [150, 520] }, face: { on: 'body', at: [640, 500] }, core: { on: 'body', at: [905, 345] }, back: { on: 'body', at: [920, 250] },
       'big-claw': { on: 'big-claw', at: [330, 520] }, 'small-claw': { on: 'small-palm', at: [250, 280] },

@@ -1,0 +1,31 @@
+{
+  "id": "bosses/crab-show",
+  "use": "潮甲巨蟹的招式特效、碎石與平靜的樣子",
+  "scene": "battle",
+  "boss": "crab",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 2048,
+      "height": 2504
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1024,
+      "height": 1252
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，用 scripts/art/boss-show.mjs 去背、排成圖集後壓縮",
+    "record": "art/bosses/crab/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

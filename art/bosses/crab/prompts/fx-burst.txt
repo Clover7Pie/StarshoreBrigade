@@ -1,0 +1,23 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/water-sheet.png: finished water pieces of the same game. Authority for the water: colors, thick dark contour, cel shading, shape language of the foam
+- refs/base-final.png: the boss monster these effects belong to. Use it ONLY for materials, line weight and light. Do not draw the monster
+
+PURPOSE: sheet of separate effect pieces for an original fantasy RPG: a gigantic explosion of sea water, as when two huge waves smash into each other, in three moments. Each piece is animated separately later.
+
+SHEET LAYOUT: exactly 3 separate pieces standing side by side with wide empty space between them. No piece touches another one or the picture edge.
+1. LEFT, about 22 percent of the picture width: the FIRST moment. A sharp star-like burst of water shooting out in all directions from one point, about eight long pointed spikes of different length, white hot foam centre, turquoise and blue tips.
+2. MIDDLE, about 45 percent of the picture width and almost the full height: the PEAK. An enormous crown-shaped column of water blasted straight upward from a broad base, roughly symmetrical, five or six thick water tongues that spread outward like a crown and end in heavy white foam claws, the middle tongue tallest, bold upward sweeping bands of turquoise, blue and blue-violet inside. Smooth flat lower edge.
+3. RIGHT, about 22 percent of the picture width: the LAST moment. The column falling apart: four or five big separate chunks of water and foam, arranged loosely above each other, each a clear teardrop or curl shape with its own contour, falling down.
+
+RENDERING STYLE: identical to image 1: hand-drawn anime effect animation look, clean cel shading in three flat steps, thick dark navy outer contour, bold tapered inner lines, large clear graphic shapes with pointed ends, light from the upper left front. Opaque solid shapes.
+- Water colors as in image 1: deep ocean blue, blue-violet shadows, bright turquoise light areas, white foam with pale blue shadow shapes.
+- NO noise, NO tiny droplets, NO speckles, NO soft blur, NO glow, NO mist, NO transparency inside the shapes.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps and holes of the shapes. Clean anti-aliased edges, no halo, no ground shadow.
+
+AVOID
+- Thin fountain, realistic water, many small drops.
+- Text, letters, numbers, labels, arrows, logos, signature, watermark, border, frame lines, people, animals, monster, claws, fish, boats, sky, sand, scenery, extra pieces.

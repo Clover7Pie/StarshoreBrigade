@@ -1,5 +1,5 @@
 // 每一層圖怎麼跟著骨架走。綁定時算好網格，之後每格只算位置。
-import type { Spot } from '../puppet/skeleton';
+import { rad, smooth, type Spot } from '../puppet/skeleton';
 import { apply, type BossPosture, type BossSkeleton } from './skeleton';
 import type { BossLayout, PartArt } from './types';
 
@@ -13,6 +13,8 @@ export interface Skin {
 
 /** 會變形的層才切網格：身體約 40 像素一格，水面橫向一格、縱向兩格。 */
 const cell = 40;
+/** 零件掉下來的加速度，每秒每秒幾像素；鬆脫時往上彈的速度，每秒幾像素。 */
+const gravity = 2600, kick = 460;
 const share = (art: PartArt, { forms }: Scene) => art.forms ? art.forms.reduce((sum, form) => sum + forms[form]!, 0) : 1;
 const pop = (k: number) => k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
@@ -31,21 +33,36 @@ export function skins(layout: BossLayout, skeleton: BossSkeleton): Skin[] {
       depth[i] = skeleton.bulge(x[i]!, y[i]!);
       if (k < nx && j < ny) quads.push([i, i + 1, i + nx + 2, i + nx + 1]);
     }
-    const phase = px * .013, top = Math.min(...y), tall = Math.max(...y) - top;
+    const phase = px * .013, order = Math.abs(Math.sin(px * 12.9898 + py * 78.233)) * 43758.5453 % 1, attached = bone >= 0 && !!art.forms && !water, top = Math.min(...y), tall = Math.max(...y) - top;
+    /** 附加零件掉下來的樣子：每個晚一點點，先往外彈開，翻著掉到地上跳一下，躺一會兒再散掉。 */
+    const tumble = (posture: BossPosture, shed: number) => {
+      const t = Math.max(0, shed - order * .6);
+      if (!t) return null;
+      const [cx, cy] = posture.at(art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = (kick + Math.sqrt(kick * kick + high * 2 * gravity)) / gravity, after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
+      const move = Math.min(t, down + .3), roll = (order - .45) * 150 * move * rad;
+      const c = Math.cos(roll), s = Math.sin(roll);
+      // 翻過來之後最低的一角貼著地，不會插進沙裡
+      let reach = 0;
+      for (let i = 0; i < count; i++) reach = Math.max(reach, (x[i]! - px) * s + (y[i]! - py) * c);
+      return { cx, cy, c, s, slide: ((px - rig.body.center[0]) * .32 + (order - .5) * 160) * move, drop: Math.min(after < 0 ? gravity * t * t / 2 - kick * t : high - hop, rig.ground + 12 - reach - cy - hop), left: 1 - smooth(.4, .58, after) };
+    };
     const fill = (scene: Scene, spots: Float32Array, cover: Float32Array, from: number, alpha: number) => {
-      const { posture } = scene;
+      const { posture } = scene, shed = attached ? posture.value('shed') : 0, fall = shed && !art.skin ? tumble(posture, shed) : null;
+      // 裂縫先淡掉，尖刺落地後才散；換成平靜的樣子時，平靜圖先蓋上來，再拿掉原本的零件
+      const veil = (shed ? art.skin ? Math.max(0, 1 - shed / .5) : fall?.left ?? 1 : 1) * (water ? 1 : 1 - smooth(.6, 1, posture.value('calm')));
       for (let i = 0; i < count; i++) {
-        if (alpha > 0) {
+        if (alpha > 0 && veil > 0) {
           if (water) sea(scene, i, alpha);
           else if (soft) { skeleton.warp(posture.pose, x[i]!, y[i]!, depth[i]!, out); apply(posture.frames, bone, out[0], out[1], out); }
           else {
             // 附加零件從根部長出來
             const grow = art.forms ? pop(alpha) : 1, gx = px + (x[i]! - px) * grow, gy = py + (y[i]! - py) * grow;
             if (bone === body) { skeleton.warp(posture.pose, px, py, -.35, out); apply(posture.frames, bone, out[0] + gx - px, out[1] + gy - py, out); } else apply(posture.frames, bone, gx, gy, out);
+            if (fall) { const { cx, cy, c, s, slide, drop } = fall, dx = out[0] - cx, dy = out[1] - cy; out[0] = cx + dx * c - dy * s + slide; out[1] = cy + dx * s + dy * c + drop; }
           }
         } else { out[0] = px; out[1] = py; }
         spots[(from + i) * 3] = out[0]; spots[(from + i) * 3 + 1] = out[1];
-        cover[from + i] = art.skin && art.forms ? alpha : Math.min(1, alpha * 4);
+        cover[from + i] = (art.skin && art.forms ? alpha : Math.min(1, alpha * 4)) * veil;
       }
     };
     /** 水面：整片輕輕起伏，高的浪頂端多晃一點；`tide` 決定水漲到多高。 */
@@ -65,7 +82,7 @@ function footprint(art: PartArt, skeleton: BossSkeleton, limb: number): Skin {
   return {
     art, count: 4, uv: Float32Array.from([u, 1 - v, u + w, 1 - v, u + w, 1 - v - h, u, 1 - v - h]), quads: [[0, 1, 2, 3]],
     place({ posture }, spots, cover, from) {
-      const [x, y] = posture.feet[limb]!, high = Math.max(0, tip[1] - y + posture.value('lift')), k = Math.max(0, 1 - high / 170), sx = rw / 2 * shade * (.6 + .4 * k), sy = rh / 2 * shade * (.6 + .4 * k);
+      const [x, y] = posture.feet[limb]!, high = Math.max(0, tip[1] - y + posture.value('lift')), k = Math.max(0, 1 - high / 170) * (1 - posture.value('calm')), sx = rw / 2 * shade * (.6 + .4 * k), sy = rh / 2 * shade * (.6 + .4 * k);
       for (const [i, [dx, dy]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).entries()) { spots[(from + i) * 3] = x + dx * sx + 6; spots[(from + i) * 3 + 1] = tip[1] + dy * sy - 2; cover[from + i] = k; }
     },
   };

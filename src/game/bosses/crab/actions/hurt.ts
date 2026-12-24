@@ -1,4 +1,5 @@
 import type { BossAction } from '../../types';
+import { rubble } from '../water';
 
 // 受擊：頭往後一震，兩鉗被甩開，身體沉一下，搖著頭穩住。
 export default {
@@ -28,4 +29,7 @@ export default {
   },
   blink: [.03],
   moments: [[.55, 'recover']],
+  effects: [
+    ...rubble(.04, [520, 450], 4, { speed: 950, size: .4, toward: 20, spread: 55, seed: 97, seconds: .7, wide: 120 }),
+  ],
 } satisfies BossAction;

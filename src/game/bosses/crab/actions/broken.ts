@@ -1,4 +1,5 @@
 import type { BossAction } from '../../types';
+import { dust, rubble, spray } from '../water';
 
 // 牌陣被震碎：前半身被掀起來，兩鉗甩上天，整隻往後踉蹌，重重趴到地上；
 // 眼睛熄掉、鉗子拖在沙上僵住一秒，再抖一抖殼把身體撐起來。
@@ -40,4 +41,10 @@ export default {
   },
   moments: [[.05, 'launch'], [.61, 'land'], [2.42, 'recover']],
   holds: [[.612, .08, .06]],
+  effects: [
+    // 被震得掉碎片，趴下時濺起水和沙
+    ...rubble(.05, [560, 470], 6, { speed: 1150, size: .5, toward: 24, spread: 62, seed: 91, seconds: .9, wide: 180 }),
+    ...spray(.61, [760, 930], 7, { layer: 'back', speed: 1200, size: .7, spread: 76, seed: 93, seconds: .9, wide: 420 }),
+    dust(.62, 480, -1, 1), dust(.62, 1240, 1, 1),
+  ],
 } satisfies BossAction;

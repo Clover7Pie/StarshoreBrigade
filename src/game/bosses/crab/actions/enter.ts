@@ -1,4 +1,5 @@
 import type { BossAction } from '../../types';
+import { crack, dust, rubble, spray, wave } from '../water';
 
 // 登場：從天上砸下來，腳和殼把力道吃進去，整隻壓到最低；撐起來張開雙鉗示威，眼睛亮起，大鉗重重夾一下。
 export default {
@@ -36,4 +37,14 @@ export default {
   blink: [1.44],
   moments: [[.56, 'land'], [1.98, 'launch'], [2.5, 'recover']],
   holds: [[.6, .1, .06]],
+  effects: [
+    // 砸到地上：兩邊濺起水浪，沙塵往外滾
+    { art: 'shock', layer: 'back', at: [880, 948], from: .57, seconds: .45, flat: .26, light: true, keys: { s: [[0, 1.2], [.45, 6.2, 'out3']], cut: [[0, 0], [.18, 0], [.45, 1, 'lin']] } },
+    crack(.57, 860, 1.7, 1.3, 966),
+    wave('crash', .58, 1, [430, 990], { sy: [[0, .2], [.14, 1.5, 'out3'], [1, .5]], s: [[0, .7], [.4, 1.05, 'out']], x: [[0, 0], [1, -330, 'out3']], white: [[0, .7], [.1, 0]], cut: [[0, 0], [.42, 0], [1, 1, 'lin']] }),
+    wave('crash', .58, 1, [1290, 990], { sy: [[0, .2], [.14, 1.4, 'out3'], [1, .5]], s: [[0, .7], [.4, 1, 'out']], x: [[0, 0], [1, 260, 'out3']], white: [[0, .7], [.1, 0]], cut: [[0, 0], [.42, 0], [1, 1, 'lin']] }, { flip: true }),
+    ...spray(.58, [860, 910], 9, { layer: 'back', speed: 1750, size: .9, spread: 78, seed: 81, seconds: 1.15, wide: 420 }),
+    ...rubble(.58, [860, 930], 6, { speed: 1000, size: .45, spread: 70, seed: 83, seconds: .8, wide: 480 }),
+    dust(.58, 540, -1, 1.2), dust(.58, 1240, 1, 1.2),
+  ],
 } satisfies BossAction;
