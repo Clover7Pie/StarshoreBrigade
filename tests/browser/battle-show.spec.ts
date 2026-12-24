@@ -6,11 +6,11 @@ import { arrived, expect, stats, test } from './shell-site';
 // 這裡的時鐘由測試推進，一格就是一格，不受電腦快慢影響。
 interface Fighter { x: number; lift: number; down: boolean; busy: boolean; body: { player: { action: string } } }
 interface Show {
-  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { push: number; flash: number; still: number }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
+  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { push: number; flash: number; still: number; boss: { player: { action: string; now: number } } }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
   starshore: { stage: { onFrame(run: (ms: number) => void): () => void; calm: boolean; burst: { left: number } | null; camera: { position: { toArray(): number[] }; fov: number; view: { offsetX: number; offsetY: number } | null }; renderer: { render(): void }; hold(why: string): void; resume(why: string): void; standees: Set<unknown> }; rebuild(): Promise<unknown>; nav: { back(): void; open(id: string): void } };
   frames: Frame[]; log: string[];
 }
-interface Frame { rule: number; boss: number; health: number[]; hits: number; damage: number; combo: string; flash: number; action: string[]; x: number[]; loss: number; held: number; camera: string; veil: boolean; lit: boolean }
+interface Frame { rule: number; boss: number; health: number[]; hits: number; damage: number; combo: string; flash: number; push: number; crab: string; striking: boolean; action: string[]; x: number[]; loss: number; held: number; camera: string; veil: boolean; lit: boolean }
 const view = <T, A = undefined>(page: Page, run: (window: Show, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
 test.describe.configure({ timeout: 240_000 });
 const mouse = (info: TestInfo) => info.project.name === '桌面滑鼠';
@@ -40,7 +40,7 @@ const watch = (page: Page) => view(page, w => {
   session.on((cue: Cue) => { if (cue.kind === 'step' && ['hit', 'pursuit', 'flames'].includes(cue.step.kind)) hits++; });
   stage.onFrame(() => {
     const { position, fov, view } = stage.camera;
-    w.frames.push({ rule: session.battle.time, boss: session.shown.boss, health: session.shown.rows.map(row => row.health), hits, damage: count('.damage.mine:not(.old)'), combo: document.querySelector('.fx .combo-pop i')?.textContent ?? '', flash: foe.flash, action: fighters.map(({ body }) => body.player.action), x: fighters.map(({ x }) => x), loss: count('.loss'), held: count('.held'),
+    w.frames.push({ rule: session.battle.time, boss: session.shown.boss, health: session.shown.rows.map(row => row.health), hits, damage: count('.damage.mine:not(.old)'), combo: document.querySelector('.fx .combo-pop i')?.textContent ?? '', flash: foe.flash, push: foe.push, crab: foe.boss.player.action, striking: session.holding('strike'), action: fighters.map(({ body }) => body.player.action), x: fighters.map(({ x }) => x), loss: count('.loss'), held: count('.held'),
       camera: JSON.stringify([position.toArray(), fov, view?.offsetX, view?.offsetY]), veil: effects.veil.mesh.visible, lit: !!stage.burst && stage.burst.left > 0 });
   });
 });
@@ -70,6 +70,9 @@ for (const speed of [1, 2]) test(`${speed} 倍速：揮劍碰到、扣血、數�
   blows.forEach(({ now, before }, i) => {
     expect(now.boss, `第 ${i + 1} 刀扣血`).toBeLessThan(before.boss);
     expect(now.flash, `第 ${i + 1} 刀首領受擊`).toBeGreaterThan(before.flash);
+    // 每一下都馬上被推開一次，重新開始受擊；被震碎時趴著，也還是會被推開。
+    expect(now.push, `第 ${i + 1} 刀首領被推開`).toBeGreaterThan(before.push + .04);
+    expect(now.crab).toBe(i < 3 ? 'hurt' : 'broken');
     expect(now.damage).toBe(1);
     if (i < 5) { expect(now.combo).toBe(String(i + 1)); expect(now.action[0]).toBe(swings[i]); }
     // 人已經在首領面前，不是在原位隔空揮。
@@ -121,6 +124,10 @@ test('首領的攻擊落下、扣血、有人被擊退或守住在同一格；�
   expect(at).toBeGreaterThan(0);
   expect(before.loss).toBe(0);
   expect([now.loss, now.held]).toEqual([1, 3]);
+  // 從開始蓄力到打中不拖拖拉拉，又看得到蓄力。這裡一格 16 毫秒。
+  const wind = (at - frames.findIndex(({ striking }) => striking)) * 16;
+  expect(wind).toBeGreaterThan(550); expect(wind).toBeLessThan(760);
+  expect([before.crab, now.crab]).toEqual(['claws', 'claws']);
   expect(now.action).toEqual(['fall', 'guard', 'guard', 'guard']);
   expect(await view(page, w => w.battle.actors.fighters.map(({ down }) => down))).toEqual([true, false, false, false]);
   await expect.poll(async () => { await walk(page, 200); return page.locator('.next-go').count(); }).toBe(1);
