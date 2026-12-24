@@ -203,6 +203,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving === null ? cueSounds(cue, seat) : [];
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
     if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form));
+    // 開始出招了，提示就收起來，不壓到連數。
+    if (cue.kind === 'act' && cue.entry.seat === seat) toast.hidden = true;
     hand.cue(cue);
     actors.cue(cue);
     if (cue.kind === 'wave') {
