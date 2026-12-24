@@ -1,20 +1,24 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { PerspectiveCamera, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Motion } from '../../src/game/bosses/action';
+import { Boss } from '../../src/game/bosses/boss';
+import { EffectMesh } from '../../src/game/bosses/effect-mesh';
 import { type BossPlay, BossPlayer } from '../../src/game/bosses/player';
 import { BossSkeleton } from '../../src/game/bosses/skeleton';
 import { skins } from '../../src/game/bosses/skins';
-import type { BossAction, BossDef, BossLayout, Moment, Point } from '../../src/game/bosses/types';
+import type { BossAction, BossDef, BossLayout, EffectSpec, Moment, Point, ShowLayout } from '../../src/game/bosses/types';
 import type { Spot } from '../../src/game/puppet/skeleton';
 import { budgets } from '../../src/game/shell/asset-rules';
 // @ts-expect-error 素材工具是純 JavaScript，沒有型別
-import { bossProblems } from '../../scripts/art/boss-check.mjs';
+import { bossProblems, showProblems } from '../../scripts/art/boss-check.mjs';
 
 const json = <T = any>(file: string): T => JSON.parse(readFileSync(file, 'utf8'));
 const defs = import.meta.glob<BossDef>('../../src/game/bosses/*/index.ts', { eager: true, import: 'default' });
 const bosses = Object.entries(defs).map(([path, def]) => {
   const id = path.split('/').at(-2)!, layout = json<BossLayout>(`src/assets/bosses/${id}/layout.json`), skeleton = new BossSkeleton(layout, def.rig);
-  return { id, def, layout, skeleton, make: () => new BossPlayer(skeleton, def.actions) };
+  const file = `src/assets/bosses/${id}-show/layout.json`, show = existsSync(file) ? json<ShowLayout>(file) : undefined;
+  return { id, def, layout, skeleton, show, make: () => new BossPlayer(skeleton, def.actions) };
 });
 type Shot = Record<string, Spot>;
 /** 每個零件的關節，加上離關節很遠的一點，才看得出只有轉動的差別。 */
@@ -30,12 +34,13 @@ const listen = (player: BossPlayer, action: string, step: number, options: BossP
 };
 const crab = bosses.find(({ id }) => id === 'crab')!;
 
-it('有巨蟹，五個動作都在，每個都有中文名字', () => {
-  expect(Object.keys(crab.def.actions)).toEqual(expect.arrayContaining(['idle', 'enter', 'claws', 'hurt', 'broken']));
+const big = ['claws', 'surf', 'eddy', 'breaker'], evolves = ['evolve-2', 'evolve-3', 'evolve-4'];
+it('有巨蟹，十三個動作都在，每個都有中文名字', () => {
+  expect(Object.keys(crab.def.actions).sort()).toEqual(['idle', 'enter', 'hurt', 'broken', 'defeat', 'calm', ...big, ...evolves].sort());
   for (const { name } of Object.values(crab.def.actions)) expect(name).toMatch(/^[\u4e00-\u9fff]+$/);
 });
 
-describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
+describe.each(bosses)('$id', ({ id, def, layout, skeleton, show, make }) => {
   const moves = Object.entries(def.actions) as [string, BossAction][], once = moves.filter(([, { loop }]) => !loop), { ground, room, middle } = def.rig;
 
   it('定稿姿勢時每個零件都在原來的位置', () => {
@@ -158,11 +163,172 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
   it('素材加上牠的戰場在上限內，對位資料沒有缺漏', () => {
     const size = (folder: string) => existsSync(folder) ? readdirSync(folder).reduce((sum, file) => sum + statSync(`${folder}/${file}`).size, 0) : 0;
     const field = readdirSync('src/assets/scenes').filter(name => name === id || json(`src/assets/scenes/${name}/asset.json`).boss === id);
-    const total = [`src/assets/bosses/${id}`, ...field.map(name => 'src/assets/scenes/' + name)].reduce((sum, folder) => sum + size(folder), 0);
+    const total = [`src/assets/bosses/${id}`, `src/assets/bosses/${id}-show`, ...field.map(name => 'src/assets/scenes/' + name)].reduce((sum, folder) => sum + size(folder), 0);
     expect(size(`src/assets/bosses/${id}`)).toBeGreaterThan(100_000);
     expect(total).toBeLessThan(budgets.boss);
     const files = { boss: `art/bosses/${id}/boss.json`, parts: `art/bosses/${id}/parts.json`, stages: `art/bosses/${id}/stages.json` };
     expect(bossProblems(files, { boss: json(files.boss), parts: json(files.parts), stages: json(files.stages) })).toEqual([]);
+    if (show) expect(showProblems(`art/bosses/${id}/show.json`, json(`art/bosses/${id}/show.json`))).toEqual([]);
+  });
+
+  it('每一招剛好命中一次，用到的特效圖都在圖集裡', () => {
+    for (const [action, { moments = [], effects = [] }] of moves) {
+      expect(moments.filter(([, name]) => name === 'hit').length, action).toBe(big.includes(action) ? 1 : 0);
+      for (const { art } of effects as readonly EffectSpec[]) for (const name of typeof art === 'string' ? [art] : art.map(([, name]) => name)) expect(show?.arts[name], `${action} 的 ${name}`).toBeTruthy();
+    }
+  });
+  it('換外觀的時候整隻都蓋在白光裡，看不到突然換圖', () => {
+    for (const [action, spec] of moves) {
+      const player = make(), end = spec.seconds * 1000;
+      player.play(action);
+      for (let t = 0; t <= end; t += 10) {
+        player.to(t);
+        const posture = player.posture(), calm = posture.value('calm');
+        if (!spec.loop && calm > .02 && calm < .98) expect(posture.value('flare'), `${action} 第 ${t} 毫秒換成平靜的樣子`).toBeGreaterThan(.95);
+        if (spec.morph && player.progress >= spec.morph[0] && player.progress < spec.morph[0] + .02) expect(posture.value('flare'), `${action} 開始換外觀`).toBeGreaterThan(.9);
+      }
+    }
+  });
+});
+
+describe('大招、換階和被打倒', () => {
+  const spec = (action: string) => crab.def.actions[action]! as BossAction, hit = (action: string) => new Motion(action, spec(action), crab.skeleton).moments.find(({ name }) => name === 'hit')!.at;
+  const boss = () => new Boss(crab.def, crab.layout, new Texture(), undefined, { layout: crab.show!, map: new Texture() }), forms = (it: Boss) => [...(it as unknown as { forms: number[] }).forms];
+  /** 這個時刻畫面上每一片特效的樣子。 */
+  const seen = (player: BossPlayer) => player.shows.flatMap(({ motion, t, gone }) => motion.effects.map(effect => effect.at(t, player.posture())).filter(now => now).map(now => ({ ...now, gone })));
+  const light = () => Object.fromEntries(['key', 'haze', 'fog', 'fogFrom', 'flash'].map(name => [name, { value: 0 }]));
+  const place = { x: 3.4, y: -1.2, z: -3.4, tall: 11, scale: .0074, middle: 800, ground: 944 }, normal = { calm: false, low: false };
+  const drawn = (mesh: EffectMesh) => mesh.meshes.map(({ visible, geometry }) => visible ? geometry.drawRange.count : 0);
+
+  it('越後面的招越長、蓄力越久，換階一次比一次盛大', () => {
+    for (let i = 1; i < big.length; i++) {
+      expect(spec(big[i]!).seconds, big[i]).toBeGreaterThan(spec(big[i - 1]!).seconds);
+      expect(hit(big[i]!), big[i]).toBeGreaterThan(hit(big[i - 1]!));
+    }
+    for (let i = 1; i < evolves.length; i++) { expect(spec(evolves[i]!).seconds).toBeGreaterThan(spec(evolves[i - 1]!).seconds); expect(spec(evolves[i]!).effects!.length).toBeGreaterThan(spec(evolves[i - 1]!).effects!.length); }
+  });
+  it.each(big)('%s：蓄力時沒有撞擊的特效，命中的那一刻才炸開', action => {
+    const count = (ms: number) => { const player = crab.make(); player.play(action); player.to(ms); return seen(player).length; }, at = hit(action) * 1000;
+    expect(count(at + 260)).toBeGreaterThan(count(at - 60) + 5);
+  });
+  it('漲潮由低到高、漩渦先收緊再爆開、兩道巨浪從兩邊往中間撞', () => {
+    const at = (action: string, t: number, art: string) => { const player = crab.make(), motion = player.motions.get(action)!; return motion.effects.map(effect => effect.at(t, player.posture())).filter(now => now?.art === art).map(now => now!); };
+    const size = (list: readonly { s: number; sy: number }[]) => Math.max(...list.map(({ s, sy }) => s * sy));
+    expect(size(at('surf', 1.44, 'peak')) * crab.show!.arts.peak!.size[1]).toBeGreaterThan(size(at('surf', 1.2, 'rise')) * crab.show!.arts.rise!.size[1] * 1.3);
+    const wide = (t: number) => Math.max(...at('eddy', t, 'ring').map(({ s }) => s));
+    expect(wide(2.14)).toBeLessThan(wide(1.8) * .7); expect(wide(2.34)).toBeGreaterThan(wide(2.14) * 1.5);
+    const span = (t: number) => { const list = at('breaker', t, 'peak').map(({ x }) => x); expect(list).toHaveLength(2); return Math.abs(list[0]! - list[1]!); };
+    expect(span(1.5)).toBeGreaterThan(1800); expect(span(2.6)).toBeLessThan(700);
+  });
+  it('特效只看動作的時間：倍速、逐格、隨便跳都一樣', () => {
+    for (const action of [...big, ...evolves, 'defeat']) for (const share of [.5, .56, .62]) {
+      const natural = crab.make(), fast = crab.make(), steps = crab.make();
+      natural.play(action); natural.to(natural.length * share);
+      steps.play(action); while (steps.now < steps.length * share) steps.advance(Math.min(7, steps.length * share - steps.now));
+      fast.play(action, { ms: 900 }); fast.to(900 * share);
+      const flat = (player: BossPlayer) => player.shows.flatMap(({ motion, t }) => motion.effects.filter(({ spec }) => !spec.on).map(effect => effect.at(t, player.posture())).filter(now => now).map(({ art, ...now }: any) => [art, ...Object.values(now as Record<string, number>).map(v => Math.round(v * 100) / 100)].join()));
+      expect(flat(natural).length, action).toBeGreaterThan(0);
+      expect(flat(steps), action).toEqual(flat(natural)); expect(flat(fast), action).toEqual(flat(natural));
+    }
+  });
+  it('被打斷時浪花再花一點時間散掉，播完不留東西', () => {
+    const player = crab.make();
+    player.play('breaker'); player.to(2700);
+    const before = seen(player).length;
+    expect(before).toBeGreaterThan(10);
+    player.play('hurt');
+    expect(player.shows).toHaveLength(2);
+    player.advance(130); expect(player.shows[0]!.gone).toBeCloseTo(.5, 5);
+    player.advance(140); expect(player.shows).toHaveLength(1);
+    player.advance(3000); expect(player.action).toBe('idle'); expect(seen(player)).toEqual([]);
+    for (const action of big) { const it = crab.make(); it.play(action); it.advance(it.length + 1); expect(it.action).toBe('idle'); expect(seen(it), action).toEqual([]); }
+  });
+  it('特效夾在首領前後：後面那層先畫、前面那層後畫，都在角色後面', () => {
+    const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light()), camera = new PerspectiveCamera(40, 16 / 9, .1, 200);
+    camera.position.set(0, 3.2, 14); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
+    player.play('evolve-4'); player.to(1700); mesh.draw(player, 1.7, 1, place, normal);
+    expect(drawn(mesh).every(count => count > 0)).toBe(true);
+    // 和 three 排透明物件的算法相同：外框中心投影後的深度，遠的先畫。立牌的中心在它的一半高。
+    const depth = (x: number, y: number, z: number) => new Vector3(x, y, z).project(camera).z, own = depth(place.x, place.y + place.tall / 2, place.z);
+    const [back, front] = mesh.meshes.map(({ position, geometry }) => { const at = geometry.boundingSphere!.center.clone().add(position); return depth(at.x, at.y, at.z); });
+    expect(back).toBeGreaterThan(own); expect(front).toBeLessThan(own);
+    for (const { position } of mesh.meshes) expect(position.z).toBeLessThan(-1);
+    mesh.dispose();
+  });
+  it('簡化演出不畫強光，低畫質少畫點綴，命中的時刻不變', () => {
+    const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light()), sum = (mood: typeof normal) => { mesh.draw(player, 1, 1, place, mood); return drawn(mesh).reduce((a, b) => a + b, 0); };
+    for (const action of [...big, ...evolves, 'defeat']) {
+      const all = spec(action).effects!;
+      expect(all.some(({ flash }) => flash) , `${action} 有強光`).toBe(action !== 'surf');
+      expect(all.filter(({ extra }) => extra).length, `${action} 有點綴`).toBeGreaterThan(3);
+      player.play(action);
+      player.advance((action === 'defeat' || action.startsWith('evolve') ? spec(action).moments!.find(([, name]) => name === 'launch')![0] : hit(action)) * 1000 + 230);
+      const full = sum(normal);
+      if (action !== 'surf') expect(sum({ calm: true, low: false }), action).toBeLessThan(full);
+      expect(sum({ calm: false, low: true }), action).toBeLessThan(full * .85);
+    }
+    mesh.dispose();
+  });
+  it('收掉時特效的網格和材質都釋放', () => {
+    const mesh = new EffectMesh(crab.show!, new Texture(), crab.make(), light()), gone: string[] = [];
+    for (const { geometry } of mesh.meshes) geometry.addEventListener('dispose', () => { gone.push('網格'); });
+    mesh.meshes[0]!.material.addEventListener('dispose', () => { gone.push('材質'); });
+    mesh.dispose();
+    expect(gone).toEqual(['網格', '材質', '網格'].sort((a, b) => a === '材質' ? 1 : b === '材質' ? -1 : 0));
+    const it = boss(), calm = it.root.children[1] as typeof mesh.meshes[number], left: string[] = [];
+    calm.geometry.addEventListener('dispose', () => { left.push('平靜'); }); calm.material.addEventListener('dispose', () => { left.push('平靜材質'); });
+    it.dispose();
+    expect(left).toEqual(['平靜', '平靜材質']);
+  });
+
+  it.each([1, 2, 3])('換階到第 %i 階：爆出來的那一刻才開始換，演完已經換好', to => {
+    const it = boss(), action = `evolve-${to + 1}`, launch = spec(action).moments!.find(([, name]) => name === 'launch')![0] * 1000, share = (i: number) => forms(it)[i]!;
+    it.form(to - 1); it.evolve(to);
+    it.advance(launch - 20); expect(share(to - 1)).toBe(1); expect(share(to)).toBe(0);
+    it.advance(700); expect(share(to)).toBe(1);
+    it.advance(8000); expect(it.player.action).toBe('idle'); expect(forms(it).map(Math.round)).toEqual([0, 1, 2, 3].map(i => i === to ? 1 : 0));
+    it.dispose();
+  });
+  it('換階演到一半被打斷，外觀還是會換完', () => {
+    const it = boss();
+    it.evolve(1); it.advance(300); it.play('hurt');
+    expect(forms(it)[1]).toBe(0);
+    it.advance(120); expect(forms(it)[1]).toBeGreaterThan(.2); expect(forms(it)[1]).toBeLessThan(.8);
+    it.advance(200); expect(forms(it)).toEqual([0, 1, 0, 0]);
+    expect(() => it.evolve(4)).toThrow(/第 4 階/);
+    it.dispose();
+  });
+  it('被打倒後停在平靜待機：光熄掉、尖刺落光、水退掉，只剩平靜的樣子', () => {
+    const it = boss(), { player } = it, value = (name: string) => player.posture().value(name), at = (name: string) => spec('defeat').moments!.find(([, moment]) => moment === name)![0] * 1000;
+    const parts = it.root.children[0] as unknown as { geometry: { attributes: { cover: { array: Float32Array } } } }, calm = it.root.children[1]!, cover = () => Math.max(...parts.geometry.attributes.cover.array);
+    it.form(3); it.play('defeat');
+    it.advance(at('launch') - 60); expect(value('glow')).toBeGreaterThan(1); expect(calm.visible).toBe(false); expect(cover()).toBe(1);
+    it.advance(at('land') + 700 - player.now); expect(value('glow')).toBeLessThan(-3); expect(value('tide')).toBeLessThan(.9);
+    it.advance(20_000);
+    expect(player.action).toBe('calm');
+    expect([value('calm'), value('tide'), value('flare')]).toEqual([1, 0, 0]);
+    expect(calm.visible).toBe(true); expect(cover()).toBe(0);
+    it.play('idle'); it.advance(1000); expect(calm.visible).toBe(false); expect(cover()).toBe(1);
+    it.dispose();
+  });
+  it('平靜時會呼吸、會眨眼，腳尖不動', () => {
+    const it = boss(), calm = it.root.children[1] as unknown as { geometry: { attributes: { position: { array: Float32Array; count: number } } } }, { position } = calm.geometry.attributes;
+    const [, top, , high] = crab.show!.calm!.rect, still = Float32Array.from(position.array), move = new Float32Array(position.count), lids = position.count - 8;
+    it.play('calm'); it.advance(1000);
+    for (let i = 0; i < 90; i++) { it.advance(66); for (let k = 0; k < position.count; k++) move[k] = Math.max(move[k]!, Math.abs(position.array[k * 3 + 1]! - still[k * 3 + 1]!)); }
+    expect(position.array.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...move.slice(0, lids))).toBeGreaterThan(8);
+    for (let k = 0; k < lids; k++) if (still[k * 3 + 1]! > top + high - 20) expect(move[k]).toBeLessThan(2);
+    expect(Math.max(...move.slice(lids))).toBeGreaterThan(30);
+    it.dispose();
+  });
+  it('核心飛出來之後查得到它在哪裡', () => {
+    const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light());
+    player.play('defeat'); player.to(1200); expect(mesh.draw(player, 1, 1, place, normal).has('core')).toBe(false);
+    player.to(2600); const up = mesh.draw(player, 1, 1, place, normal).get('core')!;
+    expect(up.y).toBeLessThan(player.posture().mark('core')[1] - 150);
+    player.to(5700); expect(mesh.draw(player, 1, 1, place, normal).get('core')!.x).toBeLessThan(up.x - 300);
+    mesh.dispose();
   });
 });
 
@@ -230,6 +396,11 @@ describe('寫錯會講清楚', () => {
     ['時間倒退', { keys: { 'body.r': [[0, 0], [.5, 1], [.4, 2]] } }, /沒有遞增/],
     ['超出長度', { keys: { 'body.r': [[0, 0], [1.5, 1]] } }, /超出動作長度/],
     ['事件超出長度', { moments: [[1.5, 'hit']] }, /事件 hit .*超出動作長度/],
+    ['特效超出長度', { effects: [{ art: 'star', layer: 'front', at: [0, 0], from: .8, seconds: .5 }] }, /第 1 個特效（star）.*超出動作長度/],
+    ['特效跟著不存在的點', { effects: [{ art: 'star', layer: 'front', on: 'nose', at: [0, 0], from: 0, seconds: .5 }] }, /不存在的點「nose」/],
+    ['特效沒有這個數值', { effects: [{ art: 'star', layer: 'front', at: [0, 0], from: 0, seconds: .5, keys: { size: [[0, 1]] } as never }] }, /沒有「size」/],
+    ['換張沒從頭開始', { effects: [{ art: [[.1, 'rise']], layer: 'back', at: [0, 0], from: 0, seconds: .5 }] }, /從 0 秒開始/],
+    ['換外觀超出長度', { morph: [.8, .5] }, /morph|外觀/],
     ['踩著地橫移', { keys: { 'near-1.x': [[0, 0], [.5, 40]] } }, /near-1 .*踩著地/],
   ])('%s', (_, spec, reason) => expect(act(spec)).toThrow(reason));
   it('抬著腳移動就可以', () => expect(act({ keys: { 'near-1.x': [[0, 0], [.5, 40]], 'near-1.y': [[0, 0], [.25, -30], [.5, 0]] } })).not.toThrow());
@@ -239,6 +410,16 @@ describe('寫錯會講清楚', () => {
     expect(() => crab.make().play('none')).toThrow(/none/);
   });
   it('骨架用到不存在的零件', () => expect(() => new BossSkeleton(crab.layout, { ...crab.def.rig, eyes: ['eye-none'] })).toThrow(/eye-none/));
+  it('用到圖集沒有的特效圖', () => {
+    const player = new BossPlayer(crab.skeleton, { idle: { ...crab.def.actions.idle!, effects: [{ art: 'fire', layer: 'back', at: [0, 0], from: 0, seconds: 1 }] } });
+    expect(() => new EffectMesh(crab.show!, new Texture(), player, {})).toThrow(/idle.*fire/);
+  });
+  it('特效資料缺東西時逐條列出', () => {
+    const data = json('art/bosses/crab/show.json');
+    delete data.pieces.peak.box; data.pieces.star.pivot = [2, 0]; delete data.calm.lids[1].radius;
+    const list = showProblems('show.json', data, (path: string) => !path.endsWith('fx-core.png')).join('\n');
+    expect(list).toMatch(/「peak」.*box/); expect(list).toMatch(/「star」.*pivot/); expect(list).toMatch(/第 2 個眼皮/); expect(list).toMatch(/找不到特效圖「core」/);
+  });
   it('對位資料缺東西時逐條列出', () => {
     const files = { boss: 'boss.json', parts: 'parts.json', stages: 'stages.json' }, data = () => ({ boss: json('art/bosses/crab/boss.json'), parts: json('art/bosses/crab/parts.json'), stages: json('art/bosses/crab/stages.json') });
     const bad = data();
