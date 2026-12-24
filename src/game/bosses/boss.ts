@@ -102,10 +102,14 @@ export class Boss {
   /** 換站位，公尺。 */
   move(x: number, z?: number) { if (this.stand) { this.stand.x = x; this.stand.z = z ?? this.stand.z; this.draw(); } }
   /** 下場，之後還可以再 `join()`。 */
-  leave() { this.effects?.dispose(); this.effects = null; if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
+  leave() { this.effects?.dispose(); this.effects = null; this.named = new Map(); if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
 
-  /** 回到待機的第 0 秒，海水也從頭算；階段不變。之後給同樣的時間會得到同樣的畫面。 */
-  reset() { this.player.reset(); this.time = 0; }
+  /** 回到待機的第 0 秒，海水也從頭算；階段不變，換到一半的外觀直接換完。之後給同樣的時間會得到同樣的畫面。 */
+  reset() {
+    const to = this.evolving?.to ?? this.change?.to;
+    this.player.reset(); this.time = 0; this.named = new Map();
+    if (to !== undefined) this.form(to);
+  }
   play(id: string, options?: BossPlay) {
     this.player.play(id, options);
     // 換階演到一半被打斷：剩下的外觀很快換完，不會停在半途。
@@ -144,8 +148,10 @@ export class Boss {
   /** 換到第幾階的外觀（0～3）。沒寫時間就立刻換。只換外觀，換階的演出是另一個動作。 */
   form(to: number, ms = 0) {
     if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
+    // 換階演到一半也以這次為準，不然兩邊會搶著改外觀。
+    this.evolving = null;
     if (ms > 0) { this.change = { from: [...this.forms], to, ms, past: 0 }; return; }
-    this.change = this.evolving = null;
+    this.change = null;
     this.forms.forEach((_, i) => { this.forms[i] = i === to ? 1 : 0; });
     this.draw();
   }

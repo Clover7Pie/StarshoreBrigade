@@ -2,7 +2,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, type Texture } from 'three';
 import { airy } from '../stage/air';
 import { cells, corners, type EffectNow, lay } from './effects';
-import type { BossPlayer } from './player';
+import { type BossPlayer, trails } from './player';
 import type { EffectSpec, ShowLayout } from './types';
 
 const layers = ['back', 'front'] as const;
@@ -26,7 +26,7 @@ export class EffectMesh {
     });
     this.meshes = layers.map((layer, n) => {
       // 被打斷的動作還在散的時候，會和新動作同時畫。
-      const most = 2 * Math.max(1, ...motions.map(({ effects }) => effects.filter(({ spec }) => spec.layer === layer).length)), geometry = new BufferGeometry(), index: number[] = [];
+      const most = (1 + trails) * Math.max(1, ...motions.map(({ effects }) => effects.filter(({ spec }) => spec.layer === layer).length)), geometry = new BufferGeometry(), index: number[] = [];
       for (let e = 0; e < most; e++) for (let j = 0; j < cells; j++) for (let k = 0; k < cells; k++) { const a = e * corners + j * (cells + 1) + k, b = a + cells + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
       for (const [name, size] of [['position', 3], ['uv', 2], ['local', 3], ['look', 4]] as const) geometry.setAttribute(name, new BufferAttribute(new Float32Array(most * corners * size), size).setUsage(DynamicDrawUsage));
       geometry.setIndex(index).setDrawRange(0, 0);

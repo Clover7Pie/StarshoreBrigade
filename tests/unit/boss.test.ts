@@ -243,6 +243,18 @@ describe('大招、換階和被打倒', () => {
     player.advance(3000); expect(player.action).toBe('idle'); expect(seen(player)).toEqual([]);
     for (const action of big) { const it = crab.make(); it.play(action); it.advance(it.length + 1); expect(it.action).toBe('idle'); expect(seen(it), action).toEqual([]); }
   });
+  it('連續被打斷時，還在散的大浪不會突然不見，網格也放得下', () => {
+    const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light());
+    player.play('breaker'); player.to(2700);
+    player.play('hurt'); player.advance(60);
+    for (let i = 0; i < 3; i++) { player.play('hurt'); player.advance(40); }
+    expect(player.shows[0]!.motion.id).toBe('breaker'); expect(player.shows.length).toBeLessThanOrEqual(3);
+    player.play('idle'); expect(player.shows[0]!.motion.id).toBe('breaker');
+    player.advance(300); expect(player.shows).toHaveLength(0);
+    // 特效最多的動作連續打斷自己，也不會超出網格。
+    for (const action of [...big, 'evolve-4', 'defeat']) { player.reset(); for (let i = 0; i < 4; i++) { player.play(action); player.advance(120); expect(() => mesh.draw(player, 1, 1, place, normal)).not.toThrow(); mesh.meshes.forEach(({ geometry }) => { expect(geometry.drawRange.count).toBeLessThanOrEqual(geometry.index!.count); }); } }
+    mesh.dispose();
+  });
   it('特效夾在首領前後：後面那層先畫、前面那層後畫，都在角色後面', () => {
     const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light()), camera = new PerspectiveCamera(40, 16 / 9, .1, 200);
     camera.position.set(0, 3.2, 14); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
@@ -303,6 +315,35 @@ describe('大招、換階和被打倒', () => {
     it.advance(200); expect(forms(it)).toEqual([0, 1, 0, 0]);
     expect(() => it.evolve(4)).toThrow(/第 4 階/);
     it.dispose();
+  });
+  it('換到一半就重設，外觀直接換完，之後不再變', () => {
+    const it = boss();
+    it.evolve(2); it.advance(300); it.reset(); expect(forms(it)).toEqual([0, 0, 1, 0]);
+    it.play('claws'); it.advance(500); expect(forms(it)).toEqual([0, 0, 1, 0]);
+    it.form(3, 400); it.advance(100); it.reset(); expect(forms(it)).toEqual([0, 0, 0, 1]);
+    it.advance(100); expect(forms(it)).toEqual([0, 0, 0, 1]);
+    it.dispose();
+  });
+  it('換階演到一半另外指定外觀，以後來的為準', () => {
+    const it = boss();
+    it.evolve(1); it.advance(1200); it.form(3, 300); it.advance(400);
+    expect(forms(it)).toEqual([0, 0, 0, 1]);
+    it.advance(6000); expect(forms(it)).toEqual([0, 0, 0, 1]);
+    it.dispose();
+  });
+  it('從平靜接回待機時，掉在地上的尖刺不會倒著飛回身上', () => {
+    const player = crab.make(), shed = () => player.posture().value('shed');
+    player.play('defeat'); player.to(20_000); expect(shed()).toBe(9);
+    player.play('idle'); expect(shed()).toBe(0); player.advance(100); expect(shed()).toBe(0);
+  });
+  it('下場或重設以後，查核心的位置回到胸口', () => {
+    for (const after of ['leave', 'reset'] as const) {
+      const it = boss(), chest = it.where('core');
+      (it as unknown as { named: Map<string, { x: number; y: number }> }).named = new Map([['core', { x: 0, y: 0 }]]);
+      expect(it.where('core').distanceTo(chest)).toBeGreaterThan(1);
+      it[after](); expect(it.where('core').distanceTo(chest)).toBeLessThan(1e-9);
+      it.dispose();
+    }
   });
   it('被打倒後停在平靜待機：光熄掉、尖刺落光、水退掉，只剩平靜的樣子', () => {
     const it = boss(), { player } = it, value = (name: string) => player.posture().value(name), at = (name: string) => spec('defeat').moments!.find(([, moment]) => moment === name)![0] * 1000;

@@ -28,6 +28,8 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
     if (id === 'defeat') { boss.play(id, { ...options, on: (moment, ms) => { if (moment === 'recover') { now = -1; stage.phase(0); } options.on?.(moment, ms); } }); return; }
     if (!(to > 0)) { boss.play(id, options); return; }
     if (now !== to - 1) dress(to - 1);
+    // 爆出來之前就被換掉的話，下次要重換。
+    now = -1;
     boss.evolve(to, { ...options, on: (moment, ms) => { if (moment === 'launch') { now = to; stage.phase(to); } options.on?.(moment, ms); } });
   };
   /** 現在是第幾階：換階演完會和選的階段不同，重看時換回來。-1 是天色和外觀對不上，一定要重換。 */

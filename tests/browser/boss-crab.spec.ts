@@ -116,6 +116,9 @@ test('換階的演出演完就是新的階段，重看會從前一階演起；�
   expect(await now('evolve-3', 4000)).toMatchObject({ forms: [0, 0, 1, 0], action: 'idle' });
   expect(await now('evolve-3', 1000)).toMatchObject({ forms: [0, 1, 0, 0] });
   expect(await now('claws', 500)).toMatchObject({ forms: [1, 0, 0, 0], calm: false });
+  // 爆出來之前就改看別的動作，也要回到選的階段。
+  expect(await now('evolve-2', 500)).toMatchObject({ forms: [1, 0, 0, 0], action: 'evolve-2' });
+  expect(await now('claws', 500)).toMatchObject({ forms: [1, 0, 0, 0], action: 'claws' });
   expect(await now('defeat', 9000)).toMatchObject({ action: 'calm', calm: true });
   expect(await now('idle', 500)).toMatchObject({ forms: [1, 0, 0, 0], calm: false });
 });
