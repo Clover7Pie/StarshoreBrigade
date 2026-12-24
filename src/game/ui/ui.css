@@ -85,9 +85,4 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .credits a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; padding: 0 8px; color: inherit; }
 
 /* 暫代的空港口（票 23 會換掉） */
-.port-empty { position: absolute; inset: 0; }
-.port-empty h1 { position: absolute; left: var(--sl); top: var(--st); height: 48px; display: grid; place-items: center; font-size: var(--t-title); --slant: 14px; }
-.port-empty h1 span { padding: 0 34px; }
 .port-tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 4px; }
-.screen[data-state=waiting] .port-empty h1 { translate: -40px 0; }
-.port-empty h1 { transition: translate var(--slow) var(--snap); }
