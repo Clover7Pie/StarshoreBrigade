@@ -13,8 +13,8 @@ export interface Skin {
 
 /** 會變形的層才切網格：身體約 40 像素一格，水面橫向一格、縱向兩格。 */
 const cell = 40;
-/** 零件掉下來的加速度，每秒每秒幾像素。 */
-const gravity = 2600;
+/** 零件掉下來的加速度，每秒每秒幾像素；鬆脫時往上彈的速度，每秒幾像素。 */
+const gravity = 2600, kick = 460;
 const share = (art: PartArt, { forms }: Scene) => art.forms ? art.forms.reduce((sum, form) => sum + forms[form]!, 0) : 1;
 const pop = (k: number) => k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
@@ -34,13 +34,13 @@ export function skins(layout: BossLayout, skeleton: BossSkeleton): Skin[] {
       if (k < nx && j < ny) quads.push([i, i + 1, i + nx + 2, i + nx + 1]);
     }
     const phase = px * .013, order = Math.abs(Math.sin(px * 12.9898 + py * 78.233)) * 43758.5453 % 1, attached = bone >= 0 && !!art.forms && !water, top = Math.min(...y), tall = Math.max(...y) - top;
-    /** 附加零件掉下來的樣子：每個晚一點點，翻著掉到地上彈一下，躺一會兒再散掉。 */
+    /** 附加零件掉下來的樣子：每個晚一點點，先往外彈開，翻著掉到地上跳一下，躺一會兒再散掉。 */
     const tumble = (posture: BossPosture, shed: number) => {
-      const t = Math.max(0, shed - order * .9);
+      const t = Math.max(0, shed - order * .6);
       if (!t) return null;
-      const [cx, cy] = posture.at(art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = Math.sqrt(high * 2 / gravity), after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
+      const [cx, cy] = posture.at(art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = (kick + Math.sqrt(kick * kick + high * 2 * gravity)) / gravity, after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
       const move = Math.min(t, down + .3), roll = (order - .45) * 150 * move * rad;
-      return { cx, cy, c: Math.cos(roll), s: Math.sin(roll), slide: (order - .5) * 260 * move, drop: after < 0 ? gravity * t * t / 2 : high - hop, left: 1 - smooth(.45, .7, after) };
+      return { cx, cy, c: Math.cos(roll), s: Math.sin(roll), slide: ((px - rig.body.center[0]) * .32 + (order - .5) * 160) * move, drop: after < 0 ? gravity * t * t / 2 - kick * t : high - hop, left: 1 - smooth(.4, .58, after) };
     };
     const fill = (scene: Scene, spots: Float32Array, cover: Float32Array, from: number, alpha: number) => {
       const { posture } = scene, shed = attached ? posture.value('shed') : 0, fall = shed && !art.skin ? tumble(posture, shed) : null;

@@ -31,6 +31,10 @@ export default {
       { parts: ['shoulder', 'big-upper-arm', 'big-fore', 'big-lower', 'big-claw'], by: [14, 20], power: .42 },
     ],
     eyes: ['eye-far', 'eye-near'],
+    // 平靜圖上會動的三塊：殼、小鉗、大鉗。範圍到腳的上半截為止，腳尖不動
+    calm: [
+      { on: 'body', at: [900, 330], radius: [760, 520] }, { on: 'small-palm', at: [290, 495], radius: [240, 200] }, { on: 'big-claw', at: [330, 740], radius: [380, 250] },
+    ],
     marks: {
       clash: { on: 'big-claw', at: [150, 520] }, face: { on: 'body', at: [640, 500] }, core: { on: 'body', at: [905, 345] }, back: { on: 'body', at: [920, 250] },
       'big-claw': { on: 'big-claw', at: [330, 520] }, 'small-claw': { on: 'small-palm', at: [250, 280] },

@@ -75,8 +75,8 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
     const pose = (step: number) => { const player = make(); player.play('claws' in def.actions ? 'claws' : moves[0]![0]); while (player.now < 900) player.advance(Math.min(step, 900 - player.now)); return shot(player); };
     expect(apart(pose(4), pose(100 / 3))).toBeLessThan(.5);
   });
-  it('任何動作播到任何時候都能打斷，不會跳動', () => {
-    for (const [from] of moves) for (const [to] of moves.filter(([, { settle }]) => settle !== 0)) for (const share of [.03, .2, .37, .5, .8]) {
+  it.each(moves)('%s 播到任何時候都能打斷，不會跳動', from => {
+    for (const [to] of moves.filter(([, { settle }]) => settle !== 0)) for (const share of [.03, .2, .37, .5, .8]) {
       const player = make();
       player.play(from); player.advance(player.length * share);
       const before = shot(player), lift = player.posture().value('lift');

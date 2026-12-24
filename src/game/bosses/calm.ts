@@ -16,7 +16,7 @@ export class CalmSkin {
   constructor({ arts }: ShowLayout, private readonly calm: Calm, private readonly rig: BossRig, map: Texture) {
     const spots: number[] = [], uv: number[] = [], index: number[] = [];
     const sheet = (art: string, [x, y, w, h]: readonly [number, number, number, number], size: number) => {
-      const [u, v, uw, vh] = arts[art]!.at, nx = Math.ceil(w / size), ny = Math.ceil(h / size), start = spots.length / 3;
+      const [u, v, uw, vh] = arts[art]!.at, nx = Math.max(1, Math.ceil(w / size)), ny = Math.max(1, Math.ceil(h / size)), start = spots.length / 3;
       for (let j = 0; j <= ny; j++) for (let k = 0; k <= nx; k++) { spots.push(x + w * k / nx, y + h * j / ny, 0); uv.push(u + uw * k / nx, 1 - v - vh * j / ny); }
       for (let j = 0; j < ny; j++) for (let k = 0; k < nx; k++) { const a = start + j * (nx + 1) + k, b = a + nx + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
       return start;

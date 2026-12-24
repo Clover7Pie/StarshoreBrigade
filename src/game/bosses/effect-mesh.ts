@@ -1,13 +1,13 @@
 // 把特效畫出來：首領後面、前面各一個網格，每個一次畫完。
-import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, type Texture } from 'three';
 import { airy } from '../stage/air';
 import { cells, corners, type EffectNow, lay } from './effects';
 import type { BossPlayer } from './player';
 import type { EffectSpec, ShowLayout } from './types';
 
 const layers = ['back', 'front'] as const;
-/** 特效畫在哪：首領的站位、一像素幾公尺、腳底和中央的像素。 */
-export interface Place { readonly x: number; readonly y: number; readonly z: number; readonly scale: number; readonly middle: number; readonly ground: number }
+/** 特效畫在哪：首領的站位、立牌多高、一像素幾公尺、腳底和中央的像素。 */
+export interface Place { readonly x: number; readonly y: number; readonly z: number; readonly tall: number; readonly scale: number; readonly middle: number; readonly ground: number }
 export interface Mood { readonly calm: boolean; readonly low: boolean }
 
 export class EffectMesh {
@@ -30,6 +30,8 @@ export class EffectMesh {
       for (let e = 0; e < most; e++) for (let j = 0; j < cells; j++) for (let k = 0; k < cells; k++) { const a = e * corners + j * (cells + 1) + k, b = a + cells + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
       for (const [name, size] of [['position', 3], ['uv', 2], ['local', 3], ['look', 4]] as const) geometry.setAttribute(name, new BufferAttribute(new Float32Array(most * corners * size), size).setUsage(DynamicDrawUsage));
       geometry.setIndex(index).setDrawRange(0, 0);
+      // 透明物件照外框中心的遠近排先後，要和立牌的中心對齊才會剛好夾在它前後；由 draw() 設定。
+      geometry.boundingSphere = new Sphere();
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.userData.nudge = n ? .02 : -.02;
       return mesh;
@@ -38,7 +40,7 @@ export class EffectMesh {
 
   /** 照播放器現在的時刻重畫。回傳有名字的特效在哪裡（定稿座標）。 */
   draw(player: BossPlayer, time: number, stir: number, place: Place, mood: Mood): Map<string, EffectNow> {
-    const named = new Map<string, EffectNow>(), posture = player.posture(), count = [0, 0], { x, y, z } = place;
+    const named = new Map<string, EffectNow>(), posture = player.posture(), count = [0, 0], { x, y, z, tall } = place;
     for (const { motion, t, gone } of player.shows) for (const effect of motion.effects) {
       const { spec } = effect;
       if (mood.calm && spec.flash || mood.low && spec.extra) continue;
@@ -53,6 +55,7 @@ export class EffectMesh {
       mesh.visible = count[i]! > 0;
       // 和首領那張立牌同一個位置，只差一點點前後，和其他角色的前後順序才會正確。
       mesh.position.set(x, y, z + mesh.userData.nudge);
+      mesh.geometry.boundingSphere!.center.set(0, tall / 2, 0);
       mesh.geometry.setDrawRange(0, count[i]! * cells * cells * 6);
       for (const attribute of Object.values(mesh.geometry.attributes) as BufferAttribute[]) { attribute.clearUpdateRanges(); attribute.addUpdateRange(0, count[i]! * corners * attribute.itemSize); attribute.needsUpdate = count[i]! > 0; }
     });

@@ -2,6 +2,7 @@ import { loadPuppet } from '../puppet/load';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { html } from '../ui/dom';
 import { bossIds, loadBoss } from './load';
+import type { BossPlay } from './player';
 import './viewer.css';
 
 /** 一格 0.05 秒，和總覽圖相同。 */
@@ -21,11 +22,23 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
   const standee = boss.join(stage, spot), partner = stage.stand(friend.standing(hero.height)).place(hero.x), { motions } = boss.player;
   let action = motions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', all = false, form = Math.min(3, Math.max(0, Math.trunc(Number(query.get('form'))) || 0)), at = 0, speed = 1, playing = true, last = 0, request = 0;
 
+  /** 換階的演出從前一階演起，其他動作照選的階段。天色在爆出來的那一刻換；被打倒、平靜下來時放晴。 */
+  const act = (id: string, options: BossPlay = {}) => {
+    const to = Number(/^evolve-(\d)$/.exec(id)?.[1]) - 1;
+    if (id === 'defeat') { boss.play(id, { ...options, on: (moment, ms) => { if (moment === 'recover') { now = -1; stage.phase(0); } options.on?.(moment, ms); } }); return; }
+    if (!(to > 0)) { boss.play(id, options); return; }
+    if (now !== to - 1) dress(to - 1);
+    boss.evolve(to, { ...options, on: (moment, ms) => { if (moment === 'launch') { now = to; stage.phase(to); } options.on?.(moment, ms); } });
+  };
+  /** 現在是第幾階：換階演完會和選的階段不同，重看時換回來。-1 是天色和外觀對不上，一定要重換。 */
+  let now = form;
+  const dress = (to: number) => { now = to; boss.form(to); stage.phase(to, 0); };
   const start = () => {
+    if (now !== form || all) dress(all ? 0 : form);
     boss.reset(); friend.player.reset(); heard.length = 0; at = 0;
-    const next = (i: number): void => { const id = tour[i]; if (!id) return; if (id === 'idle') { boss.play('idle'); rest = i + 1; until = boss.player.now + 2000; } else boss.play(id, { on: moment => { if (moment === 'end') next(i + 1); } }); };
+    const next = (i: number): void => { const id = tour[i]; if (!id) return; if (id === 'idle') { boss.play('idle'); rest = i + 1; until = boss.player.now + 2000; } else act(id, { on: moment => { if (moment === 'end') next(i + 1); } }); };
     rest = 0; until = Infinity; go = next;
-    if (all) next(0); else boss.play(action);
+    if (all) next(0); else act(action);
   };
   let rest = 0, until = Infinity, go: (i: number) => void = () => {};
   const forward = (ms: number) => {
@@ -50,7 +63,7 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
     el.querySelector('[data-do=play]')!.textContent = playing ? '暫停' : '播放';
   };
   const change = (kind: string, value: string) => {
-    if (kind === 'form') { form = Number(value); boss.form(form); stage.phase(form, 0); } else { all = value === 'all'; if (!all) action = value; seek(0); }
+    if (kind === 'form') { form = Number(value); dress(form); } else { all = value === 'all'; if (!all) action = value; seek(0); }
     mark();
   };
   const fill = (kind: string, items: readonly (readonly [string, string])[]) => el.querySelector(`[data-kind=${kind}]`)!.append(...items.map(([value, label]) => { const button = document.createElement('button'); button.value = value; button.textContent = label; button.onclick = () => change(kind, value); return button; }));

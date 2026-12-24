@@ -1,4 +1,5 @@
 import type { BossAction } from '../../types';
+import { dust, impact, rubble, spray } from '../water';
 
 // 雙鉗交擊：身體往後坐，大鉗整支往後往上扛到頭頂、張到最開，遠的小鉗壓低伸到左前方，抖著撐住；
 // 前腳猛踏一步整個撲出去，大鉗從頭頂砸下來、小鉗從下面抄上來，在正前方狠狠夾上。定住一下，彈開，再慢慢收回來。
@@ -44,4 +45,11 @@ export default {
   },
   moments: [[.88, 'launch'], [1.02, 'hit'], [1.66, 'recover']],
   holds: [[1.022, .13, .04]],
+  effects: [
+    // 兩鉗撞在一起：星形水花、碎石和一圈水氣
+    ...impact(1.02, [60, 560], 1.05, { layer: 'front' }),
+    ...spray(1.03, [70, 600], 6, { speed: 1150, size: .6, spread: 110, seed: 71, seconds: .7 }),
+    ...rubble(1.03, [80, 600], 4, { speed: 1000, size: .42, spread: 90, seed: 73, seconds: .7 }),
+    dust(1.04, 420, -1, .6),
+  ],
 } satisfies BossAction;
