@@ -269,6 +269,12 @@ describe('大招、換階和被打倒', () => {
     }
     mesh.dispose();
   });
+  it('上場第一次畫就把特效送進顯示卡，之後沒有特效就不畫', () => {
+    const player = crab.make(), mesh = new EffectMesh(crab.show!, new Texture(), player, light()), seen = () => mesh.meshes.map(({ visible }) => visible);
+    mesh.draw(player, 0, 1, place, normal); expect(seen()).toEqual([true, true]); expect(drawn(mesh)).toEqual([0, 0]);
+    for (const one of mesh.meshes) (one.onAfterRender as () => void)();
+    mesh.draw(player, 0, 1, place, normal); expect(seen()).toEqual([false, false]);
+  });
   it('收掉時特效的網格和材質都釋放', () => {
     const mesh = new EffectMesh(crab.show!, new Texture(), crab.make(), light()), gone: string[] = [];
     for (const { geometry } of mesh.meshes) geometry.addEventListener('dispose', () => { gone.push('網格'); });

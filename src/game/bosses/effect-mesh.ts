@@ -34,6 +34,8 @@ export class EffectMesh {
       geometry.boundingSphere = new Sphere();
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.userData.nudge = n ? .02 : -.02;
+      // 首領一上場就先空畫一次，把貼圖和著色器送進顯示卡，第一招出來時才不會頓一下。
+      mesh.onAfterRender = () => { mesh.userData.warm = true; };
       return mesh;
     });
   }
@@ -52,7 +54,7 @@ export class EffectMesh {
       this.write(layer, count[layer]!++, now, spec, Math.max(now.cut, gone), time, stir, place);
     }
     this.meshes.forEach((mesh, i) => {
-      mesh.visible = count[i]! > 0;
+      mesh.visible = count[i]! > 0 || !mesh.userData.warm;
       // 和首領那張立牌同一個位置，只差一點點前後，和其他角色的前後順序才會正確。
       mesh.position.set(x, y, z + mesh.userData.nudge);
       mesh.geometry.boundingSphere!.center.set(0, tall / 2, 0);
