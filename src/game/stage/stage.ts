@@ -1,6 +1,10 @@
-import { CatmullRomCurve3, Group, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { AdditiveBlending, CatmullRomCurve3, Color, Group, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import { sets } from '../shell/catalog';
+import { Air } from './air';
+import { below, type Level, type Quality, sharpness, SlowWatch } from './quality';
 import { disposeTree, ResourceScope } from './resources';
+import { type Push, Rig } from './rig';
+import { Standee, type StandeeSpec } from './standee';
 import type { Shot, StageSet, Walk } from './types';
 
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -16,10 +20,21 @@ export class Stage {
   private time = 0;
   private last = 0;
   private request = 0;
+  private readonly rig = new Rig();
+  private readonly slow = new SlowWatch();
+  private readonly standees = new Set<Standee>();
+  private plain: Air | null = null;
+  private wanted: Quality = 'auto';
+  private grade: Level = 'high';
+  private base: Shot | null = null;
+  /** 角色腳底（z=0）要落在畫面多高，0 是上緣。null 是照鏡位原本的構圖。 */
+  private line: number | null = null;
+  private burst: { mesh: Mesh<PlaneGeometry, ShaderMaterial>; power: number; left: number; seconds: number } | null = null;
   /** 最近的每格間隔（毫秒），給測速用。 */
   readonly frames: number[] = [];
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly textures: 'full' | 'small', private readonly calm: boolean) {
+  constructor(readonly canvas: HTMLCanvasElement, private readonly textures: 'full' | 'small', calm: boolean) {
+    this.rig.calm = calm;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -36,6 +51,16 @@ export class Stage {
   get current() { return this.set?.id ?? null; }
   scope(loaded?: (id: string) => void) { return new ResourceScope(this.renderer, this.textures, loaded); }
 
+  /** 簡化演出。打開後不震動、不閃光、鏡頭不自己晃，換鏡位直接切過去。預設跟著系統的「減少動態」。 */
+  get calm() { return this.rig.calm; }
+  set calm(on: boolean) { this.rig.calm = on; if (on) this.endFlash(); this.tune(); }
+
+  /** 畫質。`auto` 從高開始，太慢就自動降一級。 */
+  get quality() { return this.wanted; }
+  set quality(to: Quality) { this.wanted = to; this.grade = to === 'auto' ? 'high' : to; this.tune(); }
+  /** 現在實際用的那一級。 */
+  get level() { return this.grade; }
+
   /** 換上場景：先釋放舊的再載新的，手機記憶體不會同時裝兩份。同場景不動作。 */
   async prepare(id: string, loaded?: (asset: string) => void) {
     if (this.set?.id === id) return;
@@ -46,6 +71,7 @@ export class Stage {
     try {
       const def = await load();
       this.set = { id, body: await def.load(scope), scope };
+      this.tune();
     } catch (error) { scope.release(); throw error; }
   }
 
@@ -56,8 +82,10 @@ export class Stage {
     this.aim(this.find(shot));
     body.enter?.(this.renderer);
     body.update?.(this.time, 0, this.camera);
+    this.refresh();
     await this.renderer.compileAsync(body.scene, this.camera);
     this.renderer.render(body.scene, this.camera);
+    this.slow.restart();
     this.run();
   }
 
@@ -66,7 +94,7 @@ export class Stage {
     const { body } = this.need(), from = this.shot, to = this.find(shot);
     if (from === shot) return Promise.resolve();
     this.shot = shot;
-    if (this.calm) { this.aim(to); return Promise.resolve(); }
+    if (this.rig.calm) { this.aim(to); return Promise.resolve(); }
     const spec = body.walks?.[`${from}>${shot}`] ?? { seconds: 1.6 }, shots = [this.find(from), ...spec.via ?? [], to];
     const curve = (key: 'at' | 'look') => new CatmullRomCurve3(shots.map(item => new Vector3(...item[key])), false, 'centripetal');
     return new Promise(done => { this.walk = { path: curve('at'), looks: curve('look'), shots, spec, time: 0, done }; });
@@ -77,6 +105,57 @@ export class Stage {
 
   /** 在目前場景裡開一個群組放東西。 */
   layer(): Group { const group = new Group(); this.need().body.scene.add(group); return group; }
+
+  // ── 戰況帶動的場景變化 ──
+  /** 首領換到第幾階（0～3）。不支援階段的場景會忽略。 */
+  phase(form: number, seconds = 2.6) { this.set?.body.phase?.(form, seconds); }
+  /** 日蝕程度 0～1，null 回到照階段走。 */
+  eclipse(amount: number | null, seconds = 2.6) { this.set?.body.eclipse?.(amount, seconds); }
+
+  // ── 鏡頭小動作，隨時可以打斷，結束後都回到鏡位 ──
+  /** 推近世界座標的一點，那一點在畫面上不會移動。 */
+  push(to: Push) { if (this.base) this.rig.push(this.base, to, this.set?.body.room); }
+  /** 提早結束推近，回到鏡位。 */
+  home(seconds?: number) { this.rig.home(seconds); }
+  /** 震動，power 1 大約是畫面高度的 2%。簡化演出時不動。 */
+  shake(power: number, seconds?: number) { this.rig.shake(power, seconds); }
+  /** 停頓：場景時間停住幾秒（最多 0.5），用在命中的瞬間。只影響畫面，不影響規則時間。 */
+  freeze(seconds: number) { this.rig.freeze(seconds); }
+  /** 整個畫面閃一下。簡化演出時不閃。 */
+  flash(power = .6, seconds = .18, color: string | Color = '#ffffff') {
+    if (this.rig.calm || !this.set) return;
+    if (!this.burst) {
+      const mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+        uniforms: { color: { value: new Color() }, power: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending,
+        vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: 'uniform vec3 color; uniform float power; void main() { gl_FragColor = vec4(color, power); }',
+      }));
+      mesh.frustumCulled = false; mesh.renderOrder = 100;
+      this.burst = { mesh, power: 0, left: 0, seconds: 1 };
+      this.set.body.scene.add(mesh);
+    }
+    this.burst.mesh.material.uniforms.color!.value.set(color);
+    Object.assign(this.burst, { power: Math.min(.85, power), left: seconds, seconds });
+  }
+
+  // ── 角色與位置 ──
+  /** 把平面角色放進場景，光色、邊緣光、影子和霧都跟著場景走。離開場景時自動收掉。 */
+  stand(spec: StandeeSpec): Standee {
+    const { body } = this.need(), standee = new Standee(body.air ?? (this.plain ??= new Air()), spec);
+    body.scene.add(standee.root);
+    this.standees.add(standee);
+    return standee;
+  }
+  /** 提早收掉一個角色。 */
+  dismiss(standee: Standee) { if (this.standees.delete(standee)) standee.dispose(); }
+
+  /** 介面告訴舞台「角色腳底要在畫面多高」（0 是上緣），舞台上下移動整個畫面配合，近大遠小不變。 */
+  footing(line: number | null) { this.line = line === null ? null : MathUtils.clamp(line, .38, .72); this.settle(); }
+  /** 畫面左右位置（0～1）對應到地面 z 處的 x，照沒有推近時的鏡位算。 */
+  across(fraction: number, z = 0): number {
+    const { at, look, fov } = this.base ?? this.find(this.shot);
+    return at[0] + (look[0] - at[0]) * (at[2] - z) / (at[2] - look[2]) + (fraction * 2 - 1) * Math.tan(fov * Math.PI / 360) * this.camera.aspect * (at[2] - z);
+  }
 
   /** 停止繪圖。每個理由分開記，全部解除才繼續，時間也從停下的地方接著走。 */
   hold(reason: string) { this.held.add(reason); cancelAnimationFrame(this.request); this.request = 0; }
@@ -90,6 +169,12 @@ export class Stage {
     body.leave?.();
     this.walk?.done();
     this.walk = null;
+    for (const standee of this.standees) standee.dispose();
+    this.standees.clear();
+    this.burst = null;
+    this.rig.reset();
+    this.base = null; this.line = null;
+    this.camera.clearViewOffset();
     disposeTree(body.scene);
     scope.release();
     this.set = null;
@@ -98,7 +183,7 @@ export class Stage {
 
   stats() {
     const { memory, render, programs } = this.renderer.info;
-    return { textures: memory.textures, geometries: memory.geometries, programs: programs?.length ?? 0, calls: render.calls, triangles: render.triangles, time: this.time, paused: this.paused };
+    return { textures: memory.textures, geometries: memory.geometries, programs: programs?.length ?? 0, calls: render.calls, triangles: render.triangles, time: this.time, paused: this.paused, level: this.grade };
   }
 
   private need() { if (!this.set) throw Error('還沒有場景'); return this.set; }
@@ -108,19 +193,54 @@ export class Stage {
     return shot;
   }
 
-  private aim({ at, look, fov }: Shot) {
-    this.camera.position.set(...at);
-    this.camera.lookAt(...look);
-    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+  /** 換鏡位。推近、震動和上下對齊疊在這上面，不會改到它。 */
+  private aim(shot: Shot) {
+    this.base = shot;
+    this.settle();
   }
+
+  private settle() {
+    if (!this.base) return;
+    const { camera } = this, { at, look, fov } = this.base;
+    camera.position.set(...at);
+    camera.lookAt(...look);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    this.align();
+    this.rig.apply(camera);
+  }
+
+  /** 上下平移畫面，讓地面 z=0 落在指定的高度。 */
+  private align() {
+    const { camera, line } = this;
+    if (line === null) { if (camera.view?.enabled) camera.clearViewOffset(); return; }
+    const { at, look, fov } = this.base!, tilt = Math.atan2(at[1] - look[1], at[2] - look[2]), down = Math.atan2(at[1], at[2]);
+    const now = .5 + Math.tan(down - tilt) / Math.tan(fov * Math.PI / 360) / 2, shift = Math.round((now - line) * 1e4) / 1e4;
+    if (camera.view?.enabled && camera.view.offsetY === shift) return;
+    camera.setViewOffset(camera.aspect, 1, 0, shift, camera.aspect, 1);
+  }
+
+  private refresh() {
+    if (!this.standees.size) return;
+    const { camera } = this, height = this.canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    for (const standee of this.standees) standee.refresh(this.renderer, height / Math.max(1, camera.position.z - standee.at.z));
+  }
+
+  private tune() {
+    this.slow.restart();
+    this.resize();
+    this.set?.body.tune?.(this.grade, this.rig.calm);
+  }
+
+  private endFlash() { if (this.burst) { this.burst.left = 0; this.burst.mesh.visible = false; } }
 
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, sharpness[this.grade]));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.settle();
     // 改尺寸會清空畫布，暫停中也要補一格。
     if (this.set) this.renderer.render(this.set.body.scene, this.camera);
   }
@@ -138,9 +258,17 @@ export class Stage {
     this.frames.push(gap);
     if (this.frames.length > 240) this.frames.shift();
     if (!this.set) return;
-    this.time += delta;
-    this.step(delta);
-    this.set.body.update?.(this.time, delta, this.camera);
+    if (this.wanted === 'auto' && this.grade !== 'low' && this.slow.feed(gap)) { this.grade = below(this.grade); this.tune(); }
+    const moving = this.rig.step(delta, this.set.body.sway);
+    this.time += moving;
+    if (this.walk) this.step(moving); else this.settle();
+    this.set.body.update?.(this.time, moving, this.camera);
+    this.refresh();
+    if (this.burst) {
+      this.burst.left = Math.max(0, this.burst.left - delta);
+      this.burst.mesh.visible = this.burst.left > 0;
+      this.burst.mesh.material.uniforms.power!.value = this.burst.power * (this.burst.left / this.burst.seconds) ** 1.5;
+    }
     this.renderer.render(this.set.body.scene, this.camera);
   };
 
