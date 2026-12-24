@@ -33,6 +33,22 @@ test('網址直接打開角色檢視頁，可以換衣服、劍、動作和逐�
   await expect.poll(() => view(page, w => w.puppet.puppet.travel)).toBeGreaterThan(1.5);
 });
 
+test('同時換衣服和劍，兩個都會換上；翻面後往面對的方向移動', async ({ page, site }) => {
+  await page.goto(site + '&t=0');
+  await arrived(page, 'puppet');
+  const [wearing, x, travel] = await view(page, async w => {
+    await Promise.all([w.puppet.change('outfit', 'night'), w.puppet.change('sword', 'eclipse')]);
+    document.querySelector<HTMLElement>('[data-do=turn]')!.click();
+    await w.puppet.change('act', 'dash');
+    const from = w.puppet.standee.at.x;
+    w.puppet.seek(300);
+    return [`${w.puppet.puppet.wearing} ${w.puppet.puppet.holding}`, w.puppet.standee.at.x - from, w.puppet.puppet.travel] as const;
+  });
+  expect(wearing).toBe('night eclipse');
+  expect(travel).toBeGreaterThan(.3);
+  expect(x).toBeCloseTo(-travel, 3);
+});
+
 test('換衣服和劍不影響姿勢與握點', async ({ page, site }) => {
   await page.goto(site + '&t=0');
   await arrived(page, 'puppet');

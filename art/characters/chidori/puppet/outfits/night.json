@@ -1,7 +1,7 @@
 {
   "name": "夜間信使服",
-  "mother": "prototypes/puppet/art/mother2.png",
-  "parts": "prototypes/puppet/art/body2.png",
+  "mother": "art-src/characters/puppet/mother2.png",
+  "parts": "art-src/characters/puppet/body2.png",
   "cuts": {
     "armhole": [[563,355],[576,358.5],[588,364],[599,374],[607.7,388],[612.8,406],[609.5,423.6],[602.4,436.4],[586.4,451.5]],
     "cuffN": [[355.5,641],[358.7,635.4],[366.6,632.2],[376,633.3],[385.6,635.9],[393.5,640.1],[401.4,647.3],[407,654.4],[410,660.7],[411,666]],

@@ -63,6 +63,7 @@ function pack(folder, layers, width) {
   }).sort((a, b) => b.h - a.h);
   let x = gap, y = gap, row = 0;
   for (const item of items) {
+    if (item.w + gap * 2 > width) throw Error(`${folder} 的「${item.rest.slot}」寬 ${item.w}，圖集只有 ${width}，放不下會被裁掉；把這個零件切小一點`);
     if (x + item.w + gap > width) { x = gap; y += row + gap; row = 0; }
     [item.x, item.y] = [x, y];
     x += item.w + gap; row = Math.max(row, item.h);

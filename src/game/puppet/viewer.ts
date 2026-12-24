@@ -20,7 +20,8 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
   const puppet = await loadPuppet(scope, who, { outfit: pick('outfit', outfits), sword: pick('sword', swords) });
   // 腳底放高一點，下面留給按鈕。
   const home = -1.2, standee = stage.stand(puppet.standing(tall)).place(home);
-  let action = actions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', combo = false, at = 0, speed = 1, playing = true, last = 0, request = 0, order = 0;
+  let action = actions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', combo = false, at = 0, speed = 1, playing = true, last = 0, request = 0, left = false;
+  const order = { outfit: 0, sword: 0 };
 
   /** 衝上去、連斬、跳回來，看動作之間接得順不順。 */
   const steps: readonly (readonly [string, PlayOptions])[] = [['dash', { move: 2.2 }], ['slash', {}], ['chop', {}], ['slash', {}], ['chop', {}], ['back', { move: -2.2 }]];
@@ -30,7 +31,7 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
     if (combo) next(0); else puppet.play(action, { move: action === 'dash' ? 2.2 : 0 });
     at = 0;
   };
-  const show = () => { puppet.follow(stage); puppet.draw(); standee.place(home + puppet.travel); clock.textContent = `${(at / 1000).toFixed(2)} 秒`; };
+  const show = () => { puppet.follow(stage); puppet.draw(); standee.place(home + (left ? -1 : 1) * puppet.travel); clock.textContent = `${(at / 1000).toFixed(2)} 秒`; };
   const length = () => combo ? 2800 : actions.get(action)!.seconds * 1000 + (actions.get(action)!.spec.loop ? 0 : 500);
   const seek = (ms: number) => { start(); at = Math.max(0, ms); puppet.player.advance(at); show(); };
   const walk = (now: number) => {
@@ -51,25 +52,24 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
   };
   const change = async (kind: string, value: string) => {
     if (kind === 'act') { combo = value === 'combo'; if (!combo) action = value; seek(0); mark(); return; }
-    // 連按時只套用最後一次。
-    const mine = ++order;
-    if (kind === 'outfit') { const next = await loadOutfit(scope, who, value); if (mine === order) puppet.wear(next); }
-    else { const next = await loadSword(scope, value); if (mine === order) puppet.hold(next); }
+    // 連按時只套用最後一次。衣服和劍分開算，才不會互相取消。
+    const which = kind === 'outfit' ? 'outfit' : 'sword', mine = ++order[which];
+    if (kind === 'outfit') { const next = await loadOutfit(scope, who, value); if (mine === order.outfit) puppet.wear(next); }
+    else { const next = await loadSword(scope, value); if (mine === order.sword) puppet.hold(next); }
     show(); mark();
   };
   const fill = (kind: string, items: readonly (readonly [string, string])[]) => el.querySelector(`[data-kind=${kind}]`)!.append(...items.map(([value, label]) => { const button = document.createElement('button'); button.value = value; button.textContent = label; button.onclick = () => void change(kind, value); return button; }));
   fill('outfit', outfits.map(id => [id, id])); fill('sword', swords.map(id => [id, id])); fill('act', [...[...actions.values()].map(({ id, spec }) => [id, spec.name] as const), ['combo', '連續出招']]);
-  let left = false;
   el.addEventListener('click', event => {
     const what = (event.target as HTMLElement).dataset.do;
     if (what === 'play') playing = !playing;
     if (what === 'back' || what === 'next') { playing = false; seek(at + (what === 'next' ? frame : -frame)); }
     if (what === 'slow') speed = speed === 1 ? .2 : 1;
-    if (what === 'turn') standee.face((left = !left) ? 'left' : 'right');
+    if (what === 'turn') { standee.face((left = !left) ? 'left' : 'right'); show(); }
     mark();
   });
 
-  if (query.has('t')) { playing = false; seek(Number(query.get('t'))); } else start();
+  if (query.has('t')) { playing = false; seek(Number(query.get('t')) || 0); } else start();
   mark();
   return {
     el,
@@ -79,6 +79,6 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
       // 測試與截圖用。
       Object.assign(window, { puppet: { puppet, standee, change, seek, set playing(on: boolean) { playing = on; mark(); }, set combo(on: boolean) { void change('act', on ? 'combo' : 'idle'); } } });
     },
-    dispose() { cancelAnimationFrame(request); order++; stage.dismiss(standee); delete (window as { puppet?: unknown }).puppet; },
+    dispose() { cancelAnimationFrame(request); order.outfit++; order.sword++; stage.dismiss(standee); delete (window as { puppet?: unknown }).puppet; },
   };
 }

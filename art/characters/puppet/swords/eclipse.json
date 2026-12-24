@@ -1,6 +1,6 @@
 {
   "name": "蝕日劍",
-  "sheet": "prototypes/puppet/art/swords.png",
+  "sheet": "art-src/characters/puppet/swords.png",
   "box": [18,859,1279,263],
   "grip": [203,990],
   "tip": [1287,990],

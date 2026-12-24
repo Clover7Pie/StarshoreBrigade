@@ -15,7 +15,7 @@ export interface AssetEntry {
   readonly boss?: string;
   readonly kind: 'image' | 'audio' | 'data' | 'font';
   /** 圖片要有 `full`；給 3D 貼圖用的另備手機版 `small`。 */
-  readonly files: { readonly full: AssetFile; readonly small?: AssetFile };
+  readonly files: { readonly full: AssetFile; readonly small?: AssetFile; /** 小人圖集的版面，程式直接引用，不當圖片載入。 */ readonly layout?: AssetFile };
   /** 外部素材要另外寫作者和網址。 */
   readonly source: { readonly kind: 'original' | 'external'; readonly method: string; readonly record?: string; readonly author?: string; readonly url?: string };
   readonly license: { readonly name: string; readonly terms: string };

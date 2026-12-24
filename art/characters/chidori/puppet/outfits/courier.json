@@ -1,7 +1,7 @@
 {
   "name": "公會信使服",
   "mother": "art-src/characters/final/chidori-q.png",
-  "parts": "prototypes/puppet/art/body1.png",
+  "parts": "art-src/characters/puppet/body1.png",
   "cuts": {},
   "open": {
     "cuffN": [[1233,418],[1289,418],[1261,424]],

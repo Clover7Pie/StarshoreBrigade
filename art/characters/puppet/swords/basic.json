@@ -1,6 +1,6 @@
 {
   "name": "星岸旅劍",
-  "sheet": "prototypes/puppet/art/swords.png",
+  "sheet": "art-src/characters/puppet/swords.png",
   "box": [26,88,1261,266],
   "grip": [203,226],
   "tip": [1280,226],

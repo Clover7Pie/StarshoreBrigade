@@ -30,6 +30,8 @@ export class Action {
 
   constructor(readonly id: string, readonly spec: ActionSpec) {
     const wrong = (what: string) => Error(`動作 ${id}：${what}`);
+    // 事件只送一輪，循環動作寫了第二圈就會漏掉，先擋下來。
+    if (spec.loop && spec.moments?.length) throw wrong('循環動作還不能寫事件時刻');
     this.tracks = Object.entries(spec.keys).map(([name, keys]) => {
       if (!(name in stance)) throw wrong(`沒有「${name}」這個數值`);
       const channel = name as Channel;

@@ -170,6 +170,15 @@ describe('播放', () => {
       for (let t = 125; t < end; t += 5) { player.to(t); expect(Math.abs(player.posture().wrist), `${id} 第 ${t} 毫秒`).toBeLessThan(66); }
     }
   });
+  it('重新開始後，同一刻的姿勢和衣物都一樣', () => {
+    const player = new Player(skeleton), at = (ms: number) => { player.reset(); player.play('slash'); player.advance(ms); return shot(player); };
+    const first = at(100);
+    player.advance(1234);
+    expect(apart(first, at(100))).toBeLessThan(1e-6);
+  });
+  it('循環動作寫了事件時刻會被擋下來', () => {
+    expect(() => new Action('試', { name: '試', seconds: 1, loop: true, keys: {}, moments: [[.5, 'step']] })).toThrow(/循環/);
+  });
   it('減輕擺動時幅度變小，切換的那一刻不跳', () => {
     const swing = (sway: number) => { const player = new Player(skeleton); player.sway = sway; let low = Infinity, high = -Infinity; for (let t = 0; t < 4800; t += 20) { player.to(t); const p = player.drape().get('tail1')!, y = p.at(-1)! - p[1]!; low = Math.min(low, y); high = Math.max(high, y); } return high - low; };
     expect(swing(.35)).toBeLessThan(swing(1) * .8);

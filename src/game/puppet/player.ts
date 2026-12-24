@@ -39,7 +39,7 @@ export class Player {
     this.warm();
   }
 
-  /** 目前時刻（毫秒），從建立時算起。 */
+  /** 目前時刻（毫秒），從建立或 `reset()` 時算起。 */
   get now() { return this.clock; }
   get action() { return this.run.action.id; }
   /** 這個動作實際的總長（毫秒）。 */
@@ -81,9 +81,10 @@ export class Player {
     this.flow(ms);
   }
   advance(ms: number) { this.to(this.clock + ms); }
-  /** 立刻回到原點待機，衣物也歸位。 */
+  /** 立刻回到原點待機，時刻從 0 重新算，衣物也歸位。之後給同樣的時間會得到同樣的樣子。 */
   reset() {
-    this.run = { action: actions.get('idle')!, start: this.clock, rate: 1, move: 0, base: 0, gap: {}, sent: 0 };
+    this.clock = 0;
+    this.run = { action: actions.get('idle')!, start: 0, rate: 1, move: 0, base: 0, gap: {}, sent: 0 };
     this.cloth.reset(this.posture()); this.warm();
   }
 
