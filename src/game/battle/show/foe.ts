@@ -36,8 +36,12 @@ export abstract class Foe {
   abstract play(id: Feat, on?: (moment: string) => void): void;
   /** 被打中的反應，馬上開始；打中途再被打就重新來一次。ms 是整個反應多久。 */
   abstract flinch(ms: number): void;
-  /** 出招，傳回從開始到打中要幾毫秒（自然速度）。 */
-  abstract strike(form: number, on: (moment: string) => void): number;
+  /** 這一階的招從開始到打中要幾毫秒。 */
+  abstract reach(form: number): number;
+  /** 出招。 */
+  abstract strike(form: number, on: (moment: string) => void): void;
+  /** 重擊的定格提早結束，接下來的時間才對得準。 */
+  steady() { this.still = 0; }
   /** 直接換成第幾階的樣子。 */
   abstract form(to: number): void;
   /** 演換階，burst 是天色該換的那一刻。 */
@@ -79,12 +83,16 @@ class Beast extends Foe {
   private swing: { readonly id: string; past: number; at: number; readonly wind: readonly [wall: number, own: number]; readonly hit: readonly [wall: number, own: number] } | null = null;
   play(id: Feat, on?: (moment: string) => void) { this.swing = null; if (this.boss.player.motions.has(id)) this.boss.play(id, { on, ms: id === 'broken' ? this.boss.player.motions.get(id)!.seconds * 620 : undefined }); }
   flinch(ms: number) { this.swing = null; if (this.boss.player.motions.has('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
+  reach(form: number) { return this.pick(form).hit[0]; }
   strike(form: number, on: (moment: string) => void) {
+    const { name, wind, hit } = this.pick(form);
+    this.boss.play(name, { on });
+    this.swing = { id: name, past: 0, at: 0, wind, hit };
+  }
+  private pick(form: number) {
     const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, name = [moves[id], id].find(name => name && motions.has(name)) ?? [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
     const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), [wind, swing] = tempos[name] ?? [520, 150];
-    this.boss.play(name, { on });
-    this.swing = { id: name, past: 0, at: 0, wind: [wind, launch], hit: [wind + swing, hit] };
-    return wind + swing;
+    return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }
   form(to: number) { this.boss.form(to); }
   evolve(to: number, burst: () => void) {
@@ -134,7 +142,8 @@ class Sketch extends Foe {
   constructor(private readonly forms: readonly Standee[], stage: Stage, x: number) { super(x, foeSpot.z, stage); this.form(0); }
   play(id: Feat, on?: (moment: string) => void) { this.act = { id, long: { enter: 700, broken: 900, defeat: 1600 }[id], hit: id === 'enter' ? 350 : Infinity, past: 0, on: id === 'enter' ? () => on?.('land') : on, sent: false }; }
   flinch() { /* 位移、抖動和閃白就是反應 */ }
-  strike(_: number, on: (moment: string) => void) { this.act = { id: 'strike', long: 1200, hit: 640, past: 0, on, sent: false }; return 640; }
+  reach() { return 640; }
+  strike(_: number, on: (moment: string) => void) { this.act = { id: 'strike', long: 1200, hit: 640, past: 0, on, sent: false }; }
   form(to: number) { this.now = to; this.forms.forEach((standee, i) => { standee.root.visible = i === to; }); }
   evolve(to: number, burst: () => void) { this.form(to); this.act = { id: 'broken', long: 900, hit: Infinity, past: 0, sent: false }; this.jolt(.2, 0, 1); burst(); }
   where(mark: 'core' | 'face') { return [this.x, mark === 'core' ? 2.4 : 1.8, this.z] as const; }
@@ -157,10 +166,13 @@ class Sketch extends Foe {
   }
 }
 
-/** 站位要等鏡位確定才算得準，先放在大概的位置，由外面改 `x`。 */
-export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): Promise<Foe> {
+/**
+ * 只載素材，不上場；傳回來的函式才讓牠站上去。同一批的其他素材可能載入失敗，先上場就沒有人收。
+ * 站位要等鏡位確定才算得準，先放在大概的位置，由外面改 `x`。
+ */
+export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): Promise<() => Foe> {
   const x = 3.8;
-  if (bossIds().includes(id)) return new Beast(await loadBoss(scope, id), id, stage, x);
+  if (bossIds().includes(id)) { const boss = await loadBoss(scope, id); return () => new Beast(boss, id, stage, x); }
   const forms = await Promise.all([0, 1, 2, 3].map(async form => {
     const source = beast(id, form), holder = document.createElement('div');
     holder.innerHTML = source;
@@ -173,5 +185,5 @@ export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): P
     canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas;
   }));
-  return new Sketch(forms.map(art => stage.stand({ art, height: foeSpot.height * .92, foot: .06 })), stage, x);
+  return () => new Sketch(forms.map(art => stage.stand({ art, height: foeSpot.height * .92, foot: .06 })), stage, x);
 }

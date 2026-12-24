@@ -16,7 +16,7 @@ export interface Orders {
   look(n: number): readonly RibbonLook[];
 }
 interface Leg { readonly from: number; readonly to: number; readonly x: number; readonly z: number; readonly lift: number; readonly hop: number }
-interface Plan { readonly beats: readonly Beat[]; readonly orders: Orders | null; next: number; done: number; time: number; legs: Leg[] }
+interface Plan { readonly beats: Beat[]; readonly orders: Orders | null; next: number; done: number; time: number; legs: Leg[] }
 
 /** 每次最多往前算幾毫秒。劍光照這個間隔取樣，畫面再慢，路徑也一樣圓。 */
 const grain = 6;
@@ -70,10 +70,21 @@ export class Fighter {
   move(home: Station, perch: Perch) {
     if (home === this.home) return;
     this.home = home; this.perch = perch;
-    if (this.down || this.acting) return;
-    this.body.play('dash', { ms: 300 });
-    this.back = { x: this.x, z: this.z, lift: 0, wait: 0, past: 0, walk: true };
+    // 倒下的人不會跑，直接換過去，不擋在新的主角腳下。
+    if (this.down) this.settle();
+    // 正在首領面前打，打完跳回來時自然回到新的位置。
+    else if (this.plan?.orders) return;
+    else if (this.back) { if (this.back.wait <= 0) this.back = { x: this.x, z: this.z, lift: this.lift, wait: 0, past: this.back.walk ? 120 : 100, walk: this.back.walk }; }
+    // 架劍或原地揮劍到一半：動作照做，人先讓開。
+    else if (this.plan) this.back = { x: this.x, z: this.z, lift: this.lift, wait: 0, past: 120, walk: true };
+    else this.run();
   }
+  private run() {
+    this.body.play('dash', { ms: 300 });
+    this.back = { x: this.x, z: this.z, lift: this.lift, wait: 0, past: 0, walk: true };
+  }
+  /** 沒有站在自己的位置上。 */
+  private get astray() { return Math.abs(this.x - this.stage.across(this.home.across, this.home.z)) > .06 || Math.abs(this.z - this.home.z) > .06; }
 
   /** 照每一刀的命中時刻衝上去打。now 是規則時間。 */
   attack(now: number, blows: readonly Blow[], orders: Orders) {
@@ -94,17 +105,21 @@ export class Fighter {
   }
   /** 在第 at 毫秒剛好架住。 */
   guard(now: number, at: number) {
-    if (this.down) return;
-    this.finish();
-    this.fresh = true;
-    const block = hitOf('guard'), from = Math.max(now, at - block);
-    this.plan = { beats: [{ from, to: at, play: 'guard', clock: done => block * done }], orders: null, next: 0, done: 0, time: now, legs: [] };
+    const block = hitOf('guard');
+    this.queue(now, at, block, { play: 'guard', clock: done => block * done });
   }
   /** 站在原地揮一刀，第 at 毫秒揮到底。反擊和合力攻擊用。 */
   sweep(now: number, at: number) {
+    this.queue(now, at, 170, { play: 'slash', clock: windup('slash', 102) });
+  }
+  /** 排在已經排好的原地動作後面，每一個都演得到。前一個還沒做完就等它，再趕上第 at 毫秒。 */
+  private queue(now: number, at: number, long: number, act: Pick<Beat, 'play' | 'clock'>) {
     if (this.down) return;
-    this.finish();
-    this.plan = { beats: [{ from: Math.max(now, at - 170), to: at, play: 'slash', clock: windup('slash', 102) }], orders: null, next: 0, done: 0, time: now, legs: [] };
+    this.fresh = true;
+    if (this.plan?.orders) this.finish();
+    const before = this.plan?.beats ?? [], from = Math.min(at, Math.max(now, before.at(-1)?.to ?? now, at - long)), beat: Beat = { ...act, from, to: at };
+    if (this.plan) this.plan.beats.push(beat);
+    else this.plan = { beats: [beat], orders: null, next: 0, done: 0, time: now, legs: [] };
   }
   hurt(dead: boolean) {
     this.finish();
@@ -126,6 +141,8 @@ export class Fighter {
   /** rule 是現在的規則時間，ms 是過了多少畫面時間。rest 是這一格可以休息：待機時完全不動；出招時位置照走，姿勢晚一格才換，打中的那一格除外。 */
   update(rule: number, ms: number, rest = false) {
     // 打完還在首領面前就要架劍或反擊：一邊跳回去一邊做，不會留在那裡。
+    // 做完動作才發現站位換過了：跑回去。
+    if (!this.plan && !this.back && !this.down && this.body.player.action === 'idle' && this.astray) this.run();
     const { plan } = this, idle = !plan || !plan.orders && !plan.next && !plan.done && plan.beats[0]!.from > rule;
     if (plan && !idle) { this.follow(plan, rule); if (this.back && !plan.orders) this.leave(this.back, ms); }
     else {
@@ -208,11 +225,11 @@ export class Fighter {
   private close() { for (const ribbon of this.ribbons) ribbon.draw(this.effects.now, true); this.ribbons = []; }
 
   private leave(back: NonNullable<Fighter['back']>, ms: number) {
-    if (back.wait > 0) { back.wait -= ms; if (back.wait > 0) return; if (!this.plan?.next && !this.plan?.done) this.body.play('back'); ms = -back.wait; back.wait = 0; }
+    if (back.wait > 0) { back.wait -= ms; if (back.wait > 0) return; if (!this.down && !this.plan?.next && !this.plan?.done) this.body.play('back'); ms = -back.wait; back.wait = 0; }
     back.past += ms;
     const to = this.stage.across(this.home.across, this.home.z), [from, until] = back.walk ? [120, 300] : [100, 345], t = Math.min(1, Math.max(0, (back.past - from) / (until - from)));
     this.x = back.x + (to - back.x) * t; this.z = back.z + (this.home.z - back.z) * t; this.lift = back.lift * (1 - t) + (back.lift ? .5 * Math.sin(Math.PI * t) : 0);
-    if (t >= 1) { this.back = null; this.lift = 0; if (back.walk) this.body.play('idle'); }
+    if (t >= 1) { this.back = null; this.lift = 0; if (back.walk && this.body.player.action === 'dash') this.body.play('idle'); }
   }
   /** 被打退：先往後滑，再自己站回來。1 是剛被打中。 */
   private shoved = 0;

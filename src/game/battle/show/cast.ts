@@ -47,13 +47,14 @@ const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
 
 export async function loadCast({ stage, scope, layer, setup, session, me }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number }): Promise<Cast> {
   const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
-  const [foe, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
+  const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
     const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
     const [body, { art }] = await Promise.all([loadBody(scope, hero, weapon), loadSword(scope, weapon)]);
     return { body, art };
   })]);
-  const fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  return new Cast(stage, effects, foe, fighters, setup, session, me);
+  // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
+  const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
+  return scope.own(new Cast(stage, effects, foe, fighters, setup, session, me));
 }
 
 export class Cast implements Actors {
@@ -67,7 +68,7 @@ export class Cast implements Actors {
   private readonly contacts = new Map<Step, Contact>();
   /** 每一席最後打中哪裡，追加傷害的數字放那裡。 */
   private readonly last = new Map<number, Contact>();
-  private strike: { readonly entry: Settle; readonly at: number; readonly long: number; past: number } | null = null;
+  private strike: { readonly entry: Settle; readonly at: number; readonly long: number; /** 還沒輪到牠動時是負的。 */ past: number; begun: boolean } | null = null;
   private evolving: number | null = null;
   private form = -1;
   private broken = 0;
@@ -142,9 +143,16 @@ export class Cast implements Actors {
       for (const seat of seats) this.fighters[seat]!.sweep(this.session.battle.time, step.at);
     }
     if (!loss || life <= 0) return;
-    const long = this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); });
-    this.strike = { entry, at: loss.at, long, past: 0 };
+    const long = this.foe.reach(this.form);
+    this.strike = { entry, at: loss.at, long, past: 0, begun: false };
     this.session.hold(striking);
+    // 前面還有反擊、合力攻擊或咆哮時，先照常挨打，剩下的時間剛好夠才開始蓄力。
+    if (loss.at - this.session.battle.time <= long) this.wind();
+  }
+  private wind() {
+    this.strike!.begun = true;
+    this.foe.steady();
+    this.foe.strike(this.form, moment => { if (moment === 'recover') this.evolve(); });
   }
   hurry() { if (this.strike && this.session.holding(striking)) { const { long, at } = this.strike, to = Math.max(this.strike.past, long - (at - this.session.battle.time)); this.foe.advance(to - this.strike.past); this.strike.past = to; this.release(); } }
   /** 首領出手，規則時間繼續走；守得住的人舉劍。 */
@@ -187,8 +195,9 @@ export class Cast implements Actors {
       strike.past = Math.min(strike.long - left, before + free);
       if (strike.past >= strike.long - left) this.release();
     } else strike.past = strike.long - left;
+    if (!strike.begun) { if (strike.past < 0) return free; this.wind(); }
     if (rule >= strike.at) this.strike = null;
-    return Math.max(0, strike.past - before);
+    return Math.max(0, strike.past) - Math.max(0, before);
   }
 
   /** 一步生效。姿勢已經到位，這裡放特效、數字和首領的反應。 */
@@ -217,8 +226,9 @@ export class Cast implements Actors {
     else if (mine && tier >= 3) this.effects.hush(.34 + (tier - 3) * .1, 170, this.stage.screen(contact.x, contact.y, contact.z), sword.light[0]);
     if (scattered) { this.broken = 1100; this.foe.play('broken'); this.debris(); }
     // 每一下都重新反應一次。被震碎趴在地上時不打斷，只看得到殼被打得一縮；隊友的小刀不蓋掉玩家重擊的反應。
-    else if (this.boss !== 'down' && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
-    this.foe.jolt(knock * k, this.session.shown.boss ? hold * k : 0, white * (mine ? 1 : .5));
+    // 首領正在出招時也不打斷，只有位移、抖動和閃白，不然那一下就揮不下來。
+    else if (this.boss !== 'down' && !this.strike?.begun && this.broken <= 0 && (mine || this.reeling <= 0)) { this.foe.flinch(flinches[mine ? tier - 1 : 0]!); this.reeling = mine && tier >= 3 ? 260 : 90; }
+    this.foe.jolt(knock * k, this.session.shown.boss && !this.strike?.begun ? hold * k : 0, white * (mine ? 1 : .5));
     const at = [contact.x + (mine ? 1.25 : .6), contact.y + .45, contact.z] as const;
     // 援護斬的傷害算玩家的大字，連數還是寫在動手的人旁邊。
     if (mine) { this.words.damage(points, at, tier); if (label && seat !== this.me) this.words.mate(seat, label, 0, at, this.tint(seat)); }

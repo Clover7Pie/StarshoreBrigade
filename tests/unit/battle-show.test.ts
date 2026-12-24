@@ -2,9 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { createBattle, type Battle, type BattleSetup, type Entry } from '../../src/game/core';
 import { blowsOf, choreograph, forceOf, hitOf, rushTime, swingFor, tierOf } from '../../src/game/battle/show/choreo';
 import { forces, ribbonsFor } from '../../src/game/battle/show/impact';
-import { perches, stations } from '../../src/game/battle/show/spots';
+import { Fighter } from '../../src/game/battle/show/fighter';
+import type { Body } from '../../src/game/battle/show/flat';
+import { type Perch, perches, type Station, stations } from '../../src/game/battle/show/spots';
 import { actions } from '../../src/game/puppet/actions';
+import { Player } from '../../src/game/puppet/player';
+import { Skeleton } from '../../src/game/puppet/skeleton';
 import type { SwordArt } from '../../src/game/puppet/types';
+import type { Effects } from '../../src/game/stage/effects/effects';
+import type { Stage } from '../../src/game/stage/stage';
 
 type Move = Extract<Entry, { type: 'move' }>;
 const setup = (seed: number): BattleSetup => ({ boss: 'crab', seed, seats: [{ hero: 'chidori', weapon: 'crab', cpu: true }, { hero: 'homura', cpu: true }, { hero: 'yukino', cpu: true }, { hero: 'yozuki', cpu: true }] });
@@ -102,4 +108,80 @@ test('追擊接得太急時不用跳劈，改用來得及揮完的下劈，命�
   expect(blows.map(({ to }) => to)).toEqual([165, 360]);
   expect(blows.map(({ play }) => play)).toEqual(['heavy', 'chop']);
   expect(blows[1]!.clock(1)).toBeCloseTo(hitOf('chop'));
+});
+
+describe('場上的一個人', () => {
+  /** 只有動作和位置，不畫圖。 */
+  const enter = (home: Station, perch: Perch) => {
+    const player = new Player(new Skeleton({ at: [51, 1], turn: -53 })), log: string[] = [], art = { still: false, place() {} };
+    const stage = { stand: () => art, across: (part: number) => part * 10, screen: () => [.5, .5, 0] } as unknown as Stage;
+    const body = { player, standing: () => ({}), play: (id: string, options: object) => { log.push(id); player.play(id, options); }, follow() {}, draw() {}, edge: () => null } as unknown as Body;
+    const fighter = new Fighter(stage, { now: 0 } as Effects, body, {} as SwordArt, home, perch);
+    fighter.foe = 12; fighter.settle();
+    let rule = 0;
+    /** 規則時間和畫面時間一起走，傳回每一格在做什麼。 */
+    const run = (ms: number) => { const seen: { rule: number; action: string; x: number }[] = []; for (const end = rule + ms; rule < end;) { rule += 5; fighter.update(rule, 5); seen.push({ rule, action: player.action, x: fighter.x }); } return seen; };
+    return { fighter, log, run, now: () => rule };
+  };
+  const [lead, mate] = stations(4, 0) as [Station, Station], [front, side] = perches(4, 0) as [Perch, Perch];
+
+  test('反擊、合力攻擊、架劍排在同一位身上：每一個都演，而且在各自的時刻到位', () => {
+    const { fighter, log, run } = enter(lead, front);
+    // 先排揮劍，首領出手時才知道要架劍，和真的對戰順序一樣。
+    fighter.sweep(0, 220); fighter.sweep(0, 585);
+    const early = run(300);
+    fighter.guard(300, 945);
+    const seen = [...early, ...run(900)], at = (rule: number) => seen.find(frame => frame.rule === rule)!.action;
+    expect(log.slice(0, 3)).toEqual(['slash', 'slash', 'guard']);
+    expect([at(220), at(585), at(945)]).toEqual(['slash', 'slash', 'guard']);
+    expect(at(1200)).toBe('guard');
+  });
+  test('先架劍的命令來得早，揮劍還沒開始也不會被丟掉；擠在一起時照順序做', () => {
+    const { fighter, log, run } = enter(lead, front);
+    fighter.sweep(0, 220); fighter.guard(0, 300);
+    const seen = run(300);
+    expect(log.slice(0, 2)).toEqual(['slash', 'guard']);
+    expect(seen.find(({ rule }) => rule === 220)!.action).toBe('slash');
+    expect(seen.at(-1)!.action).toBe('guard');
+  });
+  const spot = (home: Station) => home.across * 10;
+  test('倒下的人換站位：馬上到新位置，而且還是倒著', () => {
+    const { fighter, run } = enter(lead, front);
+    fighter.hurt(true); run(400);
+    fighter.move(mate, side);
+    expect([fighter.x, fighter.z]).toEqual([spot(mate), mate.z]);
+    expect(run(900).every(({ x }) => x === spot(mate))).toBe(true);
+    expect(fighter.body.player.action).toBe('fall');
+    fighter.rise(); run(100);
+    expect(fighter.x).toBe(spot(mate));
+  });
+  for (const act of ['guard', 'sweep'] as const) test(`${act === 'guard' ? '架劍' : '原地揮劍'}到一半換站位：動作做完，人也讓到新位置`, () => {
+    const { fighter, run } = enter(lead, front);
+    fighter[act](0, 300); run(200);
+    fighter.move(mate, side);
+    expect(run(100).at(-1)!.action).toBe(act === 'guard' ? 'guard' : 'slash');
+    run(400);
+    expect(fighter.x).toBeCloseTo(spot(mate), 5); expect(fighter.z).toBeCloseTo(mate.z, 5);
+    run(1500);
+    expect(fighter.body.player.action).toBe('idle');
+  });
+  test('跳回原位的途中換站位：從現在的地方接著走，不會瞬間移動', () => {
+    const { fighter, run } = enter(lead, front);
+    fighter.attack(0, [{ at: 140, depth: 1 }], { struck: () => fighter.retreat(0), look: () => [] });
+    fighter.body.edge = () => ({ from: [0, 1], tip: [1, 1] });
+    run(140); const before = run(200).at(-1)!.x;
+    fighter.move(mate, side);
+    const path = [before, ...run(500).map(({ x }) => x)];
+    path.slice(1).forEach((x, i) => expect(Math.abs(x - path[i]!)).toBeLessThan(.25));
+    expect(fighter.x).toBeCloseTo(spot(mate), 5);
+  });
+  test('正在首領面前打的人換站位：打完回到新位置', () => {
+    const { fighter, run } = enter(lead, front);
+    fighter.attack(0, [{ at: 140, depth: 1 }, { at: 450, depth: 2 }], { struck: n => { if (n) fighter.retreat(200); }, look: () => [] });
+    fighter.body.edge = () => ({ from: [0, 1], tip: [1, 1] });
+    run(200); fighter.move(mate, side);
+    expect(run(250).at(-1)!.x).toBeGreaterThan(spot(lead));
+    run(1200);
+    expect(fighter.x).toBeCloseTo(spot(mate), 5); expect(fighter.z).toBeCloseTo(mate.z, 5);
+  });
 });
