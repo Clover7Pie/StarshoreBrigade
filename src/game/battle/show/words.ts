@@ -13,7 +13,20 @@ export class Words {
   constructor(private readonly stage: Stage) {}
 
   /** ground 是地面在畫面上多高（像素）。場地越高，字越大。 */
-  fit(ground: number) { this.el.style.setProperty('--ground', ground + 'px'); this.el.style.setProperty('--u', Math.min(1.7, Math.max(1, ground / 212)).toFixed(3)); }
+  fit(ground: number) {
+    this.scale = Math.min(1.7, Math.max(1, ground / 212)); this.tall = this.el.clientHeight || 1; this.wide = this.el.clientWidth || 1;
+    this.plate = null;
+    this.el.style.setProperty('--ground', ground + 'px'); this.el.style.setProperty('--u', this.scale.toFixed(3));
+  }
+  private scale = 1;
+  private tall = 1;
+  private wide = 1;
+  /** 「下一招」的牌子在哪裡，字不能壓到它。每一波、每次改畫面大小才量一次。 */
+  private plate: { readonly left: number; readonly bottom: number } | null = null;
+  private next() {
+    const plate = this.el.closest('.battle')?.querySelector('.foe-next .big')?.getBoundingClientRect(), { left, top } = this.el.getBoundingClientRect();
+    return plate?.width ? this.plate = { left: plate.left - left, bottom: plate.bottom - top } : { left: Infinity, bottom: 0 };
+  }
   /** 玩家操作的是誰。null 是先收起來。 */
   point(at: At | null) {
     if (this.here.hidden !== !at) this.here.hidden = !at;
@@ -32,7 +45,7 @@ export class Words {
   /** 隊友的連數，跟在她旁邊。 */
   tally(text: string, at: At, tint: string, seat: number) {
     this.fx.querySelector(`.tally[data-seat="${seat}"]`)?.remove();
-    this.add(`<b class="ol tally" data-seat="${seat}" style="${this.spot(at)};--stroke:${tint}">${text}</b>`, 900);
+    this.add(`<b class="ol tally" data-seat="${seat}" style="${this.spot(at, 24, 30)};--stroke:${tint}">${text}</b>`, 900);
   }
   damage(points: number, at: At, { mine, heat, tint, seat = -1, more }: { readonly mine: boolean; readonly heat: number; readonly tint?: string; readonly seat?: number; /** 附加的傷害，前一個數字留著。 */ readonly more?: boolean }) {
     if (!points) return;
@@ -40,17 +53,21 @@ export class Words {
     if (!more) this.fx.querySelectorAll<HTMLElement>(mine ? '.damage.mine:not(.old)' : `.damage[data-seat="${seat}"]:not(.old)`).forEach(el => el.classList.add('old'));
     // 連著打時一個往左一個往右，數字才不會疊在一起。
     const lane = this.rows++ % 3 - 1, size = mine ? [26, 31, 40, 44, 58][heat - 1]! : heat >= 3 ? 22 : 18;
-    this.add(`<b class="ol damage ${mine ? 'mine' : ''}" data-heat="${heat}" data-seat="${seat}" style="${this.spot(at)};--size:${size}px;--dx:${lane * (mine ? 26 : 16)}px${tint ? `;--stroke:${tint}` : ''}">${points}</b>`, 900);
+    this.add(`<b class="ol damage ${mine ? 'mine' : ''}" data-heat="${heat}" data-seat="${seat}" style="${this.spot(at, size / 2, size / 2 + 16)};--size:${size}px;--dx:${lane * (mine ? 26 : 16)}px${tint ? `;--stroke:${tint}` : ''}">${points}</b>`, 900);
   }
-  heal(points: number, at: At) { this.add(`<b class="ol damage heal" style="${this.spot(at)};--size:26px;--dx:0px">＋${points}</b>`, 900); }
-  loss(points: number, at: At) { this.add(`<b class="ol loss" style="${this.spot(at)}">−${points}</b>`, 1100); }
-  held(at: At) { this.add(`<b class="held" style="${this.spot(at)}">${icon('shield')}</b>`, 1000); }
+  heal(points: number, at: At) { this.add(`<b class="ol damage heal" style="${this.spot(at, 13, 30)};--size:26px;--dx:0px">＋${points}</b>`, 900); }
+  loss(points: number, at: At) { this.add(`<b class="ol loss" style="${this.spot(at, 41, 34)}">−${points}</b>`, 1100); }
+  held(at: At) { this.add(`<b class="held" style="${this.spot(at, 41, 20)}">${icon('shield')}</b>`, 1000); }
   /** 新的一波開始，上一波的字全部收掉。 */
-  clear() { this.fx.replaceChildren(); }
+  clear() { this.fx.replaceChildren(); this.plate = null; }
   dispose() { for (const timer of this.timers) clearTimeout(timer); this.timers.clear(); }
 
-  /** 場景裡的一點在畫面哪裡。跳得再高，字也不會跑到血條上面或被右邊的按鈕蓋住。 */
-  private spot(at: At) { const [u, v] = this.stage.screen(...at), x = Math.min(.86, Math.max(.05, u)), y = Math.max(.27, v); return `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`; }
+  /** 場景裡的一點在畫面哪裡。跳得再高，字也不會跑到血條上面，或壓到「下一招」和右邊的按鈕。up、side 是字從那一點往上、往旁邊占多少像素。 */
+  private spot(at: At, up: number, side: number) {
+    const [u, v] = this.stage.screen(...at), x = Math.min(.86, Math.max(.05, u)), plate = this.plate ?? this.next(), under = x * this.wide + side * this.scale > plate.left;
+    const y = Math.max(.27, v, under ? (plate.bottom + 3 + up * this.scale) / this.tall : 0);
+    return `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
+  }
   private add(source: string, life: number) {
     const el = html(source);
     this.fx.append(el);
