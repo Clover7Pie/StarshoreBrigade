@@ -31,7 +31,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win', 'greet'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -309,6 +309,23 @@ describe('播放', () => {
     }
     // 真的有經過臉，這項檢查才有意義。
     expect(hidden).toBeGreaterThan(20);
+  });
+  it('港口互動：空著的手舉過下巴左右揮兩下以上，劍一直朝下，播完回待機', () => {
+    const player = new Player(skeleton), hand: number[] = [];
+    player.play('greet');
+    expect(player.length).toBeGreaterThanOrEqual(1400); expect(player.length).toBeLessThanOrEqual(1800);
+    for (let t = 400; t <= 1120; t += 10) {
+      player.to(t);
+      const now = player.posture(), { wristF, sword, neck, footN } = { ...now.bones(), neck: now.neck, footN: now.footN.at };
+      hand.push(wristF![0] - now.neck[0]);
+      expect(wristF![1], `${t} 毫秒的手`).toBeLessThan(neck[1]); expect(wristF![0] - neck[0], `${t} 毫秒的手離臉`).toBeGreaterThan(200);
+      expect(sword![1], `${t} 毫秒的劍尖`).toBeGreaterThan(now.hip[1] + 200); expect(sword![1], `${t} 毫秒的劍尖`).toBeLessThan(footN[1]);
+    }
+    // 左右換方向的次數：每揮一下來回各一次。
+    const turns = hand.filter((x, i) => i > 0 && i < hand.length - 1 && (x - hand[i - 1]!) * (hand[i + 1]! - x) < 0).length;
+    expect(turns).toBeGreaterThanOrEqual(3); expect(Math.max(...hand) - Math.min(...hand)).toBeGreaterThan(90);
+    player.advance(1000);
+    expect(player.action).toBe('idle');
   });
   it('手腕不會折得太過', () => {
     for (const id of actions.keys()) {
