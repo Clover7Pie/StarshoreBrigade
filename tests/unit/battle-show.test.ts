@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createBattle, type Battle, type BattleSetup, type Entry } from '../../src/game/core';
 import { blowsOf, choreograph, crownOf, forceOf, hitOf, rushTime, swingFor, tierOf } from '../../src/game/battle/show/choreo';
 import { forces, heats, ribbonsFor } from '../../src/game/battle/show/impact';
+import { Drama } from '../../src/game/battle/show/drama';
 import { Fighter } from '../../src/game/battle/show/fighter';
 import type { Body } from '../../src/game/battle/show/flat';
 import { type Perch, perches, type Station, stations } from '../../src/game/battle/show/spots';
@@ -200,4 +201,15 @@ describe('場上的一個人', () => {
     run(1200);
     expect(fighter.x).toBeCloseTo(spot(mate), 5); expect(fighter.z).toBeCloseTo(mate.z, 5);
   });
+});
+
+test('大場面的時間表照時間發生，寫的順序不影響', () => {
+  const drama = new Drama(), seen: string[] = [], at = (name: string) => () => { seen.push(name); };
+  drama.run({ name: 'finish', beats: [[0, at('一')], [300, at('三')], [200, at('二')]], bare: [0, 400], long: 400, end: at('完') });
+  drama.advance(210);
+  expect(seen).toEqual(['一', '二']);
+  drama.advance(100);
+  expect(seen).toEqual(['一', '二', '三']);
+  drama.advance(100);
+  expect(seen).toEqual(['一', '二', '三', '完']);
 });

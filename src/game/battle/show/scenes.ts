@@ -116,7 +116,7 @@ export function ascend(troupe: Troupe, to: number, burst: () => void): Scene {
     ],
     end(skipped) {
       burst(); titles.leave(true);
-      if (skipped) { foe.form(to); stage.home(.16); }
+      if (skipped) { foe.rest(); foe.form(to); stage.home(.16); }
     },
   };
 }

@@ -149,6 +149,8 @@ test('換階接在扣血之後，演的時候不給「下一波」；大約一�
   await until(page, '換階', w => w.battle.actors.drama.playing === 'evolve' && w.battle.actors.drama.past > 300);
   await press(page); await walk(page, 32);
   expect(await view(page, w => [w.battle.actors.changing, w.battle.actors.bare])).toEqual([false, false]);
+  // 首領也一起跳到最後，不會在介面回來後還在演。
+  expect(await view(page, w => (w.battle.actors as unknown as { foe: { boss: { player: { action: string } } } }).foe.boss.player.action)).not.toMatch(/^evolve/);
   expect(await kinds(page)).toEqual([]);
 });
 
@@ -182,6 +184,8 @@ for (const { who, query, boss, last } of killers) test(`${who}打出最後一刀
   expect(full.killer).toMatch(new RegExp('^' + last)); expect(cut.killer).toBe(full.killer);
   expect(full.end).toMatchObject({ titles: ['win：討伐成功！'], held: ['won'], won: true, bare: false, boss: 0, look: true });
   expect(full.end.action.every(action => action === 'win')).toBe(true);
+  // 看不見的按鈕也不能按、不能用 Tab 選到，只剩「回港口」。
+  expect(await view(page, () => [...document.querySelectorAll<HTMLElement>('.battle button')].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.textContent!.trim()))).toEqual(['回港口']);
   expect(cut.end).toEqual(full.end);
   expect(full.ms).toBeGreaterThan(2500); expect(full.ms).toBeLessThan(5500); expect(cut.ms).toBeLessThan(700);
 });

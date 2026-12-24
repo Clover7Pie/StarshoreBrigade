@@ -23,6 +23,8 @@ export class Drama {
   /** 演到第幾毫秒。 */
   past = 0;
   private next = 0;
+  /** 照時間排好的事，寫的時候不用管先後。 */
+  private beats: readonly Beat[] = [];
 
   /** 正在演哪一段。 */
   get playing(): SceneName | null { return this.scene?.name ?? null; }
@@ -30,7 +32,7 @@ export class Drama {
   get bare() { const { scene, past } = this; return scene !== null && past >= scene.bare[0] && past < scene.bare[1]; }
 
   /** 開始演。前一段還沒演完就當作跳過。 */
-  run(scene: Scene) { this.skip(); this.scene = scene; this.past = this.next = 0; this.fire(); }
+  run(scene: Scene) { this.skip(); this.scene = scene; this.beats = [...scene.beats].sort(([a], [b]) => a - b); this.past = this.next = 0; this.fire(); }
 
   /** 過了 ms 毫秒，傳回場上該走幾毫秒。 */
   advance(ms: number): number {
@@ -48,8 +50,8 @@ export class Drama {
   skip() { if (this.scene) this.finish(true); }
 
   private fire() {
-    const { scene } = this;
-    while (scene && this.scene === scene && this.next < scene.beats.length && scene.beats[this.next]![0] <= this.past) scene.beats[this.next++]![1]();
+    const { scene, beats } = this;
+    while (scene && this.scene === scene && this.next < beats.length && beats[this.next]![0] <= this.past) beats[this.next++]![1]();
   }
   private finish(skipped: boolean) { const scene = this.scene!; this.scene = null; scene.end(skipped); }
 }
