@@ -1,0 +1,56 @@
+import type { BattleState, PairPreview } from '../core';
+import { assets, assetUrl } from '../shell/catalog';
+import { html, icon } from '../ui/dom';
+import { cardName, kinds, type Standing } from './facts';
+import type { HandLayout } from './layout';
+
+type Boss = Parameters<typeof cardName>[0];
+const mini = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="">`;
+
+/** 手牌上緣的一條：還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
+export class Rail {
+  readonly el = html(`<div class="rail">
+    <div class="guard" role="img"></div><div class="life" role="img"></div><div class="turns" role="img"></div>
+    <div class="peek" hidden></div></div>`);
+  private readonly part = (name: string) => this.el.querySelector<HTMLElement>('.' + name)!;
+  private key = '';
+
+  constructor(private readonly boss: Boss) {}
+
+  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: PairPreview | null) {
+    const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
+    const key = JSON.stringify([row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
+    if (key === this.key) return;
+    this.key = key;
+    this.el.style.cssText = `top:${layout.rail}px;width:${layout.right - 6}px`;
+    const guard = this.part('guard'), life = this.part('life'), turns = this.part('turns'), peek = this.part('peek');
+    guard.classList.toggle('ok', now.safe);
+    guard.innerHTML = `${icon('shield')}<span>${now.safe ? '守住了！' : `再消 <em>${now.outside}</em> 張守住`}</span>`;
+    guard.ariaLabel = now.safe ? '已經守住' : `還要消 ${now.outside} 張才守住`;
+    // 第一對出手前只輕輕標出，打完還沒守住才加重，開場先看得到能做什麼。
+    const early = playing && row.pairs === 2;
+    life.classList.toggle('early', early);
+    life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${playing && loss ? `<b>−${loss}</b>` : ''}`;
+    life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}` : ''}`;
+    turns.innerHTML = [2, 1].map(n => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}</i>`).join('');
+    turns.ariaLabel = `還能配 ${row.pairs} 對`;
+    guard.ariaHidden = life.ariaHidden = turns.ariaHidden = plan ? 'true' : null;
+    peek.hidden = !plan;
+    if (!plan) return;
+    const { hand, chain, safe } = plan, lost = plan.loss + plan.markLoss, cells = Math.max(hand.length, row.defense);
+    const width = Math.min(26, (layout.right - 40 - 200) / cells - 2);
+    peek.classList.toggle('bad', !safe);
+    peek.style.setProperty('--mw', width.toFixed(2) + 'px');
+    peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
+      `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(hand[i]!.color) : ''}</i>`).join('')}</span><span class="fate">${
+      plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `<em>−${lost}</em>` : ''}</span>`;
+  }
+
+  /** 預覽的文字版。 */
+  static describe(boss: Boss, plan: PairPreview) {
+    const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
+    const lost = plan.loss + plan.markLoss;
+    return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
+      plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血` : ''].filter(Boolean).join('，');
+  }
+}
