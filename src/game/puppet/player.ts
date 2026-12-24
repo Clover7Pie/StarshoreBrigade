@@ -61,7 +61,7 @@ export class Player {
     const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = action.sample(0), gap: Run['gap'] = {};
     for (const name of numeric) if (name !== 'go' && name !== 'goN' && name !== 'goF') {
       let d = from[name] - to[name];
-      if (angles.includes(name)) d -= Math.round(d / 360) * 360;
+      if (angles.includes(name)) d -= (this.run.action.spec.unwind ? Math.trunc : Math.round)(d / 360) * 360;
       if (Math.abs(d) > 1e-6) gap[name] = d;
     }
     // 腳還留在原地，換成以身體新起點計算。
