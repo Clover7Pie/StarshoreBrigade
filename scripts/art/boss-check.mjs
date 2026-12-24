@@ -36,3 +36,21 @@ export function bossProblems(files, { boss: B, parts: P, stages: S }, exists = (
   }
   return list;
 }
+
+/** 特效圖集的設定（show.json）有沒有缺。 */
+export function showProblems(file, S, exists = () => true) {
+  const list = [], need = (ok, what) => { if (!ok) list.push(`${file}：${what}`); return ok; };
+  need(S.name, '沒有填 name（首領名字）');
+  for (const [k, path] of Object.entries(S.sheets ?? {})) need(exists(`${S.folder}/${path}`), `找不到特效圖「${k}」${S.folder}/${path}`);
+  need(Object.keys(S.pieces ?? {}).length, '沒有任何特效（pieces）');
+  for (const [id, q] of Object.entries(S.pieces ?? {})) {
+    need(S.sheets?.[q.sheet] && numbers(q.box, 4), `「${id}」要有 sheet 和 box`);
+    need(numbers(q.pivot, 2) && q.pivot.every((v) => v >= 0 && v <= 1), `「${id}」要有 pivot（對準點，0～1）`);
+    need(q.density === undefined || q.density > 0, `「${id}」的 density 要大於 0`);
+  }
+  if (S.calm) {
+    need(exists(`${S.folder}/${S.calm.file}`), `找不到平靜的樣子 ${S.folder}/${S.calm.file}`);
+    for (const [i, lid] of (S.calm.lids ?? []).entries()) need(numbers(lid.at, 2) && numbers(lid.radius, 2), `第 ${i + 1} 個眼皮要有 at 和 radius`);
+  }
+  return list;
+}

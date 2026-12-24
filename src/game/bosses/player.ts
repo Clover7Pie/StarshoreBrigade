@@ -16,12 +16,16 @@ interface Run {
 }
 /** 接上前一個動作、把腳移到新位置各花多久（毫秒）。 */
 const settle = 240, shuffle = 260;
+/** 被打斷時特效多久散完。 */
+const scatter = 260;
 
 export class BossPlayer {
   readonly motions: ReadonlyMap<string, Motion>;
   private run: Run;
   private clock = 0;
   private steps = 0;
+  /** 被打斷的動作：身體已經接到下一個動作，畫面上的浪花再花一點時間散掉。 */
+  private trail: { readonly run: Run; readonly at: number } | null = null;
   private readonly lag: Lag;
   private readonly foot: ReadonlySet<number>;
 
@@ -47,6 +51,7 @@ export class BossPlayer {
   play(id: string, { ms, on }: BossPlay = {}) {
     const motion = this.motions.get(id);
     if (!motion) throw Error('沒有這個動作：' + id);
+    this.trail = this.run.motion.effects.length && this.clock < this.run.start + this.length ? { run: this.run, at: this.clock } : null;
     const gap = this.pose(), to = motion.sample(0), rate = ms !== undefined ? motion.seconds * 1000 / Math.max(1, ms) : 1;
     if (motion.spec.settle === 0) { this.run = { motion, start: this.clock, rate, gap: null, span: 0, on, sent: 0 }; this.lag.reset(this.skeleton.solve(this.pose())); return; }
     for (let i = 0; i < gap.length; i++) gap[i]! -= to[i]!;
@@ -70,7 +75,16 @@ export class BossPlayer {
   }
   advance(ms: number) { this.to(this.clock + ms); }
   /** 立刻回到待機，時刻從 0 重新算。之後給同樣的時間會得到同樣的樣子。 */
-  reset() { this.clock = this.steps = 0; this.run = this.idle(); this.lag.reset(this.skeleton.solve(this.pose())); }
+  reset() { this.trail = null; this.clock = this.steps = 0; this.run = this.idle(); this.lag.reset(this.skeleton.solve(this.pose())); }
+
+  /** 現在該畫哪些動作的特效：動作時間第幾秒、散掉多少（0～1）。 */
+  get shows(): readonly { readonly motion: Motion; readonly t: number; readonly gone: number }[] {
+    const { run, trail, clock } = this, at = ({ motion, start, rate }: Run) => { const t = motion.clock((clock - start) / 1000 * rate); return motion.spec.loop ? t % motion.spec.seconds : t; };
+    const gone = trail ? (clock - trail.at) / scatter : 1;
+    return [...gone < 1 ? [{ motion: trail!.run.motion, t: at(trail!.run), gone }] : [], ...run.motion.effects.length ? [{ motion: run.motion, t: at(run), gone: 0 }] : []];
+  }
+  /** 動作進行到第幾秒（動作時間，停頓時幾乎不動）。 */
+  get progress() { const { motion, start, rate } = this.run; return motion.clock((this.clock - start) / 1000 * rate); }
 
   /** 現在的姿勢，含延遲晃動。 */
   posture(): BossPosture { const pose = this.pose(); return this.skeleton.solve(pose, this.lag.peek(this.skeleton.solve(pose), this.clock - this.steps * lagStep)); }

@@ -7,7 +7,7 @@ export default {
   id: 'crab', name: '潮甲巨蟹', height: 6.48, actions,
   rig: {
     ground: 944, middle: 800, tall: 876,
-    room: { side: 1110, up: 1250, down: 184 },
+    room: { side: 1110, up: 1350, down: 184 },
     body: { part: 'body', center: [905, 470], radius: [450, 230], shift: [34, 22] },
     // 正數靠近鏡頭。遠側的腳和小鉗在身體後面，轉身時往反方向移
     depth: {

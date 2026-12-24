@@ -27,6 +27,13 @@ export interface PartArt {
 }
 /** 一個階段的顏色：[明度, 飽和, 偏紫]，以及裂縫和眼睛的 [亮度, 光暈]。 */
 export interface Grade { readonly name: string; readonly grade: readonly [number, number, number]; readonly glow: readonly [number, number] }
+/** `src/assets/bosses/<代號>-show/layout.json`：特效和平靜的樣子。由 `scripts/art/boss-show.mjs` 產生，不要手改。 */
+export interface ShowLayout {
+  /** 每張圖在圖集的位置（0～1）、原圖的寬高、對準點（0～1），像水一樣會晃的才有 `water`。 */
+  readonly arts: Readonly<Record<string, { readonly at: readonly [number, number, number, number]; readonly size: readonly [number, number]; readonly pivot: Point; readonly water?: true }>>;
+  /** 平靜的樣子：佔定稿座標的哪裡，眼皮各在哪。 */
+  readonly calm?: { readonly art: string; readonly rect: readonly [number, number, number, number]; readonly lids: readonly { readonly art: string; readonly rect: readonly [number, number, number, number] }[] };
+}
 /** `src/assets/bosses/<代號>/layout.json`。 */
 export interface BossLayout { readonly name: string; readonly canvas: readonly [number, number]; readonly grades: readonly Grade[]; readonly parts: readonly PartArt[] }
 
@@ -66,9 +73,49 @@ export interface BossRig {
   readonly eyes: readonly string[];
   /** 特效要用的點：跟著哪個零件、在哪裡。 */
   readonly marks: Readonly<Record<string, { readonly on: string; readonly at: Point }>>;
+  /** 平靜的樣子怎麼呼吸：哪一塊跟著哪個零件的 `x` `y` 動，離中心多遠就不動。有平靜圖才要寫。 */
+  readonly calm?: readonly { readonly on: string; readonly at: Point; readonly radius: Point }[];
 }
 
 // ── 動作 ──
+
+/** 特效的數值。沒寫的 `s` `sx` `sy` `a` 是 1，其他是 0。 */
+export type EffectChannel = 'x' | 'y' | 's' | 'sx' | 'sy' | 'r' | 'spin' | 'lean' | 'a' | 'cut' | 'white';
+/**
+ * 一片特效。跟著動作的時間走，所以倍速、暫停、逐格看都和動作一致；座標和動作相同，是定稿圖的像素。
+ *
+ * `x` `y` 移幾像素、`s` `sx` `sy` 放大、`r` 轉幾度（整張一起轉）、`spin` 先轉再壓扁（漩渦用）、`lean` 頂端往旁邊倒幾像素、
+ * `a` 透明度、`cut` 從邊緣破開散掉（0 完整、1 沒了）、`white` 變白。
+ */
+export interface EffectSpec {
+  /** 圖的名字。寫成 [第幾秒, 名字] 就會依序換張。 */
+  readonly art: string | readonly (readonly [time: number, art: string])[];
+  /** 在首領後面還是前面。都在角色後面，不會蓋住角色。 */
+  readonly layer: 'back' | 'front';
+  /** 圖的對準點放在哪。寫了 `on` 就是離那個點多遠。 */
+  readonly at: Point;
+  readonly on?: string;
+  /** 動作的第幾秒出現、待幾秒。`keys` 的時間從出現時算起。 */
+  readonly from: number; readonly seconds: number;
+  readonly keys?: Partial<Record<EffectChannel, readonly Key[]>>;
+  /** 拋出去：每秒往右、往下幾像素，往下的加速度，每秒轉幾度。 */
+  readonly fly?: readonly [vx: number, vy: number, fall: number, turn: number];
+  /** 壓扁幾倍，平躺的漩渦用。 */
+  readonly flat?: number;
+  /** 只畫壓扁後靠後或靠前的一半，才能從首領或水柱的背後繞到前面。 */
+  readonly half?: 'far' | 'near';
+  /** 繞著對準點轉：橫向和縱向半徑、每秒幾度、從幾度開始。0 度是右邊、90 度最靠近鏡頭；`s` 變成半徑的倍數。配 `half` 就只畫後半圈或前半圈。 */
+  readonly orbit?: readonly [rx: number, ry: number, speed: number, start: number];
+  readonly flip?: true;
+  /** 自己會亮，不吃場景的光。 */
+  readonly light?: true;
+  /** 強光，簡化演出時不畫。 */
+  readonly flash?: true;
+  /** 點綴，低畫質時不畫。 */
+  readonly extra?: true;
+  /** 取了名字，`boss.where(名字)` 就會回傳它現在的位置。 */
+  readonly id?: string;
+}
 
 /** 緩動：前四個和小人相同；heave 起步慢、最後一刻最快，over 衝過頭再回來，fall 自由落下。 */
 export type Easing = 'lin' | 'io' | 'in' | 'out' | 'in3' | 'out3' | 'heave' | 'over' | 'fall';
@@ -79,7 +126,8 @@ export type Key = readonly [time: number, value: number, easing?: Easing];
  *
  * 數值名稱是「零件.欄位」：`r` 轉幾度（順時針為正）、`x` `y` 移幾像素、`s` 整個放大、`sx` `sy` 分開放大。
  * 腳是「腳.x」「腳.y」，y 為 0 就是踩著，那段時間 x 不能動。
- * 另外有 `lift` 整隻離地、`turn` 轉身、`nod` 低頭、`puff` 鼓起、`glow` 裂縫和眼睛加亮、`tide` 腳下的水（1 是全滿）。
+ * 另外有 `lift` 整隻離地、`turn` 轉身、`nod` 低頭、`puff` 鼓起、`glow` 裂縫和眼睛加亮、`tide` 腳下的水（1 是全滿），
+ * `shed` 附加零件崩落了幾秒、`calm` 換成平靜的樣子（1 是全換）、`flare` 整隻被白光蓋住多少。
  */
 export interface BossAction {
   readonly name: string;
@@ -94,6 +142,9 @@ export interface BossAction {
   readonly moments?: readonly (readonly [time: number, moment: Moment])[];
   /** 幾乎停住的一小段：[從幾秒, 停多久, 停住時的速度]。 */
   readonly holds?: readonly (readonly [at: number, seconds: number, rate: number])[];
+  readonly effects?: readonly EffectSpec[];
+  /** 換階用：第幾秒開始換成新的外觀、花幾秒。用 `boss.evolve()` 播才會換。 */
+  readonly morph?: readonly [at: number, seconds: number];
 }
 /** `src/game/bosses/<代號>/index.ts` 的預設匯出。 */
 export interface BossDef {

@@ -2,7 +2,7 @@
 import { mix, rad, type Spot } from '../puppet/skeleton';
 import type { BossLayout, BossRig, LimbSpec, Point } from './types';
 
-const fields = ['r', 'x', 'y', 's', 'sx', 'sy'] as const, whole = ['lift', 'turn', 'nod', 'puff', 'glow', 'tide'] as const;
+const fields = ['r', 'x', 'y', 's', 'sx', 'sy'] as const, whole = ['lift', 'turn', 'nod', 'puff', 'glow', 'tide', 'shed', 'calm', 'flare'] as const;
 /** 腳縮短時有多少是用透視表現，其餘才是膝蓋彎曲。 */
 const flatten = .42;
 
