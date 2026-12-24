@@ -169,10 +169,13 @@ const layers = [], put = (layer) => layers.push(layer), made = {};
 const glow = (owner, name, im, pivot, more = {}) => put({ id: `${name}-glow`, parent: owner, pivot, kind: 'glow', skin: true, image: add(halo(im), .25), ...more });
 for (const p of order) {
   const im = made[p.id] = clone(placed[p.id]);
+  // 拆圖時留下的殘線先擦掉。後面會再延伸的零件等描完邊才擦，接縫才不會多一條線
+  const wipe = () => { for (const poly of B.erase?.[p.id] ?? []) { const m = polyMask([W, H], poly, { feather: .8 }); for (let i = 0; i < N; i++) im.d[i * 4 + 3] *= 1 - m[i]; } };
+  if (!B.extend?.[p.id]) wipe();
   if (p.id !== 'body' && !B.skip?.includes(p.id)) trim(im);
   for (const s of B.sockets?.[p.id] ?? []) socket(im, s);
   if (B.flats?.[p.id]) shade(im, B.flats[p.id]);
-  if (B.extend?.[p.id]) extend(im, B.extend[p.id]);
+  if (B.extend?.[p.id]) { wipe(); extend(im, B.extend[p.id]); }
 }
 const drawn = {};
 for (const st of stages) for (const k of ['behind', 'front']) for (const q of st[k] ?? []) drawn[q.p] ??= add(B.pieces[q.p].water && q.p !== 'ripple' ? melt(piece(q.p), q.p === 'chop' ? .62 : .84) : piece(q.p), B.pieces[q.p].density ?? 1);
@@ -227,8 +230,9 @@ const height = Math.ceil((y + row + gap) / 8) * 8, atlas = make(width, height);
 for (const { im, rect, x, y, w, h } of items) drawAffine(atlas, im, [rect[2] / w, 0, 0, rect[3] / h, rect[0] - x * rect[2] / w, rect[1] - y * rect[3] / h], { ss: rect[2] / w > 1.3 ? 4 : w === rect[2] ? 1 : 3, box: [x, y, x + w, y + h] });
 const path = join(root, 'src/assets/bosses', id);
 mkdirSync(path, { recursive: true });
-saveWebp(join(path, 'full.webp'), bleedColor(clone(atlas), 200, 9), 90);
-saveWebp(join(path, 'small.webp'), bleedColor(half(atlas), 200, 5), 90);
+// 只補幾乎透明的地方；門檻再高，淡出的水底會被抹成一塊一塊。
+saveWebp(join(path, 'full.webp'), bleedColor(clone(atlas), 12, 9), 90);
+saveWebp(join(path, 'small.webp'), bleedColor(half(atlas), 12, 5), 90);
 const lines = (value) => '{\n' + Object.entries(value).map(([k, v]) => `  ${JSON.stringify(k)}: ${Array.isArray(v) && typeof v[0] === 'object' ? '[\n    ' + v.map((q) => JSON.stringify(q)).join(',\n    ') + '\n  ]' : JSON.stringify(v)}`).join(',\n') + '\n}\n';
 const layout = layers.map(({ image, map, ...rest }) => { const { rect, x, y, w, h } = items[image]; return { ...rest, rect, at: [x / width, y / height, w / width, h / height].map((v) => round(v, 6)), ...map ? { map: map.map((v) => round(v, 4)) } : {} }; });
 writeFileSync(join(path, 'layout.json'), lines({ name: B.name, canvas: [W, H], grades: stages.map(({ name, grade, glow }) => ({ name, grade, glow })), parts: layout }));
