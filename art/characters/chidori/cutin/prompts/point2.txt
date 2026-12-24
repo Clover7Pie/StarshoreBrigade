@@ -1,0 +1,51 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/guide-point.png: LAYOUT GUIDE calculated with true measurements: authority for camera, head size and head position, fist position, and the exact position, length, width and perspective of the sword. It is a rough block figure: do not copy its flat drawing style, colors or stiff body
+- refs/face.png: the approved heroine: authority for face, hair, costume, accessories, colors, linework and rendering style; do not copy its pose or background
+- refs/full.png: the same heroine full body: authority for body proportions and for which accessory is on which side; do not copy its pose
+- refs/sword1.png: authority only for the decoration of the sword, NOT for its proportions
+
+PURPOSE: dramatic close-up picture shown when the heroine of an original fantasy RPG releases her strongest sword technique.
+
+TASK: draw the woman of image 2 in the action pose described below, landscape picture, strong dynamic perspective, exactly in the layout of image 1.
+
+LAYOUT GUIDE (image 1, highest priority)
+- Place the head at the same position and the same SMALL size as in the guide. Do not zoom in on the face. Keep the empty space on the left for the sword.
+- Trace the sword of the guide exactly: same start, same direction, same length, same blade width along its whole length. It is a real 100 cm longsword next to a 22 cm head. Do not shorten it and do not let the figure grow.
+- Replace the block figure by the living heroine in a dynamic lunging pose that fits the marked fist, head and hips.
+
+REAL SIZE OF THE SWORD (most important, the previous version failed here because the sword looked like a toy)
+- A full-size steel longsword for an adult. Laid beside her it reaches from the ground to her lower ribs: total length about FOUR AND A HALF TIMES THE HEIGHT OF HER HEAD.
+- Slender blade, about as wide as two of her fingers, long straight parallel edges, long tapering point. The grip is just thick enough for one hand. The guard is about as wide as her palm is long. Heavy, sharp, real metal with crisp reflections.
+- Never short, never stubby, never wide like a dagger, a toy or a foam prop. Perspective may enlarge what is near the camera, but the length must still read as a full longsword.
+
+CHARACTER (design is fixed)
+- Adult woman in her mid-twenties, courier and swordswoman of a harbor guild. Brave, impatient, bright.
+- Warm light golden blonde short asymmetrical hair with pointed strands, big amber gold eyes. On HER RIGHT side (left in the picture) one long braid from behind the ear, fading into teal green, tied with a gold ring, and one gold lightning-bolt hair clip above the ear.
+- Cropped white courier jacket with lavender shadows and gold piping, high standing collar with navy lining, navy high-neck vest with small gold buttons, brown strap across the chest, brown belt with a round cyan-glowing communicator and a square gold buckle, brown leather satchel at her right hip, dark navy trousers. One polished steel forearm guard with gold rims on HER LEFT forearm only (right in the picture).
+- One bright yellow scarf around the neck with exactly two long tails, each tail end cut into lightning zigzags.
+
+POSE
+- She thrusts the longsword straight at the viewer, right shoulder forward, leaning hard into the thrust, left arm swinging back.
+- Extreme wide-angle foreshortening: the blade starts narrow at the fist and becomes about TWICE AS WIDE toward the lower left, where the sharp point almost touches the camera. The whole sword from pommel to tip is inside the picture. The long straight edges diverge toward the camera, the taper happens only in the last sixth of the blade. Straight edges, never leaf-shaped or curved.
+- The near part of the blade is the most detailed and brightest object in the picture: crisp steel facets, a thick visible cutting edge, the glowing cyan line growing wider toward the viewer.
+- The guard is seen almost edge-on. The fist is firmly closed around the grip, wrist in line with the thrust.
+- HER LEFT ARM (right in the picture) is pulled back and bent, open hand with tense fingers, steel guard clearly visible.
+- Head completely unobstructed, large enough to read the expression, face toward the viewer, three-quarter view, chin low.
+- Strong wind from left to right: hair, braid and both scarf tails stream to the RIGHT in big clear curves, separated from each other. The braid stays well below the chin.
+
+EXPRESSION: fierce and confident. Focused amber eyes looking straight at the viewer, brows drawn down, small determined grin with closed teeth.
+
+SWORD DESIGN: from image 4 take only the decoration (that picture is a shortened chibi version, ignore its proportions): polished steel, one thin glowing cyan line along the middle, gold guard shaped like a zigzag lightning bolt, dark navy leather grip, small gold pommel.
+
+RENDERING STYLE: identical to image 2. Cute, soft and bright anime. Thin, soft, colored outlines, two-step cel shading with smooth pastel gradients, soft key light from the upper LEFT, light airy sunny colors, clean highlights. Very clean, highly detailed face and hands.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between arm and body, between hair strands and between the scarf tails. Clean anti-aliased edges, no glow, no colored fringe, no white outline, no shadow, no speed lines, no effects.
+
+AVOID
+- Short sword, dagger, thick chunky blade, oversized guard, toy look, bent or broken blade, second weapon, scabbard, two-handed grip, motion blur.
+- Extra or missing fingers, thumb on the wrong side, extra limbs, second braid, more than two scarf tails, forearm guard on the wrong arm.
+- Bust emphasis (the chest is modest, the clothing over it flat and plainly cut), bare cleavage, bare midriff, sexualized pose, childlike look, large head.
+- Text, letters, logos, signature, watermark, border, second figure.

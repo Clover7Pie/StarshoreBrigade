@@ -1,16 +1,17 @@
 aspect: landscape 16:9, exactly the same canvas size as image 1 (1672 x 941)
 transparent: true
 refs:
-- refs/base-flat.png: the picture to edit; its plain grey background stands for transparency
+- refs/point2-flat.png: the picture to edit; its plain grey background stands for transparency
 
 PURPOSE: layer without the weapon for the animation of input image 1. The new picture will be laid exactly on top of input image 1, and a program will put other swords into the hand, so everything must line up to the pixel.
 
 EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face and expression, the same hair strands, braid, scarf tails, clothing, belt, satchel and steel guard, the same line thickness, the same colors and the same light.
 
 THE ONLY CHANGE: the sword is completely gone.
-- Remove the blade, the zigzag gold guard, the navy grip above the index finger, the navy grip below the little finger and the gold pommel.
-- HER BIG FIST stays exactly as it is: same four curled fingers, same thumb, same nails, same outline, same position. It is now closed around nothing, as if it held an invisible stick. At the top, where the grip came out between index finger and thumb, there is now simply the skin of the hand: the back edge of the curled index finger and the palm behind it, with soft shadow. At the bottom, below the little finger, there is the normal lower edge of the fist with its outline.
-- Paint what the sword was hiding, continuing the existing lines and folds: the gold-trimmed cuff and the white sleeve behind the fist, and the brown satchel with its strap and buckle and the navy trousers behind the pommel at the bottom.
+- Remove the long steel blade, the gold guard with both its spikes, the navy grip on both sides of the fist and the gold ring pommel.
+- HER RIGHT FIST (left in the picture, at the end of the outstretched arm) stays exactly as it is: same thumb pointing down, same curled fingers, same nails, same outline, same position and size. It is now closed around nothing, as if it held an invisible stick. Where the grip was visible there is now simply the inner side of the hand and palm with soft shadow, and the normal outline of the fist.
+- Paint what the sword was hiding: only BARE SKIN of the wrist and lower forearm between the fist and the sleeve opening, then the one gold-trimmed edge of the wide sleeve with its navy lining, and the white sleeve.
+- The sleeve has exactly ONE gold-trimmed edge, the big one that is already visible in input image 1 at the same place. Do NOT add an inner cuff, a second gold ring, a shirt sleeve, a bracelet or a glove around the wrist (the previous version failed because of that).
 - Where the blade was in front of nothing, there is only transparency.
 
 BACKGROUND

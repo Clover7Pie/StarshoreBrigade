@@ -1,0 +1,27 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/swords-chibi.png: authority for the design, colors and ornaments of the three swords, NOT for their proportions
+- refs/point2-flat.png: authority for the rendering style and for how slender and real a longsword looks
+
+PURPOSE: weapon artwork for the heroine close-up of an original fantasy RPG. A program will cut out each sword and tilt it in perspective, so each sword must be drawn perfectly flat from the side.
+
+TASK: input image 1 shows three swords in a shortened, chubby chibi version. Draw the SAME THREE swords again, in the same order from top to bottom, but as real full-size longswords for an adult.
+
+LAYOUT
+- Three separate swords, one below the other, each perfectly horizontal, pommel at the left, tip at the right. All three have the same total length and fill about 94 percent of the picture width. Clear empty space between them, nothing touches.
+- Exact orthographic side view of the flat of the blade, no perspective, no tilt. The centre line of every sword is a straight horizontal line.
+
+REAL PROPORTIONS (most important)
+- Each sword is 103 cm long: pommel 4 cm, grip 14 cm, guard 4 cm thick, blade 81 cm. So the blade takes about four fifths of the total length and the grip only about one seventh.
+- The blade is about 5 cm wide near the guard: roughly SIXTEEN TIMES longer than wide. Long straight edges, slender, elegant, tapering to a sharp point only in the last fifth. The special outline of a blade (waves, notches, hooks) is kept but stretched to this slender shape.
+- The guard spans about 18 cm, roughly three and a half times the blade width. Grip about 3 cm thick, just right for one adult hand, plain wrapped leather, straight, without any hand.
+
+DESIGN
+- Keep for each sword exactly the colors, materials, guard shape, ornaments and glowing lines of input image 1, so that everybody recognises it at once. Refine the details for a larger, more serious weapon: crisp steel facets, a visible cutting edge, fine engraving. Heavy, sharp, real metal, not a toy.
+
+RENDERING STYLE: like input image 2: cute, soft and bright anime, thin colored outlines, two-step cel shading with smooth gradients, soft key light from the upper left, clean highlights.
+
+BACKGROUND: fully transparent with a real alpha channel, clean anti-aliased edges, no glow outside the outline, no shadow, no halo.
+
+AVOID: short, stubby, wide or dagger-like blades, oversized guards, thick grips, tilted or curved swords, hands, scabbards, more or fewer than three swords, text, labels, watermark, border.
