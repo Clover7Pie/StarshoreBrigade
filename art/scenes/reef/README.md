@@ -26,7 +26,7 @@
    - 大型景物一張（透明底，6 個分開的物件，底部是平的）
    - 小東西一張（透明底，8 個）
    - 會動的長帶一張（海浪、沙塵、樹叢之類，左右等高才能重複）
-3. **做貼圖**：複製 `make-textures.mjs`，改檔名和裁切框（用 ImageMagick 的 connected-components 量），跑一次會寫出 webp 和 `atlas.ts`。每個 `asset.json` 照既有格式填。
+3. **做貼圖**：複製 `make-textures.mjs`，改檔名和裁切框（用 ImageMagick 的 connected-components 量），跑一次會寫出 webp 和 `atlas.ts`。每個 `asset.json` 照既有格式填。`boss` 寫這是哪隻首領的戰場，素材會和牠一起算在 8 MB 額度裡。
 4. **建場景**：複製 `src/game/stage/sets/reef/` 成新的資料夾，資料夾名就是場景代號，不用登記到別的地方。
    - `moods.ts`：四個階段的顏色和數值。先只改這個檔案，多半就有八成的樣子。
    - `set.ts` 開頭的 `behind`、`before`：景物擺在哪。

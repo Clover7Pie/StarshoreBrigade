@@ -7,7 +7,7 @@ export interface StandeeSpec {
    * 每格先畫成一張圖再放進場景，零件之間就不會各自有邊緣光或影子疊兩次。
    * 物件的原點是兩腳中間的地面，x 往右、y 往上，單位公尺，用不受光的材質即可。
    */
-  readonly art: Texture | HTMLImageElement | HTMLCanvasElement | ImageBitmap | Object3D;
+  readonly art: Texture | HTMLImageElement | HTMLCanvasElement | Object3D;
   /** 整張圖在場景裡多高，公尺。 */
   readonly height: number;
   /** 整張圖多寬，公尺。貼圖可以不寫，會照圖的比例；物件一定要寫，寬高要裝得下所有動作。 */

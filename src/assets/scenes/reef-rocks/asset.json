@@ -2,6 +2,7 @@
   "id": "scenes/reef-rocks",
   "use": "赤礁淺灘的礁石、珊瑚與貝殼圖集",
   "scene": "reef",
+  "boss": "crab",
   "kind": "image",
   "files": {
     "full": { "file": "full.webp", "width": 2048, "height": 928 },

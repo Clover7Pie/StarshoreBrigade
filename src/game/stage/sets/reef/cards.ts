@@ -1,4 +1,4 @@
-import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, Scene, ShaderMaterial, type Texture, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, Scene, ShaderMaterial, type Texture, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { type Air, airy } from '../../air';
 import { type Piece, pieces } from './atlas';
 
@@ -74,7 +74,8 @@ export function print(renderer: WebGLRenderer, target: WebGLRenderTarget, rocks:
   geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
   geometry.setAttribute('kind', new BufferAttribute(new Float32Array(kind), 3));
   const material = new ShaderMaterial({
-    uniforms: { rocks: { value: rocks } }, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
+    // 影子往畫面上方倒，三角形的方向和白沫圈相反，兩面都要畫。
+    uniforms: { rocks: { value: rocks } }, side: DoubleSide, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
     vertexShader: 'attribute vec3 kind; varying vec2 vUv; varying vec3 vKind; void main() { vUv = uv; vKind = kind; gl_Position = vec4((position.x + 40.) / 40. - 1., (position.y + 52.) / 32. - 1., 0., 1.); }',
     fragmentShader: `uniform sampler2D rocks; varying vec2 vUv; varying vec3 vKind; void main() {
       float ring = 1. - smoothstep(.35, 1., length(vec2(max(0., abs(vKind.y) - .45) / .55, vKind.z)));

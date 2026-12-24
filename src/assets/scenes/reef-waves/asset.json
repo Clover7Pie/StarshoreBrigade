@@ -2,6 +2,7 @@
   "id": "scenes/reef-waves",
   "use": "赤礁淺灘捲上岸的三種浪",
   "scene": "reef",
+  "boss": "crab",
   "kind": "image",
   "files": {
     "full": { "file": "full.webp", "width": 2048, "height": 588 },

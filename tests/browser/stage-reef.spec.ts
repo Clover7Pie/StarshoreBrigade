@@ -240,6 +240,21 @@ test('角色站上去有影子和場景的光，離開戰鬥後資源全部釋�
   expect((await stats(page)).textures).toBe(again.textures);
 });
 
+test('礁石的影子和腳邊白沫都印得出來', async ({ page, site }) => {
+  await open(page, site);
+  const [shadow, ring] = await page.evaluate(() => {
+    const { renderer, set } = (window as unknown as { starshore: { stage: any } }).starshore.stage;
+    let target: unknown;
+    set.body.scene.traverse((item: any) => { target ??= item.material?.uniforms?.prints?.value.renderTarget; });
+    const data = new Uint8Array(512 * 512 * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, 512, 512, data);
+    const count = (channel: number) => data.reduce((sum, value, i) => sum + Number(i % 4 === channel && value > 60), 0);
+    return [count(0), count(1)];
+  });
+  expect(shadow).toBeGreaterThan(800);
+  expect(ring).toBeGreaterThan(800);
+});
+
 test('顯示卡資源被收回又還回來，筆觸和礁石的影子會重畫', async ({ page, site }) => {
   await open(page, site);
   await act(page, stage => { stage.calm = true; stage.phase(1, 0); });

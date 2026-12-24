@@ -2,6 +2,7 @@
   "id": "scenes/reef-sky-storm",
   "use": "赤礁淺灘的暴風天空，中央雲洞放日蝕",
   "scene": "reef",
+  "boss": "crab",
   "kind": "image",
   "files": {
     "full": { "file": "full.webp", "width": 1672, "height": 560 },

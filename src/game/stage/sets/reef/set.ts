@@ -49,10 +49,10 @@ export default {
     const number = () => ({ value: 0 }), color = () => ({ value: new Color() });
     // 氣氛裡的每個數值都是同名的 uniform，所有材質共用同一份。
     const tones = Object.fromEntries(Object.entries(moods[0]!).map(([key, value]) => [key, typeof value === 'number' ? number() : color()])) as unknown as { [K in keyof Mood]: { value: Mood[K] } };
-    const flow = number(), wander = number(), churn = number(), eclipse = number(), storming = number();
+    const flow = number(), wander = number(), churn = number(), blow = number(), lift = number(), eclipse = number(), storming = number();
     // 天空和海面的程式各自宣告了 haze，光和空氣那份優先。
     const look: ShaderMaterial['uniforms'] = { ...tones as unknown as ShaderMaterial['uniforms'], ...uniforms, brush: { value: brush.texture }, prints: { value: marks.texture },
-      fairMap: { value: fairMap }, stormMap: { value: stormMap }, waves: { value: waves }, rocks: { value: rocks }, sunAt: { value: sunAt }, flow, wander, churn, eclipse, storming };
+      fairMap: { value: fairMap }, stormMap: { value: stormMap }, waves: { value: waves }, rocks: { value: rocks }, sunAt: { value: sunAt }, flow, wander, churn, blow, lift, eclipse, storming };
     const sea = tide(air, look), rollers = surf(air, look), heaven = sky(air, look), drops = weather(air, look), back = reefCards(air, look, behind, -3), front = reefCards(air, look, before, 3);
     rollers.mesh.renderOrder = -2;
     scene.add(heaven, sea, back, rollers.mesh, front, drops);
@@ -79,7 +79,10 @@ export default {
         flow.value += delta * tones.pace.value;
         wander.value += delta * tones.drift.value;
         churn.value += delta * tones.drift.value * 9;
-        rollers.sort(flow.value);
+        // 飛沫被風吹走的距離也要累加，換階時風變強才不會整片跳走。
+        blow.value += delta * tones.pace.value * (1 + tones.spray.value * 4);
+        lift.value += delta * tones.pace.value * (.12 - .25 * tones.spray.value);
+        rollers.sort(flow.value, tones.surge.value);
         heaven.position.copy(camera.position);
         // 閃電：快速亮兩下再暗掉
         if (!calm && tones.lightning.value > .5 && (nextBolt -= delta) <= 0) { bolt = .55; nextBolt = 60 / tones.lightning.value * (.6 + .8 * Math.abs(Math.sin(now * 12.7))); }

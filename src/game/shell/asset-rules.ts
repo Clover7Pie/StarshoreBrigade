@@ -11,6 +11,8 @@ export interface AssetEntry {
   readonly use: string;
   /** 哪個場景先用到，用來算各階段的下載量。 */
   readonly scene: string;
+  /** 戰場這類素材算在哪隻首領的額度裡。`bosses/<代號>` 不用寫。 */
+  readonly boss?: string;
   readonly kind: 'image' | 'audio' | 'data' | 'font';
   /** 圖片要有 `full`；給 3D 貼圖用的另備手機版 `small`。 */
   readonly files: { readonly full: AssetFile; readonly small?: AssetFile };
@@ -48,8 +50,8 @@ export function registryProblems(folders: readonly AssetFolder[]): string[] {
     if (!entry.files?.full) problems.push(`${folder} 沒有登記檔案`);
     for (const name of listed) if (!files.some(file => file.name === name)) problems.push(`${folder} 登記的 ${name} 不存在`);
     for (const { name } of files) if (!listed.includes(name)) problems.push(`${folder}/${name} 沒有登記`);
-    // 首領本體和同名戰場算在同一隻的額度裡。
-    const owner = /^(?:bosses|scenes)\/([\w-]+)$/.exec(folder)?.[1];
+    // 首領本體和牠的戰場算在同一隻的額度裡。
+    const owner = entry.boss ?? /^(?:bosses|scenes)\/([\w-]+)$/.exec(folder)?.[1];
     if (owner) boss.set(owner, (boss.get(owner) ?? 0) + files.reduce((sum, file) => sum + file.bytes, 0));
   }
   for (const [name, bytes] of boss) if (bytes > budgets.boss) problems.push(`${name} 的素材共 ${megabytes(bytes)}，超過 ${megabytes(budgets.boss)}`);

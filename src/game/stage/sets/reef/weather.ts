@@ -20,7 +20,7 @@ export function weather(air: Air, look: ShaderMaterial['uniforms']): Mesh<Buffer
   const mesh = new Mesh(geometry, new ShaderMaterial({
     uniforms: { ...air.uniforms, ...look }, ...cutout, side: DoubleSide,
     vertexShader: `
-      attribute vec4 seed; uniform float time, flow, rain, spray, glint, eclipse; varying vec2 vAt; varying float vKind, vShow;
+      attribute vec4 seed; uniform float time, blow, lift, rain, spray, glint, eclipse; varying vec2 vAt; varying float vKind, vShow;
       void main() {
         vec3 p; vec2 size; float wet = seed.w; vAt = position.xy; vKind = wet;
         if (wet > .5) {
@@ -29,8 +29,8 @@ export function weather(air: Air, look: ShaderMaterial['uniforms']): Mesh<Buffer
           size = vec2(.011, .38 + .3 * seed.z); vShow = rain * (.30 + .30 * seed.x);
         } else {
           // 平時是慢慢飄的光點，起浪後變成被風吹起的飛沫
-          vec3 box = vec3(24., 6., 13.); float gust = 1. + spray * 4.;
-          p = vec3(seed.x * box.x + flow * (.5 + seed.z) * gust * .5, seed.y * box.y + flow * (.12 - .25 * spray) + .3 * sin(time * .9 + seed.x * 40.), seed.z * box.z); p = mod(p, box) + vec3(-12., .1, -9.);
+          vec3 box = vec3(24., 6., 13.);
+          p = vec3(seed.x * box.x + blow * (.5 + seed.z) * .5, seed.y * box.y + lift + .3 * sin(time * .9 + seed.x * 40.), seed.z * box.z); p = mod(p, box) + vec3(-12., .1, -9.);
           size = vec2(.020 + .030 * seed.y); vShow = max(spray * .75, .55 * max(glint, eclipse)) * (.35 + .65 * abs(sin(time * (.7 + seed.x) + seed.y * 30.)));
         }
         vec4 view = viewMatrix * vec4(p, 1.); view.xy += wet > .5 ? vec2(position.x * size.x - position.y * size.y * .26, position.y * size.y) : position.xy * size;

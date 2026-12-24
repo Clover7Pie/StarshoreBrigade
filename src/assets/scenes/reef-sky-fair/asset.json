@@ -2,6 +2,7 @@
   "id": "scenes/reef-sky-fair",
   "use": "赤礁淺灘的晴朗天空",
   "scene": "reef",
+  "boss": "crab",
   "kind": "image",
   "files": {
     "full": { "file": "full.webp", "width": 1672, "height": 620 },

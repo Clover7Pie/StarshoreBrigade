@@ -23,6 +23,12 @@ describe('素材登記', () => {
     ['登記的檔案不存在', folder({}, [file('a.webp')]), /b\.webp 不存在/],
   ])('%s就停止發布', (_, item, reason) => expect(registryProblems([item]).join()).toMatch(reason));
 
+  it('戰場換了名字也算在牠的首領那一份額度裡', () => {
+    const half = Math.ceil(budgets.boss * .6), body = folder({}, [file('a.webp', half), file('b.webp')]);
+    const field = (boss?: string): AssetFolder => ({ folder: 'scenes/reef-rocks', entry: { ...entry, id: 'scenes/reef-rocks', ...boss ? { boss } : {} }, files: [file('a.webp', half), file('b.webp')] });
+    expect(registryProblems([body, field('crab')])).toEqual([expect.stringMatching(/^crab .*超過/)]);
+    expect(registryProblems([body, field()])).toEqual([]);
+  });
   it('首領本體和同名戰場合計超過上限就停止發布', () => {
     const half = Math.ceil(budgets.boss * .6);
     const body = folder({}, [file('a.webp', half), file('b.webp')]);

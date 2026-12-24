@@ -12,7 +12,7 @@ const far = [-34, -46, -58] as const, near = [1.2, 2.6, 5] as const, pace = .03;
 const pick = (values: readonly number[]) => `lane.x < .5 ? ${values[0]!.toFixed(1)} : lane.x < 1.5 ? ${values[1]!.toFixed(1)} : ${values[2]!.toFixed(1)}`;
 
 /** 一道道捲向岸邊的手繪浪：從遠處升起、變高、到岸前碎掉。三種浪依階段調配，全部一次畫完。 */
-export function surf(air: Air, look: ShaderMaterial['uniforms']): { mesh: Mesh<BufferGeometry, ShaderMaterial>; sort(flow: number): void } {
+export function surf(air: Air, look: ShaderMaterial['uniforms']): { mesh: Mesh<BufferGeometry, ShaderMaterial>; sort(flow: number, surge: number): void } {
   const map = look.waves!.value as Texture;
   map.wrapS = MirroredRepeatWrapping;
   const corner: number[] = [], lane: number[] = [], band: number[] = [];
@@ -58,14 +58,14 @@ export function surf(air: Air, look: ShaderMaterial['uniforms']): { mesh: Mesh<B
   mesh.frustumCulled = false;
   // 浪輪流從遠處出發，每格由遠到近重排，近的才會蓋住遠的。
   let last = '';
-  const sort = (flow: number) => {
-    const z = (id: number) => { const kind = id % 3, t = ((Math.floor(id / 3) + kind / 3) / each + flow * pace) % 1, to = shoreZ - near[kind]!; return far[kind]! + (to - far[kind]!) * (1 - (1 - t) ** 1.25); };
+  const sort = (flow: number, surge: number) => {
+    const z = (id: number) => { const kind = id % 3, t = ((Math.floor(id / 3) + kind / 3) / each + flow * pace) % 1, to = shoreZ + surge - near[kind]!; return far[kind]! + (to - far[kind]!) * (1 - (1 - t) ** 1.25); };
     const order = Array.from({ length: each * 3 }, (_, id) => id).sort((a, b) => z(a) - z(b)), key = order.join();
     if (key === last) return;
     last = key;
     order.forEach((id, slot) => { for (let i = 0; i < 6; i++) index.setX(slot * 6 + i, id * 6 + i); });
     index.needsUpdate = true;
   };
-  sort(0);
+  sort(0, 0);
   return { mesh, sort };
 }
