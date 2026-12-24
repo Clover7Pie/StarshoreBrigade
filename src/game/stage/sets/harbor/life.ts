@@ -119,7 +119,7 @@ export function petals(look: Look) {
       // 以鏡頭為中心的一個盒子裡循環，走到哪都有
       vec3 box = vec3(14., 6., 16.), p = seed.xyz * box + vec3(time * (.55 + seed.w * .5), -time * (.16 + .2 * seed.y), time * .1);
       p.y += .25 * sin(time * 1.3 + seed.w * 30.);
-      p = mod(p - cameraPosition, box) - box * .5 + cameraPosition; p.z -= 9.;
+      p = mod(p - cameraPosition, box) - box * .5 + cameraPosition; p.z -= 11.;
       float a = time * (1.2 + seed.w) + seed.x * 9.; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (corner * vec2(.22 + .4 * abs(sin(a * .8)), 1.));
       vec4 view = viewMatrix * vec4(p, 1.); view.xy += q * (.028 + .03 * seed.z) * step(seed.w, petals); vTone = seed.y; vAt = corner;
       gl_Position = projectionMatrix * view;

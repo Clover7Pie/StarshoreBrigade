@@ -118,7 +118,8 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   /** 走到建築前面。`go` 沒寫就打開這棟建築自己的畫面，還沒做好的留在門口說明。 */
   async function visit(place: Place, go?: () => void) {
     if (mode !== 'idle') return;
-    const mine = ++turn, target = place.screens.find(id => nav.has(id)), open = go ?? (target && (() => nav.open(target)));
+    // 用鍵盤操作的人，走到門口後焦點跟過去；滑鼠和手指不需要，免得冒出外框。
+    const byKey = el.querySelector(':focus-visible') !== null, mine = ++turn, target = place.screens.find(id => nav.has(id)), open = go ?? (target && (() => nav.open(target)));
     here = place.id;
     set('going');
     mark(place.id);
@@ -129,7 +130,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     }
     await (walk = stage.travel(place.id));
     if (mine !== turn) return;
-    if (!open) { set('inside'); if (el.contains(document.activeElement) || document.activeElement === document.body) card.querySelector('button')!.focus({ preventScroll: true }); return; }
+    if (!open) { set('inside'); if (byKey) card.querySelector('button')!.focus({ preventScroll: true }); return; }
     set('out');
     trip.away = place.id;
     await unmark();
@@ -232,8 +233,9 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       button.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${(cx - w / 2).toFixed(1)}px, ${head.toFixed(1)}px)`;
     }
     if (!speaker) return;
-    const { x, z } = speaker.person.spot, [cx, head] = onScreen(x, tall * .97, z), side = onScreen(x + tall * .3, 0, z)[0] - cx, w = bubble.offsetWidth;
-    bubble.style.transform = `translate(${clamp(cx + side, 8, wide - w - 8).toFixed(1)}px, ${clamp(head - 6, 64, high).toFixed(1)}px)`;
+    // 主將的泡泡在臉旁邊；後面的夥伴比較小，放在頭的右上方才不會擋到別人。
+    const lead = speaker === people[0], { x, z } = speaker.person.spot, [cx, head] = onScreen(x, tall * .97, z), side = onScreen(x + tall * (lead ? .3 : .12), 0, z)[0] - cx, w = bubble.offsetWidth;
+    bubble.style.transform = `translate(${clamp(cx + side, 8, wide - w - 8).toFixed(1)}px, ${clamp(head - (lead ? 6 : 38), 64, high).toFixed(1)}px)`;
   }
 
   let request = 0, last = performance.now(), leaving = false;
