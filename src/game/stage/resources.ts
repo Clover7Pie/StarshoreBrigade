@@ -26,6 +26,8 @@ export class ResourceScope {
       return texture;
     });
     this.loading.set(id, job);
+    // 沒載到就忘掉，下次再要才會真的重新載入。
+    job.catch(() => { if (this.loading.get(id) === job) this.loading.delete(id); });
     return job;
   }
 

@@ -1,0 +1,20 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/forge-house.png: the outside of this very blacksmith workshop, from the same game: authority for materials, colors, line weight and paint handling
+- refs/town.png: the harbor town of the same game: authority for painting technique and outline
+- room.png: the finished interior of this workshop: authority for light color, line weight and paint handling of the objects that will stand in it
+
+PURPOSE: a sprite sheet of separate object cut-outs that will stand inside the blacksmith workshop of image 3 in a layered 2.5D scene.
+
+CONTENT: exactly SIX separate objects on a fully transparent background, arranged in a grid of 3 columns and 2 rows with WIDE empty space between them, nothing touching, nothing cut off:
+Top row, left to right: (1) a big classic black iron anvil with a pointed horn to the left, mounted on a thick round tree-stump block with an iron band, seen from the front side at a height slightly above it; (2) a wooden barrel holding five long swords and iron rods standing upright; (3) a sturdy wooden water trough for quenching, iron bands, water inside.
+Bottom row, left to right: (4) a low wooden workbench with a vise, two hammers and a whetstone; (5) a black iron hanging lantern with a warm glowing glass on a short chain; (6) a pile of iron ingots next to a burlap sack of coal.
+Warm orange firelight falls on every object from the right side.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style game art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around shapes. Shadow planes lean to deep plum and violet. Same hand as image 1 and image 2.
+
+AVOID
+- Any person, animal, text, letters, numbers, logos, signature, watermark, ground plate, cast shadow on the ground, background color.
