@@ -1,0 +1,11 @@
+{
+  "name": "星岸旅劍",
+  "sheet": "prototypes/puppet/art/swords.png",
+  "box": [26,88,1261,266],
+  "grip": [203,226],
+  "tip": [1280,226],
+  "edge": 440,
+  "scale": 0.48,
+  "light": ["#f4ffff","#5df0ff","#1f6dff"],
+  "glow": "#12eaff"
+}

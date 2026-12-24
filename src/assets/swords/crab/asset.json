@@ -1,0 +1,10 @@
+{
+  "id": "swords/crab",
+  "use": "赤潮劍",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":800,"height":194},"small":{"file":"small.webp","width":400,"height":97}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/puppet.mjs 切件、對位、排成圖集後壓縮","record":"art/characters/puppet/swords/crab.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"},
+  "sword": {"name":"赤潮劍","box":[-87.36,-73.92,596.64,144],"tip":[505.92,20.16],"edge":148.32,"light":["#fff4ea","#ff7a5c","#1e7dff"],"glow":"#2f8dff"}
+}
