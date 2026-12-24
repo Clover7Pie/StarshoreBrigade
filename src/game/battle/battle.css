@@ -140,7 +140,7 @@
 .banner .part > .ic { position: absolute; right: -5px; bottom: -5px; font-size: 16px; color: #fff; --cut: var(--safe-lo); stroke: var(--safe-lo); stroke-width: 5px; paint-order: stroke; }
 .banner .who > span { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #4b5478; box-shadow: 0 0 0 2px #7d87a8; } .banner .who:not(.ok) .face-art { filter: grayscale(.85) brightness(1.1); opacity: .75; }
 .banner .who.ok > span { background: var(--tint); box-shadow: 0 0 0 2px #fff; } .banner .who .face-art { width: 100%; height: 100%; }
-.banner .suit span { width: 20px; height: 25px; opacity: .6; filter: grayscale(.8) brightness(.9); } .banner .suit .got { opacity: 1; filter: none; } .banner .suit img { display: block; width: 100%; height: 100%; }
+.banner .suit span { width: 20px; height: 25px; opacity: .62; filter: grayscale(.25); } .banner .suit .got { opacity: 1; filter: none; box-shadow: 0 0 0 2px #fff; } .banner .suit img { display: block; width: 100%; height: 100%; }
 
 /* ── 右上工具（自動、倍速、暫停由票 21 加入） ── */
 .tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
