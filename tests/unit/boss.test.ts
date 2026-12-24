@@ -319,6 +319,9 @@ describe('大招、換階和被打倒', () => {
     expect(position.array.every(Number.isFinite)).toBe(true);
     expect(Math.max(...move.slice(0, lids))).toBeGreaterThan(8);
     for (let k = 0; k < lids; k++) if (still[k * 3 + 1]! > top + high - 20) expect(move[k]).toBeLessThan(2);
+    // 殼在呼吸，大鉗也跟著動，不是只有小鉗
+    const most = (inside: (x: number, y: number) => boolean) => Math.max(...[...move.slice(0, lids)].filter((_, k) => inside(still[k * 3]!, still[k * 3 + 1]!)));
+    expect(most((x, y) => y < 260)).toBeGreaterThan(8); expect(most((x, y) => x < 260 && y > 700)).toBeGreaterThan(2);
     expect(Math.max(...move.slice(lids))).toBeGreaterThan(30);
     it.dispose();
   });

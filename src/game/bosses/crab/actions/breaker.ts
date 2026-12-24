@@ -11,7 +11,7 @@ const tsunami = (side: -1 | 1, from: number, start: number, size: number): Effec
     sy: [[0, 0], [at(.8), .9], [at(1.01), 1.05], [at(1.02), .92], [at(1.2), 1.04, 'out'], [at(1.7), .98], [at(2.1), 1.06], [at(2.6), .98, 'in'], [at(end), .6, 'in']],
     x: [[0, 0], [at(1.9), side * 40], [at(2.16), side * 90], [at(2.6), x - start + side * 300, 'in'], [at(end), x - start + side * 190, 'lin']],
     lean: [[0, 0], [at(1.4), side * 30], [at(2.16), side * 90], [at(2.6), -side * 170, 'in'], [at(end), -side * 240]],
-    white: [[0, 0], [at(1), 0], [at(1.02), .55], [at(1.12), 0], [at(2.52), 0], [at(2.62), .9, 'in']], cut: [[0, 0], [at(2.61), 0], [at(end), 1, 'lin']],
+    white: [[0, 0], [at(1), 0], [at(1.02), .3], [at(1.12), 0], [at(2.61), 0], [at(2.64), .5, 'in']], cut: [[0, 0], [at(2.615), 0], [at(end), 1, 'lin']],
   }, side < 0 ? { flip: true } : {});
 };
 /** 跳起來時八隻腳一起離地，依序縮起，落下時同時踩回。 */
@@ -62,7 +62,7 @@ export default {
     tsunami(1, .55, 1330, 1.12), tsunami(-1, .45, -920, 1.12),
     // 浪堆高時頭頂的光一閃一閃
     ...[1.3, 1.68, 2].map((from, i): EffectSpec => ({ art: 'rays', layer: 'back', on: 'big-claw', at: [-60, -80], from, seconds: .3, light: true, flash: true, keys: { s: [[0, .4], [.1, 1.2 + i * .4, 'out'], [.3, 1.4 + i * .4]], r: [[0, i * 40], [.3, i * 40 + 14]], a: [[0, 0], [.08, .9], [.3, 0]] } })),
-    ...rubble(2.2, [760, 940], 6, { layer: 'back', speed: 900, size: .6, spread: 60, seed: 3, seconds: .8 }),
+    ...rubble(2.2, [760, 940], 6, { layer: 'back', speed: 900, size: .6, spread: 60, seed: 3, seconds: .8, wide: 340 }),
     // 相撞：水柱衝天
     ...impact(2.6, [x, 380], 1.7, { layer: 'back' }),
     wave('crown', 2.6, 1.5, [x, 1000], { s: [[0, 1], [.2, 1.36, 'out3'], [1.5, 1.42]], sy: [[0, .12], [.16, 1.12, 'out3'], [.34, 1.02], [.7, .9], [1.5, .34, 'in']], sx: [[0, .6], [.2, 1, 'out3'], [1.5, 1.16]], white: [[0, 1], [.05, 1], [.17, 0]], cut: [[0, 0], [.72, 0], [1.5, 1, 'lin']] }),
@@ -71,8 +71,8 @@ export default {
     crack(2.6, x, 1.9, 1.7, 978), crack(2.6, 330, 1.9, 1.15, 980),
     wave('crash', 2.68, 1.5, [x - 420, 996], { sy: [[0, .3], [.14, 1.5, 'out3'], [1.5, .5]], s: [[0, .9], [.5, 1.3, 'out']], x: [[0, 0], [1.5, -620, 'out3']], white: [[0, .8], [.12, 0]], cut: [[0, 0], [.6, 0], [1.5, 1, 'lin']] }),
     wave('crash', 2.7, 1.4, [x + 430, 996], { sy: [[0, .3], [.14, 1.35, 'out3'], [1.4, .45]], s: [[0, .9], [.5, 1.2, 'out']], x: [[0, 0], [1.4, 420, 'out3']], white: [[0, .8], [.12, 0]], cut: [[0, 0], [.55, 0], [1.4, 1, 'lin']] }, { flip: true }),
-    ...rubble(2.61, [x, 900], 11, { layer: 'back', speed: 2050, size: 1, spread: 62, seed: 6, seconds: 1.5 }),
-    ...spray(2.62, [x, 700], 12, { layer: 'back', speed: 1750, size: 1.15, spread: 85, seed: 9, seconds: 1.4 }),
+    ...rubble(2.61, [x, 900], 11, { layer: 'back', speed: 2050, size: 1, spread: 62, seed: 6, seconds: 1.5, wide: 260 }),
+    ...spray(2.62, [x, 700], 12, { layer: 'back', speed: 1750, size: 1.15, spread: 85, seed: 9, seconds: 1.4, wide: 300 }),
     // 水柱塌下來時再落一陣
     ...spray(3, [x, 420], 6, { layer: 'back', speed: 620, size: .8, spread: 80, seed: 12, seconds: .9 }),
     dust(2.61, 640, 1, 1.4), dust(2.61, 420, -1, 1.4), dust(2.68, 900, 1, 1), dust(2.7, 300, -1, 1),
