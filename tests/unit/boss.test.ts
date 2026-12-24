@@ -73,7 +73,7 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
     expect(apart(pose(4), pose(100 / 3))).toBeLessThan(.5);
   });
   it('任何動作播到任何時候都能打斷，不會跳動', () => {
-    for (const [from] of moves) for (const [to] of moves) for (const share of [.03, .2, .37, .5, .8]) {
+    for (const [from] of moves) for (const [to] of moves.filter(([, { settle }]) => settle !== 0)) for (const share of [.03, .2, .37, .5, .8]) {
       const player = make();
       player.play(from); player.advance(player.length * share);
       const before = shot(player), lift = player.posture().value('lift');
@@ -83,6 +83,7 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
       // 連續打斷也一樣
       player.advance(30);
       const again = shot(player);
+      if (def.actions[from]!.settle === 0) continue;
       player.play(from);
       expect(apart(again, shot(player)), `${from} → ${to} → ${from}`).toBeLessThan(.01);
     }
@@ -174,6 +175,12 @@ describe('巨蟹的重量', () => {
     expect(at('launch')).toBeGreaterThan((at('hit') - at('launch')) * 4);
     const moved = (from: number, to: number) => Math.hypot(...[0, 1].map(i => height('claws', to, 'big-claw')[i]! - height('claws', from, 'big-claw')[i]!) as [number, number]);
     expect(moved(at('hit') * 1000 + 25, at('hit') * 1000 + 75)).toBeLessThan(moved(at('hit') * 1000 - 50, at('hit') * 1000) * .15);
+  });
+  it('登場第一格就在天上，不會先閃一下站在場上的樣子', () => {
+    const player = crab.make();
+    player.advance(700); player.play('enter');
+    expect(player.posture().value('lift')).toBeGreaterThan(1000);
+    expect(player.posture().value('tide')).toBe(0);
   });
   it('落地時身體往下壓，之後才撐起來', () => {
     const land = crab.def.actions.enter!.moments!.find(([, name]) => name === 'land')![0] * 1000;

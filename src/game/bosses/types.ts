@@ -87,7 +87,7 @@ export interface BossAction {
   readonly loop?: boolean;
   /** 播完接哪個動作。沒寫就停在最後的姿勢。 */
   readonly next?: string;
-  /** 從別的動作接過來花多久（毫秒）。命中的那一刻一定會接完。 */
+  /** 從別的動作接過來花多久（毫秒）。命中的那一刻一定會接完。；0 是不接，直接從第一格開始（登場用） */
   readonly settle?: number;
   readonly keys: Readonly<Record<string, readonly Key[]>>;
   readonly blink?: readonly number[];

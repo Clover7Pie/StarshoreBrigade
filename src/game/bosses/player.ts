@@ -48,6 +48,7 @@ export class BossPlayer {
     const motion = this.motions.get(id);
     if (!motion) throw Error('沒有這個動作：' + id);
     const gap = this.pose(), to = motion.sample(0), rate = ms ? motion.seconds * 1000 / Math.max(1, ms) : 1;
+    if (motion.spec.settle === 0) { this.run = { motion, start: this.clock, rate, gap: null, span: 0, on, sent: 0 }; this.lag.reset(this.skeleton.solve(this.pose())); return; }
     for (let i = 0; i < gap.length; i++) gap[i]! -= to[i]!;
     // 打中或落地的那一刻姿勢一定要到位；動作很短時最多用掉一半。
     const span = Math.min(motion.spec.settle ?? settle, motion.touch * 1000 / rate, motion.spec.loop ? Infinity : motion.seconds * 500 / rate);

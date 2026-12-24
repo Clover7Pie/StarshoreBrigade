@@ -2,7 +2,7 @@ import type { BossAction } from '../../types';
 
 // 登場：從天上砸下來，腳和殼把力道吃進去，整隻壓到最低；撐起來張開雙鉗示威，眼睛亮起，大鉗重重夾一下。
 export default {
-  name: '登場', seconds: 3.2, next: 'idle', settle: 1,
+  name: '登場', seconds: 3.2, next: 'idle', settle: 0,
   keys: {
     lift: [[0, 1180], [.56, 0, 'fall']],
     tide: [[0, 0], [.58, 0], [.95, 1.12, 'out'], [1.4, 1]],
