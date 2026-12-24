@@ -63,6 +63,27 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
   await arrived(page, 'port');
 });
 
+test('音樂等第一次點擊才開始，換到港口就換曲；製作名單有完整署名', async ({ page, site }) => {
+  const sound = () => page.evaluate(() => (window as unknown as { audio: { status(): { context: string | null; music: string | null; wanted: string | null } } }).audio.status());
+  await page.goto(site);
+  await arrived(page, 'title');
+  expect(await sound()).toMatchObject({ context: null, wanted: 'music-title' });
+  await page.getByRole('button', { name: '製作名單' }).click();
+  await arrived(page, 'credits');
+  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ context: 'running', music: 'music-title' });
+  const row = page.locator('.credits dd', { hasText: 'Exploring the Ocean' });
+  await expect(row).toContainText('Leonardo Paz');
+  await expect(row).toContainText('CC BY 4.0');
+  await expect(row).toContainText('經剪輯、轉檔');
+  await expect(row.getByRole('link', { name: '授權條款' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  await expect(row.getByRole('link', { name: '作品頁' })).toHaveAttribute('href', 'https://opengameart.org/content/ocean-music-pack');
+  await page.getByRole('button', { name: '關閉' }).click();
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ music: 'music-port' });
+});
+
 test('標題的三個面板都能開關', async ({ page, site }) => {
   await page.goto(site);
   await arrived(page, 'title');
