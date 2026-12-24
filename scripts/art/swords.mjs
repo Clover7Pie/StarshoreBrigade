@@ -3,6 +3,7 @@
 // 需要 ImageMagick。資料在 art/swords/<代號>/sword.json，步驟見 art/swords/README.md。
 // 原始大圖不進版控，預設從主專案的 .scratch/anime-overhaul/ 讀，可用 --source 指定。
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +74,19 @@ function icon(im, { glow, lift = 1 }) {
   return out;
 }
 
+/**
+ * 剪影：以握點為原點、握點到劍尖為 1 個單位，把成品 full.webp 的透明度取樣成 128×48 的黑白格。
+ * 單元測試（雲端沒有 ImageMagick）用它比對兩把劍像不像；sha 用來確認剪影是從現在這張圖做的。
+ */
+function silhouette(id, box, [tip]) {
+  const file = join(root, 'src/assets/swords', id, 'full.webp'), im = load(file), [bx, by, bw, bh] = box, W = 128, H = 48, bits = Buffer.alloc(W * H / 8);
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+    const x = Math.floor(((-.2 + (u + .5) / W * 1.28) * tip - bx) / bw * im.w), y = Math.floor(((v + .5 - H / 2) / H * .48 * tip - by) / bh * im.h);
+    if (x >= 0 && y >= 0 && x < im.w && y < im.h && im.d[(y * im.w + x) * 4 + 3] > 128) { const i = v * W + u; bits[i >> 3] |= 1 << (i & 7); }
+  }
+  return { sha: createHash('sha256').update(readFileSync(file)).digest('hex'), bits: bits.toString('base64') };
+}
+
 const lines = (value) => '{\n' + Object.entries(value).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n';
 function build(id, W) {
   const im = sheet(W.sheet), [x, y, w, h] = W.box, [gx, gy] = W.grip, s = W.scale, folder = join(root, 'src/assets/swords', id);
@@ -91,11 +105,13 @@ function build(id, W) {
     files[key] = { file, width: image.w, height: image.h };
   }
   const record = 'art/swords/record.json';
+  const sword = { name: W.name, box: [(x - gx) * s, (y - gy) * s, along(x + w) - (x - gx) * s, h * s].map((v) => round(v)), tip: [along(W.tip[0]), (W.tip[1] - gy) * s].map((v) => round(v)), edge: round(along(W.edge)), light: W.light, glow: W.glow };
+  shapes[id] = silhouette(id, sword.box, sword.tip);
   writeFileSync(join(folder, 'asset.json'), lines({
     id: `swords/${id}`, use: W.name, scene: 'battle', kind: 'image', files,
     source: { kind: 'original', method: '本機 Codex 內建生圖，用 scripts/art/swords.mjs 切件、縮放後壓縮', record: existsSync(join(root, record)) ? record : `art/swords/${id}/sword.json` },
     license: { name: '專案自製', terms: '專案自行生成與加工，供本遊戲使用與散布' },
-    sword: { name: W.name, box: [(x - gx) * s, (y - gy) * s, along(x + w) - (x - gx) * s, h * s].map((v) => round(v)), tip: [along(W.tip[0]), (W.tip[1] - gy) * s].map((v) => round(v)), edge: round(along(W.edge)), light: W.light, glow: W.glow },
+    sword,
   }));
   console.log(id, Object.values(files).map((f) => `${f.file} ${f.width}x${f.height} ${(statSync(join(folder, f.file)).size / 1024).toFixed(0)} KB`).join('、'));
 }
@@ -105,4 +121,6 @@ if (!ids.length) stop([`找不到劍「${only}」的資料，要放在 art/sword
 const list = ids.map((id) => [id, `art/swords/${id}/sword.json`, read(`art/swords/${id}/sword.json`)]);
 const bad = list.flatMap(([, file, W]) => swordProblems(file, W, (path) => existsSync(join(source, path))));
 if (bad.length) stop(bad);
+const shapesFile = join(root, 'art/swords/silhouettes.json'), shapes = existsSync(shapesFile) ? JSON.parse(readFileSync(shapesFile, 'utf8')) : {};
 for (const [id, , W] of list) build(id, W);
+writeFileSync(shapesFile, lines(Object.fromEntries(Object.entries(shapes).sort())));

@@ -6,7 +6,7 @@
   "tip": [1744,240],
   "edge": 560,
   "scale": 0.46,
-  "shorten": [660,0.76],
+  "shorten": [660,0.68],
   "light": ["#f6f7ff","#b3bcff","#4f5fe0"],
-  "glow": "#8f9dff"
+  "glow": "#b7a4ff"
 }

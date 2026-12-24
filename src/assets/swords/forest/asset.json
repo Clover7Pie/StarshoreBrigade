@@ -3,8 +3,8 @@
   "use": "翠森劍",
   "scene": "battle",
   "kind": "image",
-  "files": {"full":{"file":"full.webp","width":800,"height":206},"small":{"file":"small.webp","width":400,"height":103},"large":{"file":"large.webp","width":1200,"height":278},"icon":{"file":"icon.webp","width":128,"height":128}},
+  "files": {"full":{"file":"full.webp","width":800,"height":222},"small":{"file":"small.webp","width":400,"height":111},"large":{"file":"large.webp","width":1200,"height":278},"icon":{"file":"icon.webp","width":128,"height":128}},
   "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/swords.mjs 切件、縮放後壓縮","record":"art/swords/forest/sword.json"},
   "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"},
-  "sword": {"name":"翠森劍","box":[-89.44,-89.01,674.43,174.15],"tip":[582.55,-1.29],"edge":164.26,"light":["#f2ffd8","#6dea4a","#0f8a4b"],"glow":"#3ee65a"}
+  "sword": {"name":"翠森劍","box":[-89.44,-89.01,626.75,174.15],"tip":[535.23,-1.29],"edge":164.26,"light":["#f2ffd8","#6dea4a","#0f8a4b"],"glow":"#3ee65a"}
 }
