@@ -249,7 +249,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
     mates.el.inert = ended && !shown.boss;
     announce(needs);
-    actions.render(shown, seat, now, ended, { open: helping !== null, picked: rescue.pick !== null, wanted: needs.size > 0, keep }, quiet > 0 || actors.changing);
+    // 換階演完還有一小段不收操作，等真的按得下去，「下一波」才出來。
+    actions.render(shown, seat, now, ended, { open: helping !== null, picked: rescue.pick !== null, wanted: needs.size > 0, keep }, quiet > 0 || actors.changing || ended && deaf > 0);
     // 提問只有一句，選牌時說怎麼斬，等玩家決定時說還剩幾秒。
     const line = helping !== null ? rescue.pick !== null ? '再點一次，或按「斬！」' : helping === seat ? '選一張，請隊友斬掉' : `選一張，幫${nameOf(helping)}斬掉`
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
@@ -318,7 +319,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     warm = true;
     const box = html(`<div class="warmup"><div class="hc burst">${card.innerHTML}</div></div>`);
     actors.el.append(box);
-    setTimeout(() => box.remove(), 1300);
+    // 牌爆開只有 0.3 秒，畫完馬上收，不留一張多的牌。
+    setTimeout(() => box.remove(), 340);
   };
   const timing: number[] = [];
   // 轉成直拿、切到背景時，舞台會停：規則時間跟著停，進行中的手勢作廢。
@@ -341,7 +343,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 首領登場演完，介面回來的同一格就發牌，不會先閃一下整排牌。
     if (cast === Infinity && !actors.bare) { cast = dealTime; hand.deal(); }
     // 特寫蓋住畫面時收起介面。跳過的那一下手指放開時，底下的按鈕剛回來，也不能算按到。
-    if (actors.starring || actors.bare) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0) deaf -= gap; }
+    if (actors.starring || actors.bare) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0 && (deaf -= gap) <= 0) hand.dirty = true; }
     if (deaf > 0) explain.rest();
     const now = [actors.bare, actors.changing, actors.won].join();
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }

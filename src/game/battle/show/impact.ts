@@ -49,19 +49,20 @@ export function burst(effects: Effects, stage: Stage, tier: Tier, { light, glow 
   // 斬痕：順著劍揮的方向，一條又長又細的光劃過首領
   effects.add({ shape: 'cut', at, life: 130 + tier * 34, size: (.035 + tier * .016) * k, long: force.cut * k / (.035 + tier * .016) / 2, angle, core: '#ffffff', tint });
   if (tier >= 4) effects.add({ shape: 'cut', at: [x + .1, y + .1, z + .1], life: 190, wait: 34, size: .06 * k, long: force.cut * k * .72 / .12, angle: angle + 1.9, core: '#ffffff', tint: deep });
+  // 五連以上的光很大，往首領身上偏一點，出刀的人的臉才不會被罩住。
+  const heat = heats[tier], deepIn = heat ? [x + .6, y + .1, z + .1] as const : at;
   // 撞擊的星芒：深色在下、白色在上，亮天空前也看得見
-  effects.add({ shape: 'star', at, life: 120 + tier * 22, size: force.star * k * 1.22, angle: seed * 1.7, core: deep, tint: deep });
-  effects.add({ shape: 'star', at, life: 110 + tier * 22, size: force.star * k, angle: seed * 1.7 + .12, core: '#ffffff', tint });
+  effects.add({ shape: 'star', at: deepIn, life: 120 + tier * 22, size: force.star * k * 1.22, angle: seed * 1.7, core: deep, tint: deep });
+  effects.add({ shape: 'star', at: deepIn, life: 110 + tier * 22, size: force.star * k, angle: seed * 1.7 + .12, core: '#ffffff', tint });
   if (tier >= 2 && mine) effects.add({ shape: 'ring', at, life: 200 + tier * 36, size: (.45 + tier * .34) * k, angle: seed, flat: tier >= 3 ? .8 : 1, core: '#ffffff', tint });
   if (tier >= 3 && mine) {
     // 腳邊的震波和揚起的沙：重擊才有
     effects.under({ shape: 'ring', at: [x - .3, .06, z], life: 380, size: 1.3 + tier * .42, flat: .2, angle: seed, core: '#ffffff', tint: '#fff1cf' });
     for (let i = 0; i < 4 + tier; i++) { const side = i % 2 ? 1 : -1; effects.under({ shape: 'puff', at: [x - .3 + side * .25 * i * .5, .16, z - .02], life: 420 + 40 * i, wait: 12, size: .24 + .055 * (i % 4) + tier * .02, fly: [side * (2.2 + i * .42), .9 + .25 * (i % 3)], drag: 5, angle: i, core: '#fff6df', tint: '#dcbf94' }); }
   }
-  const heat = heats[tier];
   if (heat) {
     const more = tier - 5;
-    effects.add({ shape: 'rays', at, life: 260, size: 2.3 * k, angle: seed, core: '#ffffff', tint: heat });
+    effects.add({ shape: 'rays', at: deepIn, life: 260, size: 1.75 * k, angle: seed, core: '#ffffff', tint: heat });
     effects.add({ shape: 'ring', at, life: 420, wait: 40, size: (2.9 + more * .35) * k, angle: seed + 2, flat: .62, core: '#ffffff', tint: heat });
     // 每多一連，多一道這一級顏色的斬痕，交錯著疊上去。
     if (mine) for (let i = 0; i <= more; i++) effects.under({ shape: 'cut', at: [x + .3, y, z - .02], life: 260 + 40 * i, wait: 16 * i, size: .13, long: 22 + more * 3, angle: angle + .55 + i * .8, core: heat, tint: heat });

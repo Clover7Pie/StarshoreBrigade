@@ -160,6 +160,9 @@ export class Words {
     for (const other of this.own.values()) if (touching(box(top), other, 0) && !rise) top = Math.min(this.ground - high, other[1] + drift + (other[3] - other[1] - drift) / pop + 6);
     // 招式牌和手牌之間擠不下時，往左移到招式牌外面。
     if (box(top)[2] > plate.left - 4 && box(top)[1] < plate.bottom + 2) x = plate.left - 7 - half;
+    // 傷害不壓在玩家臉上，往下讓到胸口以下。
+    const face = this.face();
+    if (!rise && touching([x - half / pop, top, x + half / pop, top + high], face, 0)) top = Math.min(this.ground - high - 2, Math.max(top, face[3]));
     const origin = upward(top) ? ';transform-origin:50% 100%' : '';
     const el = this.add(make(`left:${x.toFixed(1)}px;top:${top.toFixed(1)}px${origin}`), life, () => this.own.delete(el));
     this.claim(el, box(top));
