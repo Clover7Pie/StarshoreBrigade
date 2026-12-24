@@ -34,6 +34,32 @@ describe('第一次操作後才出聲', () => {
   });
 });
 
+describe('中斷與恢復', () => {
+  it('暫停還沒生效就切回來，仍會接著播', async () => {
+    const t = rig();
+    t.audio.music('port');
+    await t.click();
+    // 真的瀏覽器裡，暫停和恢復照順序慢慢生效。
+    let queue = Promise.resolve();
+    const later = (state: string) => () => queue = queue.then(() => settle()).then(() => { t.context.state = state; });
+    Object.assign(t.context, { suspend: later('suspended'), resume: later('running') });
+    void t.show(false); void t.show(true);
+    await queue; await settle();
+    expect(t.context.state).toBe('running');
+  });
+
+  it('來電中斷時的音效不會積到恢復後一次響', async () => {
+    const t = rig();
+    await t.click();
+    t.context.state = 'interrupted';
+    for (const name of ['slash', 'select', 'match'] as const) t.audio.play(name);
+    expect(t.playing()).toHaveLength(0);
+    await t.click();
+    t.audio.play('slash');
+    expect(t.playing()).toHaveLength(1);
+  });
+});
+
 describe('音樂交接', () => {
   const start = async () => { const t = rig(); t.audio.music('port'); await t.click(); t.pass(fadeSeconds); return t; };
   const to = async (t: ReturnType<typeof rig>, name: 'port' | 'battle' | 'title' | 'victory') => { t.audio.music(name); await settle(); };
@@ -137,6 +163,17 @@ describe('音樂交接', () => {
     expect(t.audio.status()).toMatchObject({ music: null, wanted: null });
   });
 
+  it('短曲淡出途中自己播完，再要一次會重新播', async () => {
+    const t = rig();
+    await t.click();
+    await to(t, 'victory');
+    await to(t, 'port');
+    t.named('music-victory')[0]!.onended!();
+    await to(t, 'victory');
+    expect(t.named('music-victory')).toHaveLength(2);
+    expect(t.audio.status()).toMatchObject({ music: 'music-victory', wanted: 'music-victory' });
+  });
+
   it('循環點照登記', async () => {
     const t = rig({ clips: Object.fromEntries([clip('music-battle', { loop: true, loopStart: 31, loopEnd: 103 })]) });
     t.audio.music('battle');
@@ -152,6 +189,16 @@ describe('音效重疊', () => {
     const t = await ready();
     for (let i = 0; i < 6; i++) t.audio.play('slash');
     expect(t.named('sfx-slash')).toHaveLength(1);
+  });
+
+  it('隊友的小聲和自己的同時響，用自己的音量', async () => {
+    const t = await ready();
+    t.audio.play('slash', { level: .5 }); t.audio.play('slash');
+    expect(t.named('sfx-slash')).toHaveLength(1);
+    expect(t.named('sfx-slash')[0]!.outputs[0]!.gain.value).toBe(1);
+    t.context.currentTime += 1;
+    t.audio.play('slash'); t.audio.play('slash', { level: .5 });
+    expect(t.named('sfx-slash')[1]!.outputs[0]!.gain.value).toBe(1);
   });
 
   it('同一檔案和全部音效都有上限，超過就停最早的', async () => {

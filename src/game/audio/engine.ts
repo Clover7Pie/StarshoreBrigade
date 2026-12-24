@@ -45,7 +45,7 @@ interface Music {
   readonly full: number;
   ramp: { from: number; to: number; start: number; end: number };
 }
-interface Effect { readonly key: string; readonly rate: number; readonly at: number; readonly source: AudioBufferSourceNode }
+interface Effect { readonly key: string; readonly rate: number; readonly at: number; readonly source: AudioBufferSourceNode; readonly gain: GainNode }
 
 const linear = (db: number) => 10 ** (db / 20);
 
@@ -155,7 +155,12 @@ export function createAudio(host: AudioHost) {
     const voice: Music = { key, source, gain, full: linear(clip.gainDb), ramp: { from: 0, to: 0, start: 0, end: 0 } };
     source.onended = () => {
       // 只有不循環的短曲會自己播完；播完就停，不要自動重來。
-      if (current !== voice) return;
+      if (current !== voice) {
+        // 淡出到一半就自己播完：直接收掉，免得又被當成還在播的拉回來。
+        const at = fading.indexOf(voice);
+        if (at >= 0) { fading.splice(at, 1); drop(voice); }
+        return;
+      }
       current = null;
       if (wanted === key) wanted = null;
       drop(voice);
@@ -202,21 +207,26 @@ export function createAudio(host: AudioHost) {
 
   function play(name: SoundName, options: { chain?: number; level?: number; delay?: number } = {}) {
     if (!context || hidden() || settings.muted || !settings.sfx) return;
+    // 來電等中斷時聲音的時鐘停住，這時排的音效會在恢復時一次爆出來。
+    if (context.state !== 'running') return;
     for (const layer of layersFor(name, options.chain)) {
       const key = 'sfx-' + layer.file, decoded = buffers.get(key);
       // 還沒載好就略過這一次，晚到的音效比沒有更怪。
       if (!decoded) { void buffer(key); continue; }
       const at = context.currentTime + layer.delay + (options.delay ?? 0);
-      if (effects.some(effect => effect.key === key && effect.rate === layer.rate && Math.abs(effect.at - at) < limits.merge)) continue;
+      const loud = linear(host.clips[key]!.gainDb) * layer.level * (options.level ?? 1);
+      const twin = effects.find(effect => effect.key === key && effect.rate === layer.rate && Math.abs(effect.at - at) < limits.merge);
+      // 兩個人同時出招只出一聲，音量取大的，自己的才不會被隊友的小聲吃掉。
+      if (twin) { twin.gain.gain.value = Math.max(twin.gain.gain.value, loud); continue; }
       const same = effects.filter(effect => effect.key === key);
       if (same.length >= limits.same) stopEffect(same[0]!);
       if (effects.length >= limits.total) stopEffect(effects[0]!);
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = decoded;
       source.playbackRate.value = layer.rate;
-      gain.gain.value = linear(host.clips[key]!.gainDb) * layer.level * (options.level ?? 1);
+      gain.gain.value = loud;
       source.connect(gain).connect(sfxBus);
-      const effect = { key, rate: layer.rate, at, source };
+      const effect = { key, rate: layer.rate, at, source, gain };
       source.onended = () => { effects = effects.filter(other => other !== effect); source.disconnect(); gain.disconnect(); };
       source.start(at);
       effects.push(effect);
@@ -235,7 +245,8 @@ export function createAudio(host: AudioHost) {
   host.page.addEventListener('visibilitychange', () => {
     if (!context) return;
     if (hidden()) void context.suspend().catch(() => {});
-    else wake();
+    // 很快切走又切回來時，暫停還沒生效，狀態仍寫著播放中，所以一律恢復。
+    else void context.resume().then(apply, () => {});
   });
 
   return {
