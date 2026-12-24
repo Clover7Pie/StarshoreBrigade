@@ -1,0 +1,42 @@
+{
+  "name": "潮甲巨蟹",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。圖檔路徑從原始大圖的資料夾算起。",
+  "folder": "art-src/bosses/crab",
+  "base": "final/crab-base.png",
+  "parts": "final/parts",
+  "skip": ["eye-far", "eye-near"],
+  "sockets": {
+    "shoulder": [[858, 546, 40]], "big-upper-arm": [[730, 612, 38]], "big-fore": [[582, 632, 38]],
+    "small-shoulder": [[486, 375, 20]], "small-upper-arm": [[405, 338, 20]], "small-fore": [[370, 288, 23]],
+    "near-1-upper": [[1013, 705, 30]], "near-2-upper": [[1156, 702, 30]], "near-3-upper": [[1270, 698, 28]], "near-4-upper": [[1370, 692, 26]],
+    "far-1-upper": [[612, 758, 19]], "far-2-upper": [[724, 770, 19]], "far-3-upper": [[823, 768, 18]], "far-4-upper": [[908, 758, 17]]
+  },
+  "flats": {
+    "small-palm": { "from": [82, 20, 50], "light": [122, 34, 70], "dark": [52, 12, 36], "toward": [-0.5, -0.86] },
+    "small-shoulder": { "from": [108, 30, 66], "light": [132, 40, 82], "dark": [62, 16, 46], "toward": [-0.3, -0.95] }
+  },
+  "extend": {
+    "spire-b": [[748, 305], [800, 296], [838, 280], [870, 262], [930, 244], [972, 236], [976, 296], [930, 304], [880, 322], [836, 346], [776, 352], [750, 336]]
+  },
+  "covers": [
+    { "id": "shell-front", "name": "殼的前片（蓋住礁石中的底部）", "from": "body", "above": "spire-b", "feather": 14,
+      "poly": [[738, 320], [771, 312], [800, 307], [822, 306], [835, 293], [856, 273], [890, 256], [930, 250], [972, 249], [992, 256], [992, 318], [930, 330], [880, 350], [836, 374], [742, 374]] }
+  ],
+  "glowing": ["body", "eye-far", "eye-near", "big-claw"],
+  "sheets": { "water": "parts/water-clean.png", "spikes": "parts/spikes-clean.png" },
+  "pieces": {
+    "ripple": { "sheet": "water", "box": [48, 91, 1440, 43], "water": true, "density": 0.6 },
+    "chop": { "sheet": "water", "box": [20, 240, 1498, 142], "water": true, "density": 0.75 },
+    "big": { "sheet": "water", "box": [22, 487, 648, 455], "water": true, "density": 1, "keep": [0, 671] },
+    "splash": { "sheet": "water", "box": [687, 486, 278, 456], "water": true, "density": 0.9, "keep": [690, 9999] },
+    "low": { "sheet": "water", "box": [993, 744, 526, 196], "water": true, "density": 0.9 },
+    "spike1": { "sheet": "spikes", "box": [119, 201, 157, 196], "density": 0.8 },
+    "spike3": { "sheet": "spikes", "box": [458, 135, 235, 262], "density": 0.95 },
+    "fan": { "sheet": "spikes", "box": [845, 47, 444, 351], "density": 1 },
+    "horn": { "sheet": "spikes", "box": [1361, 29, 342, 369], "density": 0.95 },
+    "rock2": { "sheet": "spikes", "box": [341, 470, 345, 353], "density": 1 },
+    "crackS": { "sheet": "spikes", "box": [729, 632, 226, 140] },
+    "crackL": { "sheet": "spikes", "box": [986, 595, 432, 193] },
+    "star": { "sheet": "spikes", "box": [1462, 535, 287, 289] }
+  }
+}
