@@ -1,0 +1,2 @@
+/* 玩家選了「簡化演出」：和系統的「減少動態」同樣處理（見 art/ui/components.css）。 */
+:root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { animation: none !important; transition-duration: 1ms !important; }
