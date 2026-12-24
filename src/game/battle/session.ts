@@ -33,6 +33,8 @@ export class BattleSession {
   version = 0;
   /** 規則時間的倍速，票 21 使用。 */
   speed = 1;
+  /** 畫面上正在出招的席位。 */
+  readonly acting = new Set<number>();
   private readonly held = new Set<string>();
   private readonly cues: { at: number; order: number; run(): void }[] = [];
   private readonly listeners = new Set<(cue: Cue) => void>();
@@ -79,17 +81,17 @@ export class BattleSession {
 
   private take(show: Show) {
     for (const entry of show) {
-      if (entry.type === 'wave') this.cue(entry.at, () => { this.shown = entry.state; this.hold('cast'); this.tell({ kind: 'wave', entry }); });
+      if (entry.type === 'wave') this.cue(entry.at, () => { this.shown = entry.state; this.acting.clear(); this.hold('cast'); this.tell({ kind: 'wave', entry }); });
       else if (entry.type === 'end') this.cue(entry.at, () => { this.shown = applyChange(this.shown, entry.change); this.tell({ kind: 'end', entry }); });
       else if (entry.type === 'control') this.cue(entry.at, () => { this.shown = applyChange(this.shown, entry.change); this.tell({ kind: 'control' }); });
       else {
-        if (entry.type === 'move') this.cue(entry.at, () => this.tell({ kind: 'act', entry }));
+        if (entry.type === 'move') this.cue(entry.at, () => { this.acting.add(entry.seat); this.tell({ kind: 'act', entry }); });
         for (const step of entry.steps) {
           const hit = step.kind === 'hit' && entry.type === 'move';
           if (hit) this.cue(step.at, () => this.tell({ kind: 'windup', entry, step }));
           this.cue(step.at + (hit ? step.impact : 0), () => { this.shown = applyChange(this.shown, step.change); this.tell({ kind: 'step', entry, step }); });
         }
-        if (entry.type === 'move') this.cue(entry.at + entry.length, () => this.tell({ kind: 'rest', entry }));
+        if (entry.type === 'move') this.cue(entry.at + entry.length, () => { this.acting.delete(entry.seat); this.tell({ kind: 'rest', entry }); });
       }
     }
     this.cues.sort((a, b) => a.at - b.at || a.order - b.order);

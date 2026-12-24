@@ -3,7 +3,7 @@
 .battle { position: absolute; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
 .screen.scene > .battle { pointer-events: auto; }
 .battle button { pointer-events: auto; }
-.battle .probe { position: absolute; visibility: hidden; padding: 0 var(--sr) var(--sb) var(--sl); }
+.battle .probe { position: absolute; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .battle .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .battle .ol small { font-size: .6em; }
 .battle::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(#1d1262e0, #6a2f8a99 46%, #2b4aa8b0); transition: opacity .8s linear; }
@@ -18,11 +18,9 @@
 .actors .mate.me.dash { translate: calc(var(--wide) * .15) 0; }
 .actors .mate[data-pose=done] .body { opacity: .82; }
 .actors .mate[data-pose=down] .body { rotate: -78deg; opacity: .55; }
-.actors .tag { position: absolute; left: 0; bottom: calc(var(--tall) * .8); translate: -50% 0; display: flex; gap: 6px; align-items: center; padding: 0 9px; height: 20px; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--sail); background: #161c46cc; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-.actors .me .tag { color: var(--ink); background: linear-gradient(#ffe98d, #f7a823); }
-.actors .tag i { display: flex; align-items: center; gap: 2px; font-style: normal; }
-.actors .tag .ic { font-size: 13px; color: var(--life); }
-.actors .tag em { font-style: normal; font-weight: 900; }
+.actors .here { display: none; position: absolute; left: 0; bottom: calc(var(--tall) * .8); width: 20px; height: 13px; margin-left: -10px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.actors .here::after { content: ""; position: absolute; inset: 2px 3.500px 2.500px; background: #ffd23c; clip-path: inherit; }
+.actors .me .here { display: block; }
 .foe-body { position: absolute; right: calc(var(--sr) + 66px); bottom: calc(100% - var(--ground) - 8px); width: min((var(--ground) - 42px) * 1.72, var(--wide) * .39); height: min(var(--ground) - 42px, var(--wide) * .227); transform-origin: 50% 100%; will-change: transform; }
 .foe-body svg { width: 100%; height: 100%; overflow: visible; }
 .foe-body.down { opacity: .35; rotate: 8deg; transition: opacity .6s, rotate .6s var(--glide); }
@@ -52,7 +50,7 @@
 
 /* ── 首領資訊 ── */
 .foe > * { position: absolute; }
-.foe-bar { left: calc(var(--sl) + 8px); right: calc(var(--sr) + 116px); top: var(--st); height: 46px; }
+.foe-bar { left: calc(var(--sl) + 106px); right: calc(var(--sr) + 116px); top: var(--st); height: 46px; }
 .foe-weak { position: absolute; left: 0; top: 0; width: 46px; height: 46px; z-index: 3; }
 .foe-weak .frame { width: 100%; height: 100%; }
 .foe-weak .ic { position: absolute; inset: 0; margin: auto; font-size: 21px; color: #fff; stroke: var(--ink); stroke-width: 9px; paint-order: stroke; }
@@ -89,13 +87,51 @@
 .deck-cards { display: flex; flex-wrap: wrap; gap: 2px; } .deck-cards img { width: 20px; display: block; }
 .deck-close.plate { position: absolute; right: 10px; top: 8px; width: 48px; height: 44px; } .deck-close .ic { font-size: 20px; }
 
+/* ── 隊友頭像：疊在場上角色和連數前面，血量才不會被蓋住 ── */
+.battle.alone .foe-bar { left: calc(var(--sl) + 8px); }
+.mates { position: absolute; left: var(--sl); top: var(--st); display: grid; gap: 5px; z-index: 33; }
+.mate-card { position: relative; isolation: isolate; width: 90px; height: var(--mh, 57px); color: var(--sail); transition: translate var(--fast) var(--snap); --edge: var(--brass); }
+.mate-card::before, .mate-card .pic { content: ""; position: absolute; z-index: -1; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.mate-card::before { inset: 0; background: var(--edge); }
+.mate-card .pic { inset: 2px 3px; background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 45%, var(--ink))); }
+.mate-card .face-art { position: absolute; left: 12px; top: 0; width: 72px; height: calc(var(--mh, 57px) - 19px); }
+.mate-card .pic::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: #161c46e6; }
+.mate-card .who { position: absolute; left: 9px; top: 0; font-size: 14px; line-height: 20px; }
+.mate-card .vital { position: absolute; left: 7px; bottom: 2px; height: 20px; display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
+.mate-card .vital .ic { font-size: 13px; color: var(--life); }
+.mate-card .vital em { font-style: normal; min-width: 18px; text-align: left; }
+.charge { display: block; width: 36px; height: 7px; padding: 1px; box-sizing: border-box; background: #4b5478; transform: skewX(-16deg); }
+.charge > i { display: block; height: 100%; background: #ffce1f; transform: scaleX(var(--full, 0)); transform-origin: 0 50%; transition: transform .2s var(--glide); }
+.charge.full { background: #fffbe0; box-shadow: 0 0 6px 1px #ffe36e; }
+/* 右上角的盾：守住是綠底，還沒守住是灰底、盾是空的。 */
+.mate-card .guarded { position: absolute; right: -9px; top: -3px; width: 26px; height: 26px; display: grid; place-items: center; }
+.mate-card .guarded::before { content: ""; position: absolute; inset: 3px; rotate: 45deg; background: #4b5478; border: 2px solid #aab3d0; }
+.mate-card .guarded .ic { position: relative; font-size: 15px; color: #aab3d0; opacity: .55; --cut: #4b5478; }
+.mate-card.safe .guarded::before { background: var(--safe); border-color: #fff; } .mate-card.safe .guarded .ic { color: #fff; opacity: 1; --cut: var(--safe-lo); }
+/* 正在出招：整張往前推、白邊、右邊掛出劍。 */
+.mate-card .swing { display: none; position: absolute; right: -15px; top: calc(var(--mh, 57px) - 30px); width: 28px; height: 28px; place-items: center; }
+.mate-card .swing::before { content: ""; position: absolute; inset: 3px; rotate: 45deg; background: linear-gradient(135deg, #ff9a4d, var(--go-lo)); border: 2px solid #fff; }
+.mate-card .swing .ic { position: relative; font-size: 17px; color: #fff; }
+.mate-card.busy { translate: 7px 0; --edge: #fff; } .mate-card.busy .swing { display: grid; }
+.mate-card.down .pic { filter: grayscale(1) brightness(.6); }
+/* 求援：紅框、紅布條，外圈一明一暗。大小和位置不變，手指才按得準。 */
+.mate-card .cry { display: none; position: absolute; left: 4px; right: 5px; top: calc(var(--mh, 57px) - 40px); height: 21px; font-size: 15px; line-height: 21px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--hurt), var(--hurt-lo)); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.mate-card.need { --edge: var(--hurt); } .mate-card.need .cry { display: block; }
+.mate-card.need::after { content: ""; position: absolute; inset: -5px -6px; z-index: -2; background: #fff; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); animation: alarm .42s linear infinite alternate; }
+@keyframes alarm { from { background: var(--hurt); } to { background: #fff6c9; } }
+.mate-card.open { --edge: #fff; translate: 7px 0; } .mate-card.open::after { animation: none; background: var(--hurt); }
+.mate-card:active { scale: .96; }
+.mate-card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ask { position: absolute; left: calc(var(--sl) + 106px); z-index: 34; white-space: nowrap; font-size: 17px; pointer-events: none; animation: toast .25s var(--snap); }
+
 /* ── 右上工具（自動、倍速、暫停由票 21 加入） ── */
 .tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
 .tools .plate { width: 50px; height: 44px; --slant: 8px; }
 .tools .ic { font-size: 24px; --cut: transparent; }
 .tools .call { animation: call 1.1s var(--glide) infinite alternate; }
 @keyframes call { to { filter: drop-shadow(0 0 9px #fff3a0) brightness(1.35); } }
-.toast { position: absolute; left: calc(var(--sl) + 214px); z-index: 35; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .25s var(--snap); }
+/* 提示都放在戰況列上面，不蓋住血量和還差幾張。 */
+.toast { position: absolute; left: calc(var(--sl) + 106px); z-index: 35; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .25s var(--snap); }
 @keyframes toast { from { transform: scale(.7); opacity: 0; } }
 
 /* ── 手牌底座與戰況列 ── */
@@ -105,12 +141,18 @@
 .tray::after { top: 3px; background: linear-gradient(105deg, transparent 0 30%, #ffffff14 30% 38%, transparent 38% 41%, #ffffff0f 41% 43%, transparent 43% 72%, #ffffff12 72% 84%, transparent 84%), linear-gradient(#4467d6, #2c46ad 50%, #1e3088); clip-path: polygon(0 0, calc(100% - 4px) 0, calc(100% - 34px) 100%, 0 100%); }
 .rail { position: absolute; left: 0; z-index: 6; height: 34px; pointer-events: none; }
 .rail > * { position: absolute; top: 3px; height: 30px; display: flex; align-items: center; white-space: nowrap; }
-.rail .guard { left: calc(var(--sl) + 4px); min-width: 152px; padding: 0 22px 0 38px; justify-content: center; font-size: 15px; font-weight: 900; color: #fff; isolation: isolate; --g: var(--enamel); --g2: var(--enamel-lo); }
+.rail .mine { left: calc(var(--sl) - 6px); width: 78px; }
+.rail .mine .pic { position: absolute; left: 0; top: -3px; width: 36px; height: 36px; background: linear-gradient(var(--tint), var(--ink)); box-shadow: inset 0 0 0 2px var(--brass); clip-path: circle(50%); }
+.rail .mine .pic::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--brass); border-radius: 50%; }
+.rail .mine .face-art { width: 100%; height: 100%; }
+.rail .mine b { position: absolute; left: 40px; top: 0; font-size: 15px; line-height: 19px; color: var(--sail); }
+.rail .mine .charge { position: absolute; left: 40px; top: 21px; width: 32px; }
+.rail .guard { left: calc(var(--sl) + 76px); min-width: 150px; padding: 0 22px 0 38px; justify-content: center; font-size: 15px; font-weight: 900; color: #fff; isolation: isolate; --g: var(--enamel); --g2: var(--enamel-lo); }
 .rail .guard::before { content: ""; position: absolute; inset: 1px 0; z-index: -1; background: linear-gradient(var(--g), var(--g2)); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
 .rail .guard .ic { position: absolute; left: 2px; top: -3px; font-size: 32px; color: var(--brass-hi); --cut: var(--g); }
 .rail .guard.ok { --g: var(--safe); --g2: var(--safe-lo); }
 .rail .guard em { font-style: normal; font-size: 20px; color: #ffe27a; }
-.rail .life { left: calc(var(--sl) + 218px); gap: 6px; }
+.rail .life { left: calc(var(--sl) + 252px); gap: 6px; }
 .rail .life > .ic { font-size: 21px; color: var(--life); stroke: var(--ink); stroke-width: 8px; paint-order: stroke; }
 .rail .pips { display: flex; gap: 2px; padding: 2px; background: var(--ink); transform: skewX(-16deg); }
 .rail .pips i { width: 11px; height: 13px; background: linear-gradient(#ffb3bb, var(--life) 55%, #e23a53); }
@@ -120,6 +162,7 @@
 .rail .early .pips .risk { background: linear-gradient(#ffb3bb, var(--life) 55%, #e23a53); box-shadow: inset 0 -4px 0 #5b1330; animation: none; }
 .rail .early b { font-size: 15px; color: #ffdfe2; -webkit-text-stroke: 0; opacity: .9; }
 .rail .turns { right: 8px; gap: 3px; }
+.rail .turns.off { visibility: hidden; }
 .rail .turns i { width: 30px; height: 30px; display: grid; place-items: center; position: relative; }
 .rail .turns i::before { content: ""; position: absolute; inset: 4px; rotate: 45deg; background: linear-gradient(135deg, #ffe98d, #f29a1c); border: 2px solid var(--ink); }
 .rail .turns .used::before { background: #4b5478; } .rail .turns .used .ic { opacity: .35; }
@@ -186,9 +229,24 @@
 
 /* ── 右下拇指區 ── */
 .acts { position: absolute; right: var(--sr); bottom: var(--sb); display: grid; justify-items: end; }
+.act-main { height: 78px; display: grid; align-items: end; justify-items: end; }
+/* 援護斬固定在主按鈕上面。選牌時同一顆變成返回，連點只會開了又關。 */
+.aid-slot { margin: 0 12px 10px 0; --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffd0a0; }
+.aid-slot .pic { position: relative; font-size: 25px; margin-top: -8px; --cut: var(--m-lo); }
+.acts .aid-slot > .name { font-size: 15px; bottom: -5px; }
+.aid-slot[data-mode=used] { --m: #7d87a8; --m-lo: #4b5478; } .aid-slot[data-mode=used] .pic { opacity: .45; } .aid-slot[data-mode=used] .name { color: #c9cfe2; }
+.aid-slot[data-mode=back] { --m: var(--enamel); --m-lo: var(--enamel-lo); }
+.medal.main[data-tone=aid] { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ffe36e; } .medal.main[data-tone=keep] { --m: var(--enamel); --m-lo: var(--enamel-lo); }
+.acts :is(.keep-aid, .cut-now) > .name { font-size: 18px; bottom: -4px; }
 .end-turn[data-tone=safe] { --m: var(--safe); --m-lo: var(--safe-lo); --glow: #8dffe0; } .end-turn[data-tone=hurt] { --m: var(--hurt); --m-lo: var(--hurt-lo); --glow: #ff9aa5; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
 .battle[data-state=end] .hc { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .hc.burst { opacity: 0; } }
 .battle.won :is(.rail, .foe-next) { visibility: hidden; }
+
+/* ── 幫隊友選牌：底座換成紅色，一眼看出不是自己的牌 ── */
+.battle.aiding .tray::after { background: linear-gradient(105deg, transparent 0 30%, #ffffff14 30% 38%, transparent 38% 41%, #ffffff0f 41% 43%, transparent 43% 72%, #ffffff12 72% 84%, transparent 84%), linear-gradient(#c0456a, #8d274d 50%, #641a3c); }
+.rescue { touch-action: manipulation; animation: swap .22s var(--glide); } .rescue .hc { touch-action: manipulation; }
+.hand.swap { animation: swap .22s var(--glide); }
+@keyframes swap { from { transform: translateX(-60px); opacity: 0; } }

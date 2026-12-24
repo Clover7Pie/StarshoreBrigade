@@ -17,7 +17,10 @@ export class PairBook {
   private hand = '';
   private changed = false;
 
-  constructor(private readonly session: BattleSession, private readonly seat: number) {}
+  constructor(private readonly session: BattleSession, private seat: number) {}
+
+  /** 換成另一席。 */
+  take(seat: number) { this.seat = seat; this.stamp = this.hand = ''; }
 
   /** 上次問過之後，手牌或戰況有沒有變。 */
   turned(): boolean {

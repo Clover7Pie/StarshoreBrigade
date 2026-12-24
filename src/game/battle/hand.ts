@@ -2,6 +2,7 @@ import type { SeatState } from '../core';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
 import { cardName, kinds } from './facts';
+import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
@@ -32,14 +33,14 @@ export class Hand {
   private moving = false;
   dirty = true;
 
-  constructor(private readonly session: BattleSession, private readonly book: PairBook, private readonly seat: number, private readonly host: HandHost) {
+  constructor(private readonly session: BattleSession, private readonly book: PairBook, private seat: number, private readonly host: HandHost) {
     this.layout = layoutHand(18, 6, this.frame);
-    const core = () => session.battle.state().rows[seat]!, at = (id: number) => core().hand.findIndex(card => card.id === id);
+    const core = () => session.battle.state().rows[this.seat]!, at = (id: number) => core().hand.findIndex(card => card.id === id);
     this.picker = new Picker({
       has: id => this.selectable && at(id) >= 0,
       can: (first, second) => this.book.partners(at(first)).includes(at(second)),
       print: () => book.print,
-      commit: (first, second) => this.session.command({ kind: 'pair', seat, indices: [at(first), at(second)] }),
+      commit: (first, second) => this.session.command({ kind: 'pair', seat: this.seat, indices: [at(first), at(second)] }),
       changed: () => { this.dirty = true; host.touched(); },
     });
     this.listen();
@@ -59,13 +60,28 @@ export class Hand {
     this.dirty = true;
   }
 
+  private reset() {
+    for (const card of this.cards.values()) card.remove();
+    this.cards.clear();
+    this.moving = false; this.hint = null; this.active = 0; this.pointer = null;
+    this.picker.clear();
+    this.fit();
+  }
+
+  /** 換成操作另一席。她正在出招就等播完再排版。 */
+  take(seat: number) {
+    this.seat = seat;
+    this.reset();
+    this.moving = this.session.acting.has(seat);
+    this.settled();
+    this.el.classList.remove('swap');
+    void this.el.offsetWidth;
+    this.el.classList.add('swap');
+  }
+
   cue(cue: Cue) {
     if (cue.kind === 'wave') {
-      for (const card of this.cards.values()) card.remove();
-      this.cards.clear();
-      this.moving = false; this.hint = null; this.active = 0;
-      this.picker.clear();
-      this.fit();
+      this.reset();
       this.deal();
     } else if (cue.kind !== 'control' && cue.kind !== 'end' && cue.entry.type === 'move' && cue.entry.seat === this.seat) {
       if (cue.kind === 'act') { this.hint = null; this.moving = true; }
@@ -159,23 +175,11 @@ export class Hand {
   private backKey = '';
   /** 防禦框、空格，以及上排接到下排的繩帶。 */
   private drawBack(defense: number, count: number) {
-    const { cw, ch, gapX, gapY, per, rows, w, h } = this.layout, safe = count <= defense;
+    const { cw, per, rows, w } = this.layout, safe = count <= defense;
     const key = [cw, per, rows, w, defense, safe].join();
     if (key === this.backKey) return;
     this.backKey = key;
-    let art = '';
-    if (rows > 1) for (let row = 0; row < rows - 1; row++) {
-      const top = row * (ch + gapY), a = top + ch / 2, b = top + ch + gapY / 2, c = top + ch * 1.5 + gapY, right = w + 11;
-      const path = `M${w - 4} ${a}H${right - 6}Q${right} ${a} ${right} ${a + 7}V${b - 5}Q${right} ${b} ${right - 6} ${b}H-5Q-11 ${b} -11 ${b + 6}V${c - 6}Q-11 ${c} -7 ${c}H-5`;
-      art += `<path class="rope" d="${path}"/><path class="cord" d="${path}"/><path class="flow" d="${path}"/><path class="tip" d="M-9 ${c - 7}L3 ${c}L-9 ${c + 7}Z"/>`;
-    }
-    for (let row = 0; row * per < defense && row < rows; row++) {
-      const cells = Math.min(per, defense - row * per), wide = cells * cw + (cells - 1) * gapX + 8, tall = ch + 8, top = row * (ch + gapY) - 4, q = 11;
-      const box = `M${q - 4} ${top}H${wide - q - 4}L${wide - 4} ${top + q}V${top + tall - q}L${wide - q - 4} ${top + tall}H${q - 4}L-4 ${top + tall - q}V${top + q}Z`;
-      art += `<path class="fort-rim" d="${box}"/><path class="fort" d="${box}"/>`;
-      for (let cell = 0; cell < cells; cell++) art += `<rect class="cell" x="${cell * (cw + gapX) + 4}" y="${top + 8}" width="${cw - 8}" height="${ch - 8}" rx="4"/>`;
-    }
-    this.back.innerHTML = `<svg class="${safe ? 'safe' : ''}" width="${w}" height="${h}" aria-hidden="true">${art}</svg>`;
+    this.back.innerHTML = fortArt(this.layout, defense, safe);
   }
 
   // ── 手勢 ──
@@ -255,7 +259,7 @@ export class Hand {
   /** 點了牌卻不能選的原因。 */
   private blocked(): string | null {
     const { phase, rows } = this.session.battle.state(), row = rows[this.seat]!;
-    return phase === 'play' && row.state === 'offer' ? '這波配完了' : null;
+    return phase !== 'play' ? null : row.state === 'offer' ? '這波配完了' : row.state === 'ready' ? '這一波已經收招' : null;
   }
   abort() { if (this.pointer) { this.pointer = null; this.picker.cancel(); } }
 
