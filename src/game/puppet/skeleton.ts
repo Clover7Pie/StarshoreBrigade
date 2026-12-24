@@ -113,9 +113,26 @@ export class Skeleton {
     const { armN, armF } = this.limbs, zero = Object.fromEntries(Object.keys(stance).map(name => [name, 0])) as Record<keyof typeof stance, number>;
     this.bind = this.solve({ ...zero, st: 1, l1: 1, l2: 1, m1: 1, m2: 1, sl: 1, n1: armN.angle, n2: armN.angle, f1: armF.angle, f2: armF.angle, sw: armN.angle + grip.turn, face: 'normal', hand: 'relax', behind: false });
   }
+  /** 骨盆要移多少，兩隻腳才都搆得到自己的落點；本來就搆得到是 0。離地的腳留一點餘裕，抬腳和落地時才不會突然拉一下。 */
+  stoop({ x, y, pel, nx, ny, nr, fx, fy, fr }: Pose, root: number, rootN: number, rootF: number): Spot {
+    const { joint: j } = this.rig, by: Spot = [0, 0];
+    const legs = ([[this.limbs.legN, j.hipN, j.ankleN, j.ballN, nx + rootN, ny, nr], [this.limbs.legF, j.hipF, j.ankleF, j.ballF, fx + rootF, fy, fr]] as const).map(([limb, from, ankle, ball, dx, dy, turned]) => {
+      const top = rotate(from[0] - j.hip[0], from[1] - j.hip[1], pel), end = rotate(ankle[0] - ball[0], ankle[1] - ball[1], turned);
+      return { x: ball[0] + dx + end[0] - j.hip[0] - x - root - top[0], y: ball[1] + dy + end[1] - j.hip[1] - y - top[1], most: reachable * limb.long + Math.abs(dy) * 3 };
+    });
+    // 兩條腿輪流把骨盆拉近，幾輪就會停在兩邊都搆得到的地方。
+    for (let i = 0; i < 12; i++) for (const leg of legs) {
+      const dx = leg.x - by[0], dy = leg.y - by[1], d = Math.hypot(dx, dy);
+      if (d > leg.most) { by[0] += dx * (d - leg.most) / d; by[1] += dy * (d - leg.most) / d; }
+    }
+    return by;
+  }
   /** root 是身體移動了多遠，rootN、rootF 是兩隻腳移動了多遠；腳踩著不動時身體可以先走。 */
   solve(pose: Pose, root = 0, rootN = root, rootF = root) { return new Posture(this, pose, root, rootN, rootF); }
 }
+
+/** 腿最多拉到原本的幾倍長，再遠就搆不到。 */
+const reachable = 1.015;
 
 /** 某一刻的姿勢。位置都是骨架像素，已經加上移動的距離。 */
 export class Posture {
@@ -157,7 +174,7 @@ export class Posture {
       const h = rotate(from[0] - j.hip[0], from[1] - j.hip[1], p.pel), top: Spot = [this.hip[0] + h[0], this.hip[1] + h[1]], end: Spot = [0, 0];
       sole.map(ankle[0], ankle[1], end);
       let d = Math.hypot(end[0] - top[0], end[1] - top[1]);
-      const most = 1.015 * limb.long;
+      const most = reachable * limb.long;
       if (d > most) { // 搆不到就把腳拉過來。踩在地上時不該發生，測試會抓。
         const e = (d - most) / d;
         sole.at[0] += (top[0] - end[0]) * e; sole.at[1] += (top[1] - end[1]) * e;

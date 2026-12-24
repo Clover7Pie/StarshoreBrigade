@@ -131,6 +131,9 @@ export class Player {
     const n = foot('nx', 'ny', 'nr', action.flights.N), f = foot('fx', 'fy', 'fr', action.flights.F);
     // 骨盆跟著兩隻腳走，腿才搆得到地面。
     if (gap.x) pose.x += gap.x * Math.max(k, (n + f) / 2);
-    return { t, pose, root: base + move * pose.go, rootN: base + move * pose.goN, rootF: base + move * pose.goF };
+    const root = base + move * pose.go, rootN = base + move * pose.goN, rootF = base + move * pose.goF;
+    // 腳還沒到新位置，新動作的骨盆可能已經站高或走遠，腿搆不到就會把踩著的腳拖著滑。這時讓骨盆遷就腳。
+    if (k > 0 || n > 0 || f > 0) { const [x, y] = this.skeleton.stoop(pose, root, rootN, rootF); pose.x += x; pose.y += y; }
+    return { t, pose, root, rootN, rootF };
   }
 }
