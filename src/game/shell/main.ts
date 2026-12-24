@@ -7,6 +7,8 @@ import { watchOrientation } from '../ui/rotate';
 import { watchScale } from '../ui/scale';
 import { showUnsupported } from '../ui/unsupported';
 import { missing3D, readDevice } from './device';
+import { arrival } from './goto';
+import { settings } from './settings';
 
 // 所有按鈕共用一個按鍵聲。手牌不是按鈕，有自己的選牌聲。
 addEventListener('click', event => { if (event.target instanceof Element && event.target.closest('button')) audio.play('button'); }, { capture: true });
@@ -16,7 +18,8 @@ const find = <T extends HTMLElement>(selector: string) => document.querySelector
 async function boot() {
   mountIcons();
   watchScale();
-  const device = readDevice(), loading = new Loading(find('#loading')), game = find('#game');
+  // 「減少動態」以玩家的設定為準；沒選過時 settings 會跟著系統。
+  const device = { ...readDevice(), get calm() { return settings.calm; } }, loading = new Loading(find('#loading')), game = find('#game');
   const problem = missing3D();
   if (problem) { showUnsupported(problem, device); loading.hide(); return; }
   loading.progress(.1);
@@ -31,6 +34,9 @@ async function boot() {
     // 測速與測試用：網址加 ?debug 才有。
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { starshore: app, audio });
     await app.sync();
+    if (new URLSearchParams(location.search).has('debug') && new URLSearchParams(location.search).has('perf')) void (await import('./perf')).runPerf(app);
+    const next = arrival();
+    if (next && app.nav.has(next)) app.nav.open(next);
   } catch (error) {
     console.error(error);
     loading.fail(() => location.reload());

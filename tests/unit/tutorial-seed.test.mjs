@@ -1,0 +1,46 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import * as core from '../../src/game/core/index.ts';
+import { tutorialSetup } from '../../src/game/tutorial/setup.ts';
+import { cascade, swords } from '../../src/hunt/rules.ts';
+import { cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
+
+// 教學戰用固定種子。這裡失敗代表規則改到了這一場，要用 scripts/hunt-simulation/tutorial.mjs 重挑一個。
+const setup = tutorialSetup();
+let found;
+beforeAll(() => { found = judge(core, { cascade, swords }, setup.seed); });
+
+test('挑種子時打的那一場，就是新玩家真的會打的第一戰', () => {
+  const plain = ({ boss, seed, autoFollow, seats }) => ({ boss, seed, autoFollow, seats: seats.map(({ hero, weapon, passive, style, cpu }) => ({ hero, weapon, passive: passive ?? null, style, cpu: !!cpu })) });
+  expect(plain(setup)).toEqual(plain(newcomer(setup.seed)));
+});
+
+describe('選定的種子', () => {
+  test('整體條件都過', () => expect(found).not.toBeNull());
+  test('開場就有一對打出 4 連以上：同一排、不在頭尾、隔得不遠，也沒有別的對子一樣多連', () => {
+    const { chain, sameRow, inner, clear, ties, span } = found.hand;
+    expect(chain).toBeGreaterThanOrEqual(4);
+    expect({ sameRow, inner, clear, ties }).toEqual({ sameRow: true, inner: true, clear: true, ties: 0 });
+    expect(span).toBeLessThanOrEqual(3);
+  });
+  test('照引導打，第一波第二對就全部進框，不會受傷', () => {
+    expect(found.hand.next.outside).toBe(0);
+    for (const game of found.learners) expect(game.health[0]).toBe(12);
+  });
+  test('四種作戰風格代打都打贏，沒有人倒下；照引導打也贏', () => {
+    expect(found.styled).toHaveLength(cpuStyles.length);
+    expect(found.led).toHaveLength(cpuStyles.length);
+    for (const game of [...found.styled, ...found.led, ...found.learners]) expect(game).toMatchObject({ won: true, fallen: false });
+  });
+  test('動手快慢不同，隊友的先後跟著變，照引導打還是都贏，第一波不受傷，充能滿、換階、護符都遇得到', () => {
+    for (let roll = 0; roll < 60; roll++) {
+      const game = play(core, { cascade, swords }, newcomer(setup.seed), hesitant({ cascade, swords }, newcomer(setup.seed), roll, roll % 10 / 10));
+      expect(game).toMatchObject({ won: true, fallen: false, met: { charge: expect.any(Number), evolve: expect.any(Number), ward: expect.any(Number) } });
+      expect(game.health[0]).toBe(12);
+    }
+  });
+  test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
+  test('充能滿、護符、援護、換階都遇得到，而且不擠在第一波', () => {
+    for (const wave of Object.values(latest(found.learners))) expect(wave).toBeLessThanOrEqual(4);
+    for (const game of found.learners) for (const wave of Object.values(game.met)) expect(wave).toBeGreaterThan(1);
+  });
+});

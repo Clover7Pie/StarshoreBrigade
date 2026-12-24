@@ -1,0 +1,80 @@
+// 檢視入口：`game.html?debug&results=win|record|forge|lose|join|unlock`。真的開一場戰鬥，擺好歡呼或倒下的姿勢，再蓋上結算。
+// 預設用記在記憶體的存檔，不動玩家的進度；加 `&save` 才寫進本機存檔。
+import { bossIds } from '../../../hunt/roster';
+import { defaultSetup, requestBattle } from '../../battle/request';
+import type { BattleSession } from '../../battle/session';
+import { openCampaign } from '../../campaign/store';
+import type { BattleState, HuntReport } from '../../core';
+import type { Navigator } from '../../shell/navigator';
+import { settleHunt } from './data';
+import { type Campaign, markReplay, playEvents } from './flow';
+import { showResults } from './view';
+
+interface Exposed {
+  session: BattleSession;
+  actors: { fighters: { cheer(): void; hurt(dead: boolean): void }[]; foe: { play(id: 'defeat'): void }; el: HTMLElement };
+}
+
+function campaignFor(query: URLSearchParams): Campaign {
+  if (query.has('save')) return openCampaign();
+  const disk = new Map<string, string>();
+  const memory = openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
+  return Object.assign(memory, { detached: true });
+}
+
+/** 依要看的情況預先改存檔。 */
+function prepare(campaign: Campaign, kind: string) {
+  campaign.update(save => {
+    const crab = { ...save.crab };
+    if (kind === 'record') Object.assign(crab, { wins: 2, seen: true, best: 3, fastest: 9, ore: 0, core: 0, owned: true });
+    if (kind === 'forge') Object.assign(crab, { wins: 1, seen: true, ore: 2, core: 0 });
+    if (kind === 'win') Object.assign(crab, { owned: true });
+    // 其他首領沒有素材，避免「去鍛造」跑出別把劍。
+    const others = Object.fromEntries(bossIds.filter(id => id !== 'crab').map(id => [id, { ...save[id], ore: 0, core: 0 }]));
+    const pending = kind === 'join' ? ['join:yukino', 'unlock:stone'] : kind === 'unlock' ? ['unlock:lava', 'unlock:frost', 'unlock:sand'] : save.pending;
+    return { save: { ...save, ...others, crab, pending } };
+  });
+}
+
+function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
+  const kind = query.get('results')!, { session, actors } = (window as unknown as { battle: Exposed }).battle;
+  const root = document.querySelector<HTMLElement>('.battle')!, won = kind !== 'lose';
+  const setup = defaultSetup, shown = session.battle.state();
+  session.hold('won');
+  const state: BattleState = won ? { ...shown, boss: 0 } : { ...shown, boss: 188, aid: true,
+    rows: shown.rows.map((row, seat) => seat ? row : { ...row, health: 0, ward: true, loss: 4, defense: 6, cards: [0, 1, 2, 3, 0, 1, 2, 3], marks: [] }) };
+  const report: HuntReport = { event: 'progress', boss: setup.boss, manual: '', paid: won ? 3 : 1, won, peak: won ? 7 : 3, wave: won ? 6 : 4,
+    flawless: kind === 'record' || kind === 'forge', opening: null, skip: false, dead: !won };
+  const trip = { id: 'debug-' + kind, boss: setup.boss, paid: 0, won: false, skip: false };
+  const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
+  markReplay(campaign);
+  if (won) { actors.foe.play('defeat'); for (const fighter of actors.fighters) fighter.cheer(); }
+  else actors.fighters[0]!.hurt(true);
+  showResults(root, result.summary!, { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });
+}
+
+export function watchDebugEntry(query: URLSearchParams) {
+  const kind = query.get('results')!, page = document.documentElement;
+  const campaign = campaignFor(query);
+  prepare(campaign, kind);
+  let opened = false;
+  const watch = new MutationObserver(() => {
+    const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;
+    if (!app) return;
+    const { screen } = page.dataset;
+    if (screen === 'title' && !opened) {
+      opened = true;
+      if (kind === 'join' || kind === 'unlock') { app.nav.open('port'); return; }
+      requestBattle({ setup: defaultSetup });
+      app.nav.open('battle');
+    } else if (screen === 'port') {
+      watch.disconnect();
+      void playEvents(app.nav, undefined, campaign);
+    } else if (screen === 'battle') {
+      watch.disconnect();
+      // 等首領登場演完再擺結果。
+      setTimeout(() => stage(app.nav, query, campaign), 900);
+    }
+  });
+  watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
+}

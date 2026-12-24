@@ -1,0 +1,109 @@
+// 勝利和失敗的結算，疊在戰場上。左邊留給歡呼的小人，內容排在右邊，右下角是現在最該按的那一顆。
+import { bosses } from '../../../hunt/roster';
+import { audio } from '../../audio';
+import type { BattleSetup } from '../../core';
+import type { Navigator } from '../../shell/navigator';
+import { html, icon } from '../../ui/dom';
+import { face, oreStyle } from './art';
+import type { Defeat, Summary, Victory } from './data';
+import { goAgain, goForge, goHome, playEvents, retryText, type Campaign, type Then } from './flow';
+import './results.css';
+
+export interface ResultsOptions {
+  readonly nav: Navigator;
+  readonly setup: BattleSetup;
+  /** 「重試這波」：戰鬥送出 retry。畫面會自己收掉。 */
+  retry(): void;
+  /** 事件記在哪一份存檔。不寫就是本機的。 */
+  readonly campaign?: Campaign;
+  /** 素材圖用哪一張。 */
+  readonly textures?: 'full' | 'small';
+}
+
+/** 全部出現要多久；點一下提早出現後，隔多久才收按鈕（毫秒）。 */
+const whole = 1900, settle = 320;
+
+const stamp = '<em class="results-record">新紀錄！</em>';
+const stat = (label: string, value: number, unit: string, record: boolean, step: number) =>
+  `<div class="results-stat results-in" style="--d:${step}s">${record ? stamp : ''}<small>${label}</small><p><b>${value}</b>${unit}</p></div>`;
+
+function victory(s: Victory, textures: 'full' | 'small') {
+  const boss = bosses[s.boss];
+  const loot = [...s.ore ? [['ore', boss.ore, s.ore] as const] : [], ...s.core ? [['core', boss.core, s.core] as const] : []];
+  return `
+    <h1 class="results-shout ol">討伐成功！</h1>
+    <p class="results-boss results-in" style="--d:.2s"><span class="ol">${boss.name}　${boss.place}</span>${s.records.first ? '<em class="results-record">首次討伐！</em>' : ''}</p>
+    <div class="results-crew" aria-label="出戰隊伍">${s.team.map((hero, i) => `<span class="results-in" style="--d:${(.28 + i * .08).toFixed(2)}s">${face(hero)}</span>`).join('')}</div>
+    <div class="results-stats ${s.records.peak || s.records.wave || s.records.flawless ? 'has-record' : ''}">
+      ${stat('最高連數', s.peak, '連', s.records.peak, .6)}
+      ${stat('打倒用了', s.wave, '波', s.records.wave, .7)}
+      ${s.flawless ? `<div class="results-stat results-flawless results-in" style="--d:.8s">${s.records.flawless ? stamp : ''}${icon('shield')}<p><b>無傷</b></p></div>` : ''}
+    </div>
+    <div class="results-loot" role="group" aria-label="戰利品">
+      ${loot.map(([kind, name, count], i) => `<span class="results-item" style="--d:${(.95 + i * .2).toFixed(2)}s" role="img" aria-label="${name}，${count} 個"><i style="${oreStyle(s.boss, kind, textures)}"></i><span><b>${name}</b><strong>×${count}</strong></span></span>`).join('')}
+    </div>
+    <div class="results-actions results-in" style="--d:1.45s">
+      ${s.forge ? '<button class="plate" data-act="home"><span class="plate-row">回港口</span></button>' : ''}
+      <button class="plate" data-act="again"><span class="plate-row">再打一次</span></button>
+      ${s.forge ? '<button class="go results-main" data-act="forge" autofocus><b class="ol">去鍛造</b></button>' : '<button class="go results-main" data-act="home" autofocus><b class="ol">回港口</b></button>'}
+    </div>`;
+}
+
+function defeat(s: Defeat) {
+  const boss = bosses[s.boss];
+  return `
+    <h1 class="results-shout ol">重整旗鼓！</h1>
+    <p class="results-boss results-in" style="--d:.2s"><span class="ol">第 ${s.wave} 波　${boss.name}還剩 ${s.left} 血</span></p>
+    <div class="results-crew" aria-label="出戰隊伍">${s.team.map((hero, i) => { const down = s.fallen.includes(hero);
+      return `<span class="results-in ${down ? 'down' : ''}" style="--d:${(.28 + i * .08).toFixed(2)}s">${face(hero)}${down ? '<small class="ol">倒下</small>' : ''}</span>`; }).join('')}</div>
+    <p class="note results-advice results-in" style="--d:.7s">${icon('hint')}<span>${s.advice}</span></p>
+    ${s.ore ? `<p class="results-kept results-in ol" style="--d:.9s">這場拿到的${boss.ore} ×${s.ore} 已經收好</p>` : ''}
+    <div class="results-actions results-in" style="--d:1.1s">
+      <button class="plate" data-act="home"><span class="plate-row">回港口</span></button>
+      <button class="go results-main" data-act="retry" autofocus><b class="ol">重試這波</b></button>
+    </div>`;
+}
+
+/**
+ * 在戰場上蓋上結算。`host` 是戰鬥畫面的根元素；戰鬥的手牌和按鈕會由樣式藏起來，場上的小人照常看得到。
+ * 傳回的 `dispose` 收掉畫面（離開畫面時外殼拆掉整個元素，不必另外呼叫）。
+ */
+export function showResults(host: HTMLElement, summary: Summary, options: ResultsOptions) {
+  const { nav, setup, textures = 'full' } = options;
+  const el = html(`<div class="results ${summary.won ? 'win' : 'lose'}" role="dialog" aria-label="${summary.won ? '討伐成功' : '有人倒下了'}">
+    <div class="results-side">${summary.won ? victory(summary, textures) : defeat(summary)}</div></div>`);
+  let armed = false, left = false, timer = 0;
+  const arm = () => { armed = true; el.dataset.armed = ''; };
+  timer = window.setTimeout(arm, matchMedia('(prefers-reduced-motion: reduce)').matches ? settle : whole);
+  const rush = () => {
+    if (armed || el.classList.contains('rushed')) return;
+    el.classList.add('rushed');
+    clearTimeout(timer);
+    timer = window.setTimeout(arm, settle);
+  };
+  const dispose = () => { clearTimeout(timer); el.remove(); };
+  const leave = (then: Then) => {
+    if (left) return;
+    left = true;
+    // 輸了沒有待播事件要接，但之前沒播完的照樣先播。
+    el.querySelector('.results-error')?.remove();
+    playEvents(nav, then, options.campaign).catch(cause => {
+      console.warn('下一件事沒接上', cause);
+      left = false;
+      el.append(html(`<p class="note results-error" role="alert">${retryText}</p>`));
+    });
+  };
+  el.addEventListener('pointerdown', rush);
+  // 按鈕出現完之前，點擊只用來讓東西全部出現。
+  el.addEventListener('click', event => {
+    if (!armed) { event.stopPropagation(); return rush(); }
+    const act = (event.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (!act) return;
+    audio.play('button');
+    if (act === 'retry') { dispose(); options.retry(); }
+    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup) : goHome);
+  }, { capture: true });
+  host.append(el);
+  el.querySelector<HTMLElement>('[autofocus]')!.focus({ preventScroll: true });
+  return { el, dispose };
+}

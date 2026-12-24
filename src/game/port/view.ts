@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { heroes } from '../../hunt/heroes';
 import { type BossId, bosses } from '../../hunt/roster';
 import { requestBattle } from '../battle/request';
+import { settings } from '../shell/settings';
 import { chapterOf } from '../campaign/road';
 import { openCampaign } from '../campaign/store';
 import { loadPuppet, outfitsOf, puppets, swordIds } from '../puppet/load';
@@ -191,7 +192,8 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   part('[data-act=back]').onclick = () => nav.back();
   part('[data-act=settings]').onclick = () => nav.open('settings');
   part('.port-depart').onclick = () => void visit(placeOf('dock')!, () => {
-    requestBattle({ setup: expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)) });
+    // 設定面板開關後，港口手上的存檔還是舊的，偏好以設定為準。
+    requestBattle({ setup: { ...expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } });
     nav.open('battle');
   });
   if (!foe) void import('../battle/facts').then(({ beast }) => { if (alive) part('.port-foe').innerHTML = beast(boss, 0); }, cause => console.warn('首領小圖沒載到', cause));
