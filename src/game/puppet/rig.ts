@@ -24,7 +24,7 @@ export const sharedRig: RigSpec = {
   chains: {
     tail1: { curve: [[572, 330], [500, 338], [430, 358], [350, 378], [270, 362], [190, 345], [110, 365], [30, 402]], links: 11, on: 'chest', gravity: 900, air: 7.5, inertia: .24, stiff: .11, bend: .3, most: 1.35, lock: 1, wave: 1, phase: 0 },
     tail2: { curve: [[556, 348], [520, 380], [470, 420], [400, 462], [310, 475], [220, 465], [140, 485], [60, 548]], links: 11, on: 'chest', gravity: 1000, air: 7, inertia: .24, stiff: .11, bend: .3, most: 1.3, lock: 1, wave: 1, phase: 1.9 },
-    braid: { curve: [[606, 238], [573, 247], [507, 260], [440, 260], [387, 253], [300, 237], [240, 253], [167, 280]], links: 9, on: 'head', gravity: 2300, air: 4.2, inertia: .22, stiff: .16, bend: .32, most: 1.35, lock: 1, wave: .45, phase: 3.1 },
+    braid: { curve: [[606, 238], [573, 247], [507, 260], [440, 260], [387, 253], [300, 237], [240, 253], [167, 280]], links: 9, on: 'head', gravity: 2300, air: 4.2, inertia: .22, stiff: .16, bend: .32, most: 1.35, follow: .24, lock: 1, wave: .45, phase: 3.1 },
     coatN: { curve: [[622, 640], [602, 720], [568, 820], [528, 928]], links: 5, on: 'hips', gravity: 2600, air: 1.5, inertia: .22, stiff: .3, bend: .24, most: 1, lock: .6, wave: .3, phase: .8, leg: 'N' },
     coatF: { curve: [[796, 640], [812, 725], [830, 820], [846, 930]], links: 5, on: 'hips', gravity: 2600, air: 1.5, inertia: .22, stiff: .3, bend: .24, most: 1, lock: .6, wave: .3, phase: 2.2, leg: 'F' },
   },

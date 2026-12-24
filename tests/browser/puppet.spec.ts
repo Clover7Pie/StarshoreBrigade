@@ -4,8 +4,8 @@ import { arrived, expect, stats, test } from './puppet-site';
 type Viewer = {
   puppet: {
     puppet: { wearing: string; holding: string; travel: number; sway: number; shading: boolean; player: { now: number; action: string; reset(): void; to(ms: number): void; posture(): { grip: [number, number]; handN: { at: [number, number] }; bones(): Record<string, [number, number]> } };
-      play(id: string, options?: object): void; advance(ms: number): void; edge(ago?: number): { from: [number, number]; tip: [number, number] }; root: { children: { visible: boolean }[] } };
-    standee: { at: { x: number }; place(x: number): unknown };
+      play(id: string, options?: object): void; advance(ms: number): void; edge(ago?: number): { from: [number, number]; tip: [number, number] }; root: { children: { visible: boolean; renderOrder: number; material: { uniforms: Record<string, { value: number }> } }[] } };
+    standee: { at: { x: number; z: number }; place(x: number): unknown };
     change(kind: string, value: string): Promise<void>; seek(ms: number): void; playing: boolean;
   };
   starshore: { stage: { frames: number[]; quality: string }; nav: { back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
@@ -80,6 +80,67 @@ test('在場景裡移動時，踩地的腳固定在同一點，揮中時劍在�
   expect(result.slide).toBeLessThan(.002);
   expect(result.hits).toHaveLength(1);
   expect(result.hits[0]![0]).toBeGreaterThan(1);
+});
+
+test('舉劍過頭時，手臂、手和劍畫在臉後面，其他時候畫在最前面', async ({ page, site }) => {
+  await page.goto(site + '&t=0');
+  await arrived(page, 'puppet');
+  // 臉的順序是 33，前髮是 35；握劍的手臂有袖口內裡、手、袖子、劍、手指五層。
+  const seen = await view(page, async w => {
+    const all: { front: number; under: number; veil: number[] }[] = [];
+    for (const [id, ms] of [['slash', 100], ['slash', 230], ['chop', 20], ['chop', 150], ['heavy', 700], ['heavy', 1000], ['heavy', 1100]] as const) {
+      await w.puppet.change('act', id); w.puppet.puppet.player.reset(); w.puppet.puppet.play(id); w.puppet.puppet.advance(ms);
+      const shown = w.puppet.puppet.root.children.filter(({ visible, material }) => visible && !material.uniforms.power), arm = shown.filter(({ renderOrder }) => renderOrder > 35 || renderOrder > 31 && renderOrder < 33);
+      all.push({ front: shown.filter(({ renderOrder }) => renderOrder > 35).length, under: arm.filter(({ renderOrder }) => renderOrder < 33).length, veil: [...new Set(arm.map(({ material }) => material.uniforms.veil!.value))] });
+    }
+    return all;
+  });
+  const front = { front: 5, under: 0, veil: [1] }, under = { front: 0, under: 5, veil: [1] };
+  expect(seen).toEqual([front, under, expect.objectContaining({ under: 5 }), front, front, under, front]);
+});
+
+test('騰空時腳下是柔和的影子，越高越淡，落地時慢慢恢復；站著時和原本完全一樣', async ({ page, site }) => {
+  await page.goto(site + '&t=0');
+  await arrived(page, 'puppet');
+  const seen = await view(page, w => {
+    const { puppet, standee } = w.puppet, stage = w.starshore.stage as any, gl = stage.renderer.getContext() as WebGL2RenderingContext;
+    w.puppet.playing = false; stage.quality = 'high'; stage.hold('test');
+    // 停住舞台自己畫，兩次之間只有影子不同。取腳尖前面幾公分的幾列地面平均，那裡只有接觸陰影、沒有投影。
+    const rows = [.02, .045, .07, .095], line = () => {
+      stage.refresh(); stage.renderer.render(stage.set.body.scene, stage.camera);
+      const { width, height } = stage.canvas, Vector = standee.at.constructor as any, at = (x: number, z: number) => { const v = new Vector(standee.at.x + x, .015, standee.at.z + z).project(stage.camera); return [Math.round((v.x + 1) / 2 * width), Math.round((v.y + 1) / 2 * height)] as const; };
+      return rows.map(z => {
+        const [from, y] = at(-.75, z), [to] = at(.75, z), data = new Uint8Array((to - from) * 4);
+        gl.readPixels(from, y, to - from, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        // 每 1.5 公分一個值，和畫面大小無關。
+        return Array.from({ length: 100 }, (_, i) => { const k = Math.floor(i / 100 * (to - from)) * 4; return data[k]! + data[k + 1]! + data[k + 2]!; });
+      }).reduce((all, row) => all.map((value, i) => value + row[i]! / rows.length), Array<number>(100).fill(0));
+    };
+    /** 這一刻的影子讓地面暗了多少。 */
+    const dark = (ms: number) => {
+      puppet.player.reset(); puppet.play('win'); puppet.advance(ms);
+      const lit = line();
+      (standee as any).shade.visible = false;
+      const bare = line();
+      (standee as any).shade.visible = true;
+      return bare.map((value, i) => value - lit[i]!);
+    };
+    const step = (row: number[]) => Math.max(...row.slice(3).map((value, i) => Math.abs(value - row[i]!))), sum = (row: number[]) => row.reduce((a, b) => a + b, 0) / row.length;
+    puppet.player.reset(); puppet.advance(0);
+    const now = line(), { userData } = puppet.root as any, { soles } = userData;
+    userData.soles = undefined;
+    const old = line();
+    userData.soles = soles;
+    const high = dark(330), land = [380, 390, 400, 410, 420, 430, 440, 450, 460].map(ms => sum(dark(ms)));
+    return { stand: Math.max(...now.map((value, i) => Math.abs(value - old[i]!))), step: step(high), most: Math.max(...high), rise: [235, 260, 330].map(ms => sum(dark(ms))), land, full: sum(dark(500)) };
+  });
+  expect(seen.stand).toBe(0);
+  // 還看得到影子，而且是平滑的，沒有一條一條的邊。
+  expect(seen.most).toBeGreaterThan(20); expect(seen.step).toBeLessThan(seen.most * .35);
+  expect(seen.rise[0]).toBeGreaterThan(seen.rise[1]!); expect(seen.rise[1]).toBeGreaterThan(seen.rise[2]!);
+  // 落地前後每 10 毫秒的變化都不大。
+  seen.land.forEach((value, i) => { if (i) expect(Math.abs(value - seen.land[i - 1]!), `落地 ${380 + i * 10} 毫秒`).toBeLessThan(seen.full * .35); });
+  expect(seen.land.at(-1)).toBeGreaterThan(seen.rise[2]! * 1.3);
 });
 
 test('減少動態時擺動減輕，低畫質時不畫身上的影子', async ({ page, site }) => {

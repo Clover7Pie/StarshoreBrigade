@@ -1,16 +1,21 @@
 import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, DstAlphaFactor, DynamicDrawUsage, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture, Vector2, ZeroFactor } from 'three';
+import type { Sole } from '../stage/standee';
 import { Player, type PlayOptions } from './player';
 import { type Posture, rad, Skeleton, smooth, type Spot, turn } from './skeleton';
 import { type Frame, hairSwing, type Mover, mover, net, reach, triangles } from './skins';
-import type { HeadLayout, LayerArt, LayerSpec, Moment, OutfitLayout, SwordArt } from './types';
+import type { HeadLayout, LayerArt, LayerSpec, Moment, OutfitLayout, Skin, SwordArt } from './types';
 
 /** 載好的素材：版面加貼圖。 */
 export interface Dressed<T> { readonly id: string; readonly art: T; readonly map: Texture }
 
 interface Layer {
   readonly spec: LayerSpec; readonly variant?: string; readonly mesh: Mesh<BufferGeometry, ShaderMaterial>; readonly cast?: Mesh<BufferGeometry, ShaderMaterial>;
+  /** 握劍手臂的第二份，畫在臉和前髮後面。和 `mesh` 共用網格。 */
+  readonly under?: { readonly mesh: Mesh<BufferGeometry, ShaderMaterial>; readonly cast?: Mesh<BufferGeometry, ShaderMaterial> };
   readonly move: Mover; readonly spots: BufferAttribute; readonly cover: BufferAttribute; readonly sleeve?: Float32Array;
 }
+/** 握劍的手臂、手和劍，前後關係要一起換。 */
+const holding: readonly Skin[] = ['armN', 'handN', 'sword'];
 /** 圖要裝得下所有動作和最長的劍：公尺，身高 1 時的大小。單元測試會量。 */
 export const roomFor = { width: 1.56, height: 1.34, foot: .06 } as const;
 
@@ -90,24 +95,46 @@ export class Puppet {
     const posture = this.player.posture(), drape = this.player.drape(posture), frame: Frame = { posture, drape, hair: hairSwing(posture, drape) }, { pose } = posture;
     const { middle, ground } = this.skeleton.rig;
     this.root.position.set(-(middle + posture.root) * this.scale, ground * this.scale, 0);
+    // 腳跟和腳掌取比較低的那一點，舞台靠它決定腳下的影子。
+    const { joint } = this.skeleton.rig, sole = (foot: Posture['footN'], ball: number, heel: number): Sole => {
+      const low = Math.max(...[ball, heel].map(x => { foot.map(x, ground, this.spot); return this.spot[1]; }));
+      foot.map((ball + heel) / 2, ground, this.spot);
+      return { x: (this.spot[0] - middle - posture.root) * this.scale, lift: Math.max(0, ground - low) * this.scale };
+    };
+    this.root.userData.soles = [sole(posture.footN, joint.ballN[0], joint.ankleN[0]), sole(posture.footF, joint.ballF[0], joint.ankleF[0])];
     for (const layer of [...this.head, ...this.outfit?.layers ?? [], ...this.blade?.layers ?? []]) {
       const { mesh, cast, spec, variant, move, spots } = layer, wanted = spec.slot === 'face' ? pose.face : spec.slot === 'handF' ? pose.hand : undefined;
       mesh.visible = variant === undefined || variant === wanted;
       const back = spec.slot === 'sword' && pose.behind;
       if (cast) cast.visible = mesh.visible && this.shading && !back;
       if (!mesh.visible) continue;
-      const order = back ? -1 : this.skeleton.rig.layers.indexOf(spec);
+      const { layers } = this.skeleton.rig, order = back ? -1 : layers.indexOf(spec);
       mesh.renderOrder = order * 2 + 1;
       if (cast) cast.renderOrder = order * 2;
+      if (layer.under) this.tuck(layer, back ? 0 : Math.min(1, Math.max(0, pose.tuck)), layers);
       const array = spots.array as Float32Array, out = this.spot;
       for (let i = 0; i < spots.count; i++) { move(frame, i, out); array[i * 3] = out[0]; array[i * 3 + 1] = out[1]; }
       spots.needsUpdate = true;
       if (layer.sleeve) this.fold(layer, layer.sleeve, posture);
-      if (spec.slot === 'sword') mesh.material.uniforms.emit!.value = pose.emit;
+      if (spec.slot === 'sword') for (const item of [mesh, layer.under?.mesh]) if (item) item.material.uniforms.emit!.value = pose.emit;
     }
   }
 
   dispose() { this.drop(this.head); this.drop(this.outfit?.layers); this.drop(this.blade?.layers); this.outfit = this.blade = null; this.root.removeFromParent(); }
+
+  /**
+   * 手臂經過頭部時改畫到臉後面。後面那份一直是實的，前面那份淡掉，所以沒有重疊的地方看不出變化，
+   * 重疊的地方是淡過去，不會突然換前後。
+   */
+  private tuck({ mesh, cast, under, spec }: Layer, k: number, layers: readonly LayerSpec[]) {
+    // 塞在臉和它底下那一層之間，彼此的順序不變。
+    const order = (n: number) => (layers.findIndex(({ slot }) => slot === 'face') * 2 - 1) + (layers.indexOf(spec) * 2 + n) / (layers.length * 2 + 1);
+    const mix = (item: Mesh<BufferGeometry, ShaderMaterial> | undefined, visible: boolean, veil: number) => { if (item) { item.visible = visible; item.material.uniforms.veil!.value = veil; } };
+    mix(mesh, k < 1, 1 - k); mix(cast, k < 1 && !!cast?.visible, 1 - k);
+    mix(under!.mesh, k > 0, 1); mix(under!.cast, k > 0 && this.shading, k);
+    under!.mesh.renderOrder = order(1);
+    if (under!.cast) under!.cast.renderOrder = order(0);
+  }
 
   /** 手臂轉離原位時，袖籠疊在胸口的那半圈淡出，肩膀不會浮出一圈線。 */
   private fold({ cover, spots }: Layer, along: Float32Array, { pose, chest, armN: { root } }: Posture) {
@@ -130,19 +157,22 @@ export class Puppet {
     geometry.setAttribute('position', spots).setAttribute('uv', new BufferAttribute(mesh.uv, 2)).setAttribute('cover', cover);
     geometry.setIndex(triangles(mesh.quads));
     const make = (fragmentShader: string, uniforms: object, blend: object) => {
-      const made = new Mesh(geometry, new ShaderMaterial({ uniforms: { map: { value: map }, shift: { value: new Vector2() }, ...uniforms }, vertexShader, fragmentShader, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, ...blend }));
+      const made = new Mesh(geometry, new ShaderMaterial({ uniforms: { map: { value: map }, shift: { value: new Vector2() }, veil: { value: 1 }, ...uniforms }, vertexShader, fragmentShader, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, ...blend }));
       made.frustumCulled = false;
       this.root.add(made);
       return made;
     };
-    return {
-      spec, variant: art.variant, move, spots, cover, ...spec.slot === 'sleeveN' ? { sleeve: reach(mesh, this.skeleton) } : {},
+    const draw = () => ({
       mesh: make(paint, { glow: { value: new Color(glow ?? '#000000') }, emit: { value: 0 } }, {}),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...spec.cast ? { cast: make(shade, { shift: { value: new Vector2(spec.cast[0], spec.cast[1]) }, power: { value: spec.cast[2] } }, { blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }) } : {},
+    });
+    return {
+      spec, variant: art.variant, move, spots, cover, ...spec.slot === 'sleeveN' ? { sleeve: reach(mesh, this.skeleton) } : {},
+      ...draw(), ...holding.includes(spec.skin) ? { under: draw() } : {},
     };
   }
-  private drop(layers: Layer[] = []) { for (const { mesh, cast } of layers) { mesh.geometry.dispose(); for (const item of [mesh, cast]) if (item) { item.material.dispose(); item.removeFromParent(); } } }
+  private drop(layers: Layer[] = []) { for (const { mesh, cast, under } of layers) { mesh.geometry.dispose(); for (const item of [mesh, cast, under?.mesh, under?.cast]) if (item) { item.material.dispose(); item.removeFromParent(); } } }
 }
 
 const vertexShader = `
@@ -150,9 +180,9 @@ const vertexShader = `
   void main() { vUv = uv; vCover = cover; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + shift, 0., 1.); }`;
 // 輸出線性、乘過透明度的顏色，交給舞台的角色畫布。
 const paint = `
-  uniform sampler2D map; uniform vec3 glow; uniform float emit; varying vec2 vUv; varying float vCover;
+  uniform sampler2D map; uniform vec3 glow; uniform float emit, veil; varying vec2 vUv; varying float vCover;
   void main() {
-    vec4 t = texture2D(map, vUv, -.7); float a = t.a * vCover;
+    vec4 t = texture2D(map, vUv, -.7); float a = t.a * vCover * veil;
     if (a < .002) discard;
     vec3 c = t.rgb;
     // 劍身：越接近發光色的地方越亮
@@ -160,5 +190,5 @@ const paint = `
     gl_FragColor = vec4(c * a, a);
   }`;
 const shade = `
-  uniform sampler2D map; uniform float power; varying vec2 vUv; varying float vCover;
-  void main() { float a = texture2D(map, vUv, 2.).a * vCover * power; gl_FragColor = vec4(vec3(.075, .03, .135) * a, a); }`;
+  uniform sampler2D map; uniform float power, veil; varying vec2 vUv; varying float vCover;
+  void main() { float a = texture2D(map, vUv, 2.).a * vCover * power * veil; gl_FragColor = vec4(vec3(.075, .03, .135) * a, a); }`;

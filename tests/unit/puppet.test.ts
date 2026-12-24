@@ -31,7 +31,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill', 'win', 'greet'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -289,6 +289,55 @@ describe('播放', () => {
       for (let i = 0; i < 40; i++) { player.advance(2); const now = shot(player), most = apart(last, now); expect(most, `${id} 開始後 ${i * 2} 毫秒`).toBeLessThan(own.get(id)! + 45); last = now; }
       planted(player, (foot, moved) => expect(moved, `第 ${round} 次換到 ${id}，${foot}`).toBeLessThan(.6), player.now + 80);
     }
+  });
+  it('握劍的手臂不會蓋住臉：會經過臉的時候畫在後面，前後換邊時手臂離臉還有一段距離', () => {
+    const near = (p: Spot, a: Spot, b: Spot) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dy * k); };
+    let hidden = 0;
+    for (const ids of [...[...actions.keys()].filter(id => id !== 'chop').map(id => [id]), ['slash', 'chop'], ['dash', 'slash', 'back']]) {
+      const player = new Player(skeleton), face: Spot = [0, 0];
+      let total = 0;
+      for (const id of ids) total += actions.get(id)!.seconds * 1000;
+      chain(player, ids.map(id => [id, {}]));
+      for (let t = 0; t < total; t += 2) {
+        player.to(t);
+        const now = player.posture(), { armN: { root, joint, end }, grip, pose: { tuck } } = now, what = `${ids} 第 ${t} 毫秒`;
+        now.head(725, 225, face);
+        const far = Math.min(near(face, root, joint), near(face, joint, end), near(face, end, grip));
+        if (tuck < 1) expect(far, what).toBeGreaterThan(tuck > .1 ? 60 : 80); else if (far < 60) hidden++;
+        expect(now.pose.behind, what).toBe(false);
+      }
+    }
+    // 真的有經過臉，這項檢查才有意義。
+    expect(hidden).toBeGreaterThan(20);
+  });
+  it('港口互動：空著的手舉過下巴左右揮兩下以上，劍一直朝下，播完回待機', () => {
+    const player = new Player(skeleton), hand: number[] = [];
+    player.play('greet');
+    expect(player.length).toBeGreaterThanOrEqual(1400); expect(player.length).toBeLessThanOrEqual(1800);
+    for (let t = 400; t <= 1120; t += 10) {
+      player.to(t);
+      const now = player.posture(), { wristF, sword, neck, footN } = { ...now.bones(), neck: now.neck, footN: now.footN.at };
+      hand.push(wristF![0] - now.neck[0]);
+      expect(wristF![1], `${t} 毫秒的手`).toBeLessThan(neck[1]); expect(wristF![0] - neck[0], `${t} 毫秒的手離臉`).toBeGreaterThan(200);
+      expect(sword![1], `${t} 毫秒的劍尖`).toBeGreaterThan(now.hip[1] + 200); expect(sword![1], `${t} 毫秒的劍尖`).toBeLessThan(footN[1]);
+    }
+    // 左右換方向的次數：每揮一下來回各一次。
+    const turns = hand.filter((x, i) => i > 0 && i < hand.length - 1 && (x - hand[i - 1]!) * (hand[i + 1]! - x) < 0).length;
+    expect(turns).toBeGreaterThanOrEqual(3); expect(Math.max(...hand) - Math.min(...hand)).toBeGreaterThan(90);
+    player.advance(1000);
+    expect(player.action).toBe('idle');
+  });
+  it('低下頭時辮子垂著，不會往上翹', () => {
+    const player = new Player(skeleton);
+    player.play('fall');
+    for (const wait of [0, 500, 3000]) { player.to(player.length + wait); const braid = player.drape().get('braid')!; expect(braid.at(-1)! - braid[1]!, `停住 ${wait} 毫秒`).toBeGreaterThan(-60); }
+  });
+  it('往前踢腿時，衣襬被大腿帶著走，不會垂到兩腿中間', () => {
+    const player = new Player(skeleton);
+    let behind = -Infinity;
+    player.play('dash', { move: 1180 });
+    for (let t = 210; t <= 330; t += 5) { player.to(t); behind = Math.max(behind, player.posture().legF.joint[0] - player.drape().get('coatF')!.at(-2)!); }
+    expect(behind).toBeLessThan(70);
   });
   it('手腕不會折得太過', () => {
     for (const id of actions.keys()) {
