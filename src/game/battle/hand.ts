@@ -121,7 +121,7 @@ export class Hand {
       if (el.classList.contains('rise')) look.push('rise');
       if (card.id === pick) look.push('pick');
       if (picker.mode === 'drag' && card.id === pick) look.push('drag');
-      if (plan) look.push(stays!.has(card.id) ? 'dim' : 'gone');
+      if (plan) look.push(stays!.has(card.id) ? 'dim' : 'gone', ...card.id === target ? ['aim'] : []);
       else if (item) { look.push('lit'); if (item.index === best) look.push('best'); }
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
@@ -217,8 +217,10 @@ export class Hand {
       picker.move(over, far && over !== from);
       if (picker.mode === 'drag') {
         const { x, y } = this.point(event), [left, top] = slotAt(this.layout, this.active);
-        el.style.setProperty('--dx', x - left - this.layout.cw / 2 + 'px');
-        el.style.setProperty('--dy', y - top - this.layout.ch * .95 + 'px');
+        // 拿著的牌放在手指旁邊，才不會蓋住要配的那張，也不會躲到預覽後面。靠左緣時換到右邊。
+        const { cw, ch } = this.layout, beside = x < cw * 1.6 ? .75 : -1.75;
+        el.style.setProperty('--dx', x - left + cw * beside + 'px');
+        el.style.setProperty('--dy', y - top - ch * .5 + 'px');
       }
     });
     el.addEventListener('pointerup', event => {
