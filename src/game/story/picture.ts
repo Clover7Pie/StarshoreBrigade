@@ -21,7 +21,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t, turn = Math.PI
 /** 鏡頭現在看著原圖哪裡：左上角和每像素放大幾倍。永遠不露出圖的邊緣。 */
 export function shot(def: Picture, [w, h]: readonly [number, number], view: View, time: number) {
   // 一路慢慢推，快到底時減速，不會突然停住。
-  const t = Math.sin(Math.min(1, time / def.seconds) * Math.PI / 2), cover = Math.max(view.width / w, view.height / h);
+  const t = Math.sin(Math.min(1, time / def.seconds) * Math.PI / 2), cover = Math.max(view.width / w, view.height / h, def.end ? (view.floor + 24 * view.unit) / def.end : 0);
   const scale = cover * mix(def.from.zoom, def.to.zoom, t), wide = view.width / scale, tall = view.height / scale;
   let top = mix(def.from.at[1], def.to.at[1], t) - tall / 2;
   // 沒有畫的下半身藏在對話框後面，貼近下緣，上面才放得下頭。

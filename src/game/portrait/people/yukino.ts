@@ -5,6 +5,5 @@ export default {
   strands: [
     { path: [[470, 250], [400, 380], [395, 480]], wide: 75, swing: 7, period: 3.2 },
     { path: [[720, 300], [715, 400], [690, 480]], wide: 60, swing: 6, period: 3.2 },
-    { path: [[560, 520], [600, 700], [720, 790]], wide: 45, swing: 5, period: 2.4 },
   ],
 } satisfies Person;

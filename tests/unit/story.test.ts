@@ -65,8 +65,8 @@ describe('設定', () => {
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
   });
   it('戰前教的打法和規則一致：一招 4 連以上震碎牌陣，囤越多下一招越痛', () => {
-    const said = find('before-crab').lines.map(({ text }) => text).join('');
-    expect(said).toContain('4 連以上'); expect(said).toContain('囤越多');
+    const { lines, recap } = find('before-crab'), said = [...lines.map(({ text }) => text), recap].join('');
+    expect([...said.matchAll(/(\d) 連以上/g)].map(([, count]) => count)).toEqual(['4', '4']); expect(said).toContain('囤越多');
     const broken = (depth: number) => crabBattle.hit!({} as never, { depth, cut: false, follow: false } as never);
     expect([broken(3), broken(4)]).toEqual([undefined, { scatter: 10 }]);
     expect(bonusAt(80, 1)).toBeGreaterThan(bonusAt(10, 1));

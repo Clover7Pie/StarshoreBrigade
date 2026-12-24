@@ -13,7 +13,7 @@ if (viewer && typeof location !== 'undefined') {
       const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;
       if (page.dataset.screen !== 'title' || !app) return;
       watch.disconnect();
-      void openStory(app.nav, storyIds().includes(id) ? id : 'prologue', { start: (Number(query.get('line')) || 1) - 1 });
+      void openStory(app.nav, storyIds().includes(id) ? id : 'prologue', { start: (Number(query.get('line')) || 1) - 1, bare: query.has('bare') });
     });
     watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
   }
@@ -26,7 +26,7 @@ export default {
   async open(context) {
     const now = booked(), { nav } = context;
     if (!now) { nav.back(); return { el: document.createElement('div') }; }
-    const { script, options: { start, campaign, next } } = now, telling = await playStory(context, script.id, { start, campaign });
+    const { script, options: { start, bare, campaign, next } } = now, telling = await playStory(context, script.id, { start, bare, campaign });
     let here = true;
     void telling.done.then(() => {
       if (!here) return;

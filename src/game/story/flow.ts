@@ -23,7 +23,7 @@ export function rememberStory(event: string, campaign: Campaign = openCampaign()
   if (!storySeen(event, campaign)) campaign.update(save => ({ save: markPlayed(save, event) }));
 }
 
-export interface StoryOptions extends Pick<TellOptions, 'start'> {
+export interface StoryOptions extends Pick<TellOptions, 'start' | 'bare'> {
   /** 演完去哪裡。不寫是回到原本的畫面；寫畫面代號就換過去；也可以自己處理。 */
   readonly next?: string | ((nav: Navigator) => void);
   /** 換掉目前的畫面，不是疊上去。返回時就不會再經過它。 */
