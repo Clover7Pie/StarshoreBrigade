@@ -96,6 +96,15 @@ describe('音樂交接', () => {
     expect(t.named('music-battle')).toHaveLength(0);
   });
 
+  it('切走後又切回來，晚到的載入失敗不會讓目前的音樂停掉', async () => {
+    const t = await start();
+    t.broken.add('music-battle');
+    t.audio.music('battle');
+    t.audio.music('port');
+    await settle();
+    expect(t.audio.status()).toMatchObject({ music: 'music-port', fading: [] });
+  });
+
   it('檔案載不到就安靜，之後可以再試', async () => {
     const t = await start();
     t.broken.add('music-battle');
