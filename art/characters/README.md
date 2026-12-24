@@ -6,7 +6,7 @@
 |---|---|---|
 | 頭和手 | `art/characters/<角色>/puppet/head.json` | `src/assets/characters/<角色>/` |
 | 衣服 | `art/characters/<角色>/puppet/outfits/<衣服>.json` | `src/assets/characters/<角色>-<衣服>/` |
-| 劍 | `art/swords/<代號>/sword.json`；試作的三把在 `art/characters/puppet/swords/` | `src/assets/swords/<代號>/` |
+| 劍 | `art/swords/<代號>/sword.json`，步驟見 `art/swords/README.md` | `src/assets/swords/<代號>/` |
 | 動作 | `src/game/puppet/actions/<代號>.ts` | 同左 |
 | 共用切線、骨架 | `art/characters/puppet/template.json`、`src/game/puppet/rig.ts` | |
 
