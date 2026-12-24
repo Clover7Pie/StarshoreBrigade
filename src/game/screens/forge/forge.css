@@ -51,7 +51,7 @@
 .forge-ore { position: relative; grid-area: ore; width: 40px; height: 40px; background-image: var(--ores); background-size: 500% 400%; }
 
 .forge-mat > b { grid-area: name; font-size: 14px; line-height: 18px; font-weight: 900; white-space: nowrap; }
-.forge-ore > em { position: absolute; left: -2px; right: -2px; bottom: -4px; text-align: center; font-size: 14px; line-height: 16px; font-style: normal; font-weight: 900; -webkit-text-stroke: 3.500px #fff; paint-order: stroke fill; }
+.forge-ore > em { position: absolute; left: -2px; right: -2px; bottom: 1px; text-align: center; font-size: 14px; line-height: 16px; font-style: normal; font-weight: 900; -webkit-text-stroke: 3.500px #fff; paint-order: stroke fill; }
 .forge-mat.lacking em { color: var(--hurt-lo); }
 .forge-mat.enough em { color: var(--safe-lo); }
 .forge-pips { grid-area: pips; display: flex; gap: 2px; }
@@ -70,10 +70,10 @@
 /* 裝備給誰 */
 .forge-ask { margin: auto 0 0; line-height: 18px; font-size: 14px; font-weight: 900; color: var(--enamel-lo); }
 .forge-crew { display: flex; justify-content: center; gap: 6px; }
-.forge-crew button { position: relative; width: 56px; height: 66px; flex: none; display: block; color: var(--ink); }
+.forge-crew button { position: relative; width: 56px; height: 72px; flex: none; display: block; color: var(--ink); }
 .forge-face { position: absolute; left: 2px; top: 0; width: 52px; height: 52px; border-radius: 50%; border: 2.500px solid var(--brass); background-color: #5a6290; background-repeat: no-repeat; box-shadow: 0 2px 3px #0a103866; }
 .forge-crew button > img { position: absolute; right: -3px; top: 24px; width: 28px; height: 28px; }
-.forge-crew button > span { position: absolute; left: -4px; right: -4px; bottom: -3px; font-size: 14px; line-height: 17px; font-weight: 900; text-align: center; white-space: nowrap; }
+.forge-crew button > span { position: absolute; left: -4px; right: -4px; bottom: -1px; font-size: 14px; line-height: 17px; font-weight: 900; text-align: center; white-space: nowrap; }
 .forge-crew button.mine .forge-face { border-color: #fff; box-shadow: 0 0 0 3px var(--safe-lo), 0 0 10px var(--safe); }
 .forge-crew button.mine > span { color: var(--safe-lo); }
 .forge-crew button:active { scale: .94; }

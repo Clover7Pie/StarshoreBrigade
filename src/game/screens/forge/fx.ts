@@ -30,13 +30,30 @@ export function forgeFx(group: Group) {
     transparent: true, depthWrite: false, depthTest: false, uniforms: { map: { value: null as Texture | null }, heat: { value: 0 }, shape: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform sampler2D map; uniform float heat, shape; varying vec2 vUv;
+      // 這一點在不在鋼裡。一開始是一根粗胚，越敲越薄、越接近劍的輪廓（先胖後瘦）。
+      float steel(vec2 at) {
+        vec2 q = abs(at - .5) / vec2(.44, .2 / (1. + shape * 1.4));
+        float blank = step(pow(q.x, 6.) + pow(q.y, 4.), 1.);
+        if (shape <= 0.) return blank;
+        float r = (1. - shape) * .16, a = texture2D(map, at).a;
+        for (int i = 0; i < 8; i++) { float t = float(i) * .785398; a = max(a, texture2D(map, at + vec2(cos(t) * r * .35, sin(t) * r)).a); }
+        return max(smoothstep(.3, .6, a), shape < 1. ? blank : 0.);
+      }
       void main() {
-        // 一開始是一根粗胚，越敲越接近劍的輪廓。
-        vec2 q = (vUv - .5) * vec2(2.1, 3.); float blank = smoothstep(1., .75, length(q * vec2(1., 1.7)));
-        float a = mix(blank, texture2D(map, vUv).a, shape); if (a < .02 || heat <= 0.) discard;
-        vec3 c = mix(vec3(.82, .1, .01), vec3(1., .55, .08), clamp(heat, 0., 1.)); c = mix(c, vec3(1., .97, .85), clamp(heat - 1., 0., 1.));
+        float a = steel(vUv); if (a < .02 || heat <= 0.) discard;
+        // 離邊緣多深：邊緣橘紅、中心接近白。
+        float deep = 0.;
+        for (int i = 0; i < 8; i++) { float t = float(i) * .785398; vec2 d = vec2(cos(t) * .045, sin(t) * .18); deep += steel(vUv + d * .5) + steel(vUv + d); }
+        deep = smoothstep(.5, 1., deep / 16.);
+        float hot = clamp(heat, 0., 1.);
+        vec3 rim = mix(vec3(.36, .012, .0), vec3(.82, .09, .0), hot), core = mix(vec3(1., .26, .015), vec3(1., .72, .24), smoothstep(.4, 1., heat));
+        vec3 c = mix(rim, core, deep);
+        // 中心燒到發白，越敲越白。
+        c = mix(c, vec3(1., .92, .7), deep * deep * smoothstep(.3, 1.05, heat));
+        // 第三下：整把發白，邊緣留一圈橘。
+        c = mix(c, mix(vec3(1., .42, .03), vec3(1., .96, .82), deep), clamp(heat - 1., 0., 1.));
         // 劍的紋路透出來一點，才看得出是一把劍。
-        c *= mix(1., .55 + .7 * dot(texture2D(map, vUv).rgb, vec3(.3, .5, .2)), shape * clamp(2. - heat, 0., 1.));
+        c *= mix(1., .62 + .75 * dot(texture2D(map, vUv).rgb, vec3(.3, .5, .2)), shape * clamp(1.9 - heat, 0., 1.));
         gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }`,
@@ -89,7 +106,7 @@ export function forgeFx(group: Group) {
       glow.material.uniforms.heat!.value = heat * .5;
       glow.scale.set(.7 + heat * .45, .3 + heat * .3, 1);
       bar.material.uniforms.heat!.value = heat;
-      bar.scale.set(.8 + .4 * bar.material.uniforms.shape!.value, .3, 1);
+      bar.scale.set(.8 + .45 * bar.material.uniforms.shape!.value, .36, 1);
       let n = 0;
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i]!;
