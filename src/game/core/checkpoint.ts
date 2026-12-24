@@ -9,7 +9,7 @@ import type { BattleSetup, Opening, WaveStart } from './battle';
 
 const checkpointVersion = 1;
 /** 從某一波的開頭續打所需的全部資料。setup 記的是匯出當下的操作者與自動追擊。 */
-export type Checkpoint = { setup: BattleSetup; time: number; paid: number; start: WaveStart };
+export type Checkpoint = { setup: BattleSetup; time: number; paid: number; start: WaveStart; rolls: number };
 /** damaged 是損壞或被改過，version 是其他版本留下的。 */
 export type ResumeFailure = 'damaged' | 'version';
 
@@ -81,7 +81,7 @@ function readData(data: Fields): Checkpoint {
   let seat = 0;
   return {
     setup: { boss: enemy.id, seed: number(from.seed, -Number.MAX_VALUE, Number.MAX_VALUE), seats, autoFollow: flag(from.autoFollow), freeControl: flag(from.freeControl) },
-    time: number(data.time), paid: whole(data.paid, 0, enemy.forms.length - 1),
+    time: number(data.time), paid: whole(data.paid, 0, enemy.forms.length - 1), rolls: whole(data.rolls, 0, rollsPerWave),
     start: {
       wave, rivalCards: list(start.rivalCards, 0, rivalLimit, color),
       dice: { cards: whole(dice.cards, openingRival * crew, openingRival * crew + passed * cardsPerWave), skills: whole(dice.skills, 0, passed * rollsPerWave) },

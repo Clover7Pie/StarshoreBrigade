@@ -806,10 +806,12 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (p.hero === 'homura') return 'no-fire';
     return p.row.includes(heroes.chidori.element) ? 'thunder-locked' : 'no-thunder';
   }
+  // 指令可能來自重播或外部資料，'0'、'length' 這類也不能當成牌位。
+  const hasCard = (p: Seat, index: number) => Number.isInteger(index) && p.row[index] !== undefined;
   function whyNoPair(p: Seat, indices: readonly number[]): Refusal | null {
     const [a, b, ...extra] = indices;
-    if (indices.some(i => p.row[i] !== undefined && !allowed(p)(i))) return 'card-locked';
-    if (extra.length || a === b || p.row[a] === undefined || p.row[b] === undefined) return 'pick-two';
+    if (indices.some(i => hasCard(p, i) && !allowed(p)(i))) return 'card-locked';
+    if (extra.length || a === b || !hasCard(p, a) || !hasCard(p, b)) return 'pick-two';
     return mayPair(p, a, b) ? null : 'no-match';
   }
   function refusal(command: Command): Refusal | null {
@@ -825,7 +827,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (waiting) return waiting;
     // 電腦隊友也能由玩家代為求援。
     if (command.kind === 'aim') return whyNoAid(p);
-    if (command.kind === 'aid') return whyNoAid(p) ?? (command.indices.length === 1 && p.row[command.indices[0]] !== undefined ? null : 'pick-one');
+    if (command.kind === 'aid') return whyNoAid(p) ?? (command.indices.length === 1 && hasCard(p, command.indices[0]) ? null : 'pick-one');
     if (p.auto) return 'cpu-seat';
     if (p.aim) return 'aiming';
     if (command.kind === 'active') return whyNoActive(p);
@@ -948,7 +950,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   }
   function checkpoint(): string | null {
     if (settled) return null;
-    return writeCheckpoint({ time, paid, start, setup: {
+    return writeCheckpoint({ time, paid, start, rolls, setup: {
       boss: enemyId, seed: setup.seed, autoFollow, freeControl: !!setup.freeControl,
       seats: players.map(p => ({ hero: p.hero, weapon: p.weapon, passive: p.passive, style: p.cpuStyle, cpu: p.auto, name: p.name })),
     } });
@@ -986,6 +988,9 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     start = structuredClone(resume.start);
     ({ wave } = start); ({ paid } = resume); settled = false;
     openWave();
+    // 這一波用掉的技能抽選照樣算數，續打才不能拿來重抽下一波。
+    for (let i = 0; i < resume.rolls; i++) huntWave!.skillRoll();
+    ({ rolls } = resume);
     prepare(true);
   } else {
     wave = 1; boss = healthAtForm(0); best = 0; aid = true; flawless = true; bestOpening = null; paid = 0; settled = false;
@@ -1030,8 +1035,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     previewPartners,
     snapshot,
     /**
-     * 這一波開頭的續打文字，交給 resumeBattle。每波開始時存一次即可，打到一半或倒下後呼叫也是回到波初，
-     * 但保留已領的報酬、目前的操作者與自動追擊設定。已經打贏則是 null。
+     * 這一波開頭的續打文字，交給 resumeBattle。每波開始時存一次，發動主動技後再存一次。打到一半或倒下後呼叫也是回到波初，
+     * 但保留已領的報酬、用掉的技能抽選、目前的操作者與自動追擊設定。已經打贏則是 null。
      */
     checkpoint,
     /** 給港口的回報內容。離開戰鬥時用 finish。 */

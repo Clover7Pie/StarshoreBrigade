@@ -226,6 +226,11 @@ describe('能不能用與原因', () => {
         }
         expect(text(refused.snapshot())).toBe(before);
         now.state().rows.forEach((_, seat) => {
+          // 重播或外部資料給錯型別時一律拒絕，否則會停在選援護目標的狀態。
+          for (const odd of ['0', 'length', null] as unknown as number[]) {
+            expect(now.refusal({ kind: 'aid', seat, indices: [odd] })).not.toBeNull();
+            expect(now.refusal({ kind: 'pair', seat, indices: [odd, 1] })).not.toBeNull();
+          }
           const options = now.options(seat);
           for (const kind of ['active', 'ward', 'finish', 'continue', 'settle'] as const) expect(options[kind]).toBe(now.refusal({ kind, seat }));
           expect(options.aid).toBe(now.refusal({ kind: 'aim', seat }));
@@ -354,6 +359,36 @@ describe('中斷續打', () => {
       expect(battle.command({ kind: 'retry' }).accepted).toBe(true);
       expect(next.state()).toEqual(battle.state());
     }
+  });
+
+  test('用過技能抽選後續打，和原地重試一樣，不能拿來重抽下一波', () => {
+    let used = 0;
+    // 不發動主動技打到下一波，抽選的位置才看得出差別。
+    const plain = (battle: Battle) => {
+      for (let turn = 0; battle.state().phase !== 'end' && turn < 10_000; turn++) {
+        const acted = open(battle.state()).some(seat => {
+          const { cards } = battle.state().rows[seat], pair = allCombos(cards.length).find(indices => !battle.refusal({ kind: 'pair', seat, indices }));
+          return (pair && battle.command({ kind: 'pair', seat, indices: pair }).accepted) || battle.command({ kind: 'finish', seat }).accepted ||
+            battle.command({ kind: 'settle', seat }).accepted;
+        });
+        if (!acted) battle.advance();
+      }
+      return battle.command({ kind: 'next' }).accepted ? battle.state().rows.map(row => row.hand) : null;
+    };
+    for (const boss of bossIds) for (let seed = 0; seed < 6; seed++) {
+      const battle = tampered({ boss, seed, seats: ['homura', 'chidori'].map(hero => ({ hero: hero as 'homura', cpu: false })) },
+        data => { for (const seat of data.start.seats) seat.charge = 20; });
+      for (const seat of [0, 1]) { battle.command({ kind: 'active', seat }); while (battle.state().busySeats.length) battle.advance(); }
+      const { rolls } = battle.snapshot();
+      if (!rolls || battle.state().phase !== 'play') continue;
+      const next = resumed(battle.checkpoint());
+      expect(battle.command({ kind: 'retry' }).accepted).toBe(true);
+      expect(next.snapshot().rolls).toBe(rolls);
+      const expected = plain(battle);
+      expect(plain(next)).toEqual(expected);
+      if (expected) used++;
+    }
+    expect(used).toBeGreaterThan(10);
   });
 
   const sample = () => {
