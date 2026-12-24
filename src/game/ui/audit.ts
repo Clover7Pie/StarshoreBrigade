@@ -35,8 +35,9 @@ export function auditScreen({ hit = 44, text = 14, ignore = '' }: AuditOptions =
     if (box.width + slack < hit || box.height + slack < hit) problems.push(`按鈕${name(el)}只有 ${box.width.toFixed(1)}×${box.height.toFixed(1)}`);
     if (outside(el, box)) problems.push(`按鈕${name(el)}超出畫面`);
     else if (!scrolls(el)) {
-      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      if (top && !el.contains(top) && !top.contains(el)) problems.push(`按鈕${name(el)}被${name(top)}蓋住`);
+      // 正中央和左右各取一點，只蓋到一邊也抓得到
+      const cover = [.5, .2, .8].map(x => document.elementFromPoint(box.left + box.width * x, box.top + box.height / 2)).find(top => top && !el.contains(top) && !top.contains(el));
+      if (cover) problems.push(`按鈕${name(el)}被${name(cover)}蓋住`);
     }
   }
 

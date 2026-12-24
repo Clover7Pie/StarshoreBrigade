@@ -1,8 +1,12 @@
+import { auditScreen } from '../../src/game/ui/audit';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, stats, test } from './shell-site';
 
 const phone = (project: string) => project === '橫向觸控模擬';
 type App = { starshore: { nav: { path: string[] }; stage: { hold(why: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> } };
+
+// 雲端用軟體繪圖，一格可能要零點幾秒，時間放寬；測試只等狀態，不等秒數。
+test.describe.configure({ timeout: 120_000 });
 
 test('載入有進度，標題只有一個主要按鈕，下載量在 4 MB 內', async ({ page, site }, info) => {
   await page.addInitScript(() => {
@@ -62,6 +66,8 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
 test('標題的三個面板都能開關', async ({ page, site }) => {
   await page.goto(site);
   await arrived(page, 'title');
+  // 面板和 3D 無關，停下繪圖讓慢的機器也很快跑完
+  await page.evaluate(() => (window as unknown as App).starshore.stage.hold('test'));
   for (const [name, id] of [['設定', 'settings'], ['進度轉移', 'transfer'], ['製作名單', 'credits']] as const) {
     await page.getByRole('button', { name }).click();
     await arrived(page, id);
@@ -168,4 +174,22 @@ test('素材載入失敗可以重試', async ({ page, site }) => {
   broken = false;
   await retry.click();
   await arrived(page, 'title');
+});
+
+test('很窄的手機上按鈕不互相蓋住', async ({ page, site }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto(site);
+  await arrived(page, 'title');
+  await expectTidy(page);
+});
+
+test('畫面檢查抓得到太小、超出和被蓋住的東西', async ({ page }) => {
+  await page.setContent(`<style>* { margin: 0 } body > * { position: fixed; width: 60px; height: 60px; font-size: 16px }</style>
+    <button style="left:0;top:0;width:30px">小鈕</button><button style="right:-20px;top:0">外面</button>
+    <button style="left:200px;top:0;width:100px">底下</button><div style="left:260px;top:0;background:red">上面</div>
+    <p style="left:0;top:100px;font-size:10px">小字</p><p style="left:0;top:200px;scale:.5;font-size:20px">縮小</p>
+    <button style="left:0;top:260px" inert>不算</button>`);
+  const found = (await page.evaluate(auditScreen, {})).join('\n');
+  for (const problem of [/「小鈕」只有 30/, /「外面」超出/, /「底下」被「上面」蓋住/, /「小字」只有 10/, /「縮小」只有 10/]) expect(found).toMatch(problem);
+  expect(found).not.toContain('不算');
 });

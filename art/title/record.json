@@ -1,0 +1,10 @@
+{
+  "用途": "標題畫面與臨時港口",
+  "用圖張數": 0,
+  "素材": [
+    { "代號": "title/chidori", "來源": "千鳥大立繪定稿（art/characters/chidori/portrait-prompt.txt）", "加工": "make-textures.mjs：去背保留描邊、裁切、壓成兩種大小" },
+    { "代號": "title/sky", "來源": "赤礁淺灘背景定稿（art/bosses/crab/prompts/beach.txt）", "加工": "make-textures.mjs：取海平線以上，壓成兩種大小" },
+    { "代號": "title/logo", "來源": "Noto Sans TC Black 字形（SIL OFL 1.1）", "加工": "make-logo.mjs：描成路徑後自行排版上色，不含字型檔" }
+  ],
+  "程式畫的": "海面、石板地、燈柱、樹、帆船、燈塔都在 src/game/stage/sets/harbor，沒有用圖"
+}
