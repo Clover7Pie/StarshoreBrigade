@@ -1,0 +1,12 @@
+{
+  "id": "scenes/reef-sky-storm",
+  "use": "赤礁淺灘的暴風天空，中央雲洞放日蝕",
+  "scene": "reef",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 1672, "height": 560 },
+    "small": { "file": "small.webp", "width": 1152, "height": 386 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，裁切後壓縮", "record": "art/scenes/reef/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "scenes/reef-sky-fair",
+  "use": "赤礁淺灘的晴朗天空",
+  "scene": "reef",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 1672, "height": 620 },
+    "small": { "file": "small.webp", "width": 1152, "height": 427 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，裁切後壓縮", "record": "art/scenes/reef/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

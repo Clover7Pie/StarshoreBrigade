@@ -1,0 +1,12 @@
+{
+  "id": "scenes/reef-rocks",
+  "use": "赤礁淺灘的礁石、珊瑚與貝殼圖集",
+  "scene": "reef",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 2048, "height": 928 },
+    "small": { "file": "small.webp", "width": 1024, "height": 464 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，清掉髒點、排成圖集後壓縮", "record": "art/scenes/reef/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

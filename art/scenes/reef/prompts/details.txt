@@ -1,0 +1,28 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/beach.png: earlier background of the same game: authority ONLY for the painting technique, cloud shapes and light direction (upper left front)
+- refs/line.png: a monster of the same game: authority ONLY for how the dark stone parts are painted (clean faceted planes, soft dark contour). Do not draw the monster
+
+PURPOSE: sheet of small foreground props for a layered 2.5D battle stage, a tidal reef flat, for an original fantasy RPG.
+
+CONTENT: exactly EIGHT separate objects on a fully transparent background, arranged in two rows of four, with wide empty gaps between them. Nothing overlaps, nothing touches the picture edge.
+1. a wide low group of wet reef rocks with a small tuft of green seaweed.
+2. a single jagged reef rock with small pink coral branches.
+3. a loose row of five smooth pebbles.
+4. a spiral sea shell lying on its side.
+5. a coral orange starfish lying flat, seen at a very low angle.
+6. a cluster of three scallop shells.
+7. a tuft of teal and olive seaweed lying on the ground.
+8. a low wide mound of rose and peach colored branching coral.
+- Low side view close to the ground. No sand, no water and no shadow under the objects.
+
+COLOR AND LIGHT
+- Rocks dusty brick red and rose brown with plum violet shade and warm peach top planes. Props in soft slightly muted colors. Light from the upper left.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-colored contour line.
+
+AVOID
+- Any person, animal, monster, boat, building, text, letters, numbers, labels, logos, signature, watermark, border, frame.

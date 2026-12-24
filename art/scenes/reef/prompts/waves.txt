@@ -1,0 +1,22 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/beach.png: earlier background of the same game: authority ONLY for the painting technique, cloud shapes and light direction (upper left front)
+
+PURPOSE: sheet of wave strips for a layered 2.5D battle stage, for an original fantasy RPG. The strips will be moved toward the viewer and repeated side by side.
+
+CONTENT: exactly THREE long horizontal wave strips on a fully transparent background, stacked one above the other with clear empty gaps between them. Each strip runs across the complete picture width from the left edge to the right edge.
+1. top strip: a low gentle swell seen from the front, thin curved white foam lace along its crest, about one tenth of the picture height.
+2. middle strip: a lively breaking wave line seen from the front, rounded crests of different height with white foam caps and a few separate droplets, about one fifth of the picture height.
+3. bottom strip: a high rolling surf wave seen from the front, several big curling crests of different height with thick white foam, spray tips and droplets, about one third of the picture height.
+- All waves face the viewer. At the left and right picture edges each strip has the same medium height, so that repeated copies join.
+- The bottom of each strip is irregular white foam lace that ends softly.
+
+COLOR AND LIGHT
+- Body of the waves turquoise, thin translucent bright aqua where light shines through just below the crest, deeper teal at the foot, foam warm white with pale blue-violet shade.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+
+AVOID
+- Any person, animal, monster, boat, building, text, letters, numbers, labels, logos, signature, watermark, border, frame.
