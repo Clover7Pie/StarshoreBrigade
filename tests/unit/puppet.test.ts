@@ -31,7 +31,7 @@ const combo: [string, PlayOptions][] = [['dash', { move: 1180 }], ['slash', {}],
 const chain = (player: Player, rest: [string, PlayOptions][]): void => { const [next, ...more] = rest; if (next) player.play(next[0], { ...next[1], on: moment => { if (moment === 'end') chain(player, more); } }); };
 
 describe('動作資料', () => {
-  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall'])));
+  it('動作都在', () => expect([...actions.keys()]).toEqual(expect.arrayContaining(['idle', 'dash', 'slash', 'chop', 'heavy', 'back', 'guard', 'hurt', 'fall', 'skill'])));
   it('沒有任何衣服或劍的名字', () => {
     const words = [...outfitFiles, ...swordFiles].flatMap(({ id, file }) => [id, json(file).name as string]);
     expect(words.length).toBeGreaterThanOrEqual(10);
@@ -164,6 +164,18 @@ describe('播放', () => {
       player.to(300); player.play(id, { move: id === 'dash' ? 900 : id === 'back' ? -900 : 0, on: moment => { if (moment === 'end' && !actions.get(id)!.spec.next) player.play('idle'); } });
       planted(player, (foot, moved) => expect(moved, `${id} 的 ${foot} 在 ${player.now} 毫秒`).toBeLessThan(.6), 300 + player.length + 900);
     }
+  });
+  it('技能是平的一刀：出劍時劍尖上下的幅度遠小於往前掃的幅度，揮中時劍往前伸直', () => {
+    const span = (id: string) => {
+      const player = new Player(skeleton), { spec, moments } = actions.get(id)!, [from, to] = spec.swings![0]!, x: number[] = [], y: number[] = [];
+      player.play(id);
+      for (let t = from * 1000; t <= to * 1000; t += 2) { player.to(t); const [tx, ty] = player.posture().onSword(500); x.push(tx); y.push(ty); }
+      player.reset(); player.play(id); player.to(moments.find(({ name }) => name === 'hit')!.at * 1000);
+      return { flat: (Math.max(...y) - Math.min(...y)) / (Math.max(...x) - Math.min(...x)), sword: player.posture().pose.sw };
+    };
+    const { flat, sword } = span('skill');
+    expect(flat).toBeLessThan(.5); expect(Math.abs(sword)).toBeLessThan(15);
+    for (const id of ['slash', 'chop', 'heavy']) expect(span(id).flat, id).toBeGreaterThan(flat * 1.4);
   });
   it('倒下後停在最後的姿勢，衣物仍在擺動，之後平順站回待機', () => {
     const player = new Player(skeleton), ends: string[] = [], bones = () => player.posture().bones(), far = (a: Shot, b: Shot, names = Object.keys(a)) => Math.max(...names.map(name => Math.hypot(a[name]![0] - b[name]![0], a[name]![1] - b[name]![1])));
