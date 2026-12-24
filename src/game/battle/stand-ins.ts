@@ -23,8 +23,8 @@ export const footGap = 9;
 /** 每一席的站位。左邊讓給隊友頭像。 */
 const spots = [[1, 0], [.68, -7], [0, -7], [.34, -16]] as const;
 
-/** 腳下的影子：貼地一塊深的，往右後方拖一道淡的，和場景的光同方向。wide 是占角色寬的比例。 */
-const shade = (wide: number) => `<i style="position:absolute;z-index:-1;left:50%;bottom:-4px;width:calc(var(--tall, 100%) * ${wide});height:13px;translate:-46% 0;border-radius:50%;background:radial-gradient(closest-side,#3a2a5cb8,#3a2a5c70 55%,#3a2a5c00)"></i>`;
+/** 腳下的影子：貼地一塊深的，往右後方拖一道淡的，和場景的光同方向。首領的圖自己有影子。 */
+const shade = `<i style="position:absolute;z-index:-1;left:50%;bottom:-4px;width:calc(var(--tall) * 1.05);height:13px;translate:-46% 0;border-radius:50%;background:radial-gradient(closest-side,#3a2a5cb8,#3a2a5c70 55%,#3a2a5c00)"></i>`;
 
 /** 暫代的演員：舊版向量圖，血量和姓名看頭像與戰況列，場上只指出玩家操作的是誰。只有衝上前、受擊、連數和傷害數字。 */
 export class StandIns implements Actors {
@@ -36,7 +36,7 @@ export class StandIns implements Actors {
 
   constructor(private readonly setup: BattleSetup, private me: number, private readonly calm: boolean) {
     this.crew = setup.seats.map(({ hero }) => {
-      const el = html(`<div class="mate">${shade(1.05)}<svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><i class="here"></i></div>`);
+      const el = html(`<div class="mate">${shade}<svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><i class="here"></i></div>`);
       this.el.querySelector('.crew')!.append(el);
       return el;
     });
@@ -55,7 +55,7 @@ export class StandIns implements Actors {
 
   render(state: BattleState, form: number, me: number) {
     this.me = me;
-    if (form !== this.form) { this.form = form; this.foe.innerHTML = shade(.92) + beast(this.setup.boss, form); this.foe.dataset.form = String(form); }
+    if (form !== this.form) { this.form = form; this.foe.innerHTML = beast(this.setup.boss, form); this.foe.dataset.form = String(form); }
     state.rows.forEach((row, seat) => {
       const el = this.crew[seat]!;
       el.classList.toggle('me', seat === me);

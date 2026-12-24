@@ -64,6 +64,26 @@ const holes = (shot: Picture) => {
   return bad;
 };
 
+/**
+ * 拿掉天空再看一次海平線以下的邊緣：地面不夠寬時，平常會透出後面的天空，看起來像一塊沒畫的色塊。
+ * 推近和震動都不改變海平線的高度，只有對齊腳底會。
+ */
+async function gaps(page: Page) {
+  const horizon = await page.evaluate(() => {
+    const { stage } = (window as unknown as { starshore: { stage: { line: number; set: { body: { scene: { children: { visible: boolean }[] } } } } } }).starshore;
+    stage.set.body.scene.children[0]!.visible = false;
+    return stage.line - .1986;
+  });
+  await wait(page, 120);
+  const shot = await pixels(page), bad: string[] = [];
+  for (let i = 0; i <= 80; i++) for (const u of [0, .9999, i / 80]) {
+    const v = u === i / 80 ? .9999 : horizon + .03 + (.9699 - horizon) * i / 80, [r, g, b] = shot.at(u * shot.width, v * shot.height);
+    if (r + g + b < 60) bad.push(`${u.toFixed(2)},${v.toFixed(2)}`);
+  }
+  await page.evaluate(() => { (window as unknown as { starshore: { stage: { set: { body: { scene: { children: { visible: boolean }[] } } } } } }).starshore.stage.set.body.scene.children[0]!.visible = true; });
+  return bad;
+}
+
 /** 主控台的錯誤與警告也要是空的，著色器編譯失敗只會出現在那裡。 */
 function listen(page: Page) {
   const heard: string[] = [];
@@ -115,12 +135,14 @@ test('各種長寬比和鏡頭極限都看不到場景邊緣', async ({ page, si
     await page.setViewportSize({ width, height });
     await wait(page, 250);
     expect(holes(await pixels(page)), `${width}×${height}`).toEqual([]);
+    expect(await gaps(page), `${width}×${height} 的地面`).toEqual([]);
   }
   await page.setViewportSize({ width: 1000, height: 390 });
   for (const line of [.38, .72]) for (const to of [[60, 9, 0], [-60, -9, 0], [0, 1, -60]] as [number, number, number][]) {
     await page.evaluate(({ line, to }) => { const { stage } = (window as unknown as Reef).starshore; stage.footing(line); stage.push({ to, by: 1, seconds: 0, hold: 99 }); stage.shake(1.5, 3); }, { line, to });
     await wait(page, 150);
     expect(holes(await pixels(page)), `腳底 ${line}、推向 ${to}`).toEqual([]);
+    expect(await gaps(page), `腳底 ${line}、推向 ${to} 的地面`).toEqual([]);
   }
 });
 
@@ -216,4 +238,22 @@ test('角色站上去有影子和場景的光，離開戰鬥後資源全部釋�
   expect(back).toMatchObject({ textures: 0, geometries: 0 });
   await arrived(page, 'battle');
   expect((await stats(page)).textures).toBe(again.textures);
+});
+
+test('顯示卡資源被收回又還回來，筆觸和礁石的影子會重畫', async ({ page, site }) => {
+  await open(page, site);
+  await act(page, stage => { stage.calm = true; stage.phase(1, 0); });
+  await wait(page, 150);
+  const before = await pixels(page);
+  await page.evaluate(async () => {
+    const canvas = document.querySelector('canvas')!, tool = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const heard = (name: string) => new Promise(done => canvas.addEventListener(name, done, { once: true }));
+    const lost = heard('webglcontextlost');
+    tool.loseContext(); await lost;
+    await new Promise(done => setTimeout(done, 50));
+    const back = heard('webglcontextrestored');
+    tool.restoreContext(); await back;
+  });
+  await wait(page, 400);
+  expect(difference(before, await pixels(page))).toBeLessThan(10);
 });

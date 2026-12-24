@@ -39,7 +39,8 @@ export function sky(air: Air, look: ShaderMaterial['uniforms']): Mesh<CylinderGe
         float az = atan(vDir.x, -vDir.z), high = vDir.y / length(vDir.xz);
         vec3 c = skyLook(az, high);
         vec2 p = (vec2(az, high) - sunAt) / .036; float r = length(p), w = fwidth(r) * 1.2, seen = smoothstep(0., .10, eclipse);
-        if (seen > 0. && r < 16.) {
+        // 只用整張畫面都相同的條件分支：依像素分支時，交界處的 fwidth 會出錯，冒出亮線
+        if (eclipse > 0.) {
           // 月亮從右上滑進來；蝕越多，剩下的光越少，光暈越明顯
           float shift = 2.15 * (1. - eclipse), bite = length(p - vec2(.74, .67) * shift), total = smoothstep(.72, 1., eclipse);
           float disc = smoothstep(1. + w, 1. - w, r), moon = smoothstep(1.03 - w, 1.03 + w, bite);
