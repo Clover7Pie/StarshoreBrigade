@@ -10,17 +10,18 @@ export interface Actors {
   readonly el: HTMLElement;
   /** ground 是角色腳底的高度，手牌區以上都是場景。 */
   place(layout: HandLayout, width: number): void;
-  /** form 是首領現在的階段。每次畫面更新都會呼叫。 */
-  render(state: BattleState, form: number): void;
+  /** form 是首領現在的階段，me 是玩家正在操作的席位，隨時會換。每次畫面更新都會呼叫。 */
+  render(state: BattleState, form: number, me: number): void;
   /** 和戰況變化同一刻收到。傷害、連數都在 `step` 裡。 */
   cue(cue: Cue): void;
   /** 場地中央的大字。 */
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
 }
 
-const spots = [[.4, 0], [.3, -7], [.1, -7], [.2, -16]] as const;
+/** 每一席的站位。左邊讓給隊友頭像。 */
+const spots = [[1, 0], [.68, -7], [0, -7], [.34, -16]] as const;
 
-/** 暫代的演員：舊版向量圖加姓名，只有衝上前、受擊、連數和傷害數字。 */
+/** 暫代的演員：舊版向量圖，血量和姓名看頭像與戰況列，場上只指出玩家操作的是誰。只有衝上前、受擊、連數和傷害數字。 */
 export class StandIns implements Actors {
   readonly el = html(`<div class="actors" aria-hidden="true"><div class="foe-body"></div><div class="crew"></div><div class="fx"></div></div>`);
   private readonly foe = this.el.querySelector<HTMLElement>('.foe-body')!;
@@ -28,9 +29,9 @@ export class StandIns implements Actors {
   private readonly crew: HTMLElement[];
   private form = -1;
 
-  constructor(private readonly setup: BattleSetup, private readonly me: number, private readonly calm: boolean) {
-    this.crew = setup.seats.map(({ hero }, seat) => {
-      const el = html(`<div class="mate ${seat === me ? 'me' : ''}"><svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><span class="tag"><b>${heroes[hero].name}</b><i>${icon('heart')}<em></em></i></span></div>`);
+  constructor(private readonly setup: BattleSetup, private me: number, private readonly calm: boolean) {
+    this.crew = setup.seats.map(({ hero }) => {
+      const el = html(`<div class="mate"><svg class="body" viewBox="${portraitBox}">${portraits[hero]}</svg><i class="here"></i></div>`);
       this.el.querySelector('.crew')!.append(el);
       return el;
     });
@@ -41,17 +42,18 @@ export class StandIns implements Actors {
     this.el.style.cssText = `--ground:${ground}px;--tall:${tall}px;--wide:${width}px`;
     this.crew.forEach((el, seat) => {
       const [x, y] = spots[seat]!;
-      el.style.left = 40 + (width * .52 - 40) * x * 2 + 'px';
+      el.style.left = 150 + (width * .433 - 150) * x + 'px';
       el.style.top = ground + y + 'px';
       el.style.zIndex = String(20 + y);
     });
   }
 
-  render(state: BattleState, form: number) {
+  render(state: BattleState, form: number, me: number) {
+    this.me = me;
     if (form !== this.form) { this.form = form; this.foe.innerHTML = beast(this.setup.boss, form); this.foe.dataset.form = String(form); }
     state.rows.forEach((row, seat) => {
-      const el = this.crew[seat]!, text = String(row.health), number = el.querySelector('em')!;
-      if (number.textContent !== text) number.textContent = text;
+      const el = this.crew[seat]!;
+      el.classList.toggle('me', seat === me);
       const pose = row.health === 0 ? 'down' : row.state === 'ready' ? 'done' : '';
       if (el.dataset.pose !== pose) el.dataset.pose = pose;
     });
@@ -61,7 +63,8 @@ export class StandIns implements Actors {
   cue(cue: Cue) {
     if (cue.kind === 'wave') { for (const el of this.crew) el.classList.remove('dash'); this.pulse(this.foe, 'cast'); this.shout(bosses[this.setup.boss].moves[cue.entry.state.attack.form]!.title, 'boss'); return; }
     if (cue.kind === 'control' || cue.kind === 'end' || cue.entry.type === 'settle' && cue.kind !== 'step') return;
-    const seat = cue.entry.type === 'move' ? cue.entry.seat : this.me, mate = this.crew[seat]!;
+    // 援護斬是幫忙的人衝上去。
+    const seat = cue.entry.type !== 'move' ? this.me : cue.entry.act === 'aid' ? cue.entry.by : cue.entry.seat, mate = this.crew[seat]!;
     if (cue.kind === 'windup') mate.classList.add('dash');
     if (cue.kind === 'rest') mate.classList.remove('dash');
     if (cue.kind !== 'step') return;

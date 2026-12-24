@@ -1,28 +1,42 @@
-import type { BattleState, PairPreview } from '../core';
+import type { BattleSetup, BattleState } from '../core';
+import { maxCharge } from '../../hunt/balance';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
-import { cardName, kinds, type Standing } from './facts';
+import type { AidPreview } from './aid';
+import { cardName, heroes, kinds, type Standing } from './facts';
+import { face, tint } from './faces';
 import type { HandLayout } from './layout';
 
 type Boss = Parameters<typeof cardName>[0];
 const mini = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="">`;
 
-/** 手牌上緣的一條：還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
+/** 手牌上緣的一條：現在是誰的牌、還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
 export class Rail {
   readonly el = html(`<div class="rail">
+    <div class="mine" role="img"><span class="pic"></span><b></b><i class="charge"><i></i></i></div>
     <div class="guard" role="img"></div><div class="life" role="img"></div><div class="turns" role="img"></div>
     <div class="peek" hidden></div></div>`);
   private readonly part = (name: string) => this.el.querySelector<HTMLElement>('.' + name)!;
   private key = '';
 
-  constructor(private readonly boss: Boss) {}
+  constructor(private readonly setup: BattleSetup) {}
 
-  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: PairPreview | null) {
+  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: AidPreview | null, aiding: boolean) {
     const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
-    const key = JSON.stringify([row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
+    const key = JSON.stringify([seat, row.charge, aiding, row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
     if (key === this.key) return;
     this.key = key;
     this.el.style.cssText = `top:${layout.rail}px;width:${layout.right - 6}px`;
+    const mine = this.part('mine'), { hero } = this.setup.seats[seat]!, full = row.charge >= maxCharge;
+    if (mine.dataset.seat !== String(seat)) {
+      mine.dataset.seat = String(seat);
+      mine.style.setProperty('--tint', `var(--${tint(hero)})`);
+      mine.querySelector('.pic')!.innerHTML = face(hero);
+      mine.querySelector('b')!.textContent = heroes[hero].name;
+    }
+    mine.querySelector<HTMLElement>('.charge')!.style.setProperty('--full', String(row.charge / maxCharge));
+    mine.querySelector('.charge')!.classList.toggle('full', full);
+    mine.ariaLabel = `${aiding ? '援護' : '你操作'}${heroes[hero].name}，${full ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`}`;
     const guard = this.part('guard'), life = this.part('life'), turns = this.part('turns'), peek = this.part('peek');
     guard.classList.toggle('ok', now.safe);
     guard.innerHTML = `${icon('shield')}<span>${now.safe ? '守住了！' : `再消 <em>${now.outside}</em> 張守住`}</span>`;
@@ -34,7 +48,9 @@ export class Rail {
     life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}` : ''}`;
     turns.innerHTML = [2, 1].map(n => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}</i>`).join('');
     turns.ariaLabel = `還能配 ${row.pairs} 對`;
-    guard.ariaHidden = life.ariaHidden = turns.ariaHidden = plan ? 'true' : null;
+    turns.classList.toggle('off', aiding);
+    mine.style.visibility = plan ? 'hidden' : '';
+    mine.ariaHidden = guard.ariaHidden = life.ariaHidden = turns.ariaHidden = plan ? 'true' : null;
     peek.hidden = !plan;
     if (!plan) return;
     const { hand, chain, safe } = plan, lost = plan.loss + plan.markLoss, cells = Math.max(hand.length, row.defense);
@@ -47,7 +63,7 @@ export class Rail {
   }
 
   /** 預覽的文字版。 */
-  static describe(boss: Boss, plan: PairPreview) {
+  static describe(boss: Boss, plan: AidPreview) {
     const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
     const lost = plan.loss + plan.markLoss;
     return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
