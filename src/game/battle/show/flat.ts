@@ -27,10 +27,13 @@ export async function loadBody(scope: ResourceScope, who: string, sword: string)
   return scope.own(new Flat(who, map, blade));
 }
 
+/** 一整張圖，沒有會飄的衣物，不用每格算。 */
+function bare() { const skeleton = new Skeleton(grip); (skeleton.chains as Map<string, unknown>).clear(); return skeleton; }
+
 export class Flat implements Body {
   readonly root = new Group();
   readonly player: Player;
-  private readonly skeleton = new Skeleton(grip);
+  private readonly skeleton = bare();
   private readonly body: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly arm: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly blade: Mesh<BufferGeometry, ShaderMaterial>;

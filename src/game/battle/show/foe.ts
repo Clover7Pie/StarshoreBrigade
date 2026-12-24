@@ -108,9 +108,9 @@ class Beast extends Foe {
   private at = NaN;
   protected show(shift: number, white: number, bump: number) {
     this.squash(bump);
-    const x = Math.round((this.x + shift) * 1e3) / 1e3;
-    // 換位置要重畫整隻，沒動就不換。
-    if (x !== this.at) { this.at = x; this.boss.move(x); }
+    if (this.x !== this.at) { this.at = this.x; this.boss.move(this.x); }
+    // 被推開只移動立牌，不必整隻重算一次。
+    this.standee.place(this.x + shift, this.z, this.standee.at.y);
     if (white > 0 || this.lit) this.standee.glow(white, '#ffffff');
     this.lit = white > 0;
   }
@@ -123,7 +123,6 @@ class Beast extends Foe {
     this.base ??= [root.scale.x, root.scale.y];
     root.scale.x = this.base[0] * (1 + .035 * k); root.scale.y = this.base[1] * (1 - .06 * k); root.rotation.z = -.035 * k;
     if (!k) this.base = null;
-    this.at = NaN;
   }
 }
 

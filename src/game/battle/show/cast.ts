@@ -74,6 +74,7 @@ export class Cast implements Actors {
   /** 還在演重擊的反應，幾毫秒。 */
   private reeling = 0;
   private seed = 0;
+  private tick = 0;
 
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, private me: number) {
     this.crew = fighters.length;
@@ -165,7 +166,9 @@ export class Cast implements Actors {
     // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
     const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;
     this.effects.advance(free);
-    for (const fighter of this.fighters) fighter.update(rule, free);
+    // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
+    this.tick++;
+    this.fighters.forEach((fighter, seat) => fighter.update(rule, free, seat !== this.me && (this.tick + seat) % 2 === 1));
     this.foe.advance(this.pace(rule, free));
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;

@@ -19,7 +19,7 @@ interface Leg { readonly from: number; readonly to: number; readonly x: number; 
 interface Plan { readonly beats: readonly Beat[]; readonly orders: Orders | null; next: number; done: number; time: number; legs: Leg[] }
 
 /** 每次最多往前算幾毫秒。劍光照這個間隔取樣，畫面再慢，路徑也一樣圓。 */
-const grain = 4;
+const grain = 6;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /**
@@ -36,6 +36,8 @@ export class Fighter {
   /** 畫面比較方時，站位離首領近，往前多衝幾公尺，才看得到衝上去。 */
   extra = 0;
   down = false;
+  /** 待機時跳過沒算的時間，下一格一起補。 */
+  private owed = 0;
   private plan: Plan | null = null;
   /** 跑回原位：從哪裡、花多久。 */
   private back: { readonly x: number; readonly z: number; readonly lift: number; wait: number; past: number; readonly walk: boolean } | null = null;
@@ -112,17 +114,19 @@ export class Fighter {
   /** 不等了，照規則已經輪到下一件事。 */
   finish() { this.plan = null; this.close(); }
 
-  /** rule 是現在的規則時間，ms 是過了多少畫面時間。 */
-  update(rule: number, ms: number) {
+  /** rule 是現在的規則時間，ms 是過了多少畫面時間。rest 是這一格可以休息：只有待機時才真的不動。 */
+  update(rule: number, ms: number, rest = false) {
     // 打完還在首領面前就要架劍或反擊：一邊跳回去一邊做，不會留在那裡。
     const { plan } = this, idle = !plan || !plan.orders && !plan.next && !plan.done && plan.beats[0]!.from > rule;
     if (plan && !idle) { this.follow(plan, rule); if (this.back && !plan.orders) this.leave(this.back, ms); }
     else {
       if (plan) plan.time = rule;
-      this.body.player.advance(ms);
+      if (rest && !this.back && !this.shoved && this.body.player.action === 'idle') { this.owed += ms; this.standee.still = true; this.put(); return; }
+      this.body.player.advance(ms + this.owed);
       if (this.back) this.leave(this.back, ms);
     }
     if (this.shoved > 0) this.shoved = Math.max(0, this.shoved - ms / 620);
+    this.owed = 0; this.standee.still = false;
     this.body.follow(this.stage);
     this.body.draw();
     this.put();
@@ -185,7 +189,7 @@ export class Fighter {
   private land(n: number, orders: Orders) {
     const edge = this.body.edge()!, before = this.body.edge(5) ?? edge, angle = Math.atan2(edge.tip[1] - before.tip[1], edge.tip[0] - before.tip[0]);
     const action = actions.get(this.body.player.action)!, hit = hitOf(action.id);
-    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 6) this.sample(-ms);
+    for (let ms = 6; ms <= 260 && action.swinging(action.clock((hit + ms) / 1000)); ms += 10) this.sample(-ms);
     this.close();
     const k = .82, x = this.x + edge.from[0] + (edge.tip[0] - edge.from[0]) * k, y = this.lift + edge.from[1] + (edge.tip[1] - edge.from[1]) * k;
     orders.struck(n, { x, y: Math.max(.35, y), z: this.z, angle });
