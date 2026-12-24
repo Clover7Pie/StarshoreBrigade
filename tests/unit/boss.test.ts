@@ -173,6 +173,17 @@ describe('巨蟹的重量', () => {
     expect(gap(800)).toBeGreaterThan(420);
     expect(gap(1022)).toBeLessThan(gap(800) * .62);
   });
+  it('蓄力時大鉗往後往上拉開、張到最大，命中後彈開再收', () => {
+    const at = (ms: number) => { const player = crab.make(); player.play('claws'); player.to(ms); const p = player.posture(), [ax, ay] = p.at('big-lower', [0, 0]), [bx, by] = p.at('big-lower', [100, 0]), [cx, cy] = p.at('big-claw', [0, 0]), [dx, dy] = p.at('big-claw', [100, 0]);
+      return { claw: p.mark('big-claw'), core: p.mark('core'), open: (Math.atan2(dy - cy, dx - cx) - Math.atan2(by - ay, bx - ax)) * 180 / Math.PI }; };
+    const rest = at(0), wound = at(860), hit = at(1022), after = at(1400);
+    expect(wound.claw[0] - rest.claw[0], '往後').toBeGreaterThan(150);
+    expect(rest.claw[1] - wound.claw[1], '往上').toBeGreaterThan(250);
+    expect(wound.open - hit.open, '張開').toBeGreaterThan(30);
+    expect(wound.core[0] - rest.core[0], '身體後坐').toBeGreaterThan(60);
+    expect(wound.claw[0] - hit.claw[0], '撲出去').toBeGreaterThan(400);
+    expect(after.claw[1], '彈開').toBeLessThan(hit.claw[1] - 40);
+  });
   it('蓄力比出手慢四倍以上，命中後有停頓', () => {
     const { moments } = new Motion('claws', crab.def.actions.claws!, crab.skeleton), at = (name: string) => moments.find(moment => moment.name === name)!.at;
     expect(at('launch')).toBeGreaterThan((at('hit') - at('launch')) * 4);
