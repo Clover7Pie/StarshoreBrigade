@@ -208,7 +208,8 @@ export class Cutin {
       if (this.finish) return;
       // 試畫一格：暫存圖開好，程式真的跑過一次。
       renderer.getDrawingBufferSize(this.shared.size.value); this.look.aspect.value = this.shared.size.value.x / this.shared.size.value.y;
-      this.pose(still); this.sharp.setSize(this.shared.size.value.x, this.shared.size.value.y);
+      const { x, y } = this.shared.size.value;
+      this.pose(still); this.sharp.setSize(x, y); for (const half of [this.small, this.pile]) half.setSize(x >> 1, y >> 1);
       this.shoot(renderer, this.figure, this.sharp); this.share.map.value = this.sharp.texture; this.shoot(renderer, this.sum, this.pile); renderer.setRenderTarget(null);
     }]) { await pause(20); if (this.gone) return; step(); }
     this.warm = true;
