@@ -1,0 +1,9 @@
+Image 1: the picture to edit
+
+TASK: precise edit of image 1. Remove the two women (with their hair, scarf, bags, the raised sword and everything they carry) and paint what is behind: the same sky, clouds, sea, lighthouse hill, posts with chains and paved quay; lamps, barrels, ship and crates stay.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow or outline of the removed subject.
+- In the lowest part of image 1 there is a thin white horizontal line and below it a different, larger stone pattern. That is a mistake: continue the same rectangular quay paving with the same perspective down to the lower edge, without any line.
+- Do not add any new object, creature or person. No text, no watermark, no frame.

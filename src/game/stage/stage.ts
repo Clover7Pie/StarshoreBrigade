@@ -29,6 +29,8 @@ export class Stage {
   private base: Shot | null = null;
   /** 角色腳底（z=0）要落在畫面多高，0 是上緣。null 是照鏡位原本的構圖。 */
   private line: number | null = null;
+  /** 腳底線被設過幾次，拿來認出是誰設的。 */
+  private footed = 0;
   private burst: { mesh: Mesh<PlaneGeometry, ShaderMaterial>; power: number; left: number; seconds: number } | null = null;
   /** 最近的每格間隔（毫秒），給測速用。 */
   readonly frames: number[] = [];
@@ -150,7 +152,9 @@ export class Stage {
   dismiss(standee: Standee) { if (this.standees.delete(standee)) standee.dispose(); }
 
   /** 介面告訴舞台「角色腳底要在畫面多高」（0 是上緣），舞台上下移動整個畫面配合，近大遠小不變。 */
-  footing(line: number | null) { this.line = line === null ? null : MathUtils.clamp(line, .38, .72); this.settle(); }
+  footing(line: number | null) { this.line = line === null ? null : MathUtils.clamp(line, .38, .72); this.footed++; this.settle(); return this.footed; }
+  /** 放掉 `footing` 給的那一次。之後已經有別人設過就不動，換畫面時不會蓋掉下一個畫面的。 */
+  unfoot(turn: number) { if (turn === this.footed) this.footing(null); }
   /** 畫面左右位置（0～1）對應到地面 z 處的 x，照沒有推近時的鏡位算。 */
   across(fraction: number, z = 0): number {
     const { at, look, fov } = this.base ?? this.find(this.shot);

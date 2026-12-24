@@ -1,0 +1,166 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { crabBattle } from '../../src/hunt/bosses/crab/battle';
+import { bonusAt } from '../../src/hunt/encounter';
+import { newCampaign } from '../../src/game/campaign/save';
+import { rememberStory, storySeen } from '../../src/game/story/flow';
+import { moods } from '../../src/game/portrait/types';
+import { people } from '../../src/game/portrait/load';
+import { assets, bosses } from '../../src/game/shell/catalog';
+import { pictures, shot } from '../../src/game/story/picture';
+import { letterMs, lineWidth, restMs, tableau, Teller, typeMs, widthOf } from '../../src/game/story/teller';
+import type { PictureLayout, Script } from '../../src/game/story/types';
+import { banned, voices } from '../../src/game/story/voices';
+
+const scripts = Object.entries(import.meta.glob<Script>('../../src/game/story/scripts/*/index.ts', { eager: true, import: 'default' })).map(([path, script]) => ({ folder: path.split('/').at(-2)!, script }));
+const find = (id: string) => scripts.find(({ folder }) => folder === id)!.script;
+/** 每段可以有幾句。 */
+const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4] };
+
+describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
+  it('代號和資料夾同名，場景存在', () => {
+    expect(script.id).toBe(folder);
+    const set = `src/game/stage/sets/${script.place.set}/set.ts`;
+    expect(existsSync(set), set).toBe(true);
+    expect(readFileSync(set, 'utf8')).toMatch(new RegExp(`\\b${script.place.shot}: \\{ at:`));
+    if (script.extra?.boss) expect([...bosses.keys()]).toContain(script.extra.boss);
+    if (script.extra?.image) expect(assets.has(script.extra.image)).toBe(true);
+  });
+  it('說話的人都有立繪和站位，表情和劇情圖都存在', () => {
+    for (const { who, face, react, picture, text } of script.lines) {
+      if (who) { expect(people.has(who), text).toBe(true); expect(assets.has('portraits/' + who), text).toBe(true); expect(script.sides[who], text).toBeDefined(); }
+      for (const mood of [face, ...Object.values(react ?? {})]) if (mood) expect(moods, text).toContain(mood);
+      for (const id of Object.keys(react ?? {})) expect(script.sides[id], text).toBeDefined();
+      if (picture) { expect(pictures.has(picture), text).toBe(true); expect(assets.has('story/' + picture), text).toBe(true); }
+    }
+  });
+  it('第一次開口就寫了表情', () => {
+    const seen = new Set<string>();
+    for (const { who, face, text } of script.lines) if (who && !seen.has(who)) { seen.add(who); expect(face, text).toBeDefined(); }
+  });
+  it('句數合理，每句在手機上最多兩行，前情也是', () => {
+    const [low, high] = lengths[folder.split('-')[0]!]!;
+    expect(script.lines.length).toBeGreaterThanOrEqual(low);
+    expect(script.lines.length).toBeLessThanOrEqual(high);
+    // 行尾標點會提早換行，每行少算兩個字。
+    for (const { text } of script.lines) expect(widthOf(text), text).toBeLessThanOrEqual((lineWidth - 2) * 2);
+    expect(widthOf(script.recap)).toBeLessThanOrEqual(48);
+    expect(script.recap).toMatch(/。$/);
+  });
+  it('遮住名字也分得出是誰：各說各的話，沒有空話', () => {
+    for (const { who, text } of script.lines) {
+      for (const word of banned) expect(text).not.toContain(word);
+      if (!who || !voices[who]) continue;
+      for (const word of voices[who]!.never) expect(text).not.toContain(word);
+      for (const [other, voice] of Object.entries(voices)) if (other !== who) for (const word of voice.only) expect(text, `${other} 的口頭禪`).not.toContain(word);
+      for (const piece of text.split(/[，。！？、…：]+/)) expect([...piece].length, piece).toBeLessThanOrEqual(voices[who]!.breath);
+    }
+  });
+});
+
+describe('設定', () => {
+  it('三段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab' }));
+  it('序章自動播放大約一分鐘', () => {
+    const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
+    expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
+  });
+  it('戰前教的打法和規則一致：一招 4 連以上震碎牌陣，囤越多下一招越痛', () => {
+    const { lines, recap } = find('before-crab'), said = [...lines.map(({ text }) => text), recap].join('');
+    expect([...said.matchAll(/(\d) 連以上/g)].map(([, count]) => count)).toEqual(['4', '4']); expect(said).toContain('囤越多');
+    const broken = (depth: number) => crabBattle.hit!({} as never, { depth, cut: false, follow: false } as never);
+    expect([broken(3), broken(4)]).toEqual([undefined, { scatter: 10 }]);
+    expect(bonusAt(80, 1)).toBeGreaterThan(bonusAt(10, 1));
+  });
+  it('巨蟹是被叫醒，不是被殺掉', () => {
+    const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');
+    expect(all).toContain('牠不是變壞'); expect(all).toContain('守了一輩子海岸'); expect(all).toContain('醒了');
+  });
+});
+
+describe('說話的節奏', () => {
+  const script: Script = { ...find('before-crab'), lines: [{ who: 'chidori', face: 'happy', text: '一二三。四五' }, { who: 'homura', face: 'sad', react: { chidori: 'angry' }, text: '六七' }, { picture: 'town', text: '八' }] };
+  it('點一下整句出來，再點一下才換下一句', () => {
+    const teller = new Teller(script);
+    teller.advance(letterMs * 2 + 1);
+    expect([teller.phase, teller.shown]).toEqual(['typing', 2]);
+    teller.tap();
+    expect([teller.phase, teller.shown, teller.index]).toEqual(['waiting', 6, 0]);
+    teller.tap();
+    expect([teller.phase, teller.shown, teller.index]).toEqual(['typing', 0, 1]);
+  });
+  it('句號後面停一下', () => {
+    const teller = new Teller(script);
+    teller.advance(letterMs * 5 + 1);
+    expect(teller.shown).toBe(4);
+    teller.advance(typeMs('一二三。四五'));
+    expect(teller.phase).toBe('waiting');
+  });
+  it('沒開自動就一直等；開了自動會自己走到底', () => {
+    const teller = new Teller(script);
+    for (let i = 0; i < 400; i++) teller.advance(50);
+    expect([teller.index, teller.phase]).toEqual([0, 'waiting']);
+    teller.auto = true;
+    for (let i = 0; i < 400; i++) teller.advance(50);
+    expect([teller.phase, teller.skipped]).toEqual(['done', false]);
+  });
+  it('略過先看前情，再按一次才結束；結束後怎麼按都不動', () => {
+    const teller = new Teller(script);
+    teller.skip();
+    teller.advance(60_000);
+    expect([teller.phase, teller.skipped]).toEqual(['recap', true]);
+    teller.tap();
+    expect(teller.phase).toBe('done');
+    teller.tap(); teller.skip(); teller.advance(9999);
+    expect([teller.phase, teller.index]).toEqual(['done', 0]);
+  });
+  it('減少動態時整句直接出來', () => {
+    const teller = new Teller(script, true);
+    expect([teller.phase, teller.shown]).toEqual(['waiting', 6]);
+    teller.tap();
+    expect([teller.phase, teller.shown]).toEqual(['waiting', 2]);
+  });
+  it('從中間開始，畫面和一路看過來相同', () => {
+    expect(tableau(script, 1)).toEqual({ picture: null, speaker: 'homura', cast: new Map([['chidori', { side: 'left', mood: 'angry' }], ['homura', { side: 'right', mood: 'sad' }]]) });
+    expect(tableau(script, 2)).toMatchObject({ picture: 'town', speaker: null });
+    expect(new Teller(script, false, 99).index).toBe(2);
+    expect(new Teller(script, false, Number.NaN).index).toBe(0);
+  });
+  it('一邊只站一個人', () => {
+    const crowd: Script = { ...script, sides: { chidori: 'left', yukino: 'left' }, lines: [{ who: 'chidori', text: '一' }, { who: 'yukino', text: '二' }] };
+    expect([...tableau(crowd, 1).cast.keys()]).toEqual(['yukino']);
+  });
+});
+
+describe('劇情圖', () => {
+  const views = [[844, 390, 1], [1280, 720, 1.5166], [667, 375, 1], [1024, 768, 1.2133], [932, 430, 1.1026]] as const;
+  it.each([...pictures.values()])('$id：每一層都有寫怎麼動，鏡頭一直在走但不會露出圖的邊緣', def => {
+    const layout: PictureLayout = JSON.parse(readFileSync(`src/assets/story/${def.id}/layout.json`, 'utf8'));
+    expect(def.layers.map(({ id }) => id).sort()).toEqual(layout.layers.map(({ id }) => id).sort());
+    for (const [width, height, unit] of views) {
+      const view = { width, height, unit, floor: height - 110 * unit }, at = (time: number) => shot(def, layout.size, view, time);
+      for (const time of [0, 3, 8, 30]) {
+        const { left, top, scale } = at(time);
+        expect(left).toBeGreaterThanOrEqual(0); expect(top).toBeGreaterThanOrEqual(0);
+        expect(left + width / scale).toBeLessThanOrEqual(layout.size[0] + .01); expect(top + height / scale).toBeLessThanOrEqual(layout.size[1] + .01);
+        // 沒畫完的下半身，切口一定在對話框（高 96）後面。
+        if (def.end) { const cut = (def.end - top) * scale; expect(cut).toBeGreaterThan(view.floor + 8); expect(cut).toBeLessThan(view.floor + 96 * unit); }
+      }
+      expect(at(6).scale).toBeGreaterThan(at(0).scale * 1.01);
+    }
+  });
+});
+
+describe('看過的紀錄', () => {
+  const book = () => { let save = newCampaign(), writes = 0; return { get save() { return save; }, get writes() { return writes; }, update(change: (now: typeof save) => { save: typeof save }) { writes++; const result = change(save); save = result.save; return { result, problem: null }; } }; };
+  it('記一次，重播不會再寫', () => {
+    const campaign = book();
+    expect(storySeen('before:crab', campaign as never)).toBe(false);
+    for (let i = 0; i < 3; i++) rememberStory('before:crab', campaign as never);
+    expect(campaign.save.story.filter(id => id === 'before:crab')).toHaveLength(1);
+    expect(campaign.writes).toBe(1);
+  });
+});
+
+it('每張立繪都有動作資料，每份動作資料都有立繪', () => {
+  expect(readdirSync('src/assets/portraits').sort()).toEqual([...people.keys()].sort());
+});

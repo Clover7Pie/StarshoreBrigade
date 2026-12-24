@@ -1,0 +1,110 @@
+// 序章劇情圖：把「完整的圖」和「拿掉主角的背景」相減，切成背景和前景，鏡頭移動時才有層次。
+// 用法：node art/story/pictures.mjs [圖…]　需要 ImageMagick。原始大圖不進版控。
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { bleedColor } from '../../scripts/art/lib/clean.mjs';
+import { blur1, clone, components, crop, load, magick, make, sample, saveWebp } from '../../scripts/art/lib/img.mjs';
+import { mask, shrink } from './shapes.mjs';
+
+const at = path => fileURLToPath(new URL(path, import.meta.url));
+const root = at('../../'), main = () => dirname(resolve(root, execFileSync('git', ['-C', root, 'rev-parse', '--git-common-dir']).toString().trim()));
+const source = process.env.STORY_SOURCE ?? join(main(), '.scratch/anime-overhaul/art-src/story/'), pad = 6;
+
+/** 背景的顏色：晴天是天藍、粉紫雲、海水；暴風雨是藍紫天空、青色的浪和白沫。 */
+const fair = (r, g, b) => b > r - 3 && r + g + b > 285, storm = (r, g, b) => b - r > 36 && g + b > 100 || Math.min(r, g, b) > 185 && b >= r;
+/** rough：主角大概的範圍；solid：一定是主角的地方，顏色像背景也不挖掉；melt：和背景融在一起的地方（倒影、浪花），直接用柔邊帶過。座標是原圖像素。 */
+const pictures = {
+  town: { use: '清晨的星岸港，巨蟹趴在外海替小鎮擋浪', layers: [
+    { id: 'crab', air: () => false, rough: [[680,390],[800,280],[900,270],[1010,330],[1010,240],[1040,170],[1100,90],[1200,90],[1400,50],[1480,60],[1580,190],[1580,400],[1640,520],[1630,545],[690,548]], melt: [[[690,520],[1640,520],[1640,600],[1560,720],[1300,770],[900,720],[700,640]]], soft: 14 }] },
+  rampage: { use: '暴風雨中失控的巨蟹封住航道', layers: [
+    { id: 'crab', air: storm, rough: [[280,340],[330,250],[430,212],[560,215],[650,250],[720,320],[790,320],[740,240],[650,215],[635,140],[690,80],[770,85],[790,130],[785,200],[800,260],[870,290],[930,220],[830,150],[850,130],[960,160],[1060,140],[1080,80],[1130,120],[1180,130],[1210,130],[1300,80],[1330,90],[1300,190],[1370,170],[1350,250],[1455,230],[1400,320],[1360,345],[1395,380],[1440,520],[1330,560],[1340,585],[640,585],[690,490],[560,520],[420,500],[310,390],[360,380]], 
+      solid: [[[590,270],[640,285],[700,330],[700,400],[600,400],[560,370],[570,330]], [[1180,215],[1225,150],[1300,98],[1285,160],[1280,250],[1200,250]], [[345,425],[370,432],[440,412],[520,400],[640,420],[650,470],[540,498],[430,485],[370,455]],
+        [[895,285],[940,235],[955,245],[940,270]], [[1040,240],[1100,195],[1150,185],[1145,240],[1080,255]], [[1290,230],[1355,180],[1330,240],[1290,260]], [[790,480],[960,495],[1010,440],[1100,400],[1330,420],[1400,470],[1400,520],[960,560],[800,520]]],
+      melt: [[[610,560],[690,505],[760,520],[960,540],[1100,470],[1300,440],[1440,500],[1420,590],[1200,632],[900,640],[680,640],[610,600]]], soft: 13 }] },
+  team: { use: '星岸破魔團成立：千鳥衝太快，焰華舉著劍在後面追', layers: [
+    { id: 'homura', air: fair, rough: [[120,290],[145,190],[165,150],[340,0],[370,0],[370,30],[272,165],[233,230],[224,240],[230,300],[245,335],[270,345],[262,310],[244,290],[246,262],[250,235],[290,205],[293,175],[335,145],[380,138],[470,170],[530,260],[528,345],[470,370],[530,400],[540,320],[580,300],[640,340],[635,385],[590,440],[540,510],[470,480],[455,540],[480,600],[500,650],[455,680],[460,776],[352,776],[335,702],[305,706],[270,776],[140,776],[140,720],[190,680],[175,610],[205,540],[235,500],[285,480],[304,470],[308,440],[300,408],[240,392],[180,360],[165,310]], 
+      solid: [[[222,158],[300,66],[330,38],[356,20],[332,68],[300,114],[252,165]]], sword: { from: [238,165], to: [360,17], wide: 26, length: 470 } },
+    { id: 'chidori', air: fair, rough: [[635,390],[640,360],[710,290],[705,260],[745,165],[830,155],[950,185],[1015,240],[990,170],[1060,85],[1200,65],[1290,120],[1325,240],[1310,300],[1360,260],[1480,220],[1600,178],[1615,200],[1560,280],[1420,340],[1245,420],[1205,455],[1165,550],[1140,560],[1128,640],[1098,680],[1150,735],[1150,776],[795,776],[840,760],[885,690],[840,684],[798,640],[798,600],[840,560],[850,530],[900,494],[935,492],[978,464],[960,452],[940,462],[905,472],[902,410],[960,386],[908,386],[870,420],[830,475],[798,480],[790,530],[765,548],[728,515],[727,495],[745,465],[758,440],[764,410],[790,380],[790,330],[720,380],[680,460],[650,450]],
+      solid: [[[775,425],[800,380],[880,330],[900,322],[950,318],[1000,296],[1030,290],[1060,310],[1110,350],[1110,420],[1050,500],[1000,480],[980,462],[1010,430],[1003,383],[905,381],[870,408],[815,458],[780,440]], [[1000,395],[960,402],[915,420],[911,452],[925,455],[950,440],[985,432],[1040,410],[1075,375],[1040,365]],
+        [[1228,330],[1300,300],[1350,280],[1368,266],[1455,234],[1482,278],[1390,328],[1290,372],[1232,402]], [[1140,540],[1152,545],[1185,480],[1195,445],[1150,500]], [[890,650],[960,590],[1110,640],[1080,680],[1126,732],[1132,775],[845,775],[900,690]]] }] },
+};
+
+/** 主角的遮罩：從範圍外面往內淹，淹得過去的是背景。和背景圖幾乎一樣、或顏色屬於背景（air）的都淹得過去，描邊會擋住。 */
+function subject(full, plate, { rough, air, solid = [], gone = 26, melt, soft = 12 }) {
+  const { w, h } = full, n = w * h, inside = mask(w, h, [rough], 0), off = new Float32Array(n), d = full.d, wet = new Uint8Array(n), todo = [];
+  for (let i = 0; i < n; i++) off[i] = Math.max(...[0, 1, 2].map(c => Math.abs(d[i * 4 + c] - plate.d[i * 4 + c])));
+  const calm = blur1(off, w, h, .8), sure = mask(w, h, solid, 0), open = i => !sure[i] && (calm[i] < gone || air(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]));
+  for (let i = 0; i < n; i++) if (!inside[i]) { wet[i] = 1; todo.push(i); }
+  while (todo.length) { const i = todo.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !wet[j] && open(j)) { wet[j] = 1; todo.push(j); } }
+  // 主角中間看得穿的洞（鉗子和身體之間、礁石的孔）：夠大又像背景才算。
+  const gap = make(w, h); for (let i = 0; i < n; i++) gap.d[i * 4 + 3] = !wet[i] && open(i) && air(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 255 : 0;
+  const holes = components(gap, 24, false), through = new Set(holes.list.filter(hole => hole.n > 260 && mean(holes.L, hole, off, w) < 40).map(({ id }) => id));
+  // 細碎的殘渣先收掉：只留往內收兩圈之後最大的一塊，再放回原本的大小。
+  const body = Float32Array.from(wet, (v, i) => v || through.has(holes.L[i]) ? 0 : 1), core = make(w, h), thin = blur1(body, w, h, 1.4);
+  for (let i = 0; i < n; i++) core.d[i * 4 + 3] = thin[i] > .8 ? 255 : 0;
+  const { list, L } = components(core, 24), main = blur1(Float32Array.from(L, id => id === list[0].id ? 1 : 0), w, h, 2.2), out = body.map((v, i) => main[i] > .03 ? v : 0), edge = blur1(out, w, h, .9);
+  // 往內收一點再柔化，外圈才不會帶到原本的背景。
+  for (let i = 0; i < n; i++) edge[i] = Math.max(0, Math.min(1, (edge[i] - .45) / .5));
+  if (melt) { const haze = mask(w, h, melt, soft); for (let i = 0; i < n; i++) edge[i] = Math.max(edge[i], haze[i]); }
+  return edge;
+}
+function mean(L, { id, x0, y0, x1, y1, n }, off, w) { let sum = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (L[y * w + x] === id) sum += off[y * w + x]; return sum / n; }
+
+/** 劍畫得太短：沿著劍身的方向拉長，寬度、護手和手都不動，劍尖伸出畫面外。 */
+function lengthen(im, { from: [gx, gy], to: [tx, ty], wide, length }) {
+  const real = Math.hypot(tx - gx, ty - gy), ux = (tx - gx) / real, uy = (ty - gy) / real, before = clone(im), o = [0, 0, 0, 0];
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) {
+    const dx = x - gx, dy = y - gy, s = dx * ux + dy * uy, t = -dx * uy + dy * ux;
+    if (s < 22 || Math.abs(t) > wide || s > length + 4) continue;
+    const back = 22 + (s - 22) * (real - 22) / (length - 22);
+    sample(before, gx + ux * back - uy * t, gy + uy * back + ux * t, o);
+    const p = (y * im.w + x) * 4, a = o[3];
+    for (let c = 0; c < 3; c++) im.d[p + c] = a ? o[c] * 255 / a : im.d[p + c];
+    im.d[p + 3] = a;
+  }
+}
+
+function build(id) {
+  const { use, layers } = pictures[id], full = load(`${source}${id}.png`), plate = load(`${source}${id}-plate.png`), { w, h } = full, cut = [];
+  for (const layer of layers) {
+    const m = subject(full, plate, layer), im = clone(full);
+    for (let i = 0; i < w * h; i++) im.d[i * 4 + 3] = Math.round(m[i] * 255);
+    if (layer.sword) lengthen(im, layer.sword);
+    bleedColor(im, 215, pad);
+    let [x0, y0, x1, y1] = [w, h, 0, 0];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (im.d[(y * w + x) * 4 + 3] > 2) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+    cut.push({ id: layer.id, box: [x0, y0, x1 - x0, y1 - y0], im: crop(im, x0, y0, x1 - x0, y1 - y0) });
+  }
+  // 排版：背景在上，前景依序排在下面。
+  let x = pad, y = h + pad, row = 0;
+  for (const layer of cut) { if (x + layer.im.w + pad > w) { x = pad; y += row + pad; row = 0; } layer.at = [x, y]; x += layer.im.w + pad; row = Math.max(row, layer.im.h); }
+  const H = Math.ceil((y + row + pad) / 4) * 4, sheet = make(w, H);
+  for (const { im, at: [ox, oy] } of [{ im: plate, at: [0, 0] }, ...cut]) for (let j = 0; j < im.h; j++) sheet.d.set(im.d.subarray(j * im.w * 4, (j + 1) * im.w * 4), ((oy + j) * w + ox) * 4);
+  const out = at(`../../src/assets/story/${id}/`), half = shrink(sheet, .75);
+  mkdirSync(out, { recursive: true });
+  saveWebp(out + 'full.webp', sheet, 84);
+  saveWebp(out + 'small.webp', half, 80);
+  writeFileSync(out + 'layout.json', JSON.stringify({ size: [w, h], sheet: [w, H], layers: cut.map(({ id: name, box, at: spot }) => ({ id: name, box, at: spot })) }) + '\n');
+  register('story/' + id, `劇情圖：${use}`, { w, h: H }, half, true, '本機 Codex 內建生圖，完整圖和背景圖相減後切成前後兩層（art/story/pictures.mjs）', out);
+  if (process.env.STORY_DEBUG) magick(['-size', `${w}x${H}`, '-depth', '8', 'rgba:-', '-background', '#30c040', '-flatten', `${process.env.STORY_DEBUG}/pic-${id}.png`], Buffer.from(sheet.d.buffer));
+  console.log(id, w, H);
+}
+function register(id, use, full, small, layout, method, out) {
+  writeFileSync(out + 'asset.json', JSON.stringify({ id, use, scene: 'story', kind: 'image',
+    files: { full: { file: 'full.webp', width: full.w, height: full.h }, small: { file: 'small.webp', width: small.w, height: small.h }, ...layout ? { layout: { file: 'layout.json' } } : {} },
+    source: { kind: 'original', method, record: 'art/story/README.md' }, license: { name: '專案自製', terms: '專案自行生成與加工，供本遊戲使用與散布' } }, null, 2) + '\n');
+}
+/** 醒來的巨蟹：用票 06 的定稿，戰後站在戰場遠處。 */
+function calm() {
+  const im = load(`${source}../bosses/crab/final/crab-calm.png`), out = at('../../src/assets/story/crab-calm/');
+  bleedColor(im, 215, pad); mkdirSync(out, { recursive: true });
+  const full = shrink(im, .66), small = shrink(im, .42);
+  saveWebp(out + 'full.webp', full, 86); saveWebp(out + 'small.webp', small, 84);
+  register('story/crab-calm', '戰後對話：恢復平靜的巨蟹', full, small, false, '票 06 的巨蟹定稿（失去核心後的平靜樣子），縮小後壓縮', out);
+}
+
+const wanted = process.argv.slice(2);
+for (const id of Object.keys(pictures)) if (!wanted.length || wanted.includes(id)) build(id);
+if (!wanted.length || wanted.includes('crab-calm')) calm();

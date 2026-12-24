@@ -35,5 +35,7 @@ export interface ScreenDef {
   /** 3D 場景與鏡位。和前一個畫面同場景時，鏡頭直接走過去，不重新載入。只有 `scene` 需要。 */
   readonly view?: { readonly set: string; readonly shot: string };
   readonly placeholder?: boolean;
+  /** 同一個畫面現在演的是哪一份內容。換了一份就離開再進場，例如一段劇情直接接下一段。 */
+  readonly subject?: unknown;
   open(context: ScreenContext): ScreenView | Promise<ScreenView>;
 }

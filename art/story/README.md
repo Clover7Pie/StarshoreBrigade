@@ -1,0 +1,37 @@
+# 序章劇情圖與半身立繪
+
+## 用圖紀錄
+
+2026-12-24，本機 Codex 內建生圖，共 6 張，作廢 0 張。
+
+| 圖 | 用途 | 秒數 | 提示詞 |
+|---|---|---|---|
+| town | 巨蟹替小鎮擋浪 | 81 | `prompts/town.txt` |
+| rampage | 核心失控，封住航道 | 75 | `prompts/rampage.txt` |
+| team | 千鳥先衝，焰華舉劍追 | 82 | `prompts/team.txt` |
+| town-plate | 拿掉巨蟹的背景 | 49 | `prompts/town-plate.txt` |
+| rampage-plate | 拿掉巨蟹的背景，順便修掉下方色帶 | 56 | `prompts/rampage-plate.txt` |
+| team-plate | 拿掉兩人的背景，順便修掉下方白線 | 74 | `prompts/team-plate.txt` |
+
+參考圖都是專案自己的定稿：角色定裝圖、巨蟹定稿、港口與暴風雨天空、劍。半身立繪和戰後的巨蟹沒有另外生圖，用的是票 05、06 的定稿。原始大圖放在 `.scratch/anime-overhaul/art-src/`，不進版控。
+
+## 重做素材
+
+需要 ImageMagick。
+
+```
+node art/story/portraits.mjs [chidori homura yukino yozuki]
+node art/story/pictures.mjs [town rampage team crab-calm]
+```
+
+- `portraits.mjs`：一個角色一張拼圖，含身體、六種表情的臉、每種表情的閉眼版，以及會自己晃的零件（千鳥的辮子、焰華的鎚子吊飾）。閉眼格的透明度記的是眼睛範圍，眨眼只換那一塊。臉部格子的邊緣和身體完全相同，換表情時瀏海不會跳。五官位置寫在 `portraits/<角色>.json`。
+- `pictures.mjs`：完整圖減背景圖，切成背景和前景，鏡頭移動時才有層次。
+
+## 加一段劇情
+
+1. 新增 `src/game/story/scripts/<代號>/index.ts`，格式照現有三段，不必改程式。
+2. 說話方式和不能用的詞在 `src/game/story/voices.ts`。
+3. 開發站開 `game.html?debug&story=<代號>&line=<第幾句>` 直接看那一句。
+4. 跑 `npx vitest run tests/unit/story`。
+
+新的劇情圖再加一份 `src/game/story/pictures/<代號>.ts`，寫鏡頭怎麼推、前景怎麼動。

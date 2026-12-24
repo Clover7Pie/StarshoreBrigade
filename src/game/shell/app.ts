@@ -8,7 +8,7 @@ import type { Device } from './device';
 import { Navigator } from './navigator';
 import type { ScreenContext, ScreenDef, ScreenView } from './types';
 
-interface Opened { def: ScreenDef; view: ScreenView; scope: ResourceScope; layer: Group; root: HTMLElement }
+interface Opened { def: ScreenDef; subject: unknown; view: ScreenView; scope: ResourceScope; layer: Group; root: HTMLElement }
 
 /** 標題之上是港口，其餘都從港口往上疊。 */
 export const rootScreen = 'title', homeScreen = 'port';
@@ -64,7 +64,7 @@ export class App {
   private async step(): Promise<boolean> {
     delete document.documentElement.dataset.screen;
     const path = this.nav.path, at = path.map(id => screens.get(id)!.kind).lastIndexOf('scene'), wanted = path.slice(at + 1);
-    const scene = screens.get(path[at]!)!, same = this.scene?.def === scene;
+    const scene = screens.get(path[at]!)!, same = this.scene?.def === scene && this.scene.subject === scene.subject;
     const keep = same ? this.panels.findIndex((panel, i) => panel.def.id !== wanted[i]) : 0;
     if (keep >= 0 && this.panels.length > keep) { this.close(this.panels.pop()!); this.focus(); return true; }
     if (!same) { await this.enter(scene); return true; }
@@ -106,7 +106,7 @@ export class App {
   }
 
   private async build(def: ScreenDef): Promise<Opened> {
-    const scope = this.stage.scope(), layer = this.stage.current ? this.stage.layer() : new Layer();
+    const { subject } = def, scope = this.stage.scope(), layer = this.stage.current ? this.stage.layer() : new Layer();
     const root = document.createElement('section');
     root.className = `screen ${def.kind}`;
     root.dataset.id = def.id;
@@ -119,7 +119,7 @@ export class App {
       const view = await def.open(context);
       root.append(view.el);
       this.ui.append(root);
-      return { def, view, scope, layer, root };
+      return { def, subject, view, scope, layer, root };
     } catch (error) { disposeTree(layer); scope.release(); throw error; }
   }
 

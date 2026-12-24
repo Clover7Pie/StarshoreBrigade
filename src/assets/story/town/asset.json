@@ -1,0 +1,30 @@
+{
+  "id": "story/town",
+  "use": "劇情圖：清晨的星岸港，巨蟹趴在外海替小鎮擋浪",
+  "scene": "story",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1672,
+      "height": 1688
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1256,
+      "height": 1268
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，完整圖和背景圖相減後切成前後兩層（art/story/pictures.mjs）",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}
