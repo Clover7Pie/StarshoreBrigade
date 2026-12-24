@@ -15,7 +15,8 @@ const names = (kind: string) => [...assets.keys()].filter(id => id.startsWith(ki
 
 /** 這位角色有哪些衣服。 */
 export const outfitsOf = (who: string) => names('characters').filter(id => id.startsWith(who + '-')).map(id => id.slice(who.length + 1));
-export const puppets = () => names('characters').filter(id => !id.includes('-'));
+/** 有會動小人的角色。只有一張暫代平面圖、還沒有衣服的不算。 */
+export const puppets = () => names('characters').filter(id => !id.includes('-') && outfitsOf(id).length > 0);
 const swordArt = (id: string) => (assets.get('swords/' + id) as { sword?: SwordArt } | undefined)?.sword;
 export const swordIds = () => names('swords').filter(swordArt);
 
