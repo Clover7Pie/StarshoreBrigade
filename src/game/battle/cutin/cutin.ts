@@ -70,7 +70,7 @@ export class Cutin {
     const held = {
       ...this.look, map: { value: map }, sheet: { value: vec(layout.sheet) }, canvas: { value: vec(layout.canvas) }, body: { value: new Vector4(...body) }, face: { value: new Vector4(...layout.face.box) }, faceAt: { value: new Vector4(...layout.face.at, layout.face.box[2], layout.face.box[3]) },
       hand: { value: new Vector4(...hand.box) }, handAt: { value: vec(hand.at) }, blade: { value: sword.map }, bladeSize: { value: vec(blade.size) }, at: { value: vec(hilt.at) }, dir: { value: vec(hilt.dir) }, far: { value: vec(hilt.far) }, span: { value: new Vector4(...hilt.map) }, slope: { value: new Vector4(...hilt.slope) },
-      flat_: { value: new Vector4(blade.grip[0], blade.grip[1], blade.edge, blade.axis) }, wide: { value: new Vector3(...hilt.wide) }, ease: { value: vec(hilt.ease) }, bend: { value: grip.bend }, burn: { value: sword.id === 'eclipse' ? 1 : 0 }, tipX: { value: blade.tip[0] }, tipT: { value: grip.tipT }, glow: { value: glow },
+      flat_: { value: new Vector4(blade.grip[0], blade.grip[1], blade.edge, blade.axis) }, wide: { value: new Vector3(...hilt.wide) }, ease: { value: vec(hilt.ease) }, bend: { value: hilt.bend }, burn: { value: sword.id === 'eclipse' ? 1 : 0 }, tipX: { value: blade.tip[0] }, tipT: { value: grip.tipT }, glow: { value: glow },
     };
     const defines = { STRIKE: cue.strike.toFixed(3), AGAIN: cue.again.toFixed(3) };
     this.figure.add(this.add(this.cloth(), figureVertex, figureFragment, held, defines), this.add(ribbon(hilt.map[3]), swordVertex, swordFragment, held));

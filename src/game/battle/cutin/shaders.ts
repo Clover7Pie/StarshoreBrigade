@@ -161,7 +161,7 @@ export const sceneFragment = `
 #ifdef SPARK
     // 帶電的劍：兩道細電纏著劍身跳
     vec2 coil = bolt(s, fist + ray * whole * .27 + across * girth * .7, tip - across * girth * .25, 6., .42) + bolt(s, fist + ray * whole * .3 - across * girth * .6, tip + across * girth * .3, 9., .42);
-    color += (hot * coil.x + glow * coil.y * .5) * charge * burst * .8;
+    color += (hot * coil.x * .85 + glow * coil.y * .22) * charge * burst * .8;
 #endif
     // 收尾：光沿著劍的軸線往外射，從劍尖漫開，不經過臉
     float lance = smoothstep(.1, .9, white); color += hot * exp(-abs(off) / (.03 + .12 * lance)) * smoothstep(-.05, .3, go) * lance * 1.6;

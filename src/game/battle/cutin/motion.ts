@@ -65,7 +65,7 @@ export function beatAt(who: Performer, t: number, aspect: number, calm = false):
   look[0] += Math.sin(t * 91) * shake; look[1] += Math.cos(t * 77) * shake * .6 - shake * .3;
   // 鏡頭再怎麼晃，圖的下緣都不能露出來。
   const lean = Math.abs(Math.sin(look[3]));
-  look[1] = Math.min(look[1], who.hold.floor + 1 - look[2] / 2 * Math.cos(look[3]) - lean * look[2] * aspect * .3);
+  look[1] = Math.min(look[1], who.hold.floor + 1 - look[2] / 2 * Math.cos(look[3]) - lean * look[2] * aspect * .5);
 
   const breath = Math.sin(t * 2.6), { draw, thrust } = who;
   let push = -draw * (.84 + .16 * smooth(t, .05, wake));
@@ -95,11 +95,12 @@ export function beatAt(who: Performer, t: number, aspect: number, calm = false):
 }
 
 // ── 劍的幾何 ──
-export interface Hilt { readonly at: Spot; readonly dir: Spot; readonly far: Spot; readonly map: readonly [number, number, number, number]; readonly slope: readonly [number, number, number, number]; readonly wide: readonly [number, number, number]; readonly ease: Spot }
+export interface Hilt { readonly at: Spot; readonly dir: Spot; readonly far: Spot; readonly map: readonly [number, number, number, number]; readonly slope: readonly [number, number, number, number]; readonly wide: readonly [number, number, number]; readonly ease: Spot; readonly bend: number }
 
 /** 把「手怎麼握」和「哪一把劍」合起來：軸上每一段對到劍圖的哪一段、放大多少。 */
 export function hiltOf(grip: Grip, blade: BladeLayout): Hilt {
-  const turn = Math.PI - grip.angle * Math.PI / 180, dir = [Math.cos(turn), Math.sin(turn)] as const, guard = blade.guard ?? grip.guardT, root = grip.toGuard + guard;
+  // 彎的劍，劍尖不在中心線上：整把轉一點，劍尖才會落在同一個地方、不跑出畫面；握柄則轉回來，留在手裡。
+  const lean = Math.atan((blade.tip[1] - blade.axis) * blade.wide[1] / grip.tipT), turn = Math.PI - grip.angle * Math.PI / 180 + lean, dir = [Math.cos(turn), Math.sin(turn)] as const, guard = blade.guard ?? grip.guardT, root = grip.toGuard + guard;
   return {
     at: grip.at, dir,
     // 軸線的消失點：手沿它放大，就是朝鏡頭刺。
@@ -107,7 +108,7 @@ export function hiltOf(grip: Grip, blade: BladeLayout): Hilt {
     map: [grip.toGuard, grip.toPommel, root, grip.persp],
     slope: [grip.pommelT / (blade.grip[0] - blade.pommel), (grip.toGuard + grip.toPommel) / (blade.grip[1] - blade.grip[0]), guard / (blade.edge - blade.grip[1]), (grip.tipT - root) / (blade.tip[0] - blade.edge)],
     wide: [grip.gripWidth / blade.thick, blade.wide[0], blade.wide[1]],
-    ease: blade.ease ?? [blade.edge - 30, blade.edge + 20],
+    ease: blade.ease ?? [blade.edge - 30, blade.edge + 20], bend: grip.bend - Math.tan(lean),
   };
 }
 
