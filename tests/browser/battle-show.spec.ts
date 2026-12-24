@@ -4,10 +4,10 @@ import type { BattleSession, Cue } from '../../src/game/battle/session';
 import { arrived, expect, stats, test } from './shell-site';
 
 // 這裡的時鐘由測試推進，一格就是一格，不受電腦快慢影響。
-interface Fighter { x: number; lift: number; down: boolean; busy: boolean; body: { player: { action: string } } }
+interface Fighter { x: number; lift: number; down: boolean; busy: boolean; body: { player: { action: string }; play(id: string, options?: object): void } }
 interface Show {
-  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { push: number; flash: number; still: number; boss: { player: { action: string; now: number } } }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
-  starshore: { stage: { onFrame(run: (ms: number) => void): () => void; calm: boolean; burst: { left: number } | null; camera: { position: { toArray(): number[] }; fov: number; view: { offsetX: number; offsetY: number } | null }; renderer: { render(): void }; hold(why: string): void; resume(why: string): void; standees: Set<unknown> }; rebuild(): Promise<unknown>; nav: { back(): void; open(id: string): void } };
+  battle: { session: BattleSession; seat: number; actors: { fighters: Fighter[]; foe: { flinch(ms: number): void; evolve(to: number, burst: () => void): void; push: number; flash: number; still: number; boss: { player: { action: string; now: number } } }; effects: { now: number; veil: { mesh: { visible: boolean } } } }; rehearse(change: object): void };
+  starshore: { stage: { onFrame(run: (ms: number) => void): () => void; calm: boolean; burst: { left: number } | null; camera: { position: { toArray(): number[] }; fov: number; view: { offsetX: number; offsetY: number } | null }; renderer: { render(): void }; hold(why: string): void; resume(why: string): void; standees: Set<unknown>; current: string | null }; rebuild(): Promise<unknown>; nav: { back(): void; open(id: string): void } };
   frames: Frame[]; log: string[];
 }
 interface Frame { rule: number; boss: number; health: number[]; hits: number; damage: number; combo: string; flash: number; push: number; crab: string; striking: boolean; action: string[]; x: number[]; loss: number; held: number; camera: string; veil: boolean; lit: boolean }
@@ -209,8 +209,10 @@ test('重試、離開、再進場，資源不會越用越多；第一次命中�
     battles.push({ textures, people });
     await view(page, w => w.starshore.nav.back());
     await page.waitForFunction(() => document.documentElement.dataset.screen !== 'battle');
-    await page.waitForTimeout(500);
-    outside.push(await count());
+    // 回到的場景要載完才量，連續兩秒不變才算數。
+    let last = '', same = 0, now = await count();
+    while (same < 4) { await page.waitForTimeout(500); now = await count(); const text = JSON.stringify(now); same = text === last ? same + 1 : 0; last = text; }
+    outside.push(now);
   }
   expect(battles[1]).toEqual(battles[0]); expect(battles[2]).toEqual(battles[0]);
   // 離開戰鬥之後，這一場用過的東西全部還回去。
@@ -265,4 +267,69 @@ test('四人同時出招：場上的字互不重疊，也不壓到「下一招�
   expect(words).toEqual([]);
   // 三位隊友都寫過字，而且真的有同時出現的時候。
   expect(seats).toBe(3); expect(most).toBeGreaterThanOrEqual(2);
+});
+
+/** 全部交給電腦打，記下每位隊員和首領換了哪些動作、在哪個規則時刻，直到第 waves 波結算完。 */
+const settled = async (page: Page, site: string, query: string, waves: number) => {
+  await open(page, site, query);
+  await view(page, w => {
+    const { session, actors: { fighters, foe } } = w.battle, { battle } = session, log: unknown[] = [];
+    Object.assign(w, { acts: log, ends: 0 });
+    fighters.forEach(({ body }, seat) => { const { play } = body; body.play = (id, options) => { log.push({ seat, id, at: battle.time }); play.call(body, id, options); }; });
+    const { flinch } = foe; foe.flinch = ms => { log.push({ seat: -1, id: 'flinch', at: battle.time }); flinch.call(foe, ms); };
+    const { evolve } = foe; foe.evolve = (to, burst) => { log.push({ seat: -1, id: 'evolve', at: battle.time }); evolve.call(foe, to, burst); };
+    session.on((cue: Cue) => { if (cue.kind === 'end') (w as unknown as { ends: number }).ends++; });
+    const steps: string[] = [];
+    session.on((cue: Cue) => { if (cue.kind === 'step' && cue.entry.type === 'settle') steps.push(cue.step.kind); });
+    w.starshore.stage.onFrame(() => {
+      // 每一步生效的那一格，大家各在做什麼、首領的招揮到第幾毫秒。
+      const { swing, act } = foe as unknown as { swing: { past: number } | null; act: { id: string; past: number } | null };
+      for (const step of steps.splice(0)) log.push({ step, at: battle.time, action: fighters.map(({ body }) => body.player.action), crab: foe.boss?.player.action, past: swing?.past ?? (act?.id === 'strike' ? act.past : null), push: foe.push });
+    });
+    session.command({ kind: 'delegate', seat: 0 });
+    const next = () => { for (const kind of ['keep-aid', 'next'] as const) if (battle.refusal({ kind }) === null && (kind !== 'next' || session.shown.phase === 'end')) session.command({ kind }); };
+    w.starshore.stage.onFrame(next);
+  });
+  for (let i = 0; i < 60 && await view(page, w => (w as unknown as { ends: number }).ends) < waves; i++) await walk(page, 500);
+  await walk(page, 800);
+  return view(page, w => (w as unknown as { acts: Act[] }).acts);
+};
+interface Act { seat?: number; id?: string; at: number; step?: string; action: string[]; crab?: string; past: number | null; push: number }
+
+test('先反擊再合力攻擊：同一位兩刀都揮得到，最後架住；首領剛好在扣血時打中', async ({ page, site }) => {
+  // 種子 1 的第一波：冰晶反擊、合力攻擊、扣血接在一起，四個人都守住。
+  const acts = await settled(page, site, 'thunder&seed=1', 1), at = (step: string) => acts.find(act => act.step === step)!, from = at('gather').at, to = at('loss').at;
+  expect(at('counter').action[2]).toBe('slash');
+  expect(at('team-hit').action).toEqual(['slash', 'slash', 'slash', 'slash']);
+  expect(at('loss').action).toEqual(['guard', 'guard', 'guard', 'guard']);
+  const plays = [0, 1, 2, 3].map(seat => acts.filter(act => act.seat === seat && act.at >= from && act.at <= to && ['slash', 'guard'].includes(act.id!)).map(({ id }) => id));
+  expect(plays).toEqual([['slash', 'guard'], ['slash', 'guard'], ['slash', 'slash', 'guard'], ['slash', 'guard']]);
+  // 前面排了兩段攻擊，首領要等一下才蓄力，不會提早揮完。
+  expect(Math.abs(at('loss').past! - 640)).toBeLessThanOrEqual(17);
+});
+
+test('首領出招時被反擊打中：會被推開，但是照樣揮下來，換階接著演', async ({ page, site }) => {
+  // 種子 4 的第二波：反擊之後扣血，接著換階。
+  const acts = await settled(page, site, 'crab&seed=4', 2), [counter, loss] = ['counter', 'loss'].map(step => acts.filter(act => act.step === step)[1]!) as [Act, Act];
+  expect(counter.crab).not.toMatch(/hurt|idle/); expect(loss.crab).toBe(counter.crab);
+  expect(counter.push).toBeGreaterThan(.02);
+  expect(acts.filter(({ id, at }) => id === 'flinch' && at >= counter.at && at <= loss.at)).toEqual([]);
+  expect(counter.past).toBeGreaterThan(0); expect(loss.past! - counter.past!).toBeCloseTo(loss.at - counter.at, 0);
+  // 招式收完就換階，不必等到下一波。
+  const change = acts.find(({ id, at }) => id === 'evolve' && at >= loss.at);
+  expect(change).toBeDefined(); expect(change!.at - loss.at).toBeLessThan(1200);
+});
+
+test('進場時有素材沒載到：先載好的首領不會留在舞台上', async ({ page, site }, info) => {
+  test.skip(!mouse(info), '和螢幕大小無關，跑一次就好');
+  // 場景載好之後才要的圖是隊員的：過一會兒才失敗，這時首領已經載完。
+  await page.route(/\.webp$/, async route => {
+    if (await view(page, w => w.starshore?.stage.current) !== 'reef') return route.continue();
+    await new Promise(done => setTimeout(done, 2500)); await route.abort();
+  });
+  await page.goto(`${site}&battle=thunder&seed=1`);
+  await expect(page.getByRole('button', { name: '再試一次' })).toBeVisible({ timeout: 30_000 });
+  expect(await view(page, w => w.starshore.stage.standees.size)).toBe(0);
+  // 這裡的失敗是故意的。
+  noise = noise.filter(text => !/ERR_FAILED|^Event$/.test(text));
 });
