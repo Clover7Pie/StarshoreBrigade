@@ -1,0 +1,27 @@
+{
+  "id": "scenes/harbor-town",
+  "use": "星岸港的建築、船與小物件圖集",
+  "scene": "title",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 2048,
+      "height": 2528
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1280,
+      "height": 1580
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，清掉髒點、排成圖集後壓縮",
+    "record": "art/scenes/harbor/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

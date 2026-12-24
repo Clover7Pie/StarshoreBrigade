@@ -1,92 +1,116 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, type Mesh, Mesh as Shape, type PerspectiveCamera, Scene, ShaderMaterial } from 'three';
+import { BoxGeometry, Color, CylinderGeometry, Group, type Material, MathUtils, Mesh, type Object3D, type PerspectiveCamera, Scene, type ShaderMaterial, Vector4 } from 'three';
+import { Air } from '../../air';
+import { Dial } from '../../dial';
+import { InkKit } from '../../ink';
+import type { Level } from '../../quality';
 import type { StageSetDef } from '../../types';
-import { castShade, ground } from './ground';
-import { pennant, quay, ship, surroundings } from './props';
+import { farShore, townCards } from './cards';
+import { castShade, ground, type Print } from './ground';
+import { buildingIds, buildings, type Card, edge, lights, props, ship, shore, spotOn, terrace } from './layout';
+import { gulls, halos, pages, petals, rain, smoke, sparks } from './life';
+import { pointed } from './live';
+import { type Mood, moods, shine } from './moods';
+import { pennant, railing, surroundings } from './props';
 import { sea } from './sea';
 import { sky } from './sky';
 
-// 臨時的星岸港：標題和空港口共用。露台在後（z 大）、廣場在中、海在前（z 小），公尺為單位。
-// 換上正式背景時：天空換 `title/sky` 那份素材；建築和岸上物件換 `props.ts` 的 quay()；鏡位維持不動，標題就不用改。
-const shore = -14, edge = 12.5, terrace = 3.2;
+// 星岸港：標題和港口共用。露台在後（z 大）、廣場在中、海在前（z 小），公尺為單位。
+// 東西擺在哪寫在 layout.ts，天色寫在 moods.ts，做法寫在 art/scenes/harbor/README.md。
+// 標題站在露台上看，港口站在廣場上看，走進建築時鏡頭推到那一棟前面。
 
 export default {
-  assets: ['title/sky'],
+  assets: ['title/sky', 'scenes/reef-sky-storm', 'scenes/harbor-town', 'scenes/harbor-shore'],
   async load(scope) {
-    const scene = new Scene(), backdrop = sky(await scope.texture('title/sky')), water = sea(shore), floor = ground(shore, edge, terrace);
-    scope.own(floor.shade);
-    const props = quay(shore), boat = ship(), far = surroundings(edge, terrace, shore);
-    boat.position.set(12.4, -1.1, -21.5);
-    boat.rotation.y = -.16;
-    const flags: Mesh[] = [];
-    const flag = (parent: typeof boat | Scene, color: string, at: readonly [number, number, number], long: number, tall: number) => {
-      const mesh = pennant(color, long, tall);
-      mesh.position.set(...at);
-      parent.add(mesh);
-      flags.push(mesh);
+    const [fair, dark, town, coast] = await Promise.all(this.assets.map(id => scope.texture(id)));
+    const scene = new Scene(), air = new Air(), { uniforms } = air, mood = new Dial<Mood>(moods[0]!), hot = new Vector4(), wander = { value: 0 };
+    // 天色裡的每個數值都是同名的 uniform，所有材質共用同一份；光和空氣那份優先。
+    const tones = Object.fromEntries(Object.entries(moods[0]!).map(([key, value]) => [key, { value: typeof value === 'number' ? value : new Color() }])) as { [K in keyof Mood]: { value: Mood[K] } };
+    const look: ShaderMaterial['uniforms'] = { ...tones as unknown as ShaderMaterial['uniforms'], ...uniforms, shadow: tones.shadow, wander, hot: { value: hot } };
+    const paint = () => {
+      for (const [key, tone] of Object.entries(tones)) { const value = mood.now[key as keyof Mood]!; if (typeof value === 'number') tone.value = value as never; else (tone.value as Color).copy(value as Color); }
+      shine(air, mood.now);
     };
-    flag(boat, '#1fb8a5', [1.95, 9.3, 0], 1.9, .7);
-    flag(boat, '#f0591c', [-2.35, 8.3, 0], 1.6, .55);
-    for (const [x, z] of [[-5.3, -2.2], [5.3, -2.2], [-8.2, -9.6], [8.6, -9.6]] as const) flag(scene, x < 0 ? '#3f6fe0' : '#ffb21f', [x + .06, 2.62, z], 1, .5);
-    const motes = petals();
-    scene.add(backdrop, water, floor.group, props, boat, far, motes);
+    paint();
+    /** 立體的小東西也吃同一份天色。 */
+    const tint = <T extends Object3D>(root: T): T => {
+      root.traverse(node => {
+        const material = (node as Mesh).material as ShaderMaterial | undefined;
+        if (!material?.uniforms) return;
+        material.uniforms.land = tones.land; material.uniforms.haze = uniforms.haze;
+        material.fragmentShader = material.fragmentShader.replace('uniform vec3 ', 'uniform vec3 land, ').replace('gl_FragColor = vec4(airy(', 'gl_FragColor = vec4(airy(land * ');
+      });
+      return root;
+    };
+
+    const heaven = sky(fair!, dark!, look), floor = ground(shore, edge, terrace, look), rails = tint(railing(shore)), cards = townCards(town!, look, [...Object.values(buildings), ...props]);
+    scope.own(floor.shade);
+    const casters = new Group().add(rails, cards), boat = new Group().add(townCards(town!, look, [{ ...ship, x: 0, z: 0, y: 0 }]));
+    boat.position.set(ship.x, ship.y!, ship.z);
+    const flags: Mesh[] = [];
+    const flag = (parent: Object3D, color: string, [x, y, z]: readonly [number, number, number], long: number, tall: number) => {
+      const mesh = tint(pennant(color, long, tall));
+      mesh.position.set(x, y - tall * .5, z + .03);
+      parent.add(mesh); flags.push(mesh);
+    };
+    const mast = (across: number, up: number) => spotOn({ ...ship, x: 0, z: 0, y: 0 } as Card, across, up);
+    flag(scene, '#f0591c', spotOn(buildings.guild, .206, .975), 1.7, .72);
+    flag(boat, '#1fb8a5', mast(.385, .985), 2.4, .9); flag(boat, '#ffb21f', mast(.678, .85), 1.9, .75);
+    // 吊臂上吊著的木箱
+    const hook = new Group(), rope = 2.1;
+    hook.add(tint(new InkKit().add(new CylinderGeometry(.03, .03, rope, 6), '#d9b98a', { at: [0, -rope / 2, 0] }).add(new BoxGeometry(.8, .62, .6), '#b9763f', { at: [0, -rope - .34, 0], turn: [0, .3, 0] })
+      .add(new BoxGeometry(.86, .1, .66), '#d99a5c', { at: [0, -rope - .08, 0], turn: [0, .3, 0] }).add(new BoxGeometry(.86, .1, .66), '#d99a5c', { at: [0, -rope - .6, 0], turn: [0, .3, 0] }).build()));
+    hook.position.set(...spotOn(buildings.dock, .19, .80));
+    const drops = rain(look);
+    scene.add(heaven, sea(shore, look), farShore(coast!, look, [{ from: 0, to: .632, x: -86, z: -150, scale: 134 }, { from: .632, to: 1, x: 24, z: -150, scale: 134 }]), floor.group, casters, boat, hook, tint(surroundings(edge, terrace)),
+      halos(lights, look), smoke(look), sparks(look), pages(look), gulls(look), petals(look), drops);
+
+    const prints: Print[] = [...Object.values(buildings), ...props].filter(({ id }) => id !== 'dock').map(({ x, z, wide, id }) => ({ x, z: z + .1, wide: wide * (id ? 1.04 : 1.1), deep: id ? .75 : .4, kind: 'foot' }));
+    for (const { on, size, at } of lights) if (on !== ship && on.id !== 'dock') prints.push({ x: spotOn(on, ...at)[0], z: on.z + 1.2, wide: size * 3.2, deep: size * 1.3, kind: 'light' });
+    const lit = Object.fromEntries(buildingIds.map(id => [id, 0])) as Record<typeof buildingIds[number], number>;
+    let calm = false;
     return {
-      scene,
+      scene, air, sway: .05,
+      room: { side: 1.2, up: .4, down: .3, near: 2.5 },
       shots: {
         title: { at: [.28, 4.35, 17], look: [.28, 10.6, -83], fov: 36 },
-        port: { at: [0, 2.85, 7.6], look: [0, -.2, -92], fov: 36 },
+        port: { at: [0, 1.8, 7.7], look: [0, -5.3, -92.3], fov: 36 },
+        guild: { at: [-6.9, 1.9, -2.2], look: [-9.1, 3.1, -13.5], fov: 36 },
+        forge: { at: [-3.2, 1.6, -7.4], look: [-3.75, 2.1, -16], fov: 36 },
+        codex: { at: [4.5, 1.9, -5.4], look: [5.9, 3, -15.4], fov: 36 },
+        dock: { at: [8.8, 2.1, -6.4], look: [12.6, 3.1, -18], fov: 36 },
       },
       walks: {
-        'title>port': { seconds: 3.6, step: .045, via: [
+        'title>port': { seconds: 3.4, step: .045, via: [
           { at: [-.62, 4.42, 14.9], look: [-1.5, 6.4, -85], fov: 37 },
-          { at: [-.35, 4.35, 12.2], look: [0, -2, -87], fov: 38 },
-          { at: [0, 3.45, 10], look: [0, -2.6, -90], fov: 37 },
+          { at: [-.35, 4.3, 12.4], look: [0, -3, -87], fov: 38 },
+          { at: [0, 2.9, 9.9], look: [0, -5.5, -90], fov: 37 },
         ] },
         'port>title': { seconds: 2.2, via: [
-          { at: [0, 4.1, 11], look: [-.4, 1, -90], fov: 37 },
+          { at: [0, 3.7, 11], look: [-.4, 0, -90], fov: 37 },
           { at: [-.5, 4.42, 14.2], look: [-.6, 7, -85], fov: 37 },
         ] },
+        ...Object.fromEntries(buildingIds.flatMap(id => [['port>' + id, { seconds: 1.15 }], [id + '>port', { seconds: .95 }]])),
       },
-      enter: renderer => castShade(renderer, floor.shade, props),
-      update(time: number, _delta: number, camera: PerspectiveCamera) {
-        backdrop.position.copy(camera.position);
-        for (const mesh of [backdrop, water, motes, ...flags]) (mesh.material as ShaderMaterial).uniforms.time!.value = time;
-        floor.time.value = time;
-        boat.position.y = -1.1 + .06 * Math.sin(time * .9);
-        boat.rotation.z = .012 * Math.sin(time * .7);
+      enter: renderer => castShade(renderer, floor.shade, casters, prints),
+      update(time: number, delta: number, camera: PerspectiveCamera) {
+        uniforms.time.value = time;
+        mood.step(delta); paint();
+        wander.value += delta * mood.now.drift;
+        heaven.position.copy(camera.position);
+        for (const mesh of flags) (mesh.material as Material as ShaderMaterial).uniforms.time!.value = time;
+        const { wind } = mood.now;
+        boat.position.y = ship.y! + .16 * wind * Math.sin(time * .9);
+        boat.rotation.z = .017 * wind * Math.sin(time * .7);
+        hook.rotation.z = .075 * wind * Math.sin(time * 1.25);
+        buildingIds.forEach((id, i) => { lit[id] += ((pointed.at === id ? 1 : 0) - lit[id]) * Math.min(1, delta * 12); hot.setComponent(i, lit[id]); });
       },
+      /** 天色：0 晴朗、1 黃昏、2 陰天、3 黑日、4 放晴。 */
+      phase(form: number, seconds: number) { mood.turn(moods[MathUtils.clamp(Math.round(form), 0, moods.length - 1)]!, seconds); },
+      tune(level: Level, still: boolean) {
+        calm = still;
+        drops.geometry.setDrawRange(0, { high: Infinity, mid: 900, low: 480 }[level]);
+      },
+      leave() { pointed.at = null; void calm; },
     };
   },
 } satisfies StageSetDef;
-
-/** 隨海風飄過的花瓣，只有幾十片，讓畫面前後有深度。 */
-function petals(): Shape<BufferGeometry, ShaderMaterial> {
-  const n = 46, at: number[] = [], seed: number[] = [], corner: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = [Math.random(), Math.random(), Math.random(), Math.random()];
-    for (const [x, y] of [[0, -1], [.62, 0], [0, 1], [0, -1], [0, 1], [-.62, 0]]) { at.push(0, 0, 0); seed.push(...s); corner.push(x!, y!); }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
-  geometry.setAttribute('seed', new BufferAttribute(new Float32Array(seed), 4));
-  geometry.setAttribute('corner', new BufferAttribute(new Float32Array(corner), 2));
-  const mesh = new Shape(geometry, new ShaderMaterial({
-    uniforms: { time: { value: 0 }, white: { value: new Color('#ffffff') }, rose: { value: new Color('#ffc4d6') } },
-    vertexShader: `
-      attribute vec4 seed; attribute vec2 corner; uniform float time; varying float vTone;
-      void main() {
-        // 以鏡頭為中心的一個盒子裡循環，走到哪都有
-        vec3 box = vec3(14., 6., 16.), p = seed.xyz * box + vec3(time * (.55 + seed.w * .5), -time * (.16 + .2 * seed.y), time * .1);
-        p.y += .25 * sin(time * 1.3 + seed.w * 30.);
-        p = mod(p - cameraPosition, box) - box * .5 + cameraPosition; p.z -= 9.;
-        float a = time * (1.2 + seed.w) + seed.x * 9.; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (corner * vec2(.35 + .65 * abs(sin(a * .8)), 1.));
-        vec4 view = viewMatrix * vec4(p, 1.); view.xy += q * (.028 + .03 * seed.z); vTone = seed.y;
-        gl_Position = projectionMatrix * view;
-      }`,
-    fragmentShader: `uniform vec3 white, rose; varying float vTone; void main() { gl_FragColor = vec4(mix(rose, white, step(.4, vTone)), 1.);
-      #include <colorspace_fragment>
-    }`,
-    side: DoubleSide,
-  }));
-  mesh.frustumCulled = false;
-  return mesh;
-}
