@@ -174,6 +174,8 @@ for (const p of order) {
   if (!B.extend?.[p.id]) wipe();
   if (p.id !== 'body' && !B.skip?.includes(p.id)) trim(im);
   for (const s of B.sockets?.[p.id] ?? []) socket(im, s);
+  // 夾在接縫裡的亮邊塗成描邊的顏色
+  for (const poly of B.blot?.[p.id] ?? []) { const m = polyMask([W, H], poly, { feather: .8 }); for (let i = 0; i < N; i++) if (m[i] > 0 && im.d[i * 4] + im.d[i * 4 + 1] + im.d[i * 4 + 2] > 230) paint(im, i, ink, m[i]); }
   if (B.flats?.[p.id]) shade(im, B.flats[p.id]);
   if (B.extend?.[p.id]) { wipe(); extend(im, B.extend[p.id]); }
 }

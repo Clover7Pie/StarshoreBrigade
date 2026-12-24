@@ -19,8 +19,9 @@ export function bossProblems(files, { boss: B, parts: P, stages: S }, exists = (
     need('parts', p.parent === null || ids.has(p.parent), `「${p.id}」接在不存在的零件「${p.parent}」`);
     picture(`${B.folder}/${B.parts}/${p.id}.png`, `零件「${p.name ?? p.id}」`);
   }
-  for (const k of ['sockets', 'flats', 'extend']) for (const id of Object.keys(B[k] ?? {})) need('boss', ids.has(id), `${k} 的「${id}」不是零件`);
+  for (const k of ['sockets', 'flats', 'extend', 'erase', 'blot']) for (const id of Object.keys(B[k] ?? {})) need('boss', ids.has(id), `${k} 的「${id}」不是零件`);
   for (const [id, poly] of Object.entries(B.extend ?? {})) need('boss', line(poly), `extend「${id}」要有至少 3 個點`);
+  for (const k of ['erase', 'blot']) for (const [id, polys] of Object.entries(B[k] ?? {})) need('boss', Array.isArray(polys) && polys.every(line), `${k}「${id}」是一組範圍，每個範圍要有至少 3 個點`);
   for (const c of B.covers ?? []) need('boss', ids.has(c.from) && ids.has(c.above) && line(c.poly), `covers「${c.id}」要有 from、above（零件代號）和至少 3 個點`);
   for (const [id, q] of Object.entries(B.pieces ?? {})) need('boss', B.sheets?.[q.sheet] && numbers(q.box, 4), `附加零件「${id}」要有 sheet 和 box`);
   need('stages', S.stages?.length === 4, `要有四個階段，現在是 ${S.stages?.length ?? 0} 個`);
