@@ -7,6 +7,9 @@ export { audioCredits } from './library';
 export type { MusicName, SoundName } from './names';
 export type { AudioSettings } from './settings';
 
+// 單元測試沒有網頁，只是載入這個檔案不能出錯。
+const web = typeof document !== 'undefined';
+
 /** 整個遊戲共用一套。匯入時就開始聽玩家的第一次操作。 */
 export const audio = createAudio({
   clips,
@@ -17,7 +20,7 @@ export const audio = createAudio({
     return response.arrayBuffer();
   },
   disk: () => localStorage,
-  input: window,
-  page: document,
+  input: web ? window : new EventTarget(),
+  page: web ? document : Object.assign(new EventTarget(), { visibilityState: 'hidden' }),
   later: (run, ms) => { setTimeout(run, ms); },
 });
