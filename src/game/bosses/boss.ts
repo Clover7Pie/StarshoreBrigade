@@ -90,6 +90,8 @@ export class Boss {
   /** 下場，之後還可以再 `join()`。 */
   leave() { if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
 
+  /** 回到待機的第 0 秒，海水也從頭算；階段不變。之後給同樣的時間會得到同樣的畫面。 */
+  reset() { this.player.reset(); this.time = 0; }
   play(id: string, options?: BossPlay) { this.player.play(id, options); }
   /** 往前推進幾毫秒並更新畫面。倍速就乘上倍數，停頓就不要呼叫。 */
   advance(ms: number) {

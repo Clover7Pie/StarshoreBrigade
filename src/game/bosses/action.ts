@@ -17,6 +17,7 @@ export class Motion {
     const { channels, limbs } = skeleton, wrong = (what: string) => Error(`動作 ${id}：${what}`);
     // 只借時間規則，數值自己讀。
     const { name, seconds, loop, next, moments, holds } = spec;
+    for (const [t, moment] of moments ?? []) if (!(t >= 0 && t <= seconds)) throw wrong(`事件 ${moment} 的時間 ${t} 超出動作長度`);
     this.clock_ = new Clock(id, { name, seconds, loop, next, moments, holds, keys: {} });
     this.tracks = Object.entries(spec.keys).map(([name, keys]) => {
       const slot = channels.get(name);

@@ -33,8 +33,9 @@ export class Lag {
 
   private angle({ frames }: BossPosture, bone: number) { return bone < 0 ? 0 : Math.atan2(frames[bone * 6 + 1]!, frames[bone * 6]!) / rad; }
   private still(posture: BossPosture) {
-    const state = new Float64Array(this.hung.length * 8);
-    this.hung.forEach(({ bone, parent }, i) => { const [x, y] = posture.at(this.skeleton.bones[bone]!.id); state.set([0, 0, 0, 0, 0, x, y, this.angle(posture, parent)], i * 8); });
+    // 高度要和 `next()` 一樣扣掉 lift，否則在空中重設時，下一步會算出很大的假速度。
+    const state = new Float64Array(this.hung.length * 8), lift = posture.value('lift');
+    this.hung.forEach(({ bone, parent }, i) => { const [x, y] = posture.at(this.skeleton.bones[bone]!.id); state.set([0, 0, 0, 0, 0, x, y - lift, this.angle(posture, parent)], i * 8); });
     return state;
   }
   private next(posture: BossPosture, span: number) {

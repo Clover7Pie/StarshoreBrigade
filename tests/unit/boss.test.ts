@@ -61,6 +61,9 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, make }) => {
       heard.forEach(([, at], i) => expect(at / ms).toBeCloseTo(plain.heard[i]![1] / plain.total, 9));
     }
   });
+  it('長度給 0 就是立刻播完，不是用自然速度', () => {
+    for (const [action] of once) { const player = make(); player.play(action, { ms: 0 }); expect(player.length, action).toBeLessThanOrEqual(1); }
+  });
   it('循環動作每一圈都接得起來', () => {
     for (const [action, spec] of moves.filter(([, { loop }]) => loop)) {
       const motion = new Motion(action, spec, skeleton), from = skeleton.solve(motion.sample(0)), to = skeleton.solve(motion.sample(spec.seconds - 1e-6));
@@ -186,6 +189,13 @@ describe('巨蟹的重量', () => {
     expect(apart(player.posture().spots(), start.spots())).toBeLessThan(.001);
     expect(player.posture().at('coral-a', [757, 100])[0]).toBeCloseTo(start.at('coral-a', [757, 100])[0], 6);
   });
+  it('從天上掉下來時，礁石和珊瑚不會在半空中亂甩', () => {
+    const player = crab.make(), tilt = (id: string) => { const p = player.posture(), [ax, ay] = p.at(id, [0, 0]), [bx, by] = p.at(id, [100, 0]); return Math.atan2(by - ay, bx - ax) * 180 / Math.PI; };
+    player.play('enter');
+    let most = 0;
+    for (let t = 0; t < 200; t += 5) { player.to(t); most = Math.max(most, Math.abs(tilt('coral-a') - tilt('body'))); }
+    expect(most).toBeLessThan(1.5);
+  });
   it('落地時身體往下壓，之後才撐起來', () => {
     const land = crab.def.actions.enter!.moments!.find(([, name]) => name === 'land')![0] * 1000;
     expect(height('enter', land + 180, 'core')[1] - height('enter', land, 'core')[1]).toBeGreaterThan(60);
@@ -208,6 +218,7 @@ describe('寫錯會講清楚', () => {
     ['數值名稱', { keys: { 'big-clow.r': [[0, 0]] } }, /沒有「big-clow\.r」/],
     ['時間倒退', { keys: { 'body.r': [[0, 0], [.5, 1], [.4, 2]] } }, /沒有遞增/],
     ['超出長度', { keys: { 'body.r': [[0, 0], [1.5, 1]] } }, /超出動作長度/],
+    ['事件超出長度', { moments: [[1.5, 'hit']] }, /事件 hit .*超出動作長度/],
     ['踩著地橫移', { keys: { 'near-1.x': [[0, 0], [.5, 40]] } }, /near-1 .*踩著地/],
   ])('%s', (_, spec, reason) => expect(act(spec)).toThrow(reason));
   it('抬著腳移動就可以', () => expect(act({ keys: { 'near-1.x': [[0, 0], [.5, 40]], 'near-1.y': [[0, 0], [.25, -30], [.5, 0]] } })).not.toThrow());
@@ -220,9 +231,9 @@ describe('寫錯會講清楚', () => {
   it('對位資料缺東西時逐條列出', () => {
     const files = { boss: 'boss.json', parts: 'parts.json', stages: 'stages.json' }, data = () => ({ boss: json('art/bosses/crab/boss.json'), parts: json('art/bosses/crab/parts.json'), stages: json('art/bosses/crab/stages.json') });
     const bad = data();
-    delete bad.parts.parts[3].pivot; bad.stages.stages[1].behind[1].p = 'spike9'; bad.boss.extend.nothing = [[0, 0], [1, 1], [2, 2]];
+    delete bad.parts.parts[3].pivot; delete bad.boss.covers[0].feather; bad.stages.stages[1].behind[1].p = 'spike9'; bad.boss.extend.nothing = [[0, 0], [1, 1], [2, 2]];
     const list = bossProblems(files, bad).join('\n');
-    expect(list).toMatch(/small-palm.*pivot/); expect(list).toMatch(/第 2 階.*spike9/); expect(list).toMatch(/nothing.*不是零件/);
+    expect(list).toMatch(/small-palm.*pivot/); expect(list).toMatch(/第 2 階.*spike9/); expect(list).toMatch(/nothing.*不是零件/); expect(list).toMatch(/shell-front.*feather/);
     expect(bossProblems(files, data(), (path: string) => !path.endsWith('body.png'))).toEqual([expect.stringMatching(/身體.*body\.png/)]);
   });
 });

@@ -39,12 +39,19 @@ test('四個階段畫的零件都不同；同一格每次都一樣', async ({ pa
     const w = window as any;
     w.boss.change('form', String(form)); w.boss.seek(500);
     const spots = w.boss.boss.root.children[0].geometry.attributes, shown = [...spots.cover.array as Float32Array].filter(k => k > 0).length;
-    return { shown, at: JSON.stringify([...spots.position.array.slice(0, 300)].map((v: number) => Math.round(v))) };
+    return { shown, at: JSON.stringify([...spots.position.array as Float32Array].filter((_, i) => spots.cover.array[Math.floor(i / 3)] > 0).map(v => Math.round(v * 10))) };
   }, form);
   const all = [];
   for (const form of [0, 1, 2, 3]) all.push(await picture(form));
   expect(new Set(all.map(({ shown }) => shown)).size).toBe(4);
   expect(await picture(2)).toEqual(all[2]);
+});
+
+test('網址的階段亂填也打得開', async ({ page, site }) => {
+  await open(page, site, '&form=1.5&t=0');
+  await expect(page.locator('.boss-viewer [data-kind=form] [aria-pressed=true]')).toHaveText(/^2 /);
+  await open(page, site, '&form=abc&t=0');
+  await expect(page.locator('.boss-viewer [data-kind=form] [aria-pressed=true]')).toHaveText(/^1 /);
 });
 
 test('播放可以指定總長度，打中的時刻、位置都正確，換階段可以慢慢換', async ({ page, site }) => {

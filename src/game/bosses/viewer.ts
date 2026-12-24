@@ -19,10 +19,10 @@ export async function openViewer({ stage, scope }: ScreenContext): Promise<Scree
   const query = new URLSearchParams(location.search), who = bossIds().find(id => id === query.get('boss')) ?? bossIds()[0]!, heard: [string, string, number][] = [];
   const [boss, friend] = await Promise.all([loadBoss(scope, who, (moment, action, ms) => { heard.push([action, moment, ms]); }), loadPuppet(scope, 'chidori', { sword: 'basic' })]);
   const standee = boss.join(stage, spot), partner = stage.stand(friend.standing(hero.height)).place(hero.x), { motions } = boss.player;
-  let action = motions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', all = false, form = Math.min(3, Math.max(0, Number(query.get('form')) || 0)), at = 0, speed = 1, playing = true, last = 0, request = 0;
+  let action = motions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', all = false, form = Math.min(3, Math.max(0, Math.trunc(Number(query.get('form'))) || 0)), at = 0, speed = 1, playing = true, last = 0, request = 0;
 
   const start = () => {
-    boss.player.reset(); friend.player.reset(); heard.length = 0; at = 0;
+    boss.reset(); friend.player.reset(); heard.length = 0; at = 0;
     const next = (i: number): void => { const id = tour[i]; if (!id) return; if (id === 'idle') { boss.play('idle'); rest = i + 1; until = boss.player.now + 2000; } else boss.play(id, { on: moment => { if (moment === 'end') next(i + 1); } }); };
     rest = 0; until = Infinity; go = next;
     if (all) next(0); else boss.play(action);
