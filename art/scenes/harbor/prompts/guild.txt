@@ -1,0 +1,24 @@
+aspect: square, 1:1
+transparent: true
+refs:
+- refs/town.png: the same harbor town in an earlier picture of this game: authority for building materials, colors, painting technique, outline and light direction (upper left front)
+- refs/rocks.png: scenery cut-outs of the same game: authority ONLY for the level of detail, the clear tone steps and the soft plum contour line. Do not draw rocks
+
+PURPOSE: one building cut-out for a layered 2.5D harbor plaza in an original fantasy RPG. The player taps it, so its job must be clear at a glance.
+
+CONTENT: exactly ONE object on a fully transparent background, centered, filling about 90 percent of the picture height, nothing cut off by the picture edge: the adventurers guild hall.
+- A proud two-storey hall, the grandest building of the plaza. Cream plaster walls with thick honey-colored timber beams, warm stone base, steep royal blue tiled roof with golden trim.
+- We see its wide front facing the viewer and slightly turned to the right, plus a narrow strip of its right side wall.
+- In the middle of the front: a very large arched double door of warm wood with golden fittings, wide open steps in front of it. Above the door a big round golden emblem relief: a shield with two crossed swords and one star.
+- Left and right of the door hang two long royal blue cloth banners with a plain golden star.
+- A short square tower with a pointed blue roof rises at the back left. Its tip carries a bare thin golden flag pole WITHOUT a flag.
+- Arched windows glow soft warm yellow. Two flower boxes with blue and pink flowers.
+- Seen from a standing person on the plaza in front of it: the eye level is at one quarter of the building height, so the base is an almost straight horizontal line and the roof is seen slightly from below.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around every shape, a little heavier on the outer silhouette. Shadow planes lean to soft lavender. Light comes from the upper left front, warm and sunny.
+- Storybook proportions: slightly chubby walls, big doors, few and large details, so that it still reads when it is only 150 pixels tall.
+
+AVOID
+- Any person, animal, monster, text, letters, numbers, runes, readable signs, labels, logos, signature, watermark, border, frame. Also no ground plate, no grass patch, no cast shadow on the ground, no sky, no sea, no glow or smoke outside the silhouette.

@@ -1,0 +1,28 @@
+{
+  "id": "audio/sfx-aid",
+  "use": "音效：援護",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "Kenney",
+    "url": "https://opengameart.org/content/interface-sounds"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "Interface Sounds",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Interface Sounds — Kenney，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/interface-sounds，經剪輯、轉檔",
+    "gainDb": -7.1
+  }
+}

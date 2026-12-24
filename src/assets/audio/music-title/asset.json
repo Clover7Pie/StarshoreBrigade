@@ -1,0 +1,31 @@
+{
+  "id": "audio/music-title",
+  "use": "標題音樂",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "Leonardo Paz (leohpaz)",
+    "url": "https://opengameart.org/content/ocean-music-pack"
+  },
+  "license": {
+    "name": "CC BY 4.0",
+    "terms": "可商用、修改、重新散布，需署名、附授權連結並註明改動：“Share — copy and redistribute the material in any medium or format for any purpose, even commercially.”"
+  },
+  "sound": {
+    "title": "Exploring the Ocean",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "Exploring the Ocean — Leonardo Paz (leohpaz)，CC BY 4.0（https://creativecommons.org/licenses/by/4.0/），https://opengameart.org/content/ocean-music-pack，經剪輯、轉檔",
+    "gainDb": 2.5,
+    "loop": true,
+    "loopStart": 0.25,
+    "loopEnd": 80.977279
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "audio/music-battle-phase4",
+  "use": "第四階戰鬥音樂",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔；照小節長度剪掉頭尾空白",
+    "record": "art/audio/record.json",
+    "author": "CleytonKauffman",
+    "url": "https://opengameart.org/content/boss-battle-theme"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "Boss Battle Theme",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Boss Battle Theme — CleytonKauffman，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/boss-battle-theme，經剪輯、轉檔",
+    "gainDb": -4.8,
+    "loop": true,
+    "loopStart": 0.25,
+    "loopEnd": 171.678005
+  }
+}

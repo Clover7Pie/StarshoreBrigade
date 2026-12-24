@@ -1,4 +1,5 @@
 import { type Group, Group as Layer } from 'three';
+import { audio } from '../audio';
 import { disposeTree, type ResourceScope } from '../stage/resources';
 import { Stage } from '../stage/stage';
 import { Loading } from '../ui/loading';
@@ -42,6 +43,9 @@ export class App {
       // 重試走的不一定是會收起遮罩的那條路（同場景換頁、開面板），成功了就統一在這裡收。
       if (this.failed) { this.failed = false; this.loading.hide(); }
       document.documentElement.dataset.screen = this.nav.path.at(-1);
+      // 標題和港口的音樂跟著場景走。戰鬥自己換；劇情沿用原本那首。
+      const place = this.scene!.def.id;
+      if (place === rootScreen || place === homeScreen) audio.music(place);
       document.title = `${(this.panels.at(-1) ?? this.scene)!.def.name} · 星岸破魔團`;
     } catch (error) {
       console.error(error);

@@ -1,0 +1,26 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- guild.png: a finished building of the same set: authority for scale of details, line weight, paint handling, eye level and light. Do not repeat this building
+- refs/town.png: the same harbor town in an earlier picture of this game: authority for building materials, colors, painting technique, outline and light direction (upper left front)
+
+PURPOSE: sheet of separate small scenery cut-outs for a layered 2.5D harbor plaza in an original fantasy RPG.
+
+CONTENT: exactly EIGHT separate objects on a fully transparent background, arranged in two rows of four, with wide empty gaps between them. Nothing overlaps, nothing touches the picture edge.
+1. top row, first: a tall round leafy tree with a thick trunk, crown made of a few big soft leaf clumps.
+2. top row, second: a slimmer tree with a slightly wind-bent trunk and two leaf clumps.
+3. top row, third: a dark blue iron street lamp with a golden top and a warm glass lantern.
+4. top row, fourth: a wooden market cart with a striped blue and white cloth roof, full of oranges and fish baskets.
+5. bottom row, first: a low long stone flower bed with green leaves and blue and pink hydrangea.
+6. bottom row, second: three wooden crates and one barrel, stacked.
+7. bottom row, third: a rounded green bush with small white flowers.
+8. bottom row, fourth: a wooden bench with a folded fishing net and a small lantern beside it.
+- Side view at standing eye level. Every object ends in a nearly straight horizontal bottom line.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background art, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+- Soft plum-brown contour line around every shape, a little heavier on the outer silhouette. Shadow planes lean to soft lavender. Light comes from the upper left front, warm and sunny.
+- Storybook proportions: slightly chubby walls, big doors, few and large details, so that it still reads when it is only 150 pixels tall.
+
+AVOID
+- Any person, animal, monster, text, letters, numbers, runes, readable signs, labels, logos, signature, watermark, border, frame. Also no ground plate, no grass patch, no cast shadow on the ground, no sky, no sea, no glow or smoke outside the silhouette.
