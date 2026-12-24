@@ -1,0 +1,12 @@
+{
+  "id": "title/sky",
+  "use": "標題與港口的天空",
+  "scene": "title",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 1672, "height": 415 },
+    "small": { "file": "small.webp", "width": 1280, "height": 318 }
+  },
+  "source": { "kind": "original", "method": "赤礁淺灘背景定稿取海平線以上，裁切後壓縮", "record": "art/title/make-textures.mjs" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "title/chidori",
+  "use": "標題主視覺：千鳥立繪",
+  "scene": "title",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 741, "height": 1358 },
+    "small": { "file": "small.webp", "width": 524, "height": 960 }
+  },
+  "source": { "kind": "original", "method": "生圖定稿後去背、裁切、壓縮", "record": "art/title/make-textures.mjs" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

@@ -1,0 +1,91 @@
+@import '../../../art/ui/tokens.css';
+@import '../../../art/ui/components.css';
+
+/* 外殼與共用面板。顏色、字級、節奏一律取自 tokens.css。 */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--enamel-lo); font-family: var(--font); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+#game { position: fixed; inset: 0; overflow: hidden; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* 介面以 844×390 為基準等比放大（--u 由 scale.ts 算），安全區換算回同一把尺。 */
+#ui, #loading, #rotate, #unsupported {
+  --sl: max(18px, calc(env(safe-area-inset-left) / var(--u, 1))); --sr: max(18px, calc(env(safe-area-inset-right) / var(--u, 1)));
+  --st: max(10px, calc(env(safe-area-inset-top) / var(--u, 1))); --sb: max(14px, calc(env(safe-area-inset-bottom) / var(--u, 1)));
+  position: absolute; left: 0; top: 0; width: calc(100% / var(--u, 1)); height: calc(100% / var(--u, 1)); scale: var(--u, 1); transform-origin: 0 0;
+  color: var(--sail); font-size: var(--t-body); font-weight: var(--w-body); line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+#ui { pointer-events: none; }
+#loading, #rotate, #unsupported { position: fixed; box-sizing: border-box; padding: var(--st) var(--sr) var(--sb) var(--sl); }
+
+/* 每個畫面一層。進出場由 data-state 控制，畫面自己的 CSS 可以再細分。 */
+.screen { position: absolute; inset: 0; transition: opacity var(--slow) var(--glide); }
+.screen > * { pointer-events: auto; }
+.screen.scene > * { pointer-events: none; }
+.screen.scene button { pointer-events: auto; }
+.screen[data-state=waiting] { opacity: 0; }
+.screen[data-state=leaving] { opacity: 0; pointer-events: none; }
+.screen[inert] * { pointer-events: none; }
+
+/* 牌子裡圖示加文字 */
+.plate-row { display: flex; align-items: center; gap: 6px; padding: 0 18px; font-size: var(--t-button); white-space: nowrap; }
+.plate-row .ic { font-size: 22px; --cut: var(--enamel-lo); }
+.plate-icon { width: 48px; --slant: 8px; }
+.plate-icon .ic { font-size: 25px; --cut: transparent; }
+
+/* 載入 */
+#loading { z-index: 30; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 110%, var(--enamel), var(--enamel-lo) 60%, var(--ink)); transition: opacity var(--slow) linear; }
+#loading[data-out] { opacity: 0; pointer-events: none; }
+.loading-box { display: grid; justify-items: center; gap: 12px; }
+.loading-wheel { font-size: 74px; color: var(--brass); animation: wheel 6s linear infinite; }
+@keyframes wheel { to { rotate: 360deg; } }
+.loading-text { font-size: var(--t-title); }
+.loading-text b { display: inline-block; min-width: 3em; text-align: right; color: var(--brass-hi); }
+.loading-bar { position: relative; width: 320px; height: 16px; padding: 3px 7px; box-sizing: border-box; background: linear-gradient(var(--brass-hi), var(--brass) 45%, var(--brass-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.loading-bar::before { content: ""; position: absolute; inset: 2px 4px; background: var(--ink); clip-path: inherit; }
+.loading-bar i { position: relative; display: block; height: 100%; background: linear-gradient(var(--fifth-hi), var(--fifth) 45%, var(--fifth-lo)); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); transform-origin: 0 50%; scale: 0 1; transition: scale 260ms var(--glide); }
+.loading-retry { min-width: 168px; height: 54px; font-size: var(--t-title); }
+
+/* 轉橫提示 */
+#rotate { z-index: 40; display: grid; align-content: center; justify-items: center; gap: 18px; text-align: center; background: linear-gradient(var(--enamel), var(--enamel-lo) 70%, var(--ink)); }
+.rotate-phone { width: 170px; overflow: visible; fill: none; stroke: var(--sail); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.rotate-phone rect:first-child { fill: var(--ink); }
+.rotate-phone .rotate-screen { fill: var(--fifth); stroke: none; }
+.rotate-phone circle { fill: var(--sail); stroke: none; }
+.rotate-arrow { stroke: var(--brass); }
+.rotate-body { transform-origin: 80px 80px; animation: turn 2.4s var(--glide) infinite; }
+@keyframes turn { 0%, 25% { rotate: 0deg; } 55%, 100% { rotate: 90deg; } }
+.rotate-title { font-size: 28px; }
+
+/* 不支援 3D */
+#unsupported { z-index: 20; display: grid; align-content: center; justify-items: center; gap: 14px; background: linear-gradient(var(--enamel), var(--enamel-lo) 70%, var(--ink)); }
+#unsupported h1 { font-size: 26px; }
+#unsupported ul { display: grid; gap: 6px; padding-left: 1.2em; font-size: var(--t-button); }
+
+/* 帆布面板 */
+.sheet-back { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.sheet { position: relative; isolation: isolate; box-sizing: border-box; width: min(560px, 100% - var(--sl) - var(--sr)); max-height: calc(100% - 44px); min-height: 220px; margin-top: 18px; display: flex; flex-direction: column; padding: 38px 34px 24px 40px; color: var(--ink); filter: drop-shadow(0 6px 10px #0a103888); transition: translate var(--slow) var(--snap), rotate var(--slow) var(--snap); }
+.sheet::before, .sheet::after { content: ""; position: absolute; z-index: -1; --s: 22px; clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+.sheet::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.sheet::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.screen[data-state=waiting] .sheet { translate: 0 26px; rotate: -1deg; }
+.sheet-title { position: absolute; left: 34px; top: -16px; min-width: 150px; height: 44px; display: grid; place-items: center; font-size: var(--t-title); font-weight: var(--w-heavy); color: var(--sail); }
+.sheet-title span { padding: 0 28px; }
+.sheet-close { position: absolute !important; right: 10px; top: -14px; width: 50px; height: 46px; }
+.sheet-close .ic { font-size: 20px; }
+.sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: var(--t-button); line-height: 1.5; }
+.sheet-empty { display: grid; justify-items: center; gap: 10px; padding: 20px 0; font-weight: var(--w-heavy); }
+.sheet-empty .ic { font-size: 54px; color: var(--enamel); --cut: var(--sail); }
+.credits { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 0; }
+.credits dt { font-weight: var(--w-heavy); color: var(--enamel); }
+.credits dd { margin: 0; }
+
+/* 暫代的空港口（票 23 會換掉） */
+.port-empty { position: absolute; inset: 0; }
+.port-empty h1 { position: absolute; left: var(--sl); top: var(--st); height: 48px; display: grid; place-items: center; font-size: var(--t-title); --slant: 14px; }
+.port-empty h1 span { padding: 0 34px; }
+.port-tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 4px; }
+.screen[data-state=waiting] .port-empty h1 { translate: -40px 0; }
+.port-empty h1 { transition: translate var(--slow) var(--snap); }

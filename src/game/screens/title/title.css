@@ -1,0 +1,23 @@
+.title { position: absolute; inset: 0; }
+.title-logo { position: absolute; left: calc(var(--sl) - 4px); top: calc(var(--st) + 12px); width: min(452px, 55%); }
+.title-logo img { display: block; width: 100%; filter: drop-shadow(0 5px 5px #0a103855); }
+.title-links { position: absolute; left: var(--sl); bottom: var(--sb); display: flex; gap: 2px; }
+.title-links .plate { height: 46px; }
+.title-start { position: absolute; right: var(--sr); bottom: var(--sb); width: 236px; height: 78px; --slant: 14px; }
+.title-start .ol { font-size: 34px; line-height: 1; letter-spacing: .06em; -webkit-text-stroke-width: 7px; }
+/* 只有光在呼吸，按鈕本身不動 */
+.title-start::after { animation: title-beat 1.2s ease-in-out infinite alternate; }
+@keyframes title-beat { to { filter: brightness(1.16); } }
+
+.title-logo, .title-links, .title-start { transition: translate var(--slow) var(--glide), scale var(--slow) var(--snap); }
+.screen[data-state=waiting] .title-logo { scale: 1.12; }
+.screen[data-state=waiting] .title-start, .screen[data-state=leaving] .title-start { translate: 60px 0; }
+.screen[data-state=waiting] .title-links, .screen[data-state=leaving] .title-links { translate: 0 40px; }
+.screen[data-state=leaving] .title-logo { translate: -60px 0; }
+
+/* 很窄的手機：主按鈕和下方入口都收窄，不互相蓋住 */
+@media (max-width: 660px) {
+  .title-start { width: 188px; }
+  .title-start .ol { font-size: 28px; }
+  .title-links .plate-row { padding: 0 12px; gap: 4px; }
+}

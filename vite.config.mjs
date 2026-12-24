@@ -27,18 +27,22 @@ write('classic.html', arena.replace('<!-- icons -->', symbols));
 write('index.html', readFileSync('src/hunt/port.html', 'utf8'));
 write('hunt.html', readFileSync('src/hunt/battle.html', 'utf8'));
 write('room.html', readFileSync('src/online/room.html', 'utf8'));
+// 新版入口：開發站直接開 /game.html。正式建置不含這一頁，公開試玩頁維持舊版；
+// 設定 STARSHORE_GAME=1 才會建置，而且只建這一頁、放在另一個目錄，不會混進 dist/。
+write('game.html', readFileSync('game.html', 'utf8'));
+const game = process.env.STARSHORE_GAME === '1';
 // 連線共鬥在設定大廳網址前不進公開建置。
-const pages = ['index', 'hunt', 'classic', 'demo', ...(process.env.VITE_LOBBY_URL ? ['room'] : [])];
+const pages = game ? ['game'] : ['index', 'hunt', 'classic', 'demo', ...(process.env.VITE_LOBBY_URL ? ['room'] : [])];
 
 export default defineConfig({
   root,
   base: './',
   publicDir: false,
-  server: { fs: { allow: [root, resolve('src'), resolve('node_modules'),
+  server: { fs: { allow: [root, resolve('src'), resolve('art/ui'), resolve('node_modules'),
     resolve('docs/checks/payment.js'), resolve('docs/art/lobby.png')] } },
   build: {
     rolldownOptions: { input: pages.map(name => resolve(root, name + '.html')) },
-    outDir: resolve('dist'),
+    outDir: resolve(game ? '.preview/game' : 'dist'),
     emptyOutDir: true,
     sourcemap: false,
     license: { fileName: 'licenses.txt' },

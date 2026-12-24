@@ -1,0 +1,9 @@
+{
+  "id": "title/logo",
+  "use": "遊戲名稱",
+  "scene": "title",
+  "kind": "image",
+  "files": { "full": { "file": "logo.svg", "width": 1000, "height": 310 } },
+  "source": { "kind": "original", "method": "以 Noto Sans TC Black 的字形描成路徑後自行排版上色", "record": "art/title/make-logo.mjs" },
+  "license": { "name": "專案自製", "terms": "字形來源 Noto Sans TC 採 SIL OFL 1.1，允許用於圖像；檔案內不含字型" }
+}

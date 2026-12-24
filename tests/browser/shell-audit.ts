@@ -1,0 +1,10 @@
+import { expect, type Page } from '@playwright/test';
+import { type AuditOptions, auditScreen } from '../../src/game/ui/audit';
+
+/**
+ * 每個畫面共用的檢查：按鈕至少 44×44、文字至少 14px、內容不超出畫面、按鈕沒被蓋住。
+ * 等進場動畫停下來再量，慢的機器也不會誤報。
+ */
+export async function expectTidy(page: Page, options: AuditOptions = {}) {
+  await expect.poll(() => page.evaluate(auditScreen, options), { message: '畫面檢查', timeout: 10_000 }).toEqual([]);
+}
