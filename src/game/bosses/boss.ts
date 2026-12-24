@@ -1,0 +1,168 @@
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, DstAlphaFactor, DynamicDrawUsage, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture, Vector2, Vector3, ZeroFactor } from 'three';
+import { mix, smooth } from '../puppet/skeleton';
+import type { Stage } from '../stage/stage';
+import type { Standee } from '../stage/standee';
+import { type BossPlay, BossPlayer } from './player';
+import { BossSkeleton } from './skeleton';
+import { type Skin, skins } from './skins';
+import type { BossDef, BossLayout, Moment } from './types';
+
+/**
+ * 會動的首領。整隻一次畫完，原點是腳下正中央：
+ *
+ *     const boss = await loadBoss(scope, 'crab');
+ *     boss.join(stage, { x: 3.8, z: -2 });
+ *     boss.play('claws', { ms: 1200, on: moment => … });
+ *     boss.advance(經過的毫秒);      // 每格一次，會連站位、離地高度和畫面一起更新
+ *     boss.form(2);                  // 換到第三階；第二個參數是花多久（毫秒）
+ *     boss.dispose();
+ *
+ * 用 `loadBoss` 載入時，scope 釋放就會一起收掉，不必自己呼叫 `dispose()`。
+ */
+export class Boss {
+  readonly player: BossPlayer;
+  readonly skeleton: BossSkeleton;
+  readonly root = new Group();
+  /** 零件互相投下的影子。低畫質時關掉。 */
+  shading = true;
+  private readonly skins: readonly Skin[];
+  private readonly mesh: Mesh<BufferGeometry, ShaderMaterial[]>;
+  private readonly spots: BufferAttribute;
+  private readonly cover: BufferAttribute;
+  private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) } };
+  private readonly forms = [1, 0, 0, 0];
+  private change: { readonly from: readonly number[]; readonly to: number; readonly ms: number; past: number } | null = null;
+  private time = 0;
+  private stand: { readonly stage: Stage; readonly standee: Standee; x: number; z: number } | null = null;
+  private scale: number;
+
+  constructor(readonly def: BossDef, private readonly layout: BossLayout, map: Texture, on?: (moment: Moment, action: string, ms: number) => void) {
+    const { rig } = def, skeleton = this.skeleton = new BossSkeleton(layout, rig);
+    this.player = new BossPlayer(skeleton, def.actions, on);
+    this.skins = skins(layout, skeleton);
+    this.scale = def.height / rig.tall;
+    // 全部的層放進同一個網格：順序就是前後，一次畫完；只有投影要換材質。
+    const total = this.skins.reduce((sum, { count }) => sum + count, 0), uv = new Float32Array(total * 2), kind = new Float32Array(total), index: number[] = [], geometry = new BufferGeometry(), starts: number[] = [];
+    const casts = rig.casts.map(cast => ({ ...cast, first: this.skins.findIndex(({ art }) => cast.parts.includes(art.id)) }));
+    const faces = ({ quads }: Skin, start: number) => { for (const [a, b, c, d] of quads) index.push(start + a, start + d, start + b, start + b, start + d, start + c); };
+    let at = 0, drawn = 0;
+    for (const skin of this.skins) { starts.push(at); uv.set(skin.uv, at * 2); kind.fill(skin.art.kind === 'glow' ? 1 : skin.art.kind ? 2 : 0, at, at + skin.count); at += skin.count; }
+    const group = (material: number) => { if (index.length > drawn) geometry.addGroup(drawn, index.length - drawn, material); drawn = index.length; };
+    this.skins.forEach((skin, i) => {
+      casts.forEach(({ parts, first }, n) => { if (first !== i) return; group(0); this.skins.forEach((other, k) => { if (parts.includes(other.art.id)) faces(other, starts[k]!); }); group(n + 1); });
+      faces(skin, starts[i]!);
+    });
+    group(0);
+    this.spots = new BufferAttribute(new Float32Array(total * 3), 3).setUsage(DynamicDrawUsage);
+    this.cover = new BufferAttribute(new Float32Array(total), 1).setUsage(DynamicDrawUsage);
+    geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
+    const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
+    this.mesh = new Mesh(geometry, [
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color('#46d7ff') }, ...this.look }, vertexShader, fragmentShader: paint }),
+      // 只加深已經有圖的地方，不會超出輪廓。
+      ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
+    ]);
+    this.mesh.frustumCulled = false;
+    this.root.add(this.mesh);
+    this.resize(def.height);
+    this.draw();
+  }
+
+  /** 交給 `stage.stand()` 的規格。一般用 `join()` 就好。 */
+  standing(height = this.def.height) {
+    this.resize(height);
+    const { side, up, down } = this.skeleton.rig.room, tall = up + down;
+    return { art: this.root, width: side * 2 * this.scale, height: tall * this.scale, foot: down / tall };
+  }
+  /** 站上場。之後 `advance()` 會自己更新站位，也會跟著舞台的簡化演出和畫質。 */
+  join(stage: Stage, { x, z = 0, height = this.def.height }: { readonly x: number; readonly z?: number; readonly height?: number }): Standee {
+    this.leave();
+    const standee = stage.stand(this.standing(height));
+    // 腳下那灘水比腳底低，照實際深度會被沙灘切成平的一刀；把整張圖的深度往前挪，水才蓋得到沙上。
+    // 要挪多少看深度緩衝：約 6 公尺，前景的角色仍然照順序畫在前面。
+    Object.assign((standee.root.children.at(-1) as Mesh<BufferGeometry, ShaderMaterial>).material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -60000 });
+    this.stand = { stage, standee, x, z };
+    this.follow(); this.draw();
+    return this.stand.standee;
+  }
+  /** 換站位，公尺。 */
+  move(x: number, z?: number) { if (this.stand) { this.stand.x = x; this.stand.z = z ?? this.stand.z; this.draw(); } }
+  /** 下場，之後還可以再 `join()`。 */
+  leave() { if (this.stand) { this.stand.stage.dismiss(this.stand.standee); this.stand = null; } }
+
+  play(id: string, options?: BossPlay) { this.player.play(id, options); }
+  /** 往前推進幾毫秒並更新畫面。倍速就乘上倍數，停頓就不要呼叫。 */
+  advance(ms: number) {
+    this.player.advance(ms);
+    this.time += ms / 1000;
+    if (this.change) {
+      const { from, to, ms: span } = this.change, k = smooth(0, span, this.change.past += ms);
+      from.forEach((share, i) => { this.forms[i] = mix(share, i === to ? 1 : 0, k); });
+      if (k >= 1) this.change = null;
+    }
+    if (this.stand) this.follow();
+    this.draw();
+  }
+  /** 換到第幾階的外觀（0～3）。沒寫時間就立刻換。只換外觀，換階的演出是另一個動作。 */
+  form(to: number, ms = 0) {
+    if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
+    if (ms > 0) { this.change = { from: [...this.forms], to, ms, past: 0 }; return; }
+    this.change = null;
+    this.forms.forEach((_, i) => { this.forms[i] = i === to ? 1 : 0; });
+    this.draw();
+  }
+  /** 每一階的名字和顏色。 */
+  get grades() { return this.layout.grades; }
+  /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`。 */
+  where(mark: string): Vector3 {
+    const posture = this.player.posture(), [x, y] = posture.mark(mark), { middle, ground } = this.skeleton.rig, { x: ox, z } = this.stand ?? { x: 0, z: 0 };
+    return new Vector3(ox + (x - middle) * this.scale, (ground - y + posture.value('lift')) * this.scale, z);
+  }
+
+  draw() {
+    const posture = this.player.posture(), { grades } = this.layout, scene = { posture, forms: this.forms, time: this.time, stir: mix(.35, 1, this.player.sway) }, blend = (pick: (i: number) => number) => this.forms.reduce((sum, share, i) => sum + share * pick(i), 0);
+    let at = 0;
+    for (const skin of this.skins) { skin.place(scene, this.spots.array as Float32Array, this.cover.array as Float32Array, at); at += skin.count; }
+    this.spots.needsUpdate = this.cover.needsUpdate = true;
+    this.look.grade.value.set(blend(i => grades[i]!.grade[0]), blend(i => grades[i]!.grade[1]), blend(i => grades[i]!.grade[2]));
+    const flare = posture.value('glow');
+    this.look.shine.value.set(blend(i => grades[i]!.glow[0]) + flare * .45, blend(i => grades[i]!.glow[1]) + flare * .9);
+    for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
+    if (this.stand) this.stand.standee.place(this.stand.x, this.stand.z, posture.value('lift') * this.scale);
+  }
+  dispose() { this.leave(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
+
+  private follow() { const { calm, level } = this.stand!.stage; this.player.sway = calm ? .35 : 1; this.shading = level !== 'low'; }
+  private resize(height: number) {
+    const { tall, middle, ground } = this.skeleton.rig;
+    this.scale = height / tall;
+    this.mesh.position.set(-middle, -ground, 0);
+    this.root.scale.set(this.scale, -this.scale, this.scale);
+  }
+}
+
+const vertexShader = `
+  attribute float cover, kind; uniform vec2 shift; varying vec2 vUv; varying float vCover, vKind;
+  void main() { vUv = uv; vCover = cover; vKind = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + shift, 0., 1.); }`;
+// 階段的調色在螢幕色彩下算，和定稿圖的做法相同；輸出線性、乘過透明度的顏色，交給舞台的角色畫布。
+const paint = `
+  uniform sampler2D map; uniform vec3 grade, tint; uniform vec2 shine; varying vec2 vUv; varying float vCover, vKind;
+  void main() {
+    vec4 t = texture2D(map, vUv, -.6); float a = t.a * vCover;
+    if (a < .002) discard;
+    if (vKind > .5 && vKind < 1.5) { gl_FragColor = vec4(tint * min(.9, a * a * .5 + a * .5) * shine.y, 0.); return; }
+    vec3 c = t.rgb;
+    if (vKind < .5) {
+      c = pow(c, vec3(1. / 2.2));
+      float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.), l = dot(c, vec3(.3, .59, .11));
+      vec3 m = (l + (c - l) * grade.y) * grade.x;
+      float dim = grade.z * (1. - l);
+      m.r = mix(m.r, m.r * .72 + .055, dim); m.b = mix(m.b, m.b * 1.05 + .102, dim);
+      vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * 1.6;
+      c = pow(clamp(mix(m, lit, blue), 0., 1.), vec3(2.2));
+    }
+    gl_FragColor = vec4(c * a, a);
+  }`;
+const shade = `
+  uniform sampler2D map; uniform float power; varying vec2 vUv; varying float vCover, vKind;
+  void main() { float a = texture2D(map, vUv, 2.).a * vCover * power; gl_FragColor = vec4(vec3(.075, .02, .10) * a, a); }`;
