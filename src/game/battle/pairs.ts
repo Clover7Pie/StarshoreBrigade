@@ -15,33 +15,43 @@ export class PairBook {
   private legal: number[][] = [];
   private stamp = '';
   private hand = '';
+  private changed = false;
 
   constructor(private readonly session: BattleSession, private readonly seat: number) {}
 
-  /** 對上目前的戰況。內容有變就傳回 true。 */
-  sync(): boolean {
+  /** 上次問過之後，手牌或戰況有沒有變。 */
+  turned(): boolean {
+    this.sync();
+    const { changed } = this;
+    this.changed = false;
+    return changed;
+  }
+
+  // 每次讀取都先對上核心目前的戰況。指令一下手牌就變了，不能等到下一格才發現。
+  private sync() {
     const { battle, version } = this.session, open = battle.refusal({ kind: 'pair', seat: this.seat, indices: [] }) === 'pick-two';
     const stamp = version + (open ? '+' : '-');
-    if (stamp === this.stamp) return false;
+    if (stamp === this.stamp) return;
     this.stamp = stamp;
+    this.changed = true;
     const row = battle.state().rows[this.seat]!, hand = open ? row.hand.map(card => card.id + ':' + card.color).join() + '/' + row.pairs : '';
     this.old = hand === this.hand ? new Map([...this.old, ...this.fresh]) : new Map();
     this.fresh = new Map();
     this.hand = hand;
     this.legal = row.hand.map((_, a) => open ? row.hand.flatMap((_, b) =>
       b !== a && !battle.refusal({ kind: 'pair', seat: this.seat, indices: [a, b] }) ? [b] : []) : []);
-    return true;
   }
 
   /** 現在能不能選牌。 */
-  get open() { return this.stamp.endsWith('+'); }
+  get open() { this.sync(); return this.stamp.endsWith('+'); }
   /** 手牌的指紋。手勢開始到放開之間變了，就不出招。 */
-  get print() { return this.hand; }
-  partners(first: number): readonly number[] { return this.legal[first] ?? []; }
+  get print() { this.sync(); return this.hand; }
+  partners(first: number): readonly number[] { this.sync(); return this.legal[first] ?? []; }
   /** 已知的結果，還沒算到是 undefined。 */
-  peek(a: number, b: number) { return this.fresh.get(key(a, b)) ?? this.old.get(key(a, b)); }
+  peek(a: number, b: number) { this.sync(); return this.fresh.get(key(a, b)) ?? this.old.get(key(a, b)); }
   /** 立刻要答案。 */
   read(a: number, b: number): PairPreview | null {
+    this.sync();
     const known = this.fresh.get(key(a, b));
     if (known) return known;
     const found = this.session.battle.previewPair(this.seat, a, b);
@@ -71,6 +81,7 @@ export class PairBook {
 
   /** 全部算完後的一組好配對：連數最高，同樣連數選剩下最少的。還沒算完是 undefined，沒有可配的是 null。 */
   best(): readonly [number, number] | null | undefined {
+    this.sync();
     let top: readonly [number, number] | null = null, score = -1;
     for (let a = 0; a < this.legal.length; a++) for (const b of this.legal[a]!) {
       if (b < a) continue;

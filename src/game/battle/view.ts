@@ -1,5 +1,5 @@
 import './battle.css';
-import { createBattle, describeRefusal, type PairPreview } from '../core';
+import { createBattle, describeRefusal, type PairPreview, resumeBattle } from '../core';
 import { html, icon } from '../ui/dom';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { Actions } from './actions';
@@ -9,6 +9,7 @@ import { bosses, heroes, standing } from './facts';
 import { Hand } from './hand';
 import { PairBook } from './pairs';
 import { Rail } from './rail';
+import { rehearse } from './rehearsal';
 import { requestedBattle } from './request';
 import { BattleSession, type Cue } from './session';
 import { type Actors, StandIns } from './stand-ins';
@@ -19,8 +20,8 @@ const thinking = 5;
 const castTime = 900;
 
 export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
-  const setup = requestedBattle(), seat = Math.max(0, setup.seats.findIndex(item => !item.cpu)), { boss } = setup;
-  const session = new BattleSession(createBattle(setup)), book = new PairBook(session, seat);
+  const { setup, resume } = requestedBattle(), seat = Math.max(0, setup.seats.findIndex(item => !item.cpu)), { boss } = setup;
+  const session = new BattleSession((resume && resumeBattle(resume).battle) || createBattle(setup)), book = new PairBook(session, seat);
   const el = html(`<div class="battle"><div class="tray"></div>
     <div class="tools"><button class="plate" data-act="hint" aria-label="提示一組好配對">${icon('hint')}</button><button class="plate" data-act="leave" aria-label="離開戰鬥">${icon('back')}</button></div>
     <p class="note toast" hidden></p><p class="sr" role="status"></p><i class="probe"></i></div>`);
@@ -39,7 +40,9 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
   const actors: Actors = new StandIns(setup, seat, device.calm), rail = new Rail(boss);
   const foe = new BossBar(boss, setup.seats.length, open => { if (open) session.hold('deck'); else session.resume('deck'); });
-  const actions = new Actions(session.battle, seat, command => { if (!session.command(command)) notice(describeRefusal(session.battle.refusal(command) ?? 'busy')); }, () => nav.back());
+  const actions = new Actions(session.battle, seat, command => {
+    if (session.command(command)) render(); else notice(describeRefusal(session.battle.refusal(command) ?? 'busy'));
+  }, () => nav.back());
   el.prepend(actors.el);
   tray.after(foe.el, rail.el, hand.el, actions.el);
 
@@ -52,7 +55,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     hand.fit({ width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) });
     actors.place(hand.layout, el.clientWidth);
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
-    toast.style.top = hand.layout.rail - 44 + 'px';
+    toast.style.top = hand.layout.rail + 1 + 'px';
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(el);
@@ -102,6 +105,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     const { shown } = session, now = standing(setup, shown, seat), { pick, target } = hand.picker, cards = session.battle.state().rows[seat]!.hand;
     const at = (id: number) => cards.findIndex(card => card.id === id);
     const plan = pick !== null && target !== null && book.open ? book.read(at(pick), at(target)) : null;
+    if (plan || pick !== null) toast.hidden = true;
     rail.render(shown, seat, now, hand.layout, plan);
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan)); }
     foe.render(shown, form);
@@ -123,7 +127,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
     if (cast > 0 && (cast -= gap) <= 0) skipCast();
     session.tick(gap);
     idle += gap;
-    if (book.sync()) { hand.picker.sync(); hand.dirty = true; }
+    if (book.turned()) { hand.picker.sync(); hand.dirty = true; }
     const { pick } = hand.picker, first = pick === null ? null : session.battle.state().rows[seat]!.hand.findIndex(card => card.id === pick);
     if (!session.holding('cast') && book.work(thinking, first) && first !== null) hand.dirty = true;
     if (wantHint) giveHint();
@@ -159,7 +163,7 @@ export function openBattle({ nav, stage, device }: ScreenContext): ScreenView {
       session.start();
       last = performance.now();
       request = requestAnimationFrame(frame);
-      if (debugging()) Object.assign(window, { battle: { session, book, hand, timing, seat } });
+      if (debugging()) Object.assign(window, { battle: { session, book, hand, timing, seat, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
     },
     leave() { cancelAnimationFrame(request); hand.abort(); },
     dispose() {

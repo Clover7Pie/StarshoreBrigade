@@ -37,6 +37,7 @@ export class BattleSession {
   private readonly cues: { at: number; order: number; run(): void }[] = [];
   private readonly listeners = new Set<(cue: Cue) => void>();
   private order = 0;
+  private settled = -1;
 
   constructor(readonly battle: Battle) { this.shown = battle.state(); }
 
@@ -90,5 +91,8 @@ export class BattleSession {
 
   private play() {
     while (this.cues.length && this.cues[0]!.at <= this.battle.time) this.cues.shift()!.run();
+    // 兩席同時出招時，各步的變化是照時間穿插套用，和核心先算完一整招的順序不同，牌陣的排列和隊伍欄位途中會有短暫出入。
+    // 全部演完就對齊核心，玩家停下來看的時候一定是準的。
+    if (!this.cues.length && this.settled !== this.version) { this.settled = this.version; this.shown = this.battle.state(); }
   }
 }

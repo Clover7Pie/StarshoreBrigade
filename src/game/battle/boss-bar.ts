@@ -23,7 +23,7 @@ export class BossBar {
         <span class="foe-track"><i class="lag"></i><i class="now" style="--g1:${gates[0]! / full * 100}%;--g2:${gates[1]! / full * 100}%;--g3:${gates[2]! / full * 100}%"></i></span>
         ${gates.map((gate, i) => `<span class="gate" style="--at:${gate / full}"><b>${i + 2}</b></span>`).join('')}
       </div>
-      <div class="foe-next" role="img"><span class="big"></span><b class="title"></b><b class="size"></b></div>
+      <div class="foe-next" role="img"><span class="big"></span><b class="move-name"></b><b class="deal-size"></b></div>
       <button class="foe-deck">${icon('deck')}<b class="ol"></b></button>
       <div class="deck-view" role="dialog" aria-label="首領的牌陣" hidden><div class="deck-sheet"><h2></h2><div class="deck-count"></div><div class="deck-cards"></div>
         <button class="deck-close plate" aria-label="關閉">${icon('close')}</button></div></div></div>`);
@@ -35,7 +35,7 @@ export class BossBar {
   render(state: BattleState, form: number) {
     this.state = state;
     const next = nextMove(this.boss, state, this.crew);
-    const key = [state.boss, state.rival, form, next.title, next.size].join();
+    const key = [state.boss, state.rivalCards.length, form, next.title, next.size].join();
     if (key === this.key) return;
     this.key = key;
     const bar = this.find('.foe-bar'), { name, forms } = bosses[this.boss], left = 1 - state.boss / this.full;
@@ -47,10 +47,10 @@ export class BossBar {
     const flag = this.find('.foe-next');
     flag.ariaLabel = `${name}下一招：${next.title}，每人 ${next.size} 張牌${next.bonus ? `，含追加 ${next.bonus} 張` : ''}`;
     this.find('.big').innerHTML = icon(moveIcons.has(next.id) ? next.id : 'swords');
-    this.find('.title').textContent = next.title;
-    this.find('.size').innerHTML = `<i></i>${next.size}${next.bonus ? `<span class="more">${icon('chase')}追加</span>` : ''}`;
-    this.find('.foe-deck b').textContent = String(state.rival);
-    this.find('.foe-deck').ariaLabel = `首領的牌陣，存了 ${state.rival} 張，點開來看`;
+    this.find('.move-name').textContent = next.title;
+    this.find('.deal-size').innerHTML = `<i></i>${next.size}${next.bonus ? `<span class="more">${icon('chase')}追加</span>` : ''}`;
+    this.find('.foe-deck b').textContent = String(state.rivalCards.length);
+    this.find('.foe-deck').ariaLabel = `首領的牌陣，存了 ${state.rivalCards.length} 張，點開來看`;
   }
 
   get showing() { return !this.find('.deck-view').hidden; }

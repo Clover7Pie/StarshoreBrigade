@@ -11,8 +11,13 @@ export const defaultSetup: BattleSetup = {
   ],
 };
 
-let wanted: BattleSetup | null = null;
+export interface BattleRequest {
+  readonly setup: BattleSetup;
+  /** 從這份續打文字接著打（核心的 `checkpoint()`）。文字不能用時從頭開始。 */
+  readonly resume?: string;
+}
+let wanted: BattleRequest = { setup: defaultSetup };
 /** 開戰前先說要打哪一場，再用 `nav.open('battle')` 或 `nav.replace('battle')` 進場。 */
-export function requestBattle(setup: BattleSetup) { wanted = structuredClone(setup) as BattleSetup; }
+export function requestBattle(request: BattleRequest) { wanted = structuredClone(request) as BattleRequest; }
 /** 離開再進場會是同一場，所以讀了不清掉。 */
-export const requestedBattle = (): BattleSetup => wanted ?? defaultSetup;
+export const requestedBattle = (): BattleRequest => wanted;

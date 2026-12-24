@@ -2,7 +2,7 @@ import type { SeatState } from '../core';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
 import { cardName, kinds } from './facts';
-import { type Frame, type HandLayout, layoutHand, slotAt, slotUnder } from './layout';
+import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
@@ -184,8 +184,15 @@ export class Hand {
     return { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale };
   }
   private under(event: PointerEvent): number | null {
-    const { x, y } = this.point(event), index = slotUnder(this.layout, this.shown.hand.length, x, y);
-    return index === null ? null : this.shown.hand[index]!.id;
+    // 牌正在滑動時，玩家瞄準的是眼睛看到的位置，所以量牌現在在哪，不用排版的終點算。
+    let found: number | null = null, nearest = Infinity;
+    for (const [id, card] of this.cards) {
+      const box = card.getBoundingClientRect(), dx = Math.max(box.left - event.clientX, 0, event.clientX - box.right), dy = Math.max(box.top - event.clientY, 0, event.clientY - box.bottom);
+      // 間隙算在旁邊那張牌上，手指偏一點仍點得到。
+      const gap = Math.hypot(dx, dy);
+      if (gap < nearest && gap <= box.width * .12) { nearest = gap; found = id; }
+    }
+    return found;
   }
   private listen() {
     const { el, picker } = this;

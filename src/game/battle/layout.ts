@@ -33,11 +33,3 @@ export function layoutHand(count: number, slots: number, frame: Frame): HandLayo
 /** 第 index 張的左上角，相對於手牌區。 */
 export const slotAt = ({ cw, ch, gapX, gapY, per }: HandLayout, index: number) =>
   [index % per * (cw + gapX), Math.floor(index / per) * (ch + gapY)] as const;
-
-/** 離這一點最近的牌，超出牌緣 slack 就不算。間隙也算在旁邊那張牌上，手指偏一點仍點得到。 */
-export function slotUnder(layout: HandLayout, count: number, x: number, y: number, slack = 5): number | null {
-  const { cw, ch, gapX, gapY, per, rows } = layout;
-  const column = Math.min(per - 1, Math.max(0, Math.round((x - cw / 2) / (cw + gapX)))), row = Math.min(rows - 1, Math.max(0, Math.round((y - ch / 2) / (ch + gapY))));
-  const index = row * per + column, [left, top] = slotAt(layout, index);
-  return index < count && x >= left - slack && x <= left + cw + slack && y >= top - slack && y <= top + ch + slack ? index : null;
-}

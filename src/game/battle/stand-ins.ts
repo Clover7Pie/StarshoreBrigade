@@ -89,7 +89,7 @@ export class StandIns implements Actors {
   private damage(points: number, seat: number, depth: number) {
     if (!points) return;
     const mine = seat === this.me, wobble = depth * 37 % 5 * 14 - 28;
-    this.add(`<b class="ol damage ${mine ? 'mine' : ''}" style="--off:${mine ? wobble : wobble * 2.2}px;--rise:${mine ? 0 : 34}px;--size:${mine ? Math.min(46, 26 + depth * 4) : 18}px">${points}</b>`, 800);
+    this.add(`<b class="ol damage ${mine ? 'mine' : ''}" style="--off:${mine ? wobble : wobble * 2.2 + 60}px;--rise:${mine ? 0 : -30}px;--size:${mine ? Math.min(46, 26 + depth * 4) : 18}px">${points}</b>`, 800);
     this.pulse(this.foe, mine && depth >= 3 ? 'jolt' : 'shake');
   }
   private slash(seat: number, depth: number) {

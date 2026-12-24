@@ -13,7 +13,7 @@ export function watchDebugEntry() {
   if (!debugging()) return;
   const params = read(), boss = params.get('battle');
   if (boss === null) return;
-  requestBattle({ ...defaultSetup, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed) });
+  requestBattle({ setup: { ...defaultSetup, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed) } });
   const page = document.documentElement;
   const watch = new MutationObserver(() => {
     const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;
