@@ -1,5 +1,5 @@
 // 打鐵的特效：鐵砧上燒紅的鐵（一下比一下像劍）和敲出來的火星。
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Mesh, PlaneGeometry, ShaderMaterial, type Texture } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, Mesh, PlaneGeometry, ShaderMaterial, type Texture } from 'three';
 import { anvil } from '../../stage/sets/forge/layout';
 
 const most = 140, gravity = 7;
@@ -10,9 +10,9 @@ export function forgeFx(group: Group) {
   const sparks: Spark[] = [], spots = new BufferAttribute(new Float32Array(most * 18), 3).setUsage(DynamicDrawUsage), tone = new BufferAttribute(new Float32Array(most * 6), 1).setUsage(DynamicDrawUsage);
   const geometry = new BufferGeometry().setAttribute('position', spots).setAttribute('tone', tone);
   const flecks = new Mesh(geometry, new ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending,
+    transparent: true, depthWrite: false, depthTest: false, side: DoubleSide,
     vertexShader: 'attribute float tone; varying float vTone; void main() { vTone = tone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying float vTone; void main() { gl_FragColor = vec4(mix(vec3(1., .25, .02), vec3(1., .93, .62), vTone), min(1., vTone * 1.7));
+    fragmentShader: `varying float vTone; void main() { gl_FragColor = vec4(mix(vec3(1., .36, .03), vec3(1., .93, .6), smoothstep(.7, 1., vTone)), min(1., vTone * 2.6));
       #include <colorspace_fragment>
     }`,
   }));
@@ -34,7 +34,9 @@ export function forgeFx(group: Group) {
         // 一開始是一根粗胚，越敲越接近劍的輪廓。
         vec2 q = (vUv - .5) * vec2(2.1, 3.); float blank = smoothstep(1., .75, length(q * vec2(1., 1.7)));
         float a = mix(blank, texture2D(map, vUv).a, shape); if (a < .02 || heat <= 0.) discard;
-        vec3 c = mix(vec3(1., .28, .03), vec3(1., .78, .25), clamp(heat, 0., 1.)); c = mix(c, vec3(1., .97, .85), clamp(heat - 1., 0., 1.));
+        vec3 c = mix(vec3(.82, .1, .01), vec3(1., .55, .08), clamp(heat, 0., 1.)); c = mix(c, vec3(1., .97, .85), clamp(heat - 1., 0., 1.));
+        // 劍的紋路透出來一點，才看得出是一把劍。
+        c *= mix(1., .55 + .7 * dot(texture2D(map, vUv).rgb, vec3(.3, .5, .2)), shape * clamp(2. - heat, 0., 1.));
         gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }`,
@@ -43,7 +45,21 @@ export function forgeFx(group: Group) {
   glow.position.set(anvil.x, anvil.top + .05, .02); bar.position.set(anvil.x + .05, anvil.top + .06, .03);
   group.add(glow, bar, flecks);
 
-  let heat = 0, goal = 0, seed = 1;
+  // 敲中的那一下：一顆很快放大又消失的十字星。
+  const star = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, uniforms: { age: { value: 1 } },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float age; varying vec2 vAt; void main() {
+      float x = abs(vAt.x), y = abs(vAt.y), ray = max((1. - x) * (1. - smoothstep(0., .09 * (1. - x) + .001, y)), (1. - y) * (1. - smoothstep(0., .09 * (1. - y) + .001, x))), ring = 1. - smoothstep(0., .07, abs(length(vAt) - age * .85));
+      float core = pow(max(0., 1. - length(vAt) * 2.6), 2.), a = (max(ray, ring * .8) + core) * (1. - age);
+      gl_FragColor = vec4(1., .92, .62, min(1., a));
+      #include <colorspace_fragment>
+    }`,
+  }));
+  star.renderOrder = 21; star.visible = false;
+  group.add(star);
+
+  let heat = 0, goal = 0, seed = 1, burst = 1;
   // 不用 Math.random：同樣的演出每次一樣，截圖對得起來。
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
@@ -57,20 +73,23 @@ export function forgeFx(group: Group) {
     },
     /** 第幾下（1～3）敲在哪。 */
     strike(x: number, y: number, hit: number) {
-      goal = [.55, .8, 1.15, 2][hit]!; heat = goal + .5;
+      goal = [.45, .65, .95, 1.9][hit]!; heat = goal + .35;
+      burst = 0; star.position.set(x, y, .06); star.scale.setScalar(.9 + hit * .4);
       bar.material.uniforms.shape!.value = bar.material.uniforms.map!.value ? [0, .3, .75, 1][hit] : 0;
-      for (let i = 0; i < 22 + hit * 16; i++) {
+      for (let i = 0; i < 30 + hit * 22; i++) {
         if (sparks.length === most) sparks.shift();
-        const angle = .08 + random() * 2.98, speed = 1.6 + random() * (2.2 + hit * .9);
-        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * .9, age: 0, life: .28 + random() * .42, size: .012 + random() * .016 });
+        const angle = .08 + random() * 2.98, speed = 2 + random() * (2.6 + hit);
+        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * .9, age: 0, life: .28 + random() * .42, size: .016 + random() * .022 });
       }
     },
     step(seconds: number) {
       if (heat > goal) heat = Math.max(goal, heat - seconds * 2.4);
-      glow.material.uniforms.heat!.value = heat * .85;
-      glow.scale.set(1.1 + heat * .55, .55 + heat * .4, 1);
+      burst = Math.min(1, burst + seconds / .22);
+      star.material.uniforms.age!.value = burst; star.visible = burst < 1;
+      glow.material.uniforms.heat!.value = heat * .5;
+      glow.scale.set(.7 + heat * .45, .3 + heat * .3, 1);
       bar.material.uniforms.heat!.value = heat;
-      bar.scale.set(1.05 + .4 * bar.material.uniforms.shape!.value, .34, 1);
+      bar.scale.set(.8 + .4 * bar.material.uniforms.shape!.value, .3, 1);
       let n = 0;
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i]!;
@@ -81,7 +100,7 @@ export function forgeFx(group: Group) {
       const at = spots.array as Float32Array, tones = tone.array as Float32Array;
       for (const s of sparks) {
         // 沿著飛的方向拉成一小條。
-        const speed = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / speed, uy = s.vy / speed, long = s.size + speed * .026, k = 1 - s.age / s.life, w = s.size * (.4 + .6 * k);
+        const speed = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / speed, uy = s.vy / speed, long = s.size + speed * .045, k = 1 - s.age / s.life, w = s.size * (.4 + .6 * k);
         const ax = s.x - ux * long, ay = s.y - uy * long, px = -uy * w, py = ux * w;
         const corners = [s.x + px, s.y + py, s.x - px, s.y - py, ax, ay, s.x + px, s.y + py, s.x + ux * w * 2, s.y + uy * w * 2, s.x - px, s.y - py];
         for (let v = 0; v < 6; v++) { at.set([corners[v * 2]!, corners[v * 2 + 1]!, .05], n * 18 + v * 3); tones[n * 6 + v] = v === 2 ? k * .3 : k; }
@@ -92,8 +111,8 @@ export function forgeFx(group: Group) {
       flecks.visible = n > 0;
     },
     clear() {
-      heat = goal = 0; sparks.length = 0;
-      glow.visible = bar.visible = flecks.visible = false;
+      heat = goal = 0; burst = 1; sparks.length = 0;
+      glow.visible = bar.visible = flecks.visible = star.visible = false;
       (bar.material.uniforms.map as { value: Texture | null }).value = null;
     },
     /** 還在天上的火星數，測試用。 */

@@ -117,7 +117,8 @@ export default {
     return {
       scene, air,
       shots: { forge: { at: [0, eye, 8.2], look: [0, eye, 0], fov: 30 } },
-      room: { side: .25, up: .2, down: .12, near: .8 },
+      // 打鐵時鏡頭往鐵砧靠，範圍要放得下。
+      room: { side: 2.4, up: .2, down: .2, near: 2.6 },
       sway: .02,
       update(time: number, _: number, _camera: PerspectiveCamera) {
         uniforms.time.value = time;

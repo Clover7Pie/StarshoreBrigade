@@ -16,12 +16,16 @@ import type { Standee } from '../../stage/standee';
 import type { SwordArt } from '../../puppet/types';
 import { html, icon } from '../../ui/dom';
 import { craft, equip, firstPick, forgeSwords, huntFor, sample, skillOf, stateOf, stateText, type SwordState, unlockText, weaponOf } from './data';
-import { faceStyle } from './face';
+import { faceSheet, faceStyle } from './face';
 import { forgeFx } from './fx';
 import './forge.css';
 
-/** 演出的時刻（毫秒，從按下打造算起）。第三下大約在 2120。 */
-const revealAt = 2600;
+/** 第三下之後多久換成成品（毫秒）：白光最亮的時候換，看起來是在光裡成形。 */
+const afterStrike = 260, calmAfterStrike = 600;
+/** 沒等到第三下（例如小人沒載到）也要出得了成品。 */
+const latest = 3600;
+/** 打鐵時鏡頭靠過去的位置。 */
+const closeUp = [-2.25, 1.2, 5.8] as const;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 const tones = ['fire', 'ice', 'thunder', 'dark'] as const;
@@ -46,6 +50,20 @@ function diagram(id: Weapon): string {
   const x = (i: number) => 2 + i * 21;
   return `<svg class="forge-diagram" viewBox="0 0 126 40" aria-hidden="true">${Array.from({ length: sample }, (_, i) => card(x(i), paint(i) || 'plain', paint(i) === 'fire' ? 'fire' : paint(i) === 'ice' ? 'ice' : paint(i) === 'thunder' ? 'thunder' : '')).join('')}
     ${pairs.map(([a, b], i) => `<path class="forge-link" d="M${x(a) + 8.500} 13C${x(a) + 8.500} ${i * 7 - 1} ${x(b) + 8.500} ${i * 7 - 1} ${x(b) + 8.500} 13"/>`).join('')}</svg>`;
+}
+
+/** 成品後面的放射光，畫在小畫布上一次，之後只旋轉。用 CSS 漸層加遮罩的話，出現那一刻會卡住。 */
+function rays(canvas: HTMLCanvasElement, color: string) {
+  const size = canvas.width = canvas.height = 384, pen = canvas.getContext('2d')!, half = size / 2;
+  const fade = pen.createRadialGradient(half, half, 0, half, half, half);
+  fade.addColorStop(0, color + '00'); fade.addColorStop(.18, color + '66'); fade.addColorStop(.8, color + '00');
+  pen.fillStyle = fade;
+  for (let i = 0; i < 18; i++) {
+    pen.beginPath();
+    pen.moveTo(half, half);
+    pen.arc(half, half, half, i * Math.PI / 9, (i + .36) * Math.PI / 9);
+    pen.fill();
+  }
 }
 
 /** 素材圖示：一張拼圖上的一格。 */
@@ -81,6 +99,17 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   // 工坊是從港口走進來的。系統返回走同一條路，這裡不另外處理。
   let alive = true, phase: 'idle' | 'forging' | 'result' = 'idle', picked: Weapon = firstPick(campaign.save), problem = '';
   const fx = forgeFx(layer), known = puppets(), blades = swordIds();
+
+  // 成品畫面要用的圖先解開，出現那一刻才不會頓住。留著參照，瀏覽器才不會丟掉。
+  const kept = new Map<string, HTMLImageElement>();
+  function warm(url: string) {
+    if (!url || kept.has(url)) return;
+    const picture = new Image();
+    picture.src = url;
+    kept.set(url, picture);
+    void picture.decode().catch(() => {});
+  }
+  for (const hero of campaign.save.partners) warm(faceSheet(hero));
 
   // ── 站在工坊的人 ──
   interface Body { hero: Hero; puppet: Puppet; standee: Standee; x: number; z: number; sword: Weapon }
@@ -160,7 +189,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     return `<div class="forge-crew" role="group" aria-label="裝備給哪一位">${party().map(hero => {
       const held = weaponOf(campaign.save, hero), mine = held === id;
       return `<button data-hero="${hero}" class="${mine ? 'mine' : ''}" aria-pressed="${mine}" aria-label="${mine ? `${heroes[hero].name}正在使用` : `裝備給${heroes[hero].name}，目前是${nameOf(held)}`}">
-        <i class="forge-face" style="${faceStyle(hero, device.textures)}"></i><img src="${blade(held, 'icon')}" alt="" draggable="false"><span>${mine ? '使用中' : heroes[hero].name}</span></button>`;
+        <i class="forge-face" style="${faceStyle(hero)}"></i><img src="${blade(held, 'icon')}" alt="" draggable="false"><span>${mine ? '使用中' : heroes[hero].name}</span></button>`;
     }).join('')}</div>`;
   }
 
@@ -196,6 +225,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     show.className = `forge-show s-${state}`;
     show.style.setProperty('--glow', art.glow);
     show.style.setProperty('--light', art.light[1]);
+    if (state === 'craftable') warm(blade(picked, 'large'));
     if (image.dataset.sword !== picked) {
       image.dataset.sword = picked;
       image.src = blade(picked, 'large');
@@ -228,7 +258,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   // ── 打造演出 ──
   // 演出和成品展示多塞一筆瀏覽紀錄，系統返回鍵和 Esc 先收掉它，不會直接回港口。
   const marked = () => (history.state as { forge?: number } | null)?.forge !== undefined;
-  let clock = 0, hits = 0, forged: Weapon = picked;
+  let clock = 0, revealAt = latest, hits = 0, forged: Weapon = picked;
 
   function setPhase(to: typeof phase) {
     phase = el.dataset.phase = to;
@@ -243,12 +273,12 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     const { result: done, problem: trouble } = campaign.update(save => craft(save, id));
     problem = trouble?.message ?? '';
     if (!done.crafted) return render();
-    forged = id; clock = 0; hits = 0;
+    forged = id; clock = 0; hits = 0; revealAt = latest;
     dismiss(); hush();
     history.pushState({ ...history.state as object, forge: 1 }, '');
     setPhase('forging');
-    render();
     fx.begin(null);
+    stage.push({ to: closeUp, by: 1, seconds: .55, hold: 30 });
     scope.texture('swords/' + id).then(texture => { if (alive && phase === 'forging' && !hits) fx.begin(texture); }, cause => console.warn('劍的貼圖沒載到', id, cause));
     smithy?.puppet.play('forge', { on: moment => { if (moment === 'hit') strike(); } });
     skip.focus({ preventScroll: true });
@@ -262,7 +292,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     stage.shake([0, .45, .6, 1][hit]!, hit === 3 ? .45 : .25);
     el.dataset.hits = String(hit);
     if (hit === 3) {
-      stage.flash(.7, .4, '#fff4d8');
+      revealAt = clock + (stage.calm ? calmAfterStrike : afterStrike);
       if (!stage.calm) el.classList.add('flashing');
     }
   }
@@ -275,12 +305,13 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     const id = forged, skill = skillOf(id);
     result.style.setProperty('--glow', swordArt(id).glow);
     result.style.setProperty('--light', swordArt(id).light[1]);
-    result.innerHTML = `<i class="forge-rays" aria-hidden="true"></i>
+    result.innerHTML = `<canvas class="forge-rays" aria-hidden="true"></canvas>
       <p class="forge-done ol">打造完成！</p>
       <div class="forge-prize"><img src="${blade(id, 'large')}" alt="${nameOf(id)}" draggable="false"></div>
       <h2 class="forge-name ol">${nameOf(id)}</h2>
       <p class="forge-art note">劍技「${skill.art}」　${skill.line.replace('每波第一對：', '')}</p>
       <div class="forge-give"><p class="ol">裝備給</p>${crew(id)}<button class="plate forge-keep"><span class="plate-row">先收著</span></button></div>`;
+    rays(result.querySelector<HTMLCanvasElement>('.forge-rays')!, swordArt(id).light[1]);
     const keep = result.querySelector<HTMLButtonElement>('.forge-keep')!;
     keep.onclick = () => close();
     for (const button of result.querySelectorAll<HTMLButtonElement>('[data-hero]')) button.onclick = () => { const hero = button.dataset.hero as Hero; close(() => wear(hero, id)); };

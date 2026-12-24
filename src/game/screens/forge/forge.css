@@ -110,13 +110,15 @@
 .forge-skip span { position: absolute; right: var(--sr); bottom: var(--sb); font-size: 16px; }
 
 /* 成品 */
-.forge-result { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; pointer-events: auto; background: radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--glow) 45%, #1a0d2ecc), #140a24e6 70%, #0c0618f2); animation: forge-veil 260ms linear backwards; }
+.forge-result { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; pointer-events: auto; background: radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--glow) 45%, #1a0d2ecc), #140a24e6 70%, #0c0618f2); animation: forge-veil 120ms linear backwards; }
 @keyframes forge-veil { from { opacity: 0; } }
-.forge-rays { position: absolute; left: 50%; top: 40%; width: 900px; height: 900px; margin: -450px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--light) 36%, transparent) 0 7deg, transparent 7deg 20deg); mask: radial-gradient(closest-side, #000 10%, transparent 75%); animation: wheel 24s linear infinite; }
+.forge-rays { position: absolute; left: 50%; top: 40%; width: 900px; height: 900px; margin: -450px; animation: wheel 24s linear infinite; will-change: rotate; }
 .forge-done { position: relative; margin: 0; font-size: 22px; color: var(--brass-hi); animation: forge-pop 320ms var(--snap) 80ms backwards; }
 .forge-prize { position: relative; height: 132px; display: grid; place-items: center; animation: forge-prize 520ms var(--snap) backwards; }
-@keyframes forge-prize { from { scale: 2.2; opacity: 0; filter: brightness(5); } }
-.forge-prize img { display: block; width: 520px; max-width: 80vw; max-height: 150px; object-fit: contain; rotate: -8deg; filter: drop-shadow(0 0 4px var(--light)) drop-shadow(0 0 20px var(--glow)) drop-shadow(0 12px 10px #0008); animation: forge-float 2.6s ease-in-out infinite alternate; }
+@keyframes forge-prize { from { scale: 1.9; opacity: 0; } }
+/* 大圖的光暈用漸層墊在後面。整張套很寬的模糊陰影，出現那一刻會卡住。 */
+.forge-prize::before { content: ""; position: absolute; left: 50%; top: 50%; width: 560px; height: 190px; margin: -95px -280px; rotate: -8deg; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 60%, transparent), transparent); }
+.forge-prize img { position: relative; display: block; width: 520px; max-width: 80vw; max-height: 150px; object-fit: contain; rotate: -8deg; filter: drop-shadow(0 0 5px var(--light)); animation: forge-float 2.6s ease-in-out infinite alternate; }
 .forge-name { position: relative; margin: 0; font-size: 44px; line-height: 1.15; font-weight: 900; letter-spacing: .12em; -webkit-text-stroke-width: 8px; --stroke: var(--go-ink); animation: forge-shout 460ms var(--snap) 140ms backwards; }
 @keyframes forge-shout { from { scale: 2.4; opacity: 0; } }
 .forge-art { position: relative; margin: 0; max-width: 100%; animation: forge-veil 260ms linear 360ms backwards; }
@@ -129,9 +131,15 @@
 .forge-keep { height: 48px; margin-left: 8px; }
 
 /* 第三下的白光 */
-.forge-flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: radial-gradient(70% 70% at 34% 62%, #fff 10%, #fff6c8 40%, #ffd98a88 75%, transparent); }
-.forge.flashing .forge-flash { animation: forge-flash 780ms ease-out; }
-@keyframes forge-flash { 0% { opacity: 0; } 14% { opacity: 1; } 55% { opacity: .9; } 100% { opacity: 0; } }
+.forge-flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: .001; will-change: opacity; background: radial-gradient(70% 70% at 34% 62%, #fff 10%, #fff6c8 40%, #ffd98a88 75%, transparent); }
+.forge.flashing .forge-flash { animation: forge-flash 950ms ease-out; }
+@keyframes forge-flash { 0% { opacity: .001; } 11% { opacity: .95; } 62% { opacity: .9; } 100% { opacity: .001; } }
+/* 白光快退了劍才彈出來，不然彈的那一下全被蓋住。跳過和減少動態沒有白光，不用等。 */
+.forge.flashing .forge-prize { animation-delay: 340ms; }
+.forge.flashing .forge-done { animation-delay: 420ms; }
+.forge.flashing .forge-name { animation-delay: 480ms; }
+.forge.flashing .forge-art { animation-delay: 680ms; }
+.forge.flashing .forge-give { animation-delay: 740ms; }
 
 /* 比 844 窄的手機 */
 @media (max-width: 800px) {
