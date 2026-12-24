@@ -181,6 +181,10 @@ describe('巨蟹的重量', () => {
     player.advance(700); player.play('enter');
     expect(player.posture().value('lift')).toBeGreaterThan(1000);
     expect(player.posture().value('tide')).toBe(0);
+    // 腳也要是空中的樣子，礁石和珊瑚不能帶著上一個動作的晃動
+    const start = crab.skeleton.solve(new Motion('enter', crab.def.actions.enter!, crab.skeleton).sample(0));
+    expect(apart(player.posture().spots(), start.spots())).toBeLessThan(.001);
+    expect(player.posture().at('coral-a', [757, 100])[0]).toBeCloseTo(start.at('coral-a', [757, 100])[0], 6);
   });
   it('落地時身體往下壓，之後才撐起來', () => {
     const land = crab.def.actions.enter!.moments!.find(([, name]) => name === 'land')![0] * 1000;
