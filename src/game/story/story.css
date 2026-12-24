@@ -39,7 +39,8 @@
 .screen button.story-recap:focus-visible { outline: 0; }
 .story-recap .sheet { width: min(600px, 100% - 90px); min-height: 0; margin: 0; padding: 44px 52px 26px; text-align: center; display: grid; gap: 12px; }
 .story-recap .sheet-title { left: 40px; }
-.story-recap-text { font-size: 20px; line-height: 1.5; font-weight: var(--w-heavy); text-wrap: balance; }
+.story-recap-text { font-size: 20px; line-height: 1.5; font-weight: var(--w-heavy); }
+.story-recap-text span { display: inline-block; }
 .story-recap-go { font-size: var(--t-button); color: var(--enamel); }
 
 .story[data-phase=recap] .story-box, .story[data-phase=recap] .story-tools, .story[data-phase=recap] .story-tap,

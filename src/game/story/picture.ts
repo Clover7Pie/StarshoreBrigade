@@ -163,7 +163,7 @@ const skyFragment = `
     for (int i = 0; i < 2; i++) {
       float n = float(i); vec2 q = (p + vec2(time * (.16 + .12 * n), sin(time * .7 + p.x * 3.) * .02)) * (5. + n * 3.); vec2 cell = floor(q), f = fract(q) - .5;
       vec2 o = (vec2(dice(cell + n), dice(cell + 5. + n)) - .5) * .6; float r = dice(cell + 11. + n);
-      a += step(.66, r) * smoothstep(.07 + .05 * r, .0, length((f - o) * vec2(.55, 1.))) * .55;
+      a += step(.66, r) * smoothstep(.045 + .03 * r, .0, length((f - o) * vec2(.45, 1.))) * .5;
     }
     c = vec3(1., .96, .78);
   #endif

@@ -26,3 +26,12 @@ node art/story/pictures.mjs [town rampage team crab-calm]
 
 - `portraits.mjs`：一個角色一張拼圖，含身體、六種表情的臉、每種表情的閉眼版，以及會自己晃的零件（千鳥的辮子、焰華的鎚子吊飾）。閉眼格的透明度記的是眼睛範圍，眨眼只換那一塊。臉部格子的邊緣和身體完全相同，換表情時瀏海不會跳。五官位置寫在 `portraits/<角色>.json`。
 - `pictures.mjs`：完整圖減背景圖，切成背景和前景，鏡頭移動時才有層次。
+
+## 加一段劇情
+
+1. 新增 `src/game/story/scripts/<代號>/index.ts`，格式照現有三段，不必改程式。
+2. 說話方式和不能用的詞在 `src/game/story/voices.ts`。
+3. 開發站開 `game.html?debug&story=<代號>&line=<第幾句>` 直接看那一句。
+4. 跑 `npx vitest run tests/unit/story`。
+
+新的劇情圖再加一份 `src/game/story/pictures/<代號>.ts`，寫鏡頭怎麼推、前景怎麼動。

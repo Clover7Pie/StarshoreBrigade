@@ -122,7 +122,8 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   };
   const recap = () => {
     const card = html(`<button class="story-recap"><span class="sheet"><span class="plate sheet-title"><span>前情</span></span><span class="story-recap-text"></span><span class="story-recap-go">點一下繼續</span></span></button>`);
-    card.querySelector('.story-recap-text')!.textContent = script.recap;
+    // 一句一行，不會斷在詞的中間。
+    card.querySelector('.story-recap-text')!.append(...script.recap.split(/(?<=。)/).map(text => Object.assign(document.createElement('span'), { textContent: text })));
     card.onclick = tap;
     el.append(card);
     card.focus({ preventScroll: true });
