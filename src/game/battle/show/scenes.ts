@@ -130,7 +130,7 @@ const slowed = (at: number) => at < freeze ? 0 : at < crawl ? slowest : at < cra
 const late = freeze + (crawl - freeze) * (1 - slowest) + wake * (1 - slowest) / 2;
 
 /** 打贏之後的鏡頭：隊伍在前、平靜下來的首領在旁邊。 */
-function together({ stage, foe, lead }: Troupe, seconds: number) { stage.focus({ to: [(lead().x + foe.x) / 2 - .9, 1.3, .4], frame: [.5, .6], by: .1, seconds, soft: true }); }
+function together({ stage, foe, lead }: Troupe, seconds: number) { stage.focus({ to: [(lead().x + foe.x) / 2 - .9, 1.3, .4], frame: [.5, .71], by: .12, seconds, soft: true }); }
 
 /** 最後一擊：定格 → 慢動作 → 核心衝出來 → 巨獸平靜 → 核心飛向隊伍 → 歡呼、大字。簡化演出時不定格、不放慢。 */
 export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, points, by }: LastBlow): Scene {
@@ -149,29 +149,29 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
         for (const fighter of fighters) if (fighter !== by) { fighter.finish(); fighter.retreat(60); }
         by?.finish(); by?.retreat(430);
         titles.last(points, calm);
-        const at = [x, y, z + .12] as const;
+        const at = [x + .4, y, z + .12] as const;
         stage.focus({ to: [x + .3, Math.max(1.3, y), z], frame: [.52, .47], by: .4, lean: -.07, seconds: .05 });
         stage.shake(1.5, .5); effects.hush(1, 420, [.52, .47], light[0]);
         // 一刀劃過整個畫面，後面跟著一刀反方向的。
         effects.add({ shape: 'cut', at, life: 520, size: .3, long: 34, angle, core: light[1], tint: light[2] });
         effects.add({ shape: 'cut', at, life: 460, size: .16, long: 60, angle, core: '#ffffff', tint: light[1] });
         effects.add({ shape: 'cut', at, life: 380, wait: 40, size: .09, long: 70, angle: angle + 1.35, core: '#ffffff', tint: light[1] });
-        effects.add({ shape: 'star', at, life: 380, size: 2.7, angle: .5, core: light[2], tint: light[2] });
-        effects.add({ shape: 'star', at, life: 360, size: 2.1, angle: .62, core: '#ffffff', tint: light[1] });
+        effects.add({ shape: 'star', at, life: 380, size: 2.2, angle: .5, core: light[2], tint: light[2] });
+        effects.add({ shape: 'star', at, life: 360, size: 1.7, angle: .62, core: '#ffffff', tint: light[1] });
         blast(troupe, [x, y, z], '#ffffff', light[1], 1.1);
-        foe.jolt(.7, 0, calm ? .5 : .75);
+        foe.jolt(.7, 0, .5);
       }],
       [calm ? 60 : freeze, () => foe.defeat()],
       [calm ? 400 : crawl - 40, () => { titles.leave(); stage.focus({ to: [foe.x - .6, 2.1, foe.z], frame: [.55, .47], by: .22, seconds: .55, soft: true }); }],
       [on(core), () => {
         news.noise('core');
         blast(troupe, foe.where('core'), '#ffffff', '#58d8ff', 1.3);
-        stage.flash(.4, .2, '#d8f6ff'); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), '#bff0ff');
+        stage.flash(.2, .16, '#d8f6ff'); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), '#bff0ff');
       }],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
       [on(soothe), () => stage.phase(0, 1.1)],
       [on(fly) - 120, () => together(troupe, .75)],
-      [on(fly), () => { if (!foe.giving) gift(troupe, home - fly); }],
+      [on(fly), () => gift(troupe, home - fly)],
       [on(home), () => {
         const [cx, cy, cz] = troupe.lead().chest;
         effects.add({ shape: 'ring', at: [cx, cy, cz + .1], life: 520, size: 1.9, angle: 1, core: '#ffffff', tint: '#58d8ff' });
@@ -188,11 +188,15 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
     },
   };
 }
-/** 動作裡沒有核心的首領：補一顆光，從牠身上飛到玩家手上。 */
-function gift({ effects, foe, lead }: Troupe, ms: number) {
-  const [x, y, z] = foe.where('core'), [cx, cy] = lead().chest, t = ms / 1000, fly = [(cx - x) / t, (cy - y) / t + 3.5 * t] as const, fall = 7;
-  effects.add({ shape: 'star', at: [x, y, z + 2.6], life: ms / .8, size: .85, fly, fall, angle: 0, spin: 5, core: '#ffffff', tint: '#58d8ff' });
-  for (let i = 0; i < 16; i++) { const s = i / 16; effects.add({ shape: 'spark', at: [x, y, z + 2.5], life: ms / .8, wait: 12 * i, size: .1 * (1 - s * .7), long: 4, fly: [fly[0], fly[1] + spread(i) * .7], fall, core: '#ffffff', tint: '#58d8ff' }); }
+/** 核心從巨獸那邊飛到玩家手上，畫一道弧線，後面拖著光。 */
+function gift({ stage, effects, foe, lead }: Troupe, ms: number) {
+  const [cx, cy, cz] = lead().chest, z = cz + .15, [u, v] = stage.screen(...foe.where('core'));
+  // 和玩家站在同一個深度飛，才會剛好落在手上：找出看起來在同一個位置的那一點。
+  const x = stage.across(u, z), low = stage.screen(x, 0, z)[1], y = (v - low) / (stage.screen(x, 1, z)[1] - low), t = ms / 1000, fall = 9, fly = [(cx - x) / t, (cy - y) / t + fall * t / 2] as const, life = ms / .8;
+  effects.under({ shape: 'star', at: [x, y, z], life, size: 1, fly, fall, angle: .4, spin: -4, core: '#58d8ff', tint: '#2a8fe8' });
+  effects.add({ shape: 'star', at: [x, y, z], life, size: .66, fly, fall, angle: 0, spin: 2, core: '#ffffff', tint: '#9befff' });
+  effects.add({ shape: 'shard', at: [x, y, z + .01], life, size: .3, fly, fall, angle: .8, spin: 2, core: '#8fe8ff', tint: '#1f7fe0' });
+  for (let i = 0; i < 22; i++) { const s = i / 22; effects.add({ shape: 'spark', at: [x, y, z], life: life * .9, wait: 9 * i, size: .11 * (1 - s * .7), long: 6, fly: [fly[0], fly[1] + spread(i) * .6], fall, core: '#ffffff', tint: i % 3 ? '#58d8ff' : '#ffe98a' }); }
 }
 /** 大字出來時，兩邊噴出彩色的紙片。 */
 function confetti({ effects, lead }: Troupe) {

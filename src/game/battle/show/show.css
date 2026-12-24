@@ -41,12 +41,13 @@
 .title[data-kind=last] .big { left: 66%; top: 21%; font-size: 118px; color: #fff; -webkit-text-stroke: 16px #b3121f; --d: 0ms; }
 .title[data-kind=last].leave { transform: scale(.8); }
 
-/* 討伐成功 */
+/* 討伐成功。打完了，畫面留給隊伍和平靜下來的巨獸，只剩「回港口」。 */
+.battle.won > :is(.tray, .hand, .foe, .mates, .tools, .banner), .battle.won .acts > :not(.act-main) { opacity: 0; pointer-events: none; transition: none !important; }
 .title[data-kind=win] { --slope: -3deg; }
-.title[data-kind=win] .band { top: 38px; height: 104px; rotate: var(--slope); background: linear-gradient(90deg, #1c287000, #1c2870e0 16%, #1c2870f0 70%, #1c287000); }
-.title[data-kind=win] .shine { left: 0; right: 0; top: 32px; height: 116px; rotate: var(--slope); background: linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 100% / 100% 4px no-repeat; animation: band .34s .05s var(--glide) both; transform-origin: 50% 50%; }
-.title[data-kind=win] .big { left: 0; right: 0; top: 42px; text-align: center; font-size: 88px; color: #ffe04a; -webkit-text-stroke: 13px #a3340a; rotate: var(--slope); --d: 40ms; }
-.title[data-kind=win] .tag { left: 118px; top: 148px; font-size: 18px; padding: 2px 18px 3px 14px; color: #fff; background: #1c2870; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
+.title[data-kind=win] .band { top: 50px; height: 104px; rotate: var(--slope); background: linear-gradient(90deg, #1c287000, #1c2870e0 16%, #1c2870f0 70%, #1c287000); }
+.title[data-kind=win] .shine { left: 0; right: 0; top: 44px; height: 116px; rotate: var(--slope); background: linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 100% / 100% 4px no-repeat; animation: band .34s .05s var(--glide) both; transform-origin: 50% 50%; }
+.title[data-kind=win] .big { left: 0; right: 0; top: 56px; text-align: center; font-size: 88px; color: #ffe04a; -webkit-text-stroke: 13px #a3340a; rotate: var(--slope); --d: 40ms; }
+.title[data-kind=win] .tag { left: 118px; top: 164px; font-size: 20px; padding: 2px 18px 3px 14px; color: #fff; background: #1c2870; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
 
 .title.still *, .title.calm * { animation: none !important; }
 .title.calm { animation: plain .2s linear both; } @keyframes plain { from { opacity: 0; } }

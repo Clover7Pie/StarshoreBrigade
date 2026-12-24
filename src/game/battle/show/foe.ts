@@ -57,8 +57,6 @@ export abstract class Foe {
   abstract defeat(): void;
   /** 馬上變成平靜的樣子。 */
   abstract calm(): void;
-  /** 核心飛向隊伍的那一段，動作自己就有。沒有的由外面補一顆。 */
-  abstract readonly giving: boolean;
   /** 被打中的反應，馬上開始；打中途再被打就重新來一次。ms 是整個反應多久。 */
   abstract flinch(ms: number): void;
   /** 這一階的招從開始到打中要幾毫秒。 */
@@ -71,7 +69,7 @@ export abstract class Foe {
   abstract form(to: number): void;
   /** 演換階，外觀在 `beats.evolve.burst` 換好。 */
   abstract evolve(to: number): void;
-  /** 身上的一點，公尺。 */
+  /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
   abstract where(mark: 'core' | 'face'): readonly [x: number, y: number, z: number];
   protected abstract step(ms: number): void;
   /** bump 是剛被打中時殼往下一縮的程度，0～1。 */
@@ -85,13 +83,14 @@ export abstract class Foe {
     this.white = white * (this.stage.calm ? .3 : 1); this.flash = 1;
   }
   abstract dispose(): void;
-  advance(ms: number) {
+  /** real 是畫面真的過了幾毫秒。慢動作時牠動得慢，打中的閃白照樣很快退掉，才看得清楚。 */
+  advance(ms: number, real = ms) {
     this.clock += ms;
     let left = ms;
     if (this.still > 0) { const used = Math.min(left, this.still); this.still -= used; left -= used; if (this.still <= 0) { const { after } = this; this.after = null; after?.(); } }
     // 往後退再彈回來。時間切小塊，倍速時才不會彈過頭。
     for (let rest = ms / 1000; rest > 0; rest -= .008) { const d = Math.min(rest, .008); this.speed += (-150 * this.push - 21 * this.speed) * d; this.push += this.speed * d; }
-    this.tremble *= Math.exp(-ms / 90); this.bump *= Math.exp(-ms / 75); this.flash = Math.max(0, this.flash - ms / 85);
+    this.tremble *= Math.exp(-ms / 90); this.bump *= Math.exp(-ms / 75); this.flash = Math.max(0, this.flash - real / 85);
     if (left > 0) this.step(left);
     const shake = this.stage.calm ? 0 : this.tremble * .16 * Math.sin(this.clock * .13);
     const white = this.white * this.flash ** 1.6;
@@ -125,9 +124,9 @@ class Beast extends Foe {
     if (!this.motion('defeat')) return;
     const { core, land, calm, fly, home, over } = beats.defeat, end = this.motion('defeat')!.seconds * 1000, out = this.moment('defeat', 'launch', end / 4700), down = this.moment('defeat', 'land', end / 3200), after = this.moment('defeat', 'recover', end / 1500);
     this.boss.play('defeat');
-    this.pace('defeat', [[60, 100], [core, out], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [home, end - 1000], [over, end]], 1);
+    // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
+    this.pace('defeat', [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
   }
-  readonly giving = true;
   calm() { this.swing = null; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
   flinch(ms: number) { this.swing = null; if (this.motion('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
   reach(form: number) { return this.pick(form).hit[0]; }
@@ -193,7 +192,6 @@ class Sketch extends Foe {
   private now = 0;
   private next = 0;
   private act: { readonly id: Act; readonly long: number; readonly hit: number; past: number; readonly on?: (moment: string) => void; sent: boolean } | null = null;
-  readonly giving = false;
   constructor(private readonly forms: readonly Standee[], stage: Stage, x: number) { super(x, foeSpot.z, stage); this.form(0); }
   private start(id: Act, long: number, hit = Infinity, on?: (moment: string) => void) { if (this.act?.id === 'evolve') this.form(this.next); this.act = { id, long, hit, past: 0, on, sent: false }; }
   lurk() { this.enter(); }
