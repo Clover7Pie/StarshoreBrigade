@@ -192,8 +192,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, loss = shown.rows[seat]!.loss;
     const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? `受傷 −${loss}` : '守住了！';
     ended = true;
-    // 打倒的大字和音樂由最後一擊的演出放。
-    if (shown.boss) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
+    // 打倒的大字和音樂由最後一擊的演出放；有人倒下時，戰場上會一直寫著是誰。
+    if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
     say(`第 ${cue.entry.report.wave} 波結束，${text}。首領剩 ${shown.boss} 血`);
     if (!shown.boss) session.hold('won');
   };
@@ -317,8 +317,6 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   /** 舞台畫圖之前呼叫，所以牌、數字和場上的動作一定在同一格。 */
   const frame = (gap: number) => {
     const begun = performance.now();
-    // 首領登場演完，介面回來的同時才發牌。
-    if (cast === Infinity && !actors.bare) { cast = dealTime; hand.deal(); }
     if (cast > 0 && (cast -= gap) <= 0) skipCast();
     session.tick(gap);
     if (!actors.starring) watchAid(gap);
@@ -330,6 +328,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (!taught && session.shown.wave === 1 && el.dataset.state === 'pick') { taught = true; if (pick === null) notice('點一張牌，再點發亮的牌', status.textContent!); }
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
     actors.step(gap);
+    // 首領登場演完，介面回來的同一格就發牌，不會先閃一下整排牌。
+    if (cast === Infinity && !actors.bare) { cast = dealTime; hand.deal(); }
     // 特寫蓋住畫面時收起介面。跳過的那一下手指放開時，底下的按鈕剛回來，也不能算按到。
     if (actors.starring || actors.bare) deaf = Math.max(deaf, deafTime); else { for (const sound of later.splice(0)) audio.play(sound.name, sound); if (deaf > 0) deaf -= gap; }
     if (deaf > 0) explain.rest();

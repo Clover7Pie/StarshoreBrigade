@@ -4,7 +4,9 @@
 .battle.bare > :is(.tray, .rail, .hand, .acts) { translate: 0 64px; }
 .battle.bare > :is(.foe, .mates, .tools, .banner) { translate: 0 -36px; }
 .battle.back > :is(.tray, .rail, .hand, .acts, .foe, .mates, .tools, .banner) { transition: translate .26s var(--glide), opacity .16s linear; }
-/* 大場面時，頭上的箭頭和招式大字也讓開。 */
+/* 介面收起來之後鏡頭會動，連數改放左下角，不壓到人。 */
+.battle.bare .fx .combo-pop { left: 17%; bottom: 24px; }
+/* 頭上的箭頭也讓開。 */
 .battle.bare .here { visibility: hidden; }
 
 .titles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 40; }
@@ -48,6 +50,14 @@
 .title[data-kind=win] .shine { left: 0; right: 0; top: 44px; height: 116px; rotate: var(--slope); background: linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, transparent 6%, #ffd23c 30%, #fff6c9 50%, #ffd23c 70%, transparent 94%) 0 100% / 100% 4px no-repeat; animation: band .34s .05s var(--glide) both; transform-origin: 50% 50%; }
 .title[data-kind=win] .big { left: 0; right: 0; top: 56px; text-align: center; font-size: 88px; color: #ffe04a; -webkit-text-stroke: 13px #a3340a; rotate: var(--slope); --d: 40ms; }
 .title[data-kind=win] .tag { left: 118px; top: 164px; font-size: 20px; padding: 2px 18px 3px 14px; color: #fff; background: #1c2870; clip-path: polygon(7px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); rotate: var(--slope); }
+
+/* 有人倒下：戰場暗下來，寫著誰倒下，直到再試一次。字先讓出位置給扣血的數字。 */
+.actors::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--ground); opacity: 0; background: radial-gradient(90% 120% at 34% 78%, #24082e33 0 24%, #1c0628b3 78%, #14041ecc); }
+.actors.lost::before { opacity: 1; transition: opacity .5s .25s linear; }
+.fx .fallen { top: calc(var(--st) + 44px); translate: -50% 0; font-size: calc(34px * var(--u)); font-style: italic; line-height: 1.1; white-space: nowrap; color: #fff; --stroke: #a3001c; -webkit-text-stroke-width: 9px; animation: fallen .34s .1s var(--snap) both; z-index: 31; }
+@keyframes fallen { from { transform: scale(2); opacity: 0; } }
+.fx .kneel { translate: -50% -100%; padding: 1px calc(9px * var(--u)) 2px; font-size: calc(15px * var(--u)); font-weight: 900; line-height: 1.2; white-space: nowrap; color: #fff; background: #c3001f; box-shadow: 0 0 0 2px #fff; animation: fallen .24s .85s var(--snap) both; z-index: 30; }
+.fx .kneel::after { content: ""; position: absolute; left: 50%; top: 100%; width: 12px; height: 8px; translate: -50% 1px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 
 .title.still *, .title.calm * { animation: none !important; }
 .title.calm { animation: plain .2s linear both; } @keyframes plain { from { opacity: 0; } }

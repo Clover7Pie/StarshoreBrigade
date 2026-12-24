@@ -167,6 +167,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
         news.noise('core');
         blast(troupe, foe.where('core'), '#ffffff', '#58d8ff', 1.3);
         stage.flash(.2, .16, '#d8f6ff'); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), '#bff0ff');
+        if (!foe.gem) hover(troupe, fly - core);
       }],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
       [on(soothe), () => stage.phase(0, 1.1)],
@@ -187,6 +188,14 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
       foe.calm(); stage.phase(0, .4); order.forEach(cheer); together(troupe, .2); win(true);
     },
   };
+}
+/** 動作裡沒畫核心的首領：補一顆，從胸口彈出來停在半空。 */
+function hover({ effects, foe }: Troupe, ms: number) {
+  const [x, y, z] = foe.where('core'), at = [x + 1.5, y - .9, z + .1] as const, t = .32, life = t * 1000;
+  for (const [shape, size, core, tint, angle] of [['star', .95, '#58d8ff', '#2a8fe8', .4], ['star', .6, '#ffffff', '#9befff', 0], ['shard', .3, '#8fe8ff', '#1f7fe0', .8]] as const) {
+    effects.add({ shape, at, life, size, angle, fly: [-1.5 / t, .9 / t], core, tint });
+    effects.add({ shape, at: [x, y, z + .1], wait: life * .8, life: (ms - life * .8) * 1.15, size, angle, spin: shape === 'star' ? .5 : 0, core, tint });
+  }
 }
 /** 核心從巨獸那邊飛到玩家手上，畫一道弧線，後面拖著光。 */
 function gift({ stage, effects, foe, lead }: Troupe, ms: number) {

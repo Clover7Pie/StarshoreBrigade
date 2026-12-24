@@ -121,10 +121,18 @@ export class Words {
     mate.box = best;
     mate.el.style.left = best[0].toFixed(1) + 'px'; mate.el.style.top = best[1].toFixed(1) + 'px';
   }
+  /** 有人倒下：誰倒下了一直寫著，倒下的人頭上掛牌子，直到再試一次。at 是跪下之後頭上的位置。 */
+  lost(who: string, places: readonly At[]) {
+    this.el.classList.add('lost');
+    this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
+    const half = lengthOf(who) * 17 * this.scale + 8, x = Math.min(.5 * this.wide, this.next().left - half - 10);
+    this.fx.append(html(`<b class="ol fallen" style="left:${(x / this.wide * 100).toFixed(2)}%">${who}</b>`));
+    for (const at of places) { const [u, v] = this.stage.screen(...at); this.fx.append(html(`<b class="kneel" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">倒下</b>`)); }
+  }
   /** 最後一擊：只留下連數，其他的字收掉。 */
   last() { for (const el of [...this.fx.children]) if (!el.matches('.combo-pop')) this.drop(el as HTMLElement); this.mates.clear(); }
   /** 新的一波開始，上一波的字全部收掉。 */
-  clear() { this.fx.replaceChildren(); this.own.clear(); this.mates.clear(); this.plate = null; }
+  clear() { this.el.classList.remove('lost'); this.fx.replaceChildren(); this.own.clear(); this.mates.clear(); this.plate = null; }
   dispose() { for (const timer of this.timers) clearTimeout(timer); this.timers.clear(); }
 
   /**

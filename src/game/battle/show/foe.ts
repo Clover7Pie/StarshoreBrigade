@@ -57,6 +57,8 @@ export abstract class Foe {
   abstract defeat(): void;
   /** 馬上變成平靜的樣子。 */
   abstract calm(): void;
+  /** 被打倒的動作裡自己畫了飛出來的核心。沒有的由外面補一顆。 */
+  abstract readonly gem: boolean;
   /** 被打中的反應，馬上開始；打中途再被打就重新來一次。ms 是整個反應多久。 */
   abstract flinch(ms: number): void;
   /** 這一階的招從開始到打中要幾毫秒。 */
@@ -127,6 +129,7 @@ class Beast extends Foe {
     // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
     this.pace('defeat', [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
   }
+  readonly gem = true;
   calm() { this.swing = null; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
   flinch(ms: number) { this.swing = null; if (this.motion('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
   reach(form: number) { return this.pick(form).hit[0]; }
@@ -199,13 +202,18 @@ class Sketch extends Foe {
   rest() { if (this.act?.id === 'evolve') this.form(this.next); this.act = null; }
   shatter() { this.start('broken', 900); }
   defeat() { this.start('defeat', beats.defeat.over, beats.defeat.calm, () => this.form(0)); }
+  readonly gem = false;
   calm() { this.act = null; this.form(0); }
   flinch() { /* 位移、抖動和閃白就是反應 */ }
   reach() { return 640; }
   strike(_: number, on: (moment: string) => void) { this.start('strike', 1200, 640, on); }
   form(to: number) { this.now = this.next = to; this.forms.forEach((standee, i) => { standee.root.visible = i === to; }); }
   evolve(to: number) { this.start('evolve', beats.evolve.done, beats.evolve.burst, () => this.form(to)); this.next = to; }
-  where(mark: 'core' | 'face') { return [this.x, mark === 'core' ? 2.4 : 1.8, this.z] as const; }
+  where(mark: 'core' | 'face') {
+    // 核心衝出來之後停在牠的左上方。
+    if (mark === 'core' && this.act?.id === 'defeat' && this.act.past >= beats.defeat.core) return [this.x - 1.5, 3.3, this.z] as const;
+    return [this.x, mark === 'core' ? 2.4 : 1.8, this.z] as const;
+  }
   dispose() { for (const standee of this.forms) this.stage.dismiss(standee); }
   protected step(ms: number) {
     const { act } = this;

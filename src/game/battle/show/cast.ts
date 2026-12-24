@@ -315,6 +315,12 @@ export class Cast implements Actors {
         this.words.held(fighter.head);
       }
     });
+    this.lose();
+  }
+  /** 有人倒下，這一波就輸了：寫清楚是誰，倒下的人頭上掛牌子。 */
+  private lose() {
+    const fallen = this.fighters.filter(({ down }) => down), names = fallen.map(fighter => heroes[this.setup.seats[this.fighters.indexOf(fighter)]!.hero].name);
+    if (fallen.length) this.words.lost(`${names.length === this.crew && this.crew > 1 ? '全隊' : names.join('、')}倒下了`, fallen.map(({ home }) => [this.stage.across(home.across, home.z), .58 * home.tall, home.z] as const));
   }
   /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */
   private fall(step: Step, seat: number, contact: Contact) {
