@@ -1,6 +1,6 @@
-// 產生 cards.svg：五種牌的牌面。用法：node art/ui/make-cards.mjs
+// 產生 cards.svg（示意頁用）和 src/assets/cards（遊戲用）：五種牌的牌面。用法：node art/ui/make-cards.mjs
 // 每種牌有四個分辨方法：主色、明暗、中央圖案、圖案後面的底座形狀和底紋。
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const kinds = {
   fire: { socket: 'M44 17C60 17 71 30 71 47 71 64 59 76 44 76S17 64 17 47C17 30 28 17 44 17Z', pattern: '<path d="M4 88Q14 70 24 86 34 66 44 86 54 66 64 86 74 70 84 88V100H4Z" fill="var(--fire-hi)" opacity=".42"/>' },
   ice: { socket: 'M44 14 72 30V63L44 79 16 63V30Z', pattern: '<path d="M4 4H36L4 44ZM84 98V56L50 98ZM4 98 20 74 28 98Z" fill="var(--ice-hi)" opacity=".5"/>' },
@@ -22,3 +22,30 @@ for (const [k, { socket, pattern }] of Object.entries(kinds)) out.push(`<symbol 
 <g color="var(--ink)" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"><use href="#i-${icon[k]}" x="15" y="18" width="58" height="58" style="--cut:transparent"/></g><g color="#fff" style="--cut:var(--${k})"><use href="#i-${icon[k]}" x="15" y="18" width="58" height="58"/></g>
 <path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#c-gloss)" opacity=".7"/></symbol>`);
 out.push('</svg>'); writeFileSync(new URL('./cards.svg', import.meta.url), out.join('\n') + '\n');
+
+// 遊戲用的成品：每種牌一個獨立檔案，顏色和圖案都寫死在裡面，瀏覽器才能整張快取，28 張一起動也不卡。
+const token = Object.fromEntries([...readFileSync(new URL('./tokens.css', import.meta.url), 'utf8').matchAll(/(--[\w-]+):\s*(#[0-9a-f]+)/g)].map(m => [m[1], m[2]]));
+const solid = text => text.replace(/var\((--[\w-]+)(?:,[^)]*)?\)/g, (_, name) => token[name]);
+const icons = readFileSync(new URL('./icons.svg', import.meta.url), 'utf8');
+const glyph = (name, color, cut) => icons.match(new RegExp(`<symbol id="i-${name}"[^>]*>(.*?)</symbol>`, 's'))[1].replaceAll('currentColor', color).replace(/var\(--cut[^)]*\)/g, cut);
+const label = { fire: '火牌', ice: '冰牌', thunder: '雷牌', dark: '暗牌', fifth: '第五種牌（潮）' };
+for (const [k, { socket, pattern }] of Object.entries(kinds)) {
+  const gradient = (id, stops) => `<linearGradient id="${id}" x2=".3" y2="1">${stops.map(([at, color]) => `<stop offset="${at}" stop-color="${color}"/>`).join('')}</linearGradient>`;
+  const rim = k === 'fifth' ? [[0, '#fffbd8'], [.4, '#ffc93d'], [.6, '#a65b10'], [1, '#ffe184']] : [[0, '#fff'], [.5, '#ffeec2'], [1, '#d79a3a']];
+  const place = 'transform="translate(15 18) scale(.90625)"';
+  const card = solid(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 86 105" width="172" height="210"><defs><clipPath id="f"><path d="${face}"/></clipPath>${gradient('r', rim)}${gradient('b', [[0, `var(--${k}-hi)`], [.28, `var(--${k})`], [1, `var(--${k}-lo)`]])}<linearGradient id="g" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs>
+<path d="M10 6H78L86 14V97L78 105H10L2 97V14Z" fill="var(--${k}-lo)"/><path d="${body}" fill="var(--ink)"/><path d="M11 3.500H77L84.500 11V91L77 98.500H11L3.500 91V11Z" fill="url(#r)"/><path d="${face}" fill="url(#b)"/><g clip-path="url(#f)">${pattern}</g>
+<path d="${socket}" fill="var(--${k}-lo)" opacity=".6"/><path d="${socket}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+<g ${place} stroke="var(--ink)" stroke-width="8" stroke-linejoin="round">${glyph(icon[k], token['--ink'], 'none')}</g><g ${place}>${glyph(icon[k], '#fff', token['--' + k])}</g>
+<path d="M13 6H75L82 13V24C60 34 30 34 6 24V13Z" fill="url(#g)" opacity=".7"/></svg>
+`);
+  const folder = new URL(`../../src/assets/cards/${k}/`, import.meta.url);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(new URL('card.svg', folder), card);
+  writeFileSync(new URL('asset.json', folder), JSON.stringify({
+    id: 'cards/' + k, use: `手牌牌面：${label[k]}`, scene: 'crab', kind: 'image',
+    files: { full: { file: 'card.svg', width: 172, height: 210 } },
+    source: { kind: 'original', method: '以程式畫的向量圖，圖案取自共用圖示', record: 'art/ui/make-cards.mjs' },
+    license: { name: '專案自製', terms: '供本遊戲使用' },
+  }, null, 2) + '\n');
+}

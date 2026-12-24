@@ -1,0 +1,22 @@
+{
+  "id": "cards/fire",
+  "use": "手牌牌面：火牌",
+  "scene": "crab",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖，圖案取自共用圖示",
+    "record": "art/ui/make-cards.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}
