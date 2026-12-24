@@ -1,0 +1,16 @@
+aspect: landscape 2:1
+transparent: true
+refs:
+- refs/homura-head.png: the character the props belong to (authority for line weight, colors, shading and finish; do not draw her)
+- refs/homura-body.png: finished parts sheet of the same character (authority for the steel, brass, leather and wood materials and for the look of her tongs)
+- refs/homura-head-sheet.png: her finished hands (authority for the charcoal leather glove; the fist is the fourth hand)
+
+PURPOSE: props for the 2D skeletal animation of a blacksmith, the character of image 1, in an original fantasy RPG. A program puts them into her hands, so they must be complete, unobstructed and drawn exactly from the side.
+SHEET LAYOUT: exactly 2 separate pieces, one above the other, with wide empty space between them. They do not touch each other. Nothing else.
+1. TOP: one sturdy one-handed blacksmith's FORGING HAMMER, perfectly horizontal and straight, seen exactly from the side without perspective. The handle runs from the left end of the picture to the right: a plain straight round warm wooden handle, wrapped with brown leather in its left third where the hand holds it, a small brass cap at the left end. The heavy steel head sits at the RIGHT end, at a right angle to the handle: the flat square striking face points straight DOWN, the shorter wedge-shaped peen points straight UP. Brass band around the middle of the head. Chunky, bold, simplified super-deformed game proportions: the head is about one third as tall as the whole hammer is long, the handle is about as thick as a finger. The whole hammer uses about two thirds of the picture width.
+2. BOTTOM: her LEFT HAND in the charcoal leather glove with brass knuckle plates, closed to a fist around the two handles of steel blacksmith's TONGS. The short narrow wrist is at the LEFT end and points to the left, ending in a smooth fully painted round leather cap, no wide gauntlet cuff. The tongs lie exactly horizontal and point to the RIGHT: short ends of the two handles stick out a little to the left below the wrist, then the fist, then the rivet, then the jaws. The jaws hold one short flat glowing orange-hot steel bar that also points to the right. All four fingers are wrapped around the handles in front of them, side by side. Exactly four fingers and one thumb.
+RENDERING STYLE: identical to image 1. Bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Tilted placement, perspective, cropped ends, sparks, smoke, flames, an anvil, an arm or sleeve, a character, a face, extra hands, extra fingers, extra tools, text, labels, numbers, logos, signature, watermark, border.

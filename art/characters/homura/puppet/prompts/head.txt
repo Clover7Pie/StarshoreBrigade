@@ -1,0 +1,35 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/homura-head.png: enlarged head of the finished character (authority for face, eyes, ear, hair, goggles, soot mark, colors and linework; ignore its plain white background and the clothing)
+- refs/chidori-base.png: finished head and hands sheet of a teammate (authority ONLY for layout, construction of the bare heads, size, hand poses, line weight and finish; do not copy her face, hair or skin details)
+- refs/homura-q.png: the whole finished character (authority for proportions and for her charcoal leather gloves with brass knuckle plates)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) with the head and hands of the battle character in image 1 and image 3, for 2D skeletal animation in an original fantasy RPG. She is an adult woman in her mid-twenties, a hearty blacksmith.
+TASK: take the finished head of image 1 apart into separate layers, exactly the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts. Stacked back together, the parts must give exactly the head of image 1 again: same three-quarter view facing right, same face shape, same eyes, same colors, same line thickness, same shading. All parts at one common scale.
+SHEET LAYOUT: exactly 13 separate pieces in two rows with wide empty space between them. No piece touches or overlaps another one. No piece is missing or repeated.
+
+TOP ROW, five versions of the BARE HEAD side by side, evenly spaced: complete face, near ear, smooth bare skull in plain skin color without any hair, and the neck ending in a round lower end. All five have the same light grey soot smudge on the near cheek as in image 1. The five heads are pixel-identical in outline, size, angle, height on the sheet, ear, neck, soot smudge and skin shading. ONLY eyes, brows and mouth differ:
+1. NORMAL: exactly the face of image 1: big sparkling orange-gold eyes looking to the right, strong confident dark red brows, huge hearty open laugh with the upper teeth visible. The parts of eyes and brows that the bangs cover in image 1 are fully drawn.
+2. EYES CLOSED: the same laughing mouth, both eyes closed as in a relaxed blink, soft downward curved lash lines.
+3. BATTLE CRY: fierce wide open eyes, brows pulled down, mouth wide open shouting.
+4. HURT: both eyes squeezed shut in pain, brows raised at the inner ends, teeth clenched.
+5. FOCUSED: calm, intense concentration, like a craftswoman aiming her next stroke. Eyes open, slightly narrowed upper lids, looking steadily to the right; brows lowered and level, drawn slightly together; mouth CLOSED, a short firm nearly straight line. Determined and composed, NOT angry: no snarl, no teeth, no wrinkled nose.
+
+BOTTOM ROW, from left to right:
+6. FRONT HAIR: one piece with all the crimson hair that lies on the head, exactly as in image 1: the hair combed back over the skull, the parted bangs, the long loose strands beside the near ear and beside the far cheek, together with the round brass goggles with amber lenses pushed up on the forehead and their brown strap with the gold buckle running around the side of the head. The places of face and ear are empty and transparent. NO ponytail.
+7. PONYTAIL: only the flame-like high ponytail, one compact fan of spiky crimson tufts streaming to the left exactly as in image 1, same direction and same shape, its narrow root on the right side complete and closed where the head hides it in image 1.
+8. SWORD HAND (her right hand in the charcoal leather glove with brass knuckle plates, wrist at the bottom): a closed fist holding a short plain round BRIGHT GREEN stick that runs diagonally from the upper left to the lower right, the same pose as the ninth piece of image 2. All four fingers are wrapped around the stick in front of it, side by side. The stick sticks out a little on both sides.
+9. RELAXED HAND (her left hand in the same glove, wrist at the TOP): exactly the relaxed open hand at the right side of image 3, pointing down and to the right.
+10. TENSE HAND (her left hand in the same glove, wrist at the bottom): fingers spread and bent like claws, the same pose as the tenth piece of image 2.
+11. FIST (her left hand in the same glove, wrist at the bottom): closed to a determined fist, brass knuckle plates visible.
+12. PEACE HAND (her left hand in the same glove, wrist at the bottom): cheerful V sign, index and middle finger up.
+13. WAVING PALM (her left hand in the same glove, wrist at the bottom): flat open palm facing the viewer, all five fingers straight and spread wide like a friendly wave. Exactly four fingers and one thumb. The palm side is plain leather without brass plates.
+RULES (very important)
+- All gloved hands end at the narrow wrist in a smooth, fully painted round leather cap. They do NOT have the wide flared gauntlet cuff; it belongs to another part.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted lines, no cut marks, no skeleton, no numbers, no captions.
+RENDERING STYLE: identical to image 1. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light airy colors, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Hair on the bare heads, a face inside the hair piece, clothing, collar, body, bare skin hands, different head angles or sizes, extra or missing fingers, extra pieces, a childlike or toddler look, text, labels, numbers, logos, signature, watermark, border.

@@ -2,6 +2,7 @@
 //   node scripts/art/puppet.mjs chidori              做這位角色的頭手和全部衣服
 //   node scripts/art/puppet.mjs chidori night        只做一套衣服（加上頭手）
 //   node scripts/art/puppet.mjs fit chidori night    新衣服自動對位，把數值寫回資料檔
+//   node scripts/art/puppet.mjs fit homura head      新角色的臉和頭髮自動對位
 //   node scripts/art/puppet.mjs swords [劍的代號]     做全部的劍，或只做一把
 // 需要 ImageMagick。原始大圖不進版控，預設從主專案的 .scratch/anime-overhaul/ 讀，可用 --source 指定；
 // 檢查圖預設放 .scratch/puppet-check/，可用 --out 指定。
@@ -12,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { sharedRig } from '../../src/game/puppet/rig.ts';
 import { headProblems, outfitProblems, swordProblems } from './lib/check.mjs';
 import { bleedColor, clean } from './lib/clean.mjs';
-import { cutHead, cutOutfit, findParts, fitParts, gripOf } from './lib/cut.mjs';
+import { cutHead, cutOutfit, findParts, fitHead, fitParts, gripOf } from './lib/cut.mjs';
+import { cutLayers } from './lib/layers.mjs';
 import { crop, drawAffine, load, magick, make, saveWebp, save } from './lib/img.mjs';
 import { half } from './lib/register.mjs';
 
@@ -101,12 +103,12 @@ function register(folder, use, [width, height], record, more = {}, layout) {
 }
 
 // ── 檢查圖：母圖｜組裝結果｜差異（越紅差越多）｜切線 ──
-function checkSheet(id, O, M, parts, head) {
+function checkSheet(id, O, M, parts, head, rig) {
   const [w, h] = T.size, n = w * h, im = make(w, h), inverse = ([a, b, c, d, e, f]) => { const D = a * d - b * c; return [d / D, -b / D, -c / D, a / D, (c * f - d * e) / D, (b * e - a * f) / D]; };
-  const { shoulderF: s, wristF } = sharedRig.joint;
-  for (const { slot } of sharedRig.layers) {
+  const { shoulderF: s, wristF } = { ...sharedRig.joint, ...rig?.joint };
+  for (const { slot } of rig?.layers ?? sharedRig.layers) {
     if (parts[slot]) drawAffine(im, parts[slot], [1, 0, 0, 1, 0, 0], { ss: 1 });
-    for (const q of head) if (q.slot === slot && q.map && !['handN', 'fingers'].includes(slot) && ['normal', 'relax', undefined].includes(q.variant)) {
+    for (const q of head) if (q.slot === slot && q.map && !['handN', 'fingers', 'prop'].includes(slot) && ['normal', 'relax', undefined].includes(q.variant)) {
       let m = q.map;
       if (slot === 'handF') { const a = Math.atan2(wristF[1] - s[1], wristF[0] - s[0]) - .32, c = Math.cos(a), k = Math.sin(a); m = [c * m[0] - k * m[1], k * m[0] + c * m[1], c * m[2] - k * m[3], k * m[2] + c * m[3], c * m[4] - k * m[5] + wristF[0], k * m[4] + c * m[5] + wristF[1]]; }
       drawAffine(im, q.im, inverse(m), { ss: 2 });
@@ -124,7 +126,7 @@ function checkSheet(id, O, M, parts, head) {
     diff.d.set([Math.min(255, 40 + e * 3), 40 + (b > .3 ? 40 : 0), 60 + (a > .3 ? 40 : 0), 255], p);
   }
   mkdirSync(out, { recursive: true });
-  const [made, delta, file] = ['組裝.png', '差異.png', `${id}.png`].map((f) => join(out, f)), draw = Object.values({ ...T.lines, ...O.cuts }).flatMap((line) => ['-draw', `polyline ${line.map((p) => p.join(',')).join(' ')}`]);
+  const [made, delta, file] = ['組裝.png', '差異.png', `${id}.png`].map((f) => join(out, f)), draw = (O.layers ? O.layers.flatMap(({ region = [] }) => region).map((line) => [...line, line[0]]) : Object.values({ ...T.lines, ...O.cuts })).flatMap((line) => ['-draw', `polyline ${line.map((p) => p.join(',')).join(' ')}`]);
   save(made, im); save(delta, diff);
   const mother = join(source, O.mother);
   magick(['-background', '#7c8aa6', '(', mother, '-flatten', ')', '(', made, '-flatten', ')', delta, '(', mother, '-flatten', '-fill', 'none', '-stroke', '#ff2bd6', '-strokewidth', '2', ...draw, ')', '+append', '-resize', '50%', file]);
@@ -140,16 +142,30 @@ const pretty = (v, ind = '') => {
   const one = JSON.stringify(v);
   return one.length < 110 || ind.length >= 4 ? one : '{\n' + Object.keys(v).map((k) => `${ind}  ${JSON.stringify(k)}: ${pretty(v[k], ind + '  ')}`).join(',\n') + `\n${ind}}`;
 };
+/** 這套衣服的樣板：自己寫了 pieces 就用自己的零件位置，不用共用的那份。 */
+const templateOf = (O) => O.pieces ? { ...T, parts: O.pieces } : T;
 /** 零件圖上要找得到每個必要的零件。 */
-const missingParts = (file, O) => { const list = []; if (O.parts && exists(O.parts)) findParts(sheet(O.parts), T, list); return list.map((what) => `${file}：零件圖 ${O.parts} 裡找不到${what}`); };
+const missingParts = (file, O) => { const list = []; if (O.parts && exists(O.parts)) findParts(sheet(O.parts), templateOf(O), list); return list.map((what) => `${file}：零件圖 ${O.parts} 裡找不到${what}`); };
 
 function fit(who, id) {
   const file = `art/characters/${who}/puppet/outfits/${id}.json`, O = needs(file, '這套衣服的資料'), bad = [...outfitProblems(file, O, T, { exists, fitting: true }), ...missingParts(file, O)];
   if (bad.length) stop(bad);
-  const { fit, score } = fitParts(sheet(O.mother), sheet(O.parts), T, O.fit);
+  const { fit, score } = fitParts(sheet(O.mother), sheet(O.parts), templateOf(O), O.fit);
   writeFileSync(join(root, file), pretty({ ...O, fit }) + '\n');
   console.log('對位分數（1 是完全吻合，被遮住的部分會拉低）', score);
-  for (const [k, v] of Object.entries(score)) if (v < .3) console.log(`  要注意：「${k}」（${T.parts[k].what}）只有 ${v}，檢查圖要特別看它`);
+  for (const [k, v] of Object.entries(score)) if (v < .3) console.log(`  要注意：「${k}」（${templateOf(O).parts[k].what}）只有 ${v}，檢查圖要特別看它`);
+}
+/** 新角色的頭：臉和頭髮對到第一套衣服的母圖上。 */
+function fitFace(who) {
+  const folder = `art/characters/${who}/puppet`, file = `${folder}/head.json`, C = needs(file, '這位角色的頭和手'), bad = headProblems(file, C, exists);
+  if (bad.length) stop(bad);
+  const text = readFileSync(join(root, file), 'utf8'), before = [C.face, ...C.hair].map((part) => JSON.stringify(part.fit));
+  const score = fitHead(C, sheet(read(`${folder}/outfits/${readdirSync(join(root, folder, 'outfits')).sort()[0]}`).mother), sheet);
+  // 只換數值，檔案其他地方原樣留著
+  let rest = text, done = '';
+  [C.face, ...C.hair].forEach((part, i) => { const key = `"fit": ${before[i]}`, at = rest.replaceAll('"fit":[', '"fit": [').indexOf(key); if (at < 0) throw Error(`${file} 裡找不到 ${key}`); const spaced = rest.replaceAll('"fit":[', '"fit": ['); done += spaced.slice(0, at) + `"fit": ${JSON.stringify(part.fit)}`; rest = spaced.slice(at + key.length); });
+  writeFileSync(join(root, file), done + rest);
+  console.log('頭的對位分數', score);
 }
 function character(who, only) {
   const folder = `art/characters/${who}/puppet`, headFile = `${folder}/head.json`, C = needs(headFile, '這位角色的頭和手');
@@ -163,10 +179,10 @@ function character(who, only) {
   for (const [id, file, O] of outfits) {
     const M = sheet(O.mother);
     if (M.w !== T.size[0] || M.h !== T.size[1]) stop([`${file}：母圖 ${O.mother} 要是 ${T.size.join('×')}，現在是 ${M.w}×${M.h}`]);
-    const parts = cutOutfit(M, sheet(O.parts), O, T), name = `characters/${who}-${id}`;
+    const parts = (O.layers ? cutLayers : cutOutfit)(M, sheet(O.parts), O, templateOf(O)), name = `characters/${who}-${id}`;
     const packed = pack(name, Object.entries(parts).map(([slot, im]) => ({ slot, im, grid: 16 })), 1024);
     register(name, `${C.name}小人的衣服：${O.name}`, packed.size, record, {}, { name: O.name, layers: packed.layers });
-    checkSheet(`${who}-${id}`, O, M, parts, head);
+    checkSheet(`${who}-${id}`, O, M, parts, head, C.rig);
   }
 }
 /** 劍的資料放 art/swords/<代號>/sword.json（正式的劍）或 art/characters/puppet/swords/<代號>.json（試作的三把）；同代號以前者為準。 */
@@ -189,6 +205,7 @@ function swords(only) {
 
 const [command, ...rest] = args;
 if (!command) stop(['要寫角色代號，例如 node scripts/art/puppet.mjs chidori']);
-if (command === 'fit') { if (rest.length < 2) stop(['fit 後面要寫角色和衣服，例如 fit chidori night']); fit(...rest); character(...rest); }
+if (command === 'fit' && rest[1] === 'head') { fitFace(rest[0]); character(rest[0]); }
+else if (command === 'fit') { if (rest.length < 2) stop(['fit 後面要寫角色和衣服，例如 fit chidori night']); fit(...rest); character(...rest); }
 else if (command === 'swords') swords(rest[0]);
 else character(command, rest[0]);

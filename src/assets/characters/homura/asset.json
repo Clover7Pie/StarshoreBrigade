@@ -1,0 +1,9 @@
+{
+  "id": "characters/homura",
+  "use": "焰華小人的頭和手",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":1024,"height":744},"small":{"file":"small.webp","width":512,"height":372},"layout":{"file":"layout.json"}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/puppet.mjs 切件、對位、排成圖集後壓縮","record":"art/characters/homura/record.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"}
+}

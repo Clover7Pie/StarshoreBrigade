@@ -1,0 +1,226 @@
+{
+  "說明": "焰華共用的頭和手，欄位說明見 art/characters/README.md。",
+  "name": "焰華",
+  "sheet": "art-src/characters/puppet/homura-head.png",
+  "face": {
+    "tone": [1,1.045,1.045],
+    "boxes": {
+      "normal": [100,17,310,396],
+      "closed": [433,17,310,396],
+      "shout": [766,17,310,396],
+      "hurt": [1098,17,310,396],
+      "focus": [1431,17,310,396]
+    },
+    "fit": [686.7,210.5,1.8,0.71,0.716],
+    "only": [[184,140],[205,112],[300,108],[340,140],[398,150],[416,200],[390,250],[374,262],[366,296],[338,322],[300,336],[262,328],[248,300],[246,262],[252,236],[212,216],[186,186]],
+    "neck": [[140,254],[150,260],[160,265.5],[168,267],[176,266],[183,263.5],[188,273],[194,284],[203,297],[213,308],[226,317.5],[238,326],[250,334.5],[262,341.5],[266,344],[300,430],[140,430],[130,300]],
+    "eyes": {"list":[[247,193,54,30],[369,222,34,27]],"tilt":17}
+  },
+  "hair": [
+    {"slot":"hairF","box":[19,480,322,377],"fit":[681,198,0.5,0.9,0.8]},
+    {"slot":"ponytail","box":[344,480,347,384],"fit":[458,176,1,1,0.91]}
+  ],
+  "hands": {
+    "grip": {
+      "sheet": "art-src/characters/puppet/homura-head.png",
+      "box": [699,592,208,187],
+      "scale": 0.78,
+      "wrist": [801,750],
+      "dir": -90,
+      "at": [802,679],
+      "sword": -142.5,
+      "clear": [62,46,24],
+      "fingers": [[752,636],[766,622],[772,614],[795,605],[806,608],[816,611],[828,620],[832,626],[850,634],[858,645],[862,655],[864,665],[858,676],[846,684],[838,692],[834,704],[826,714],[816,716],[808,712],[805,704],[796,704],[788,696],[784,692],[774,690],[776,678],[772,668],[764,663],[750,663],[748,650]]
+    },
+    "relax": {
+      "sheet": "art-src/characters/final/homura-q.png",
+      "box": [895,628,162,140],
+      "scale": 1,
+      "wrist": [935,660],
+      "dir": 32,
+      "keep": [[917,683],[914,666],[918,655],[926,646],[937,639],[950,634],[968,634],[1000,650],[1057,700],[1057,768],[985,768],[940,740]]
+    },
+    "claw": {
+      "sheet": "art-src/characters/puppet/homura-head.png",
+      "box": [1119,586,153,191],
+      "scale": 0.78,
+      "wrist": [1155,752],
+      "dir": -68
+    },
+    "fist": {
+      "sheet": "art-src/characters/puppet/homura-head.png",
+      "box": [1291,615,130,161],
+      "scale": 0.8,
+      "wrist": [1333,752],
+      "dir": -80
+    },
+    "vsign": {
+      "sheet": "art-src/characters/puppet/homura-head.png",
+      "box": [1443,556,115,220],
+      "scale": 0.8,
+      "wrist": [1497,752],
+      "dir": -90
+    },
+    "palm": {
+      "sheet": "art-src/characters/puppet/homura-head.png",
+      "box": [1573,557,186,219],
+      "scale": 0.8,
+      "wrist": [1663,752],
+      "dir": -88
+    },
+    "tongs": {
+      "sheet": "art-src/characters/puppet/homura-props.png",
+      "box": [301,517,1170,350],
+      "scale": 0.27,
+      "wrist": [370,705],
+      "dir": 0
+    }
+  },
+  "props": {
+    "hammer": {
+      "sheet": "art-src/characters/puppet/homura-props.png",
+      "box": [256,27,1261,401],
+      "grip": [470,270],
+      "tip": [1413,424],
+      "scale": 0.26
+    }
+  },
+  "rig": {
+    "ground": 1324,
+    "joint": {
+      "shoulderN": [566,407],
+      "wristN": [377,659],
+      "shoulderF": [779,402],
+      "wristF": [940,656],
+      "hipN": [616,690],
+      "ankleN": [472,1206],
+      "hipF": [755,690],
+      "ankleF": [790,1205],
+      "ballN": [463,1318],
+      "ballF": [864,1318]
+    },
+    "bag": {"pivot":[606,618],"mass":[552,690]},
+    "chains": {
+      "ponytail": {
+        "curve": [[606,84],[540,100],[470,125],[400,152],[330,182],[262,215]],
+        "links": 6,
+        "on": "head",
+        "gravity": 1500,
+        "air": 4.4,
+        "inertia": 0.2,
+        "stiff": 0.2,
+        "bend": 0.16,
+        "most": 0.75,
+        "follow": 0.5,
+        "lock": 1,
+        "wave": 0.6,
+        "phase": 3.1
+      },
+      "charm": {
+        "curve": [[679,404],[683,430],[688,460],[691,497]],
+        "links": 3,
+        "on": "chest",
+        "gravity": 3600,
+        "air": 0.9,
+        "inertia": 0.24,
+        "stiff": 0.04,
+        "lock": 0,
+        "wave": 0.1,
+        "phase": 1.2
+      },
+      "tongs": {
+        "curve": [[645,609],[619,790]],
+        "links": 1,
+        "phase": 0.4,
+        "on": "hips",
+        "gravity": 3200,
+        "air": 1,
+        "inertia": 0.2,
+        "stiff": 0.06,
+        "lock": 0,
+        "wave": 0.12,
+        "leg": "N"
+      },
+      "file1": {
+        "curve": [[674,650],[655,792]],
+        "links": 1,
+        "phase": 1.7,
+        "on": "hips",
+        "gravity": 3200,
+        "air": 1,
+        "inertia": 0.2,
+        "stiff": 0.06,
+        "lock": 0,
+        "wave": 0.12,
+        "leg": "N"
+      },
+      "file2": {
+        "curve": [[701,653],[681,793]],
+        "links": 1,
+        "phase": 2.6,
+        "on": "hips",
+        "gravity": 3200,
+        "air": 1,
+        "inertia": 0.2,
+        "stiff": 0.06,
+        "lock": 0,
+        "wave": 0.12,
+        "leg": "N"
+      },
+      "coatN": {
+        "curve": [[640,628],[622,700],[606,790],[600,880]],
+        "links": 5,
+        "on": "hips",
+        "gravity": 2800,
+        "air": 1.4,
+        "inertia": 0.18,
+        "stiff": 0.34,
+        "bend": 0.2,
+        "most": 0.9,
+        "lock": 0.7,
+        "wave": 0.22,
+        "phase": 0.8,
+        "leg": "N"
+      },
+      "coatF": {
+        "curve": [[768,626],[776,700],[782,780],[784,870]],
+        "links": 5,
+        "on": "hips",
+        "gravity": 2800,
+        "air": 1.4,
+        "inertia": 0.18,
+        "stiff": 0.34,
+        "bend": 0.2,
+        "most": 0.9,
+        "lock": 0.7,
+        "wave": 0.22,
+        "phase": 2.2,
+        "leg": "F"
+      }
+    },
+    "layers": [
+      {"slot":"handF","skin":"handF"},
+      {"slot":"armF","skin":"armF"},
+      {"slot":"ponytail","skin":"chain"},
+      {"slot":"collarB","skin":"torso"},
+      {"slot":"neck","skin":"neck"},
+      {"slot":"legF","skin":"body"},
+      {"slot":"body","skin":"body"},
+      {"slot":"coatF","skin":"chain"},
+      {"slot":"coatN","skin":"chain","cast":[7,5,0.26]},
+      {"slot":"belt","skin":"body","cast":[2,7,0.28]},
+      {"slot":"tongs","skin":"chain","cast":[5,5,0.26]},
+      {"slot":"file1","skin":"chain","cast":[5,5,0.26]},
+      {"slot":"file2","skin":"chain","cast":[5,5,0.26]},
+      {"slot":"bag","skin":"bag","cast":[8,6,0.32]},
+      {"slot":"charm","skin":"chain","cast":[5,6,0.28]},
+      {"slot":"face","skin":"head","depth":[5,4,0],"cast":[2,15,0.4]},
+      {"slot":"hairF","skin":"head","depth":[8,6,0.5],"cast":[4,13,0.24]},
+      {"slot":"handN","skin":"handN","cast":[8,12,0.3]},
+      {"slot":"sleeveN","skin":"armN","cast":[9,13,0.34]},
+      {"slot":"sword","skin":"sword","cast":[12,18,0.26]},
+      {"slot":"prop","skin":"sword","cast":[10,14,0.26]},
+      {"slot":"fingers","skin":"handN"}
+    ]
+  }
+}
