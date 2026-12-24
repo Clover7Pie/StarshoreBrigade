@@ -1,0 +1,5 @@
+.boss-viewer { position: absolute; inset: auto 0 0; display: grid; gap: 6px; padding: 8px max(12px, env(safe-area-inset-left)); background: #1b2340b0; pointer-events: auto; }
+.boss-viewer .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.boss-viewer button { min-width: 44px; min-height: 32px; padding: 0 10px; border: 1px solid #ffffff55; border-radius: 8px; background: #2b3766; color: #fff; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; }
+.boss-viewer button[aria-pressed=true] { background: #ffd35c; color: #2a2140; }
+.boss-viewer output { color: #fff; font: 600 14px/1 ui-monospace, monospace; }
