@@ -91,7 +91,8 @@ export function farShore(map: Texture, look: ShaderMaterial['uniforms'], banks: 
         c += pane * lamps * vec3(.8, .5, .15) * .6;
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
-        gl_FragColor = vec4(gl_FragColor.rgb, 1.) * t.a;
+        // 圖的兩端融進空氣裡，不會看到切口
+        gl_FragColor = vec4(gl_FragColor.rgb, 1.) * t.a * smoothstep(0., .10, vUv.x) * smoothstep(1., .93, vUv.x);
       }`,
   }));
   mesh.frustumCulled = false;

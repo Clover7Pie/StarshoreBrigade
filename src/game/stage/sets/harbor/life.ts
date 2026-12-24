@@ -67,8 +67,8 @@ export function sparks(look: Look) {
     void main() {
       float age = fract(time * (.42 + .3 * seed.x) + seed.y); vAge = age; vAt = corner;
       vec3 p = vec3(${x.toFixed(3)}, ${y.toFixed(3)}, ${(z + .2).toFixed(3)}) + vec3((seed.z - .5) * (.7 + 1.5 * age) + .1 * sin(time * 5. + seed.w * 30.), 1.5 * age - .5 * age * age, 0.);
-      vec4 view = viewMatrix * vec4(p, 1.); view.xy += corner * (.055 + .035 * seed.w) * (1. - age * .7); gl_Position = projectionMatrix * view;
-    }`, `varying vec2 vAt; varying float vAge; void main() { float a = smoothstep(1., .5, abs(vAt.x) + abs(vAt.y)) * smoothstep(1., .5, vAge); gl_FragColor = vec4(mix(vec3(1., .85, .4), vec3(1., .3, .05), vAge), a);
+      vec4 view = viewMatrix * vec4(p, 1.); view.xy += corner * (.035 + .03 * seed.w) * (1. - age * .7); gl_Position = projectionMatrix * view;
+    }`, `varying vec2 vAt; varying float vAge; void main() { float a = smoothstep(1., .5, abs(vAt.x) + abs(vAt.y)) * smoothstep(1., .5, vAge); gl_FragColor = vec4(mix(vec3(1., .62, .16), vec3(1., .22, .03), vAge), a);
       #include <colorspace_fragment>
     }`, { blending: AdditiveBlending });
   mesh.renderOrder = 0;
@@ -133,7 +133,7 @@ export function rain(look: Look) {
   const mesh = flock(260, look, `${head} uniform float rain; varying float vFade;
     void main() {
       vec3 box = vec3(22., 11., 20.), p = seed.xyz * box + vec3(time * 3.2, -time * (15. + 5. * seed.w), 0.);
-      p = mod(p - cameraPosition, box) - box * .5 + cameraPosition; p.z -= 11.; vFade = corner.y;
+      p = mod(p - cameraPosition, box) - box * .5 + cameraPosition; p.z -= 13.5; vFade = corner.y;
       vec4 view = viewMatrix * vec4(p, 1.); view.xy += (vec2(.012, 0.) * corner.x + vec2(-.075, .38) * corner.y) * step(seed.w, rain); gl_Position = projectionMatrix * view;
     }`, `varying float vFade; void main() { gl_FragColor = vec4(.80, .90, 1., .38 * smoothstep(-1., .6, vFade));
       #include <colorspace_fragment>

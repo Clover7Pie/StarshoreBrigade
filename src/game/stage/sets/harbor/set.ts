@@ -6,7 +6,7 @@ import type { Level } from '../../quality';
 import type { StageSetDef } from '../../types';
 import { farShore, townCards } from './cards';
 import { castShade, ground, type Print } from './ground';
-import { buildingIds, buildings, type Card, edge, lights, props, ship, shore, spotOn, terrace } from './layout';
+import { buildingIds, buildings, type Card, edge, lights, props, ship, shore, spotOn, terrace, terraceProps } from './layout';
 import { gulls, halos, pages, petals, rain, smoke, sparks } from './life';
 import { pointed } from './live';
 import { type Mood, moods, shine } from './moods';
@@ -61,7 +61,7 @@ export default {
       .add(new BoxGeometry(.86, .1, .66), '#d99a5c', { at: [0, -rope - .08, 0], turn: [0, .3, 0] }).add(new BoxGeometry(.86, .1, .66), '#d99a5c', { at: [0, -rope - .6, 0], turn: [0, .3, 0] }).build()));
     hook.position.set(...spotOn(buildings.dock, .19, .80));
     const drops = rain(look);
-    scene.add(heaven, sea(shore, look), farShore(coast!, look, [{ from: 0, to: .632, x: -86, z: -150, scale: 134 }, { from: .632, to: 1, x: 24, z: -150, scale: 134 }]), floor.group, casters, boat, hook, tint(surroundings(edge, terrace)),
+    scene.add(heaven, sea(shore, look), farShore(coast!, look, [{ from: 0, to: .632, x: -96, z: -150, scale: 134 }, { from: .632, to: 1, x: 24, z: -150, scale: 134 }]), floor.group, casters, boat, hook, tint(surroundings(edge, terrace)), townCards(town!, look, terraceProps),
       halos(lights, look), smoke(look), sparks(look), pages(look), gulls(look), petals(look), drops);
 
     const prints: Print[] = [...Object.values(buildings), ...props].filter(({ id }) => id !== 'dock').map(({ x, z, wide, id }) => ({ x, z: z + .1, wide: wide * (id ? 1.04 : 1.1), deep: id ? .75 : .4, kind: 'foot' }));
@@ -73,7 +73,7 @@ export default {
       room: { side: 1.2, up: .4, down: .3, near: 2.5 },
       shots: {
         title: { at: [.28, 4.35, 17], look: [.28, 10.6, -83], fov: 36 },
-        port: { at: [0, 1.8, 7.7], look: [0, -5.3, -92.3], fov: 36 },
+        port: { at: [0, 1.8, 7.7], look: [0, -2.57, -92.3], fov: 36 },
         guild: { at: [-6.9, 1.9, -2.2], look: [-9.1, 3.1, -13.5], fov: 36 },
         forge: { at: [-3.2, 1.6, -7.4], look: [-3.75, 2.1, -16], fov: 36 },
         codex: { at: [4.5, 1.9, -5.4], look: [5.9, 3, -15.4], fov: 36 },

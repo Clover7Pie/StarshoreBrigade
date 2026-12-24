@@ -33,20 +33,20 @@ export function ground(shoreZ: number, edgeZ: number, terrace: number, look: Sha
         c = mix(c, joint, line * mix(.22, .8, seen));
         float cloud = smoothstep(.50, .56, fbm(p * vec2(.085, .16) + vec2(time * .018, 3.)));
         vec2 uv = vec2(p.x, p.y - ${centerZ.toFixed(1)}) / ${size.toFixed(1)} + .5;
-        vec4 cast = vWorld.y < 1. && all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.))) ? texture2D(shadeMap, uv) : vec4(0.);
-        c = mix(c, c * shade * 1.25, max(smoothstep(.25, .6, cast.r) * shadow, cloud * .5 * shadow));
-        c = mix(c, c * shade * .8, cast.g * .75);
+        vec4 fallen = vWorld.y < 1. && all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.))) ? texture2D(shadeMap, uv) : vec4(0.);
+        c = mix(c, c * shade * 1.25, max(smoothstep(.25, .6, fallen.r) * shadow, cloud * .5 * shadow));
+        c = mix(c, c * shade * .8, fallen.g * .75);
         c *= land;
         // 下雨時石板積水，映出天色和漣漪
         if (rain > 0.) {
           float wet = smoothstep(.46, .60, fbm(p * vec2(.32, .6) + 9.));
           vec2 cell = p * 1.6, spot = floor(cell); float beat = fract(time * .9 + hash(spot)), ring = length(fract(cell) - .5 - .3 * (vec2(hash(spot + 3.), hash(spot + 8.)) - .5)) - beat * .34;
-          c = mix(c, c * .78, rain * .6);
+          c = mix(c, mix(c, vec3(dot(c, vec3(.33))) * vec3(.90, .97, 1.08), .7) * .8, rain);
           c = mix(c, skyLow * .85, rain * wet * .55);
           c += rain * wet * .22 * smoothstep(.05, .0, abs(ring)) * (1. - beat) * seen;
         }
         // 門口和路燈下的暖光
-        c += c * vec3(1.05, .62, .22) * lamps * cast.b * 1.5;
+        c += c * vec3(1.05, .62, .22) * lamps * fallen.b * 1.5;
         c = mix(c, haze, .30 * smoothstep(25., 60., distance(vWorld, cameraPosition)));
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>

@@ -26,6 +26,9 @@ export const props: readonly Card[] = [
   { piece: 'lamp', x: -5.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: 5.3, z: -9.4, wide: .74 }, { piece: 'lamp', x: -8.6, z: -2.6, wide: .74 }, { piece: 'lamp', x: 8.6, z: -2.6, wide: .74 },
 ];
 
+/** 露台階梯兩側花台上的花，從標題往外看時當近景。 */
+export const terraceProps: readonly Card[] = [-1, 1].map(side => ({ piece: 'bush', x: side * 3.75, z: edge + .3, y: 3.62, wide: 1.55, bend: .015, flip: side > 0 }));
+
 export const tallOf = ({ piece, wide }: Card) => wide / pieces[piece].ratio;
 /** 一張圖上的某一點（左右 0～1、由下往上 0～1）在場景裡的位置。 */
 export function spotOn(card: Card, across: number, up: number): [number, number, number] {
