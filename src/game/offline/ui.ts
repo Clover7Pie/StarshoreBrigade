@@ -3,7 +3,7 @@ import { openCampaign } from '../campaign/store';
 import type { Navigator } from '../shell/navigator';
 import { html } from '../ui/dom';
 import { applyUpdate, onOffline, snapshot } from './client';
-import { backupDue, beatenCount, standalone, writeBackup } from './install';
+import { backupDue, beatenCount, disk, standalone, writeBackup } from './install';
 import './offline.css';
 
 const reasons = {
@@ -13,13 +13,16 @@ const reasons = {
 export type Reason = keyof typeof reasons;
 
 /** 說明為什麼現在不能去。按「知道了」、Esc 或換畫面就收掉。 */
+let dismiss = () => {};
 export function explain(nav: Navigator, reason: Reason) {
-  document.querySelector('.off-why')?.remove();
+  // 上一張還開著就照正常方式收掉，監聽和計時器才不會留著。
+  dismiss();
   const [title, text] = reasons[reason];
   const box = html(`<div class="off-why" role="alertdialog" aria-modal="true" aria-label="${title}"><div class="off-why-sheet">
     <h2>${title}</h2><p>${text}</p><button class="go"><b class="ol">知道了</b></button></div></div>`);
   let off = () => {};
   const close = () => { clearTimeout(timer); box.remove(); off(); removeEventListener('keydown', keys, { capture: true }); };
+  dismiss = close;
   const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); } };
   // 被擋下來時導覽可能還在退回上一層，等它退完再開始看換畫面。
   const timer = setTimeout(() => { off = nav.onChange(close); }, 600);
@@ -40,14 +43,14 @@ export function watchNotices(nav: Navigator, apple: boolean) {
     <div><button class="plate" data-do="never"><span>不再提醒</span></button><button class="plate" data-do="close"><span>這次不用</span></button><button class="go" data-do="export"><b class="ol">去備份</b></button></div></div>`);
   update.querySelector<HTMLElement>('[data-do=apply]')!.onclick = () => { update.inert = true; applyUpdate(); };
   update.querySelector<HTMLElement>('[data-do=later]')!.onclick = () => { later = true; paint(); };
-  const answered = (change: { off?: boolean }) => { reminding = false; writeBackup(localStorage, { ...change, count: beatenCount(openCampaign().save) }); paint(); };
+  const answered = (change: { off?: boolean }) => { reminding = false; writeBackup(disk(), { ...change, count: beatenCount(openCampaign().save) }); paint(); };
   backup.querySelector<HTMLElement>('[data-do=never]')!.onclick = () => answered({ off: true });
   backup.querySelector<HTMLElement>('[data-do=close]')!.onclick = () => answered({});
   backup.querySelector<HTMLElement>('[data-do=export]')!.onclick = () => { answered({}); nav.open('transfer'); };
 
   function paint() {
     const top = nav.path.at(-1), home = top === 'title' || top === 'port';
-    if (top === 'port' && !reminding) reminding = backupDue(apple, standalone(), openCampaign().save, localStorage);
+    if (top === 'port' && !reminding) reminding = backupDue(apple, standalone(), openCampaign().save, disk());
     const wanted = home ? [snapshot().update && !later ? update : null, top === 'port' && reminding ? backup : null] : [];
     // 沒變就不重放，鍵盤焦點才不會掉。
     const now = wanted.filter((item): item is HTMLElement => !!item);

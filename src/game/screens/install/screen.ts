@@ -1,6 +1,6 @@
 // iPhone 和 iPad 的「加到主畫面」引導。
 import { openCampaign } from '../../campaign/store';
-import { browserKey, hasProgress } from '../../offline/install';
+import { browserKey, disk, hasProgress } from '../../offline/install';
 import type { ScreenDef } from '../../shell/types';
 import { html } from '../../ui/dom';
 import { panel } from '../../ui/panel';
@@ -32,7 +32,7 @@ export default {
     if (out) out.onclick = () => nav.open('transfer');
     body.querySelector<HTMLElement>('[data-do=browser]')!.onclick = () => {
       if (then) {
-        try { localStorage.setItem(browserKey, '1'); } catch { /* 下次再問一次 */ }
+        try { disk().setItem(browserKey, '1'); } catch { /* 下次再問一次 */ }
         const off = nav.onChange(() => { off(); if (nav.path.at(-1) === 'title') then(); });
       }
       nav.back();

@@ -6,6 +6,13 @@ export const browserKey = 'starshore.install.browser';
 export const backupKey = 'starshore.install.backup';
 type Disk = Pick<Storage, 'getItem' | 'setItem'>;
 
+const memory = new Map<string, string>();
+const fallback: Disk = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) };
+/** 封鎖儲存時，光是讀 `localStorage` 就會丟例外：改記在記憶體裡。 */
+export function disk(): Disk {
+  try { return localStorage; } catch { return fallback; }
+}
+
 /** 從主畫面打開的。按「開始」進的全螢幕也會符合 display-mode: fullscreen，那種不算。 */
 export function standalone(): boolean {
   return (navigator as Navigator & { standalone?: boolean }).standalone === true

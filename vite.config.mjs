@@ -56,7 +56,9 @@ function offline() {
         const found = sources.map(source => item.type === 'chunk' ? { boss: boss(source) } : tagged(source));
         // 好幾個地方都用到的算本體。
         const owner = found.length && found.every(tag => tag.boss === found[0].boss) ? found[0].boss : undefined;
-        tags.set(file, { boss: owner, asset: found.find(tag => tag.asset)?.asset });
+        // 換版時靠原始檔路徑認出「同一個檔案的新版」，雜湊檔名認不出來。
+        const key = item.type === 'asset' ? [...sources].sort()[0]?.replaceAll('\\', '/') : undefined;
+        tags.set(file, { boss: owner, asset: found.find(tag => tag.asset)?.asset, key });
         for (const source of sources) {
           const icon = /src\/assets\/install\/icons\/([\w-]+)\.png$/.exec(source.replaceAll('\\', '/'));
           if (icon) icons[icon[1]] = file;

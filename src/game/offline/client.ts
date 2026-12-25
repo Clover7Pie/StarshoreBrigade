@@ -2,7 +2,7 @@
 // 只有正式建置會啟用；測試和量測網址（?debug）要另外加 &offline 才啟用。
 import type { BossId } from '../../hunt/roster';
 import { openCampaign } from '../campaign/store';
-import { bossReady, downloadOrder, groups, type Groups, type Manifest, type OfflineFile, sizeOf } from './plan';
+import { bossReady, downloadOrder, groups, type Groups, type Manifest, type OfflineFile, sizeOf, withNext } from './plan';
 
 export type Status =
   | 'off'        // 這個瀏覽器或這次開啟沒有離線功能
@@ -29,6 +29,7 @@ let all: Groups | null = null;
 let next: { worker: ServiceWorker; files: readonly OfflineFile[] } | null = null;
 const have = new Set<string>();
 let status: Status = 'off', forced = false, inBattle = false, running = false, updateReady = false, applying = false;
+let stale = false, starting = false;
 let checked = 0, retry = 0, onApply: () => void = () => location.reload();
 const listeners = new Set<() => void>();
 
@@ -38,7 +39,8 @@ const absolute = (url: string) => new URL(url, location.href).href;
 const saver = () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 
 export function snapshot(): Snapshot {
-  return { status, bytes: current ? sizeOf(current.files, have) : 0, total: current ? sizeOf(current.files) : 0, all, have, update: updateReady };
+  const files = current ? withNext(current.files, next?.files ?? []) : [];
+  return { status, bytes: sizeOf(files, have), total: sizeOf(files), all, have, update: updateReady };
 }
 export function onOffline(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
 
@@ -91,7 +93,10 @@ async function pump() {
   clearTimeout(retry);
   try {
     const cache = await caches.open(FILES);
-    const wanted = () => [...downloadOrder(current!.files, openCampaign().save), ...next?.files ?? []];
+    const wanted = () => {
+      const save = openCampaign().save;
+      return [...new Set([...next ? downloadOrder(next.files, save) : [], ...downloadOrder(current!.files, save)])];
+    };
     await scan(wanted());
     for (;;) {
       const queue = wanted().filter(file => !have.has(file.url));
@@ -100,8 +105,10 @@ async function pump() {
       if (why) return set(why);
       set('downloading');
       let failure: unknown;
+      // 半路冒出新版就重排，新版的對應檔要排到前面。
+      const target = next;
       await Promise.all(Array.from({ length: 3 }, async () => {
-        for (let file; !failure && !paused() && (file = queue.shift());) {
+        for (let file; !failure && !paused() && next === target && (file = queue.shift());) {
           await fetchInto(cache, file).then(tell, error => { failure = error; });
         }
       }));
@@ -128,10 +135,11 @@ function ready() {
 async function found(worker: ServiceWorker) {
   const manifest = await ask(worker);
   next = { worker, files: manifest.files };
-  // 省流量時不預先抓圖和音樂，程式在安裝時已經拿齊，可以直接提示。
-  if (saver() && !forced) { updateReady = true; tell(); return; }
+  // 原本下載過的部分在安裝時已經拿齊。省流量時不再多抓，直接提示。
+  if (saver() && !forced) updateReady = true;
   await scan(next.files);
   ready();
+  tell();
   void pump();
 }
 
@@ -158,18 +166,22 @@ export function atScreen(path: readonly string[]) {
 }
 
 /** 設定頁的「下載」和「再試一次」。省流量模式下按了才抓。 */
-export function download() { forced = true; void pump(); }
+export function download() { forced = true; resume(); }
+/** 還沒裝好就重新安裝，裝好了就接著抓。 */
+const resume = () => void (current ? pump() : setup());
 
 /** 玩家按了更新：換上新版，換好後重新整理。 */
 export function applyUpdate() {
-  if (!next || applying) return;
+  if (applying) return;
+  // 別的分頁已經換好了：這裡只差重新整理。
+  if (stale || next?.worker.state !== 'installed') return onApply();
   applying = true;
   next.worker.postMessage('skip');
 }
 
 /** 開不起來時的重來：丟掉入口頁和程式的快取，下載好的圖和音樂留著。 */
 export async function resetOffline() {
-  if (!navigator.onLine || !('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator) || !await reachable()) return;
   try {
     const reg = await navigator.serviceWorker.getRegistration('./game.html');
     if (!reg) return;
@@ -188,17 +200,34 @@ export function offlineWanted() {
 export async function startOffline(reload: () => void) {
   onApply = reload;
   if (!offlineWanted()) return;
+  const workers = navigator.serviceWorker;
+  let controller = workers.controller;
+  workers.addEventListener('controllerchange', () => {
+    const replaced = controller;
+    controller = workers.controller;
+    if (applying) { applying = false; onApply(); }
+    // 不是這個分頁按的：可能正在戰鬥，不重新整理，只記著等玩家在標題或港口按。
+    else if (replaced) { stale = true; next = null; updateReady = true; tell(); }
+  });
+  // 安裝時空間不足，只有 service worker 知道。
+  new BroadcastChannel('starshore-offline-news').onmessage = event => { if (event.data === 'full' && !current) set('full'); };
+  addEventListener('online', resume);
+  addEventListener('offline', () => { if (current) void scan(current.files).then(() => set(snapshot().bytes === snapshot().total ? 'done' : 'offline')); });
+  await setup();
+}
+
+/** 註冊、拿清單、開始下載。失敗了晚點再來，也可以由「再試一次」叫起來。 */
+async function setup() {
+  if (starting || current) return;
+  starting = true;
+  clearTimeout(retry);
   set('preparing');
   const workers = navigator.serviceWorker;
-  workers.addEventListener('controllerchange', () => { if (applying) onApply(); });
-  addEventListener('online', () => void pump());
-  addEventListener('offline', () => { if (current) void scan(current.files).then(() => set(snapshot().bytes === snapshot().total ? 'done' : 'offline')); });
   try {
     // 範圍只給這一頁，同一個網站上的其他頁面不歸它管。
     await workers.register('./sw.js', { scope: './game.html', updateViaCache: 'none' }).catch(error => { if (navigator.onLine) throw error; });
     registration = await workers.getRegistration('./game.html') ?? null;
-    if (!registration) return set('failed');
-    watch(registration);
+    if (!registration) throw Error('沒有註冊到');
     const reg = registration;
     if (!reg.active) await new Promise<void>((resolve, reject) => {
       const worker = reg.installing ?? reg.waiting;
@@ -207,8 +236,10 @@ export async function startOffline(reload: () => void) {
       worker.addEventListener('statechange', check);
       check();
     });
-    current = await ask(reg.active!);
-    all = groups(current.files);
+    const manifest = await ask(reg.active!);
+    all = groups(manifest.files);
+    current = manifest;
+    watch(reg);
     // 裝成 App 的人，請瀏覽器盡量別清掉。
     if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) void navigator.storage?.persist?.().catch(() => {});
     await scan(current.files);
@@ -216,6 +247,15 @@ export async function startOffline(reload: () => void) {
     await pump();
   } catch (error) {
     console.warn('離線功能沒有啟動', error);
-    set('failed');
-  }
+    if ((status as Status) !== 'full') set(navigator.onLine ? 'failed' : 'offline');
+    retry = window.setTimeout(resume, retryAfter);
+  } finally { starting = false; }
+}
+
+/** 伺服器真的連得到。`onLine` 在沒有外網的 Wi-Fi 上也是 true。 */
+async function reachable() {
+  try {
+    const response = await fetch('./sw.js?ping=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    return response.ok && (await response.text()).startsWith('const BUILD');
+  } catch { return false; }
 }

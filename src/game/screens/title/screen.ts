@@ -1,5 +1,5 @@
 import { openCampaign } from '../../campaign/store';
-import { hasProgress, needsGuide, standalone } from '../../offline/install';
+import { disk, hasProgress, needsGuide, standalone } from '../../offline/install';
 import { assets, assetUrl } from '../../shell/catalog';
 import { goLandscape } from '../../shell/device';
 import type { ScreenDef } from '../../shell/types';
@@ -47,7 +47,7 @@ export default {
     el.querySelector<HTMLElement>('.title-start')!.onclick = () => {
       void goLandscape(device);
       // 第一次在瀏覽器裡開始之前，先說明要不要加到主畫面。
-      if (needsGuide(device.apple, standalone(), localStorage)) { requestGuide(start); return nav.open('install'); }
+      if (needsGuide(device.apple, standalone(), disk())) { requestGuide(start); return nav.open('install'); }
       start();
     };
     return { el };

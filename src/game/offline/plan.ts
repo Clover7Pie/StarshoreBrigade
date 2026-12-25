@@ -60,6 +60,10 @@ export function bossReady(all: Groups, boss: BossId, have: ReadonlySet<string>):
   return [...all.base, ...all.bosses[boss]].every(file => have.has(file.url));
 }
 
+/** 目前版本加上等著換上的新版，同一個檔案只算一次。 */
+export const withNext = (current: readonly OfflineFile[], next: readonly OfflineFile[]): OfflineFile[] =>
+  [...new Map([...current, ...next].map(file => [file.url, file])).values()];
+
 export function sizeOf(files: readonly OfflineFile[], have?: ReadonlySet<string>): number {
   return files.reduce((sum, file) => sum + (!have || have.has(file.url) ? file.bytes : 0), 0);
 }

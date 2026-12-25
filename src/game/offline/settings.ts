@@ -4,7 +4,7 @@ import { road, roadOrder } from '../campaign/road';
 import type { ScreenContext } from '../shell/types';
 import { html } from '../ui/dom';
 import { download, onOffline, snapshot, type Status } from './client';
-import { readBackup, standalone, writeBackup } from './install';
+import { disk, readBackup, standalone, writeBackup } from './install';
 import { bossReady, megabytes, sizeOf } from './plan';
 import './offline.css';
 
@@ -54,11 +54,11 @@ export function offlineSettings({ nav, device }: ScreenContext) {
   if (phone) {
     const remind = find<HTMLButtonElement>('[data-do=remind]');
     const show = () => {
-      const on = !readBackup(localStorage).off;
+      const on = !readBackup(disk()).off;
       remind.setAttribute('aria-pressed', String(on));
       remind.querySelector('span')!.textContent = on ? '備份提醒：開' : '備份提醒：關';
     };
-    remind.onclick = () => { writeBackup(localStorage, { off: !readBackup(localStorage).off }); show(); };
+    remind.onclick = () => { writeBackup(disk(), { off: !readBackup(disk()).off }); show(); };
     find('[data-do=guide]').onclick = () => nav.open('install');
     show();
   }

@@ -45,10 +45,29 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let file; (file = queue.shift());) {
       if (await cached(files, at(file.url), file.bytes)) continue;
-      await store(files, at(file.url), file.bytes).catch(() => store(files, at(file.url), file.bytes, { cache: 'reload' }));
+      await keep(files, file);
     }
   }));
-})()));
+  // 更新不能讓離線能力倒退：所有分頁關掉後新版會自己啟用，所以原本能離線玩的東西要先抓齊才算裝好。
+  // 中途失敗就維持舊版，已經抓到的下次不用重抓。
+  for (const file of await carried(files)) if (!await cached(files, at(file.url), file.bytes)) await keep(files, file);
+})().catch(error => {
+  if (error.name === 'QuotaExceededError') new BroadcastChannel(PREFIX + 'news').postMessage('full');
+  throw error;
+})));
+
+const keep = (cache, file) => store(cache, at(file.url), file.bytes).catch(() => store(cache, at(file.url), file.bytes, { cache: 'reload' }));
+
+/** 目前啟用的版本下載過的檔案，在這一版的對應檔。 */
+async function carried(files) {
+  const saved = await (await caches.open(KEPT)).match(at('active'));
+  if (!saved) return [];
+  const old = await saved.json(), have = new Set((await files.keys()).map(request => request.url));
+  const got = new Map(old.filter(file => file.key).map(file => [file.key, have.has(at(file.url))]));
+  // 舊版本體齊全（開得起來）的話，這版新增的檔案也要一起帶上。
+  const playable = old.every(file => file.boss || file.asset?.startsWith('audio/music-battle') || have.has(at(file.url)));
+  return BUILD.files.filter(file => file.key && (got.get(file.key) || playable && !got.has(file.key)));
+}
 
 /** 清掉用不到的舊檔。還有別的分頁開著時什麼都不刪，它可能還在用。 */
 async function prune() {
@@ -68,6 +87,7 @@ async function prune() {
 
 self.addEventListener('activate', event => event.waitUntil((async () => {
   await prune().catch(() => {});
+  await caches.open(KEPT).then(meta => meta.put(at('active'), Response.json(BUILD.files))).catch(() => {});
   await self.clients.claim();
 })()));
 

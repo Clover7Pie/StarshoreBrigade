@@ -1,6 +1,8 @@
 /* 離線、更新與安裝的提示。顏色取自 tokens.css。 */
-.off-notices { position: absolute; z-index: 5; top: var(--st); left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; pointer-events: auto; }
-.off-note { display: flex; align-items: center; gap: 14px; max-width: min(620px, 100vw / var(--u, 1) - 24px); padding: 8px 14px; line-height: 20px; margin: 0; }
+/* 左邊讓出章節牌，右邊讓出返回和設定。 */
+.off-notices { position: absolute; z-index: 5; top: var(--st); left: calc(var(--sl) + 236px); right: calc(var(--sr) + 104px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.off-notices > * { pointer-events: auto; }
+.off-note { display: flex; align-items: center; gap: 14px; max-width: 100%; box-sizing: border-box; padding: 8px 14px; line-height: 20px; margin: 0; }
 .off-note > div { display: flex; gap: 6px; flex: none; }
 .off-note .plate { min-height: 46px; min-width: 64px; --slant: 8px; }
 .off-note .plate > span { padding: 0 12px; white-space: nowrap; font-weight: var(--w-heavy); }
