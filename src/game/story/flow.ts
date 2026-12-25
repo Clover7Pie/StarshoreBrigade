@@ -43,9 +43,9 @@ export const booked = () => booking;
  *     await openStory(nav, 'prologue', { next: 'port' });
  */
 export async function openStory(nav: Navigator, id: string, options: StoryOptions = {}) {
-  const from = nav.path.join(), script = await findStory(id);
-  // 載入時玩家自己去了別的畫面，就不要再蓋上來。
-  if (nav.path.join() !== from) return;
+  const from = nav.path, script = await findStory(id);
+  // 載入時玩家自己去了別的畫面，就不要再蓋上來。去了又回來也算，那時已經是另一次進場。
+  if (nav.path !== from) return;
   booking = { script, options };
   // 上一段演完直接接下一段時，換掉它，不能疊在同一個畫面上。
   if (options.replace || nav.path.at(-1) === 'story') nav.replace('story'); else nav.open('story');
