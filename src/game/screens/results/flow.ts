@@ -93,5 +93,7 @@ export async function playEvents(nav: Navigator, then: Then = goHome, campaign: 
     return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: () => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); }) });
   }
   card = { campaign, then };
+  // 公告卡底下要看到港口。第一戰底下只有標題，先把港口墊進去。
+  if (!stack && !nav.path.includes('port') && nav.has('port')) { nav.replace('port'); return nav.open('results'); }
   if (stack) nav.open('results'); else nav.replace('results');
 }

@@ -51,6 +51,16 @@ export class Rescue {
     return this.seat === null || index < 0 ? null : this.book.read(this.seat, index);
   }
 
+  /** 該斬哪一張：選起來的就是它，再點一次就斬；還沒選就挑連最多、框外剩最少的。還沒全部算完是 null。 */
+  get advised(): number | null {
+    const { seat, hand } = this;
+    if (seat === null || this.pick !== null) return this.pick;
+    const plans = hand.map((_, index) => this.book.peek(seat, index));
+    if (!plans.length || plans.includes(undefined)) return null;
+    const worth = (plan: AidPreview | null | undefined) => plan ? plan.chain * 100 - plan.outside : -Infinity;
+    return hand[plans.reduce((top, plan, index) => worth(plan) > worth(plans[top]) ? index : top, 0)]!.id;
+  }
+
   open(seat: number, name: string) {
     this.close();
     this.seat = seat;

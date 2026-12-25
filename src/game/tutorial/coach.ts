@@ -15,7 +15,7 @@ export interface Field {
   readonly book: PairBook;
   readonly aidBook: Pick<AidBook, 'needs' | 'peek'>;
   readonly hand: { readonly picker: { readonly pick: number | null } };
-  readonly rescue: { readonly seat: number | null };
+  readonly rescue: { readonly seat: number | null; /** 該斬的那張牌。 */ readonly advised: number | null };
   /** 現在操作的席位。 */
   readonly seat: number;
   /** 自動戰鬥中：電腦打的不算玩家學到，也不停下來教。 */
@@ -81,12 +81,15 @@ export class Coach {
     if (this.sight && stamp === this.stamp && (this.sight.best || !this.sight.free || !this.sight.canPair)) return this.sight;
     const cards = battle.state().rows[seat]!.hand, row = shown.rows[seat]!, driven = shown.manualSeats.includes(seat) && !session.holding('cast');
     const { pair, active, ward } = battle.options(seat), free = driven && shown.phase === 'play' && row.state !== 'ready' && !session.acting.has(seat) && pair !== 'busy';
-    const best = free && book.open ? book.best() : null, first = pick === null ? -1 : cards.findIndex(card => card.id === pick);
+    // 剛教完「點一樣的」：守住那一課，一樣的兩張也剩得一樣少就指它，千鳥的雷可以配任何牌之後再自己發現。
+    const plain = row.pairs === 1 && !this.tutor.knows('guard'), left = (pair: readonly [number, number]) => book.peek(...pair)!.outside;
+    const top = free && book.open ? book.best() : null, alike = plain && top ? book.best(true) : null, best = top && alike && left(alike) <= left(top) ? alike : top, first = pick === null ? -1 : cards.findIndex(card => card.id === pick);
     const mates = first < 0 || !book.open ? [] : book.partners(first).map(index => ({ index, preview: book.peek(first, index) }));
     // 剛選起來，連數還在背景算：先維持原樣，算完再換下一句，手指才不會先指錯再跳走。
     if (this.sight && mates.some(mate => !mate.preview)) return this.sight;
     this.stamp = stamp;
-    const partner = standout(mates) ?? mates[0]?.index ?? null;
+    const same = mates.filter(({ index }) => cards[index]!.color === cards[first]!.color), least = (list: typeof mates) => Math.min(...list.map(({ preview }) => preview!.outside));
+    const likely = plain && same.length && least(same) <= least(mates) ? same : mates, partner = standout(likely) ?? likely[0]?.index ?? null;
     const waiting = driven && shown.phase === 'play' && !session.acting.has(seat) ? setup.seats.map((_, id) => id).filter(id => aidBook.needs(id)) : [], other = waiting.find(id => id !== seat);
     return this.sight = {
       wave: shown.wave, free, canPair: pair === null, left: row.pairs, best: best ? [cards[best[0]]!.id, cards[best[1]]!.id] : null,
@@ -127,7 +130,8 @@ export class Coach {
       aid: () => [find('.mate-card.need')],
       'aid-other': () => [find('.mate-card.need')],
       'aid-me': () => [find('.acts .aid-slot')],
-      'aid-cut': () => [find('.rescue .hc.best') ?? find('.rescue .hc')],
+      // 選起來之後「最高」的標記會收掉，手指要留在同一張，不然照著點會改斬別張。
+      'aid-cut': () => { const { advised } = this.field.rescue; return [advised === null ? null : find(`.rescue .hc[data-id="${advised}"]`)]; },
       evolve: () => [find('.foe-next')],
     };
     const clear: Partial<Record<Beat, readonly string[]>> = { count: ['.hand:not(.rescue)'], guard: ['.rail .guard', '.hand:not(.rescue)'], 'aid-cut': ['.rescue'] };
