@@ -1,0 +1,2 @@
+/* 結算左下角的「拿這一手試劍」。右欄已經排滿，放左邊的沙地上。 */
+.results-trial { position: absolute; left: var(--sl); bottom: var(--sb); height: 48px; }
