@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expectTidy } from './shell-audit';
-import { arrived, expect, stats, test } from './shell-site';
+import { arrived, expect, settled, stats, test } from './shell-site';
 
 // 只等狀態，不等秒數；雲端用軟體繪圖，時間放寬。
 test.describe.configure({ timeout: 120_000 });
@@ -9,7 +9,8 @@ type App = { starshore: { nav: { path: string[]; has(id: string): boolean; open(
 
 /** 帶著一份存檔走到港口。 */
 async function enter(page: Page, site: string, save?: object, crew = true) {
-  if (save) await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, ...save })]);
+  if (save) await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', ...save })]);
+  await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
   await page.getByRole('button', { name: '開始冒險' }).click();

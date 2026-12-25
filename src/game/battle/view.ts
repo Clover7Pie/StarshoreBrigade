@@ -21,6 +21,7 @@ import type { Summary } from '../screens/results/data';
 import { practiceCampaign } from '../screens/results/flow';
 import { trackHunt } from '../screens/results/track';
 import { showResults } from '../screens/results/view';
+import { startCoach } from '../tutorial/start';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
@@ -43,9 +44,11 @@ const deafTime = 300, tapTime = 600, startTime = 200;
 const savor = { won: [700, 150], lost: [1700, 500] } as const;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const { setup, resume, practice } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
+  const { setup, resume, practice, tutorial } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
   // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
   const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures });
+  /** 這一場有教學，原本的第一次提示就不出現。 */
+  const coached = !practice || !!tutorial;
   // 1P 也能交給電腦，才接手得了任何一席。
   const battle = (resume && resumeBattle(resume).battle) || createBattle({ ...setup, freeControl: true });
   // 同一時間只操作一席：續打時以存下的操作者為準，多出來的手動席位交給電腦。
@@ -175,10 +178,10 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
-  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
+  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = coached;
   stage.phase(form, 0);
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
-  let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false, deaf = 0;
+  let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = coached, keyboard = false, deaf = 0;
   const later: ReturnType<typeof cueSounds> = [];
   /** 這一波分出勝負了，等演完要蓋上的結算；過了多久、有沒有點一下催它。 */
   let summary: Summary | null = null, sheet: ReturnType<typeof showResults> | null = null, seen = 0, rushed = false;
@@ -189,7 +192,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
-    sheet = showResults(el, summary, { nav, setup, campaign, textures, retry: () => { send({ kind: 'retry' }); } });
+    sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, retry: () => { send({ kind: 'retry' }); } });
   };
 
   const measure = () => {
@@ -242,6 +245,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else if (cue.kind === 'act' && cue.entry.seat === seat && (cue.entry.act === 'active' || cue.entry.act === 'ward')) { if (!actors.starring) actors.shout(`${cue.entry.name}！`, 'good'); say(`發動${cue.entry.name}`); }
     hand.dirty = true;
   });
+
+  // 要在 session.start() 之前接上，才聽得到第一波。
+  const coach = coached ? startCoach({ el, setup, session, book, hand, rescue, aidBook, get seat() { return seat; } }, campaign, { device }) : null;
 
   const giveHint = () => {
     const best = book.best();
@@ -373,6 +379,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
     if (coming > 0) coming -= gap;
     conclude(gap);
+    coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || !!sheet);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
@@ -426,6 +433,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       cancelAnimationFrame(request); unhook();
       actors.dispose();
       sheet?.dispose();
+      coach?.dispose();
       clearTimeout(toastTimer);
       explain.hide();
       sizes.disconnect();

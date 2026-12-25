@@ -1,12 +1,13 @@
 import { auditScreen } from '../../src/game/ui/audit';
 import { expectTidy } from './shell-audit';
-import { arrived, expect, stats, test } from './shell-site';
+import { arrived, expect, settled, stats, test } from './shell-site';
 
 const phone = (project: string) => project === '橫向觸控模擬';
 type App = { starshore: { nav: { path: string[] }; stage: { hold(why: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> } };
 
 // 雲端用軟體繪圖，一格可能要零點幾秒，時間放寬；測試只等狀態，不等秒數。
 test.describe.configure({ timeout: 120_000 });
+test.beforeEach(({ page }) => settled(page));
 
 test('載入有進度，標題只有一個主要按鈕，下載量在 4 MB 內', async ({ page, site }, info) => {
   await page.addInitScript(() => {
