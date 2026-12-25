@@ -33,6 +33,8 @@ test('一個人打到全隊倒下，房主按回房間後回到房間，可以�
   // 房間照樣能捲動、按鈕樣子沒有被戰鬥的樣式蓋掉。
   expect(await host.evaluate(() => getComputedStyle(document.body).overflowY)).toBe('visible');
   expect(await host.locator('#ready').evaluate(button => getComputedStyle(button).borderTopWidth)).toBe('1px');
+  expect(await host.locator('#colors .swatch').evaluateAll(all => all.filter(one => { const { backgroundColor, backgroundImage, borderRadius } = getComputedStyle(one); return borderRadius !== '50%' || backgroundImage === 'none' && backgroundColor === 'rgb(13, 44, 68)'; }).length)).toBe(0);
+  expect(await host.locator('#chatForm button').evaluate(button => getComputedStyle(button, '::after').display)).toBe('none');
   await begin(host);
   expect((await look(host)).wave).toBe(1);
 });

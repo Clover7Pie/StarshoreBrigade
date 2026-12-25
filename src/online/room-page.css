@@ -14,12 +14,12 @@ html.lobby #rotate{display:none}
 #app h1{font-size:clamp(22px,4vw,32px);letter-spacing:.1em;color:#fff9db}
 #app h2{font-size:18px;letter-spacing:.08em;color:var(--gold)}
 #app a{color:var(--sub)}
-:is(#app,#chat[data-mode=room],.old #chat,.old #pause) :is(button,input,select){font:inherit;color:inherit}
-:is(#app,#chat[data-mode=room],.old #chat,.old #pause) button{cursor:pointer;border:1px solid #6b8aa3;background:#0d2c44;border-radius:9px;padding:9px 16px;font-weight:700;touch-action:manipulation}
+#app :is(button,input,select),:is(#chat[data-mode=room],.old #chat,.old #pause) :is(button,input,select){font:inherit;color:inherit}
+#app button,:is(#chat[data-mode=room],.old #chat,.old #pause) button{cursor:pointer;border:1px solid #6b8aa3;background:#0d2c44;border-radius:9px;padding:9px 16px;font-weight:700;touch-action:manipulation}
 #app button.primary{border-color:#ffce74;color:var(--gold)}
 #app button:disabled{cursor:default;color:var(--sub);border-color:var(--line)}
 :is(#app,#chat[data-mode=room],.old #chat,.old #pause) :is(button,input,select):focus-visible{outline:3px solid #fff;outline-offset:2px}
-:is(#app,#chat[data-mode=room],.old #chat) :is(input,select){background:#061a2c;border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+#app :is(input,select),:is(#chat[data-mode=room],.old #chat) input{background:#061a2c;border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
 #app .field{display:grid;gap:4px;font-size:14px;color:var(--sub)}
 #create{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:end}
 #lobby{display:grid;gap:14px}
@@ -69,6 +69,9 @@ html.lobby #rotate{display:none}
 :is(#chat[data-mode=room],.old #chat) #chatLog li b{margin-right:6px}
 :is(#chat[data-mode=room],.old #chat) #chatForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 :is(#chat[data-mode=room],.old #chat) #chatForm button{padding:6px 12px}
+/* 送出鈕在戰鬥裡是遊戲的牌子，在房間裡和其他按鈕一樣。 */
+#chat[data-mode=room] .plate{position:static;width:auto;height:auto;filter:none}
+#chat[data-mode=room] .plate::before,#chat[data-mode=room] .plate::after{display:none}
 @media(max-height:430px){:is(#chat[data-mode=room],.old #chat) #chatLog{height:64px}}
 
 #cursors{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}

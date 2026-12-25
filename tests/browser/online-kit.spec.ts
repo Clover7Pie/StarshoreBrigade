@@ -78,7 +78,8 @@ test('只有房主能選委託，換委託讓大家回到未準備；客人不�
   const other = options.find(name => !name.includes('潮甲'))!;
 
   await guest.getByRole('button', { name: '準備開始' }).click();
-  await expect(members(host).nth(1)).toContainText('準備');
+  // 「未準備」也含有「準備」兩個字，要等房主真的收到才換委託。
+  await expect(members(host).nth(1)).not.toContainText('未準備');
   await host.getByLabel('討伐委託').selectOption({ label: other });
   await expect(guest.locator('#targetText')).toHaveText('討伐委託：' + other);
   await expect(guest.getByRole('button', { name: '準備開始' })).toBeVisible();

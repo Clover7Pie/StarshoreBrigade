@@ -16,8 +16,8 @@ import { limitInput, shieldTyping } from './typing';
 // 離線單檔版：舊的戰鬥畫面內嵌在檔案裡，用 iframe 開。
 const embeddedBattle = document.getElementById('embeddedBattle');
 const offline = !!embeddedBattle;
-// 網站用新的戰鬥畫面。單檔建置的根目錄是「/」，這個條件會在建置時算掉，遊戲的程式和素材不會被包進單檔。
-const modern = import.meta.env.DEV || import.meta.env.BASE_URL === './';
+// 網站用新的戰鬥畫面。單檔建置的根目錄是「/」、模式是 production，這個條件會在建置時算掉，遊戲的程式和素材不會被包進單檔。
+const modern = import.meta.env.MODE === 'development' || import.meta.env.BASE_URL === './';
 document.documentElement.classList.add('lobby', modern ? 'modern' : 'old');
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let link: RoomLink | undefined;

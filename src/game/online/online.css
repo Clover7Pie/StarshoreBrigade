@@ -30,9 +30,9 @@
 .battle.online .next-go:disabled .ol { font-size: 18px; }
 
 /* ── 結算：每個人的名字 ── */
-.crew-results .results-crew { gap: 6px; }
-.crew-results .results-crew > span { width: 100px; display: grid; justify-items: center; }
-.crew-results .results-crew small { position: static; translate: none; max-width: 100%; margin-top: -9px; font-size: 13px; line-height: 15px; text-align: center; white-space: normal; overflow-wrap: anywhere; --stroke: var(--ink); -webkit-text-stroke-width: 3px; }
+.crew-results .results-crew { gap: 2px; }
+.crew-results .results-crew > span { width: 104px; display: grid; justify-items: center; }
+.crew-results .results-crew small { position: static; translate: none; max-width: 100%; margin-top: -9px; font-size: 12px; letter-spacing: -.5px; line-height: 15px; text-align: center; white-space: normal; overflow-wrap: anywhere; --stroke: var(--ink); -webkit-text-stroke-width: 3px; }
 .crew-results .results-main:disabled { filter: grayscale(.8); opacity: .8; cursor: default; }
 .crew-results .plate { height: 50px; }
 .crew-results.fresh button { pointer-events: none; }
@@ -48,6 +48,8 @@
 html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 
 .crew-hud #chatBar { position: absolute; right: calc(var(--sr) + 98px); top: var(--st); display: flex; gap: 2px; }
+/* 結算的標題和按鈕都在右半邊，聊天讓到左上角。 */
+#ui:has(.crew-results) .crew-hud :is(#chatBar, #chatPanel) { left: var(--sl); right: auto; }
 .crew-hud #chatBar .plate { width: 46px; height: 44px; --slant: 8px; }
 .crew-hud #chatBar .ic { font-size: 22px; --cut: var(--enamel-lo); }
 .crew-hud #chatToggle[aria-expanded=true] { color: var(--ink); }
@@ -97,3 +99,6 @@ html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 /* 代理的提示出現幾秒就收起來，之後看隊友牌上的 AI 標記。 */
 .crew-hud #proxyNote { position: absolute; left: 50%; top: calc(var(--top) + 44px); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); font-size: 14px; animation: proxy-note 7s linear both; }
 @keyframes proxy-note { 0% { opacity: 0; } 4%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+/* 暫停時上半部是投票，提示讓到下面。 */
+.crew-hud:has(#pause:not([hidden])) #transferNote { top: auto; bottom: calc(var(--sb) + 48px); }
+.crew-hud:has(#pause:not([hidden])) #proxyNote { top: auto; bottom: var(--sb); }
