@@ -1,0 +1,169 @@
+/* 世界地圖。紙張、牌子和按鈕取自 tokens.css、components.css。 */
+.map { position: absolute; inset: 0; --panel: 302px; --s: 1; --area: 540px; overflow: hidden; background: #3a86b8; }
+/* 整張地圖蓋住港口，空白處也不能點到下面。 */
+.screen.scene > .map { pointer-events: auto; }
+.map-chart, .map-sea, .map-routes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-sea, .map-routes { pointer-events: none; }
+
+/* 輕輕動的雲和浪 */
+.map-cloud { position: absolute; width: 110px; height: 34px; border-radius: 40px; background: radial-gradient(34px 22px at 32% 52%, #fff 60%, #fff0 100%), radial-gradient(42px 28px at 58% 40%, #fff 60%, #fff0 100%), radial-gradient(38px 18px at 76% 62%, #fff 60%, #fff0 100%); opacity: .55; animation: map-drift 26s ease-in-out infinite alternate; }
+.map-cloud.c0 { left: 17%; top: 45%; scale: .8; }
+.map-cloud.c1 { left: 40%; top: 9%; opacity: .35; animation-duration: 34s; animation-delay: -12s; }
+.map-cloud.c2 { left: 2%; top: 92%; scale: 1.2; animation-duration: 30s; animation-delay: -7s; }
+.map-cloud.c3 { left: 56%; top: 66%; scale: .65; opacity: .4; animation-duration: 22s; animation-delay: -16s; }
+@keyframes map-drift { from { translate: -26px 0; } to { translate: 34px 3px; } }
+.map-wave { position: absolute; width: 16px; height: 7px; border-top: 2.500px solid #fff; border-radius: 50%; opacity: 0; animation: map-wave 3.6s ease-in-out infinite; }
+@keyframes map-wave { 0%, 100% { opacity: 0; translate: -5px 1px; } 50% { opacity: .85; translate: 6px -2px; } }
+.map-wave.w0 { left: 4%; top: 71%; } .map-wave.w1 { left: 18%; top: 94%; animation-delay: -.9s; } .map-wave.w2 { left: 29%; top: 41%; animation-delay: -1.7s; }
+.map-wave.w3 { left: 25%; top: 76%; animation-delay: -2.4s; } .map-wave.w4 { left: 46%; top: 68%; animation-delay: -.4s; } .map-wave.w5 { left: 8%; top: 56%; animation-delay: -3s; }
+.map-wave.w6 { left: 54%; top: 90%; animation-delay: -2s; } .map-wave.w7 { left: 41%; top: 42%; animation-delay: -1.2s; } .map-wave.w8 { left: 62%; top: 62%; animation-delay: -2.8s; }
+
+/* 航線 */
+.map-routes path { fill: none; stroke: #1c2a5c66; stroke-width: 2.500; stroke-dasharray: 2 8; stroke-linecap: round; }
+.map-routes path.open { stroke: #fff6cf; stroke-width: 3.500; stroke-dasharray: 8 7; filter: drop-shadow(0 1.500px 0 #5a321a); }
+.map-routes path.go { stroke: #ffe04a; stroke-width: 4.500; animation: map-march .9s linear infinite; }
+@keyframes map-march { to { stroke-dashoffset: -30; } }
+.map-routes path.drawing { stroke: #ffe04a; animation: map-march .5s linear infinite, map-appear 1.4s ease-out both; }
+@keyframes map-appear { from { opacity: 0; stroke-width: 9; } }
+
+.map-chapter { position: absolute; translate: -50% -50%; white-space: nowrap; padding: 1px 12px; font-size: 12px; line-height: 19px; font-weight: 900; letter-spacing: .08em; display: flex; gap: 1em; text-align: center; color: var(--ink); background: linear-gradient(var(--sail), var(--sail-lo)); box-shadow: 0 2px 3px #0a103866; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); pointer-events: none; }
+.map-chapter.ch2 { background: linear-gradient(#ffe0b8, #ffb981); }
+.map-chapter.ch3 { color: var(--sail); background: linear-gradient(#5b4a8c, #2c2154); }
+
+.map-title { position: absolute; left: var(--sl); top: var(--st); margin: 0; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 24px 0 18px; font-size: 18px; --slant: 12px; pointer-events: none; }
+.map-title .ic { font-size: 24px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+
+/* 地點：首領站在島上，名牌在腳下 */
+.map-node { position: absolute; width: calc(80px * var(--s)); height: calc(80px * var(--s)); min-width: 66px; min-height: 66px; translate: -50% -58%; display: grid; place-items: center; }
+.map-figure { position: absolute; left: 3%; right: 3%; top: 2%; height: 72%; pointer-events: none; transition: filter .9s ease, scale .5s var(--snap); animation: map-bob 2.8s ease-in-out infinite alternate; }
+.map-figure > *, .map-portrait > img, .map-portrait > svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.map-figure > * { filter: drop-shadow(0 0 1.500px #fff) drop-shadow(0 3px 2px #0a103888); }
+@keyframes map-bob { to { translate: 0 -3px; } }
+.map-node:nth-child(even) .map-figure { animation-delay: -1.4s; }
+.map-name { position: absolute; left: 50%; bottom: -3px; translate: -50% 0; white-space: nowrap; padding: 0 11px; font-size: 13px; line-height: 19px; font-weight: 900; color: var(--sail); background: linear-gradient(var(--enamel), var(--enamel-lo)); border-block: 1.500px solid var(--brass); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.map-ring { position: absolute; left: -4%; right: -4%; bottom: 10px; height: 34%; border-radius: 50%; opacity: 0; border: 3px solid #fff; box-shadow: 0 0 12px #ffe04a, inset 0 0 12px #ffe04a; }
+.map-node[aria-pressed=true] .map-ring { opacity: 1; animation: map-pulse 1.2s ease-in-out infinite alternate; }
+.map-node[aria-pressed=true] .map-figure { scale: 1.16; }
+.map-node[aria-pressed=true] .map-name { background: linear-gradient(#ffe98d, #f7a823); color: var(--ink); }
+@keyframes map-pulse { to { scale: 1.08; } }
+.map-node:active .map-figure { scale: .94; }
+.map-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; border-radius: 12px; }
+
+.map-flag { position: absolute; right: -2px; top: -2px; min-width: 20px; height: 20px; box-sizing: border-box; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff; border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 900; color: #fff; background: var(--go); white-space: nowrap; pointer-events: none; box-shadow: 0 2px 3px #0a103877; }
+.map-node[data-state=beaten] .map-flag { background: var(--safe-lo); }
+.map-node[data-state=locked] .map-flag { background: #4b5478; border-color: #c9cde0; }
+.map-flag .ic { font-size: 12px; }
+.map-node.next .map-flag { right: auto; left: 50%; top: -12px; translate: -50% 0; animation: map-hop .6s ease-in-out infinite alternate; }
+@keyframes map-hop { to { translate: -50% -6px; } }
+
+/* 未開放：剪影罩在霧裡 */
+.map-node[data-state=locked] .map-figure > * { filter: brightness(0) opacity(.6) drop-shadow(0 0 2px #e8ecff); }
+.map-node[data-state=locked] .map-figure { animation: none; }
+.map-node[data-state=locked] .map-name { background: #4b5478; border-color: #aab0cc; color: #e8ecff; }
+.map-mist { position: absolute; left: -10%; right: -10%; top: 30%; bottom: 12px; opacity: 0; pointer-events: none; background: radial-gradient(30% 46% at 24% 62%, #f4f6ffee 45%, #f4f6ff00 100%), radial-gradient(32% 50% at 54% 74%, #f4f6ffee 45%, #f4f6ff00 100%), radial-gradient(28% 42% at 80% 60%, #f4f6ffdd 45%, #f4f6ff00 100%); }
+.map-node[data-state=locked] .map-mist { opacity: .85; }
+
+/* 亮起演出 */
+.map-beam { position: absolute; left: 4%; right: 4%; bottom: 20px; height: 230%; opacity: 0; pointer-events: none; background: linear-gradient(#fff0, #fff3a0cc 70%, #fff); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); transform-origin: 50% 100%; }
+.map-node.lighting { z-index: 3; }
+.map-node.lighting .map-flag { display: none; }
+.map-node.lighting .map-name { background: linear-gradient(#ffe98d, #f7a823); border-color: #fff; color: var(--ink); }
+.map-node.lighting .map-beam { animation: map-beam 2.2s ease-out .25s both; }
+@keyframes map-beam { 0% { opacity: 0; scale: .2 0; } 25% { opacity: 1; scale: 1 1; } 70% { opacity: .8; } 100% { opacity: 0; scale: .5 1; } }
+.map-node.lighting .map-mist { opacity: .85; animation: map-clear 1.1s ease-in .35s forwards; }
+@keyframes map-clear { to { opacity: 0; scale: 2.1 1.5; } }
+.map-node.lighting .map-figure > * { animation: map-wake 1.6s ease-out both; }
+@keyframes map-wake { 0%, 30% { filter: brightness(0) opacity(.6); scale: 1; } 55% { filter: brightness(3) drop-shadow(0 0 14px #fff); scale: 1.4; } 100% { filter: drop-shadow(0 0 1.500px #fff) drop-shadow(0 3px 2px #0a103888); scale: 1; } }
+.map-node.lighting .map-ring { animation: map-burst .9s ease-out .7s 2 both; }
+@keyframes map-burst { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 2.4; } }
+.map[data-lighting] .map-chart { filter: brightness(.72) saturate(.9); }
+.map-chart { transition: filter .5s; }
+.map-skip { position: absolute; inset: 0; right: auto; width: var(--area); z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: calc(var(--st) + 44px) 0 var(--sb); }
+.map-banner { display: grid; justify-items: center; padding: 6px 34px 8px; font-size: 14px; animation: map-banner .5s var(--snap) .7s both; }
+.map-banner b { font-size: 20px; font-weight: 900; color: var(--go-lo); }
+.map-banner em { font-style: normal; font-size: 16px; font-weight: 900; }
+@keyframes map-banner { from { opacity: 0; scale: .6; translate: 0 -20px; } }
+.map-banner small { font-size: 12px; font-weight: 700; color: #6b5b4a; }
+
+/* 首領頁 */
+.map-panel { position: absolute; z-index: 4; right: var(--sr); top: var(--st); bottom: calc(var(--sb) - 6px); width: var(--panel); box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px 14px 8px 16px; isolation: isolate; color: var(--ink); filter: drop-shadow(0 5px 8px #0a1038aa); }
+.map-panel::before, .map-panel::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.map-panel::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.map-panel::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.map > .home-button { position: absolute; z-index: 5; right: calc(var(--sr) + 8px); top: calc(var(--st) + 3px); width: 48px; }
+.map-panel header { flex: none; padding-right: 52px; min-height: 42px; display: flex; flex-direction: column; justify-content: center; }
+.map-panel h2 { margin: 0; font-size: 21px; line-height: 25px; font-weight: 900; white-space: nowrap; }
+.map-panel header p { font-size: 12px; line-height: 16px; color: var(--enamel-lo); }
+.map-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
+
+.map-portrait { position: relative; flex: 1 0 68px; max-height: 190px; border: 2px solid var(--brass); box-sizing: border-box; padding: 3px; overflow: hidden; --a: #8fe6ef; --b: #ffe9b8; background: radial-gradient(closest-side, #fff8, #fff0), linear-gradient(var(--a) 45%, var(--b)); }
+.map-portrait.ch2 { --a: #6e5aa8; --b: #ffb06a; }
+.map-portrait.ch3 { --a: #1d1740; --b: #8a6aa8; }
+.map-portrait > img, .map-portrait > svg { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); filter: drop-shadow(0 4px 4px #0a103877); }
+.map-portrait.hidden-beast > img, .map-portrait.hidden-beast > svg { filter: brightness(0) opacity(.65) drop-shadow(0 0 6px #fff); }
+.map-bigLock { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 40px; color: var(--sail); filter: drop-shadow(0 2px 3px #000c); }
+.map-wip { position: absolute; left: 3px; bottom: 3px; padding: 0 7px; font-size: 12px; line-height: 17px; font-style: normal; font-weight: 900; color: var(--sail); background: #161c46cc; }
+
+.map-affinity { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.map-affinity > span { display: grid; grid-template-columns: 34px 1fr; grid-template-areas: "medal name" "medal rate"; column-gap: 7px; align-items: center; padding: 2px 4px; border: 2px solid var(--safe-lo); background: #e6fbf2; }
+.map-affinity > span.resist { border-color: #7b7f99; background: #ecebf2; }
+.map-affinity b { grid-area: name; font-size: 14px; line-height: 17px; font-weight: 900; white-space: nowrap; }
+.map-affinity small { grid-area: rate; font-size: 12px; line-height: 15px; white-space: nowrap; }
+.map-element { grid-area: medal; box-sizing: border-box; width: 32px; height: 32px; justify-self: center; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; color: #fff; background: linear-gradient(var(--m), var(--m-lo)); box-shadow: 0 0 0 1.500px var(--ink); --cut: var(--m-lo); }
+.map-element .ic { font-size: 19px; }
+.map-tip { flex: none; display: flex; gap: 5px; font-size: 14px; line-height: 18px; }
+.map-tip .ic { font-size: 17px; flex: none; color: var(--brass-lo); --cut: var(--sail); }
+
+.map-records { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; line-height: 1; background: linear-gradient(var(--enamel), var(--enamel-lo)); color: var(--sail); padding: 2px 0; }
+.map-records div { text-align: center; }
+.map-records dt { font-size: 12px; line-height: 14px; opacity: .85; white-space: nowrap; }
+.map-records dd { margin: 0; font-size: 17px; line-height: 19px; font-weight: 900; color: var(--brass-hi); }
+.map-records small { font-size: 12px; margin-left: 1px; }
+
+.map-loot { flex: none; font-size: 13px; line-height: 17px; }
+.map-loot p { display: flex; align-items: center; gap: 0 8px; white-space: nowrap; }
+.map-loot i { padding: 0 6px; font-size: 12px; line-height: 15px; font-style: normal; font-weight: 900; color: var(--sail); background: var(--brass-lo); }
+.map-loot b { margin-left: 2px; font-weight: 900; }
+.map-loot em { font-size: 12px; font-style: normal; font-weight: 900; color: var(--safe-lo); }
+
+.map-relapse { font-weight: 900; color: var(--go-lo); }
+.map-locked { margin: auto 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 900; color: var(--enamel-lo); }
+.map-locked .ic { font-size: 24px; flex: none; }
+
+.map-actions { flex: none; display: grid; gap: 5px; margin-top: auto; }
+.map-team { height: 44px; font-size: 15px; }
+.map-depart, .map-jump { height: 50px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.map-depart b, .map-jump b { font-size: 17px; white-space: nowrap; -webkit-text-stroke-width: 4.500px; }
+.map-crew { display: flex; }
+.map-crew i { width: 26px; height: 26px; margin-left: -9px; border-radius: 50%; border: 1.500px solid #fff; background-color: #5a6290; background-repeat: no-repeat; }
+.map-crew i:first-child { margin-left: 0; }
+
+/* 有編成鈕時兩顆並排，首領頁才放得下 */
+.map-actions:has(.map-team) { grid-template-columns: 64px 1fr; }
+.map-actions:has(.map-team) .map-team { height: 50px; font-size: 13px; line-height: 1.2; }
+.map-actions:has(.map-team) .map-team span { width: 2.2em; white-space: normal; }
+.map-actions:has(.map-team) .map-crew { display: none; }
+
+@media (max-width: 760px) {
+  .map { --panel: 264px; }
+  .map-panel { padding-inline: 14px 12px; }
+  .map-panel h2 { font-size: 19px; }
+  .map-crew { display: none; }
+  .map-title { padding: 0 18px 0 14px; font-size: 16px; }
+  .map-chapter { flex-direction: column; gap: 0; line-height: 15px; letter-spacing: .02em; }
+  /* 窄螢幕：打法和戰利品收緊，不用捲就看得到 */
+  .map-portrait { flex-basis: 48px; }
+  .map-tip { font-size: 13px; line-height: 16px; }
+  .map-affinity > span { padding-block: 0; }
+  .map-scroll { gap: 3px; }
+  .map-loot { font-size: 12px; line-height: 16px; display: flex; flex-wrap: wrap; column-gap: 8px; }
+  .map-loot p { gap: 0 5px; }
+  .map-loot p:first-child { flex-basis: 100%; }
+  .map-loot p:last-child em { display: none; }
+}
+
+/* 很矮的手機：章節牌讓位給地點 */
+@media (max-height: 350px) {
+  .map-chapter { display: none; }
+  .map-panel { gap: 3px; }
+}

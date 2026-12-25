@@ -1,0 +1,28 @@
+{
+  "id": "audio/sfx-beast",
+  "use": "音效：首領吼叫",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/80-cc0-creture-sfx-2"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "80 CC0 creature SFX 2",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "80 CC0 creature SFX 2 — rubberduck，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/80-cc0-creture-sfx-2，經剪輯、轉檔",
+    "gainDb": -0.2
+  }
+}

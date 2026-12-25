@@ -3,6 +3,7 @@ import { passiveFor } from '../../../hunt/passives';
 import { bosses, type BossId, elements } from '../../../hunt/roster';
 import { recipe } from '../../../hunt/rules';
 import { bossIds as models, loadBoss } from '../../bosses/load';
+import { audio, bossSounds } from '../../audio';
 import type { Boss } from '../../bosses/boss';
 import { openCampaign } from '../../campaign/store';
 import { homeButton } from '../../port/home';
@@ -152,7 +153,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       const passive = record.wins >= 3 ? '已解鎖' : `再勝 ${3 - record.wins} 次`;
       return facts([['棲息地', boss.place], ['弱點／抗性', `<b class="weak">${elements[boss.weak]}</b>／<b>${elements[boss.resist]}</b>`], ['專屬武器', `${boss.blade}<small>${weapon}</small>`], ['討伐被動', `${boss.passive}<small>${passive}</small>`]]) +
         (record.wins >= 3 ? `<p class="codex-passive">${passiveFor(id)?.effect ?? ''}<small>在公會的編成畫面裝備${nav.has('formation') ? '' : '（之後開放）'}</small></p>` : '') +
-        `<h3>戰績</h3>` + facts([['討伐成功', count(record.wins, '次')], ['最快通關', count(record.fastest, '波')], ['最高連消', count(record.best || null, '連')], ['無傷討伐', count(record.flawless ?? 0, '次')], ['跳階擊殺', count(record.skips, '次')]]);
+        `<h3>戰績</h3>` + facts([['討伐成功', count(record.wins, '次')], ['最快通關', count(record.fastest, '波')], ['最高連消', count(record.best || null, '連')], ['無傷討伐', count(record.flawless, '次')], ['跳階擊殺', count(record.skips, '次')]]);
     }
     if (access !== 'complete') return locked(at.tab === 'moves' ? '四階段和招式' : '故事');
     if (at.tab === 'moves') return `<div class="codex-moves">${boss.moves.map(({ title, line }, i) =>
@@ -184,7 +185,9 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       void (again ? Promise.resolve() : portrait()).then(() => {
         if (!live || at.boss !== id) return;
         const move = bosses[id].moves[i]!.id, act = actions[move] ?? move;
-        if (live.player.motions.has(act)) live.play(act);
+        if (!live.player.motions.has(act)) return;
+        let loud = false;
+        live.play(act, { on: moment => { if (!loud && (moment === 'launch' || moment === 'hit')) { loud = true; for (const note of bossSounds(id, i)) audio.play(note.name, note); } } });
       });
     };
     for (const button of book.querySelectorAll<HTMLButtonElement>('[data-tale]')) button.onclick = () => void replay(button.dataset.tale!);
@@ -298,6 +301,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   function pick(id: BossId) {
     if (id === at.boss) return;
     at.boss = id; at.form = 0; at.calm = false; at.tab = 'data';
+    audio.play('page');
     render();
     rack.querySelector(`[data-boss=${id}]`)!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

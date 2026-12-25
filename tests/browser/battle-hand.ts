@@ -16,8 +16,8 @@ interface Debug {
 }
 export type BattleWindow = { battle: Debug; played: Played[]; sent: string[]; starshore: { rebuild(): Promise<unknown>; nav: { path: string[] } } };
 
-export async function enter(page: Page, site: string, seed = 20261224) {
-  await page.goto(`${site}&battle=crab&seed=${seed}`);
+export async function enter(page: Page, site: string, seed = 20261224, boss = 'crab') {
+  await page.goto(`${site}&battle=${boss}&seed=${seed}`);
   await arrived(page, 'battle');
 }
 export const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });

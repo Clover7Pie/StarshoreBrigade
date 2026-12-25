@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { battleMusic, cueSounds } from '../../src/game/audio/cues';
 import { clips, entries } from '../../src/game/audio/library';
 import { layersFor } from '../../src/game/audio/mix';
-import { fileKeys } from '../../src/game/audio/names';
+import { fileKeys, variantNames } from '../../src/game/audio/names';
 import { type AudioEntry, audioProblems } from '../../src/game/audio/registry';
 import type { Cue } from '../../src/game/battle/session';
 
@@ -32,15 +32,17 @@ describe('聲音登記', () => {
 
   it('正式素材全部通過，也都拿得到網址', () => {
     expect(audioProblems(entries)).toEqual([]);
-    expect(Object.keys(clips)).toHaveLength(entries.length);
+    expect(Object.keys(clips)).toHaveLength(entries.length + variantNames.length);
   });
 
-  it('每個叫得出名字的聲音都有檔案', () => expect(Object.keys(clips).sort()).toEqual([...fileKeys].sort()));
+  it('每個叫得出名字的聲音都有檔案', () => expect(Object.keys(clips).sort()).toEqual([...fileKeys, ...variantNames.map(name => 'music-' + name)].sort()));
 
-  it('手機下載量：音樂 6 MB、音效 0.5 MB 以內', () => {
+  // 音樂一次只載當下那首，所以看單首大小。
+  it('手機下載量：單首音樂 2.2 MB、音樂合計 17 MB、音效 0.5 MB 以內', () => {
+    for (const item of entries) if (item.id.startsWith('audio/music-')) expect(statSync(`src/assets/${item.id}/${item.files.full.file}`).size, item.id).toBeLessThan(2.2e6);
     const total = (prefix: string) => entries.filter(item => item.id.startsWith('audio/' + prefix))
       .reduce((sum, item) => sum + statSync(`src/assets/${item.id}/${item.files.full.file}`).size, 0);
-    expect(total('music-')).toBeLessThan(6e6);
+    expect(total('music-')).toBeLessThan(17e6);
     expect(total('sfx-')).toBeLessThan(5e5);
   });
 
@@ -81,11 +83,13 @@ describe('戰鬥事件轉音效', () => {
     ['技能', { kind: 'act', entry: move('active') }, 'skill'],
     ['護符', { kind: 'act', entry: move('ward') }, 'ward'],
     ['援護', { kind: 'act', entry: move('aid') }, 'aid'],
+    ['冰盾', step({ kind: 'shield' }), 'ice-shield'],
+    ['冰晶反擊', step({ kind: 'counter', hits: [] }), 'ice-counter'],
     ['換階', step({ kind: 'evolve', from: 0, to: 1 }), 'phase'],
   ])('%s', (_, cue, name) => expect(cueSounds(cue).map(sound => sound.name)).toEqual([name]));
   it('沒有聲音的事件回空清單', () => {
     expect(cueSounds({ kind: 'control' })).toEqual([]);
     expect(cueSounds(step({ kind: 'rest' }))).toEqual([]);
   });
-  it('第四階換音樂', () => expect([0, 2, 3].map(battleMusic)).toEqual(['battle', 'battle', 'battle-phase4']));
+  it('第四階換音樂', () => expect([0, 2, 3].map(form => battleMusic(form))).toEqual(['battle', 'battle', 'battle-phase4']));
 });

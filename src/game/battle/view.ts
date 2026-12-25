@@ -6,7 +6,7 @@ import { Actions } from './actions';
 import { AidBook, type AidPreview } from './aid';
 import { Banner } from './banner';
 import { BossBar } from './boss-bar';
-import { audio, battleMusic, cueSounds } from '../audio';
+import { audio, battleMusic, bossSounds, cueSounds } from '../audio';
 import { debugging } from './debug';
 import { Explain } from './explain';
 import { bosses, heroes, standing } from './facts';
@@ -21,6 +21,7 @@ import type { Summary } from '../screens/results/data';
 import { practiceCampaign } from '../screens/results/flow';
 import { trackHunt } from '../screens/results/track';
 import { showResults } from '../screens/results/view';
+import { keepOpening } from '../screens/trial/record';
 import { settings } from '../shell/settings';
 import { admit, dropHunt, enteredWith, keepHunt } from './keeper';
 import { Pause } from './pause';
@@ -84,9 +85,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
   // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
   const news: News = {
-    noise: what => audio.play(what === 'land' ? 'hurt' : 'phase'),
+    noise: what => { if (what === 'core') audio.play('phase'); else for (const note of bossSounds(boss, what === 'attack' ? form : what)) audio.play(note.name, note); },
     // 外觀、天色、血條上的名稱、聲音和音樂在同一刻換。
-    evolved: to => { form = to; hand.dirty = true; audio.play('phase'); audio.music(battleMusic(to)); },
+    evolved: to => { form = to; hand.dirty = true; audio.play('phase'); audio.music(battleMusic(to, boss)); },
     beaten: () => audio.music(null),
     won: () => audio.music('victory'),
   };
@@ -190,11 +191,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
     pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
   }, { auto: !(practice && tutorial), unlocked: campaign.save[boss].wins > 0 });
+  /** 分出勝負時，連消最多的那一手留給工坊試劍；每波的回報不帶這一手，要另外跟核心要。練習場不算。 */
+  const hold = () => { if (!practice) keepOpening(session.battle.report('finish')); };
   const pause = new Pause(nav, session, {
     title: () => `${bosses[boss].name}　第 ${session.shown.wave} 波`,
     clear: () => { tempo.stop(); clearHands(); },
     practice: !!practice,
-    missed: entry => { ledger.end(entry.report, battle.state(), seat); },
+    missed: entry => { if (ledger.end(entry.report, battle.state(), seat)) hold(); },
     // 自己說不打了，或倒下之後沒有重試，這一場就結束。打到一半按上一頁走掉的留著，港口會問。
     gone: quit => { if (quit || summary && !summary.won) dropHunt(campaign, ledger.trip); },
     closed: byKeyboard => { hand.dirty = true; if (byKeyboard) tempo.el.querySelector<HTMLElement>('[data-act=pause]')!.focus({ preventScroll: true }); },
@@ -256,13 +259,14 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 分出勝負就停下自動，結算上的「重試這波」回到手動。
     if (!shown.boss || fallen) tempo.stop();
     summary = ledger.end(cue.entry.report, session.battle.state(), seat); seen = 0; rushed = false;
+    if (summary) hold();
   };
 
   session.on(cue => {
     // 特寫蓋住戰場時，同一刻打中的聲音等畫面回來再放。
     const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving === null ? cueSounds(cue, seat) : [];
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
-    if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form));
+    if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form, boss));
     // 開始出招了，提示就收起來，不壓到連數。
     if (cue.kind === 'act' && cue.entry.seat === seat) toast.hidden = true;
     hand.cue(cue);

@@ -15,6 +15,7 @@ import { showcase, smith } from '../../stage/sets/forge/layout';
 import type { Standee } from '../../stage/standee';
 import type { SwordArt } from '../../puppet/types';
 import { openHunt } from '../../story/before';
+import { requestTrial, takeForgePick } from '../trial/request';
 import { html, icon } from '../../ui/dom';
 import { craft, equip, firstPick, forgeSwords, huntFor, sample, skillOf, stateOf, stateText, type SwordState, unlockText, weaponOf } from './data';
 import { faceSheet, faceStyle } from './face';
@@ -83,6 +84,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
       <h1 class="forge-title plate">${icon('forge')}<b>工坊</b></h1>
       <div class="forge-show" aria-hidden="true"><i class="forge-halo"></i><div class="forge-float"><img class="forge-blade" alt="" draggable="false"></div>${lock}</div>
       <section class="forge-info" aria-live="polite"></section>
+      <button class="plate forge-try"><span class="plate-row">${icon('swords')}試劍</span></button>
       <div class="forge-rail" role="group" aria-label="劍的清單">${forgeSwords.map(id => `<button data-sword="${id}" style="--glow:${swordArt(id).glow}"><img src="${blade(id, 'icon')}" alt="" draggable="false">${lock}<span></span></button>`).join('')}</div>
     </div>
     <p class="note forge-say" role="status" hidden></p>
@@ -98,7 +100,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   main.append(home);
 
   // 工坊是從港口走進來的。系統返回走同一條路，這裡不另外處理。
-  let alive = true, phase: 'idle' | 'forging' | 'result' = 'idle', picked: Weapon = firstPick(campaign.save), problem = '';
+  let alive = true, phase: 'idle' | 'forging' | 'result' = 'idle', picked: Weapon = takeForgePick() ?? firstPick(campaign.save), problem = '';
   const fx = forgeFx(layer), known = puppets(), blades = swordIds();
 
   // 成品畫面要用的圖先解開，出現那一刻才不會頓住。留著參照，瀏覽器才不會丟掉。
@@ -371,6 +373,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   };
   skip.onclick = reveal;
 
+  part('.forge-try').onclick = () => { requestTrial({ sword: picked }); nav.open('trial'); };
   for (const button of rail.querySelectorAll<HTMLButtonElement>('[data-sword]')) button.onclick = () => pick(button.dataset.sword as Weapon);
   rail.addEventListener('keydown', event => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
