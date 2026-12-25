@@ -100,6 +100,13 @@ export class Hand {
     }
   }
 
+  /** 戰況整個換過，照現在的重擺。選起來的那張還在手上就留著。 */
+  sync() {
+    const { pick } = this.picker, core = this.session.battle.state().rows[this.seat]!.hand;
+    this.reset(); this.settled();
+    if (pick !== null && this.selectable && core.some(card => card.id === pick)) this.picker.tap(pick);
+  }
+
   /** 牌由首領那邊依序飛進來。 */
   deal() {
     // 前一次還沒發完也從頭來。
