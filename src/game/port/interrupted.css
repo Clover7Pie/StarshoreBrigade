@@ -12,5 +12,9 @@
 .port-resume .go { width: 220px; height: 58px; font-size: 24px; }
 .port-resume .plate { width: 160px; height: 46px; margin-top: 8px; color: var(--ink); }
 .port-resume .plate-row { justify-content: center; }
+/* 鍵盤焦點：主按鈕本身是斜切的，用發亮代替方框。 */
+.port-resume .go:focus-visible { outline: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 0 var(--go-ink)); }
+/* 矮的手機：圖和按鈕收一點，標題才不會頂出畫面。 */
+@media (max-height: 360px) { .port-resume-sheet { margin-top: 14px; gap: 2px; padding: 24px 30px 12px; } .port-resume-sheet img { height: 56px; } .port-resume-boss { margin-bottom: 4px; } .port-resume .go { height: 50px; } .port-resume .plate { height: 44px; margin-top: 6px; } }
 @keyframes port-resume-veil { from { opacity: 0; } }
 @keyframes port-resume-in { from { translate: 0 18px; scale: .94; opacity: 0; } }

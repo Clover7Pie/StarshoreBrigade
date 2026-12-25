@@ -5,8 +5,8 @@ import { bookedPause } from './pause';
 import './pause.css';
 
 const confirms = {
-  retry: { title: '重試這波？', text: '回到這一波開頭，這一波打出的傷害和扣掉的血都復原。', yes: '重試', no: '取消' },
-  leave: { title: '離開戰鬥？', text: '拿到的素材會保留。這場討伐到此結束，下次從頭打起。', yes: '離開', no: '繼續戰鬥' },
+  retry: { title: '重試這波？', text: '回到這一波開頭。\n這一波打出的傷害和扣掉的血都復原。', yes: '重試', no: '取消' },
+  leave: { title: '離開戰鬥？', text: '拿到的素材會保留。\n這場討伐到此結束，下次從頭打起。', yes: '離開', no: '繼續戰鬥' },
 } as const;
 
 export function openPauseMenu({ nav }: ScreenContext): ScreenView {

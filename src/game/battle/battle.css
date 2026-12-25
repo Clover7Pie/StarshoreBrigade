@@ -146,7 +146,7 @@
 .tools .ic { font-size: 24px; --cut: transparent; }
 .tools b { font-weight: 900; font-style: italic; line-height: 1; }
 .tool-speed b { font-size: 21px; }
-.tool-auto { align-content: center; } .tool-auto .ic { font-size: 21px; } .tool-auto b { font-size: 12px; font-style: normal; margin-top: 1px; }
+.tool-auto { align-content: center; } .tool-auto .ic { font-size: 18px; } .tool-auto b { font-size: 14px; font-style: normal; margin-top: 1px; }
 .tools .plate[aria-pressed=true] { color: var(--ink); }
 .tools .plate[aria-pressed=true]::after { background: linear-gradient(175deg, #ffe98d, #f7a823); }
 .tools .plate[aria-pressed=true]::before { background: #fff; }

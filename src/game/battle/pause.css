@@ -22,5 +22,7 @@
 .pause-leave { justify-self: center; width: 190px; }
 .pause-leave .plate-row { color: var(--hurt-lo); }
 .pause-confirm h3 { margin: 4px 0 0; font-size: 22px; font-weight: 900; }
-.pause-confirm p { font-size: var(--t-button); line-height: 1.6; text-wrap: balance; }
+.pause-confirm p { font-size: var(--t-button); line-height: 1.6; white-space: pre-line; text-wrap: balance; }
+/* 鍵盤焦點：主按鈕本身是斜切的，用發亮代替方框。 */
+.pause .go:focus-visible { outline: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 0 var(--go-ink)); }
 .pause-confirm .pause-row { margin-top: 6px; align-items: center; }
