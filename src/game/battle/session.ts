@@ -70,6 +70,21 @@ export class BattleSession {
     return true;
   }
 
+  /**
+   * 暫停選單的「重試這波」。招式播到一半核心不收重試：先把它們直接走完、不演，再回到波初。
+   * 走完剛好分出勝負而不能重試時，照原樣演出來。
+   */
+  rewind(): boolean {
+    const skipped: Show = [], waiting = () => ['busy', 'settling'].includes(this.battle.refusal({ kind: 'retry' })!);
+    for (let i = 0; i < 1000 && waiting() && this.battle.nextIn !== null; i++) skipped.push(...this.battle.advance());
+    if (this.battle.refusal({ kind: 'retry' })) {
+      this.version++; this.take(skipped); this.play();
+      return false;
+    }
+    this.cues.length = 0;
+    return this.command({ kind: 'retry' });
+  }
+
   /** 過了 ms 毫秒的畫面時間。 */
   tick(ms: number) {
     if (this.held.size) return;

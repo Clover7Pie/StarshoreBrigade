@@ -11,5 +11,5 @@ export function rehearse(setup: BattleSetup, battle: Battle, { boss, rival, seat
   if (boss !== undefined) data.start.progress.boss = boss;
   if (rival !== undefined) data.start.rivalCards = Array.from({ length: rival }, (_, i) => (i * 7 + (i >> 2) * 5 + (i >> 4)) % 4);
   for (const [seat, change] of Object.entries(seats ?? {})) Object.assign(data.start.seats[Number(seat)]!, change);
-  requestBattle({ setup, resume: seal(data), practice: requestedBattle().practice });
+  requestBattle({ ...requestedBattle(), setup, resume: seal(data) });
 }

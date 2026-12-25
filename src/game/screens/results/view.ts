@@ -14,6 +14,8 @@ export interface ResultsOptions {
   readonly setup: BattleSetup;
   /** 「重試這波」：戰鬥送出 retry。畫面會自己收掉。 */
   retry(): void;
+  /** 倒下後不重試就離開：這一場結束了。 */
+  abandon?(): void;
   /** 事件記在哪一份存檔。不寫就是本機的。 */
   readonly campaign?: Campaign;
   /** 素材圖用哪一張。 */
@@ -85,6 +87,7 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
   const leave = (then: Then) => {
     if (left) return;
     left = true;
+    if (!summary.won) options.abandon?.();
     // 輸了沒有待播事件要接，但之前沒播完的照樣先播。
     el.querySelector('.results-error')?.remove();
     playEvents(nav, then, options.campaign).catch(cause => {

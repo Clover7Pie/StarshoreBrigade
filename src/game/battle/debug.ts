@@ -14,7 +14,7 @@ export function watchDebugEntry() {
   const params = read(), boss = params.get('battle');
   if (boss === null) return;
   const crew = Number(params.get('crew')) || defaultSetup.seats.length, weapon = params.get('sword'), seats = defaultSetup.seats.slice(0, crew).map((seat, i) => i || !weapon ? seat : { ...seat, weapon });
-  requestBattle({ setup: { ...defaultSetup, seats, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed), autoFollow: params.get('follow') !== 'ask' }, practice: !params.has('save') });
+  requestBattle({ setup: { ...defaultSetup, seats, boss: (boss || defaultSetup.boss) as BossId, seed: Number(params.get('seed') ?? defaultSetup.seed), autoFollow: params.get('follow') !== 'ask' }, practice: !params.has('save'), pinFollow: params.has('follow') });
   const page = document.documentElement;
   const watch = new MutationObserver(() => {
     const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;

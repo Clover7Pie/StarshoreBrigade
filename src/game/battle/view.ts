@@ -21,6 +21,10 @@ import type { Summary } from '../screens/results/data';
 import { practiceCampaign } from '../screens/results/flow';
 import { trackHunt } from '../screens/results/track';
 import { showResults } from '../screens/results/view';
+import { settings } from '../shell/settings';
+import { dropHunt, keepHunt } from './keeper';
+import { Pause } from './pause';
+import { Tempo } from './tempo';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
@@ -43,11 +47,13 @@ const deafTime = 300, tapTime = 600, startTime = 200;
 const savor = { won: [700, 150], lost: [1700, 500] } as const;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const { setup, resume, practice } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
+  const { setup, resume, practice, trip, pinFollow } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
   // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
-  const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures });
+  const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures, resume: trip });
   // 1P 也能交給電腦，才接手得了任何一席。
-  const battle = (resume && resumeBattle(resume).battle) || createBattle({ ...setup, freeControl: true });
+  const follow = pinFollow ? setup.autoFollow : settings.autoFollow, resumed = resume ? resumeBattle(resume).battle : null;
+  const battle = resumed ?? createBattle({ ...setup, autoFollow: follow, freeControl: true });
+  if (resumed && !pinFollow) resumed.command({ kind: 'auto-follow', on: settings.autoFollow });
   // 同一時間只操作一席：續打時以存下的操作者為準，多出來的手動席位交給電腦。
   const [driven = 0, ...extra] = battle.state().manualSeats;
   for (const other of extra) battle.command({ kind: 'delegate', seat: other });
@@ -55,7 +61,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const session = new BattleSession(battle), book = new PairBook(session, seat), aidBook = new AidBook(session, setup);
   const nameOf = (id: number) => heroes[setup.seats[id]!.hero].name;
   const el = html(`<div class="battle"><div class="tray"></div>
-    <div class="tools"><button class="plate" data-act="hint" aria-label="提示一組好配對">${icon('hint')}</button><button class="plate" data-act="leave" aria-label="離開戰鬥">${icon('back')}</button></div>
+    <div class="tools aux"><button class="plate" data-act="hint" aria-label="提示一組好配對">${icon('hint')}</button></div>
     <p class="note ask" hidden></p><p class="note toast" hidden></p><p class="sr" role="status"></p><i class="probe"></i></div>`);
   const find = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
   const toast = find('.toast'), ask = find('.ask'), status = find('.sr'), tray = find('.tray'), probe = find('.probe');
@@ -125,6 +131,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     say('取消援護，沒有出招');
   };
   const openRescue = (target: number) => {
+    tempo.stop();
     if (rescue.seat === target) return cancelRescue();
     hand.abort(); hand.picker.clear();
     if (!aimAt(target)) { if (rescue.seat !== null) closeRescue(); return; }
@@ -144,6 +151,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     return found.sort((a, b) => cost(b) - cost(a))[0];
   };
   const pressAid = () => {
+    tempo.stop();
     if (rescue.seat !== null) return cancelRescue();
     const target = neediest();
     if (target !== undefined) return openRescue(target);
@@ -154,6 +162,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   // ── 接手 ──
   const operate = (next: number) => {
     if (next === seat || !session.shown.boss) return;
+    tempo.stop();
     hand.abort(); hand.picker.clear();
     // 先接手再交出，中間不推進時間，兩席不會同時沒人管。
     if (!send({ kind: 'takeover', seat: next })) return;
@@ -169,8 +178,22 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const mates = new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
   const actions = new Actions(battle, setup, { send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
+  // ── 節奏：倍速、自動、暫停 ──
+  const clearHands = () => { hand.abort(); hand.picker.clear(); cancelRescue(); explain.hide(); toast.hidden = true; wantHint = false; };
+  const tempo: Tempo = new Tempo(session, {
+    seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
+    pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
+  }, { auto: true, unlocked: campaign.save[boss].wins > 0 });
+  const pause = new Pause(nav, session, {
+    title: () => `${bosses[boss].name}　第 ${session.shown.wave} 波`,
+    clear: () => { tempo.stop(); clearHands(); },
+    abandon: () => dropHunt(campaign, ledger.trip),
+    closed: byKeyboard => { hand.dirty = true; if (byKeyboard) tempo.el.querySelector<HTMLElement>('[data-act=pause]')!.focus({ preventScroll: true }); },
+  });
+  const keep = () => keepHunt(campaign, ledger.trip, session.shown.wave, session.battle.checkpoint(), seat);
+
   el.prepend(actors.el);
-  tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
+  tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, tempo.veil, actions.el, tempo.el);
   toast.after(explain.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
@@ -189,7 +212,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
-    sheet = showResults(el, summary, { nav, setup, campaign, textures, retry: () => { send({ kind: 'retry' }); } });
+    sheet = showResults(el, summary, { nav, setup, campaign, textures, retry: () => { send({ kind: 'retry' }); }, abandon: () => dropHunt(campaign, ledger.trip) });
   };
 
   const measure = () => {
@@ -197,6 +220,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
+    const { layout } = hand;
+    tempo.veil.style.cssText = `left:${frame.left}px;top:${layout.y - 6}px;width:${layout.right - frame.left}px;height:${layout.h + 12}px`;
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
     stage.footing((hand.layout.rail - footGap) / el.clientHeight);
     actors.place();
@@ -216,6 +241,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
     say(`第 ${cue.entry.report.wave} 波結束，${text}。首領剩 ${shown.boss} 血`);
     if (!shown.boss) session.hold('won');
+    // 分出勝負就停下自動，結算上的「重試這波」回到手動。
+    if (!shown.boss || fallen) tempo.stop();
     summary = ledger.end(cue.entry.report, session.battle.state(), seat); seen = 0; rushed = false;
   };
 
@@ -228,6 +255,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (cue.kind === 'act' && cue.entry.seat === seat) toast.hidden = true;
     hand.cue(cue);
     actors.cue(cue);
+    if (cue.kind === 'wave' && cue.entry.retry) tempo.stop();
+    if (cue.kind === 'wave' || cue.kind === 'act' && cue.entry.act === 'active') keep();
     if (cue.kind === 'wave') {
       const { state } = cue.entry;
       summary = null; sheet?.dispose(); sheet = null;
@@ -253,8 +282,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (hand.picker.pick !== hand.hint[0]) { hand.picker.clear(); hand.picker.tap(hand.hint[0]); }
     hand.dirty = true;
   };
-  find('[data-act=hint]').onclick = () => { if (aidFirst()) return; if (book.open) { wantHint = true; giveHint(); } else notice('現在不用配牌'); };
-  find('[data-act=leave]').onclick = () => nav.back();
+  find('[data-act=hint]').onclick = () => { if (aidFirst()) return; tempo.stop(); if (book.open) { wantHint = true; giveHint(); } else notice('現在不用配牌'); };
 
   const render = () => {
     hand.render();
@@ -283,7 +311,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     ask.hidden = !line || !toast.hidden || explain.showing;
     if (ask.textContent !== line) ask.textContent = line;
     hand.el.hidden = helping !== null;
-    hand.el.inert = ended || quiet > 0;
+    hand.el.inert = ended || quiet > 0 || tempo.running;
+    el.classList.toggle('auto', tempo.running);
     el.classList.toggle('aiding', helping !== null);
     // 打贏了就沒有下一招，也不用再守。
     el.classList.toggle('won', actors.won);
@@ -352,6 +381,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   /** 舞台畫圖之前呼叫，所以牌、數字和場上的動作一定在同一格。 */
   const frame = (gap: number) => {
     const begun = performance.now();
+    // 暫停中：倒數、演出和結算都停在原地。
+    if (pause.paused) { actors.step(gap); if (hand.dirty) render(); return; }
     if (cast > 0 && (cast -= gap) <= 0) skipCast();
     session.tick(gap);
     if (!actors.starring) watchAid(gap);
@@ -373,6 +404,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
     if (coming > 0) coming -= gap;
     conclude(gap);
+    tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
@@ -395,12 +427,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     }
     if (event.key === 'Escape') {
       event.stopImmediatePropagation();
-      if (foe.showing) foe.close(); else if (rescue.seat !== null) cancelRescue(); else hand.picker.clear();
+      if (foe.showing) foe.close(); else if (rescue.seat !== null) cancelRescue(); else if (hand.picker.pick !== null) hand.picker.clear();
+      else if (!event.repeat) { explain.hide(); pause.open(true); }
       return;
     }
     if (foe.showing) { if (event.key === 'Tab') event.preventDefault(); return; }
     hurry();
-    if (rescue.seat !== null ? rescue.key(event) : hand.key(event)) event.preventDefault();
+    if (!tempo.running && (rescue.seat !== null ? rescue.key(event) : hand.key(event))) event.preventDefault();
   };
   /** 跳過正在演的。登場跳過就直接可以打，不等發牌，只擋住同一下手指按到剛回來的按鈕。 */
   const hurry = () => { const { opening, bare } = actors; if (summary && !bare) rushed = true; actors.hurry(); if (opening) deaf = startTime; skipCast(); };
@@ -417,6 +450,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       addEventListener('blur', background);
       measure();
       session.start();
+      pause.sync();
       unhook = stage.onFrame(frame);
       request = requestAnimationFrame(watch);
       if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
@@ -425,6 +459,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     dispose() {
       cancelAnimationFrame(request); unhook();
       actors.dispose();
+      pause.dispose(); tempo.dispose();
       sheet?.dispose();
       clearTimeout(toastTimer);
       explain.hide();

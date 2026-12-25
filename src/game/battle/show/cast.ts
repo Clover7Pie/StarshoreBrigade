@@ -227,7 +227,7 @@ export class Cast implements Actors {
   step(ms: number) {
     const { session } = this, rule = session.battle.time;
     // 特寫蓋住戰場時，場上的一切停在原地：同一刻就打中的那一刀，也等畫面回來才看得到。
-    this.special.advance(ms * session.speed);
+    this.special.advance(session.holding('menu') ? 0 : ms * session.speed);
     if (this.starring) return;
     // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
     const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.evolving !== null || this.drama.playing !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed;

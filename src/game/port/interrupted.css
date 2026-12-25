@@ -1,0 +1,16 @@
+/* 續打詢問：壓暗港口，中間一張帆布牌。 */
+.port > .port-resume { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 66%, transparent); pointer-events: auto; animation: port-resume-veil .2s linear backwards; }
+.port-resume-sheet { position: relative; isolation: isolate; box-sizing: border-box; width: 370px; max-width: calc(100% - var(--sl) - var(--sr)); display: grid; justify-items: center; gap: 4px; padding: 30px 30px 18px; color: var(--ink); text-align: center; filter: drop-shadow(0 8px 14px #0a1038aa); animation: port-resume-in .3s var(--snap) backwards; }
+.port-resume-sheet::before, .port-resume-sheet::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.port-resume-sheet::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.port-resume-sheet::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.port-resume-sheet h2 { position: absolute; top: -20px; left: 50%; translate: -50% 0; white-space: nowrap; font-size: 24px; font-style: italic; --stroke: var(--go-lo); -webkit-text-stroke-width: 7px; }
+.port-resume-sheet img { height: 84px; max-width: 100%; object-fit: contain; }
+.port-resume-line { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--t-title); font-weight: 900; }
+.port-resume-line b { font-size: 30px; line-height: 1; font-style: italic; color: var(--go-lo); }
+.port-resume-boss { font-size: var(--t-body); color: var(--enamel); margin-bottom: 8px; }
+.port-resume .go { width: 220px; height: 58px; font-size: 24px; }
+.port-resume .plate { width: 160px; height: 46px; margin-top: 8px; color: var(--ink); }
+.port-resume .plate-row { justify-content: center; }
+@keyframes port-resume-veil { from { opacity: 0; } }
+@keyframes port-resume-in { from { translate: 0 18px; scale: .94; opacity: 0; } }

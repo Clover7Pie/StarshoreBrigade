@@ -1,3 +1,4 @@
+import type { Trip } from '../campaign/save';
 import type { BattleSetup } from '../core';
 
 /**
@@ -20,6 +21,10 @@ export interface BattleRequest {
   readonly resume?: string;
   /** 練習和檢視：結算照演，但不動玩家的存檔。 */
   readonly practice?: boolean;
+  /** 續打原本的那一場：同一場的報酬不重發。 */
+  readonly trip?: Trip;
+  /** 照 setup 寫的追擊選法，不跟著設定（測試網址的 `&follow=ask`）。 */
+  readonly pinFollow?: boolean;
 }
 // 沒人說要打哪一場就進場（測速、檢視），不算玩家的紀錄。
 let wanted: BattleRequest = { setup: defaultSetup, practice: true };
