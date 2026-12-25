@@ -1,7 +1,7 @@
 /* 結算與公告卡。顏色、節奏取自 tokens.css，牌子與主按鈕取自 components.css。 */
 
 /* 結算蓋上時，戰鬥的操作介面收起來，場上的小人留著。 */
-.battle:has(> .results) > :is(.tray, .tools, .ask, .toast, .foe, .banner, .mates, .rail, .hand, .acts),
+.battle:has(> .results) > :is(.autopilot, .tray, .tools, .ask, .toast, .foe, .banner, .mates, .rail, .hand, .acts),
 .battle:has(> .results) .actors :is(.fx, .here) { visibility: hidden; }
 
 .results { position: absolute; inset: 0; z-index: 40; pointer-events: auto; background: linear-gradient(90deg, #0c103500 26%, #0c1035b8 52%, #0c1035e6); animation: results-veil 260ms linear backwards; }

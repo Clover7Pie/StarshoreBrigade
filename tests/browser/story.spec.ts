@@ -84,8 +84,10 @@ test('開場圖沒載到：重試後照演，場上只有一隻巨蟹', async ({
   const sizes = ['full', 'small'].map(name => statSync(`src/assets/portraits/chidori/${name}.webp`).size);
   let broken = 0;
   await page.route('**/*.webp', async route => {
-    const response = await route.fetch();
-    if (sizes.includes((await response.body()).length) && !broken++) await route.abort(); else await route.fulfill({ response });
+    // 換頁時瀏覽器會丟掉還沒讀完的圖，那一張不用管。
+    const response = await route.fetch(), body = await response.body().catch(() => null);
+    if (!body) return route.abort().catch(() => {});
+    if (sizes.includes(body.length) && !broken++) await route.abort(); else await route.fulfill({ response });
   });
   await page.goto(site + 'after-crab');
   await page.getByRole('button', { name: '再試一次' }).click({ timeout: 25_000 });

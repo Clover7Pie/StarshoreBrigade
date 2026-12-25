@@ -317,7 +317,7 @@ test('打贏後收掉下一招和守備提示，蓋上結算', async ({ page, si
   await expect(page.locator('.rail .guard')).toBeHidden();
   await expect(page.locator('.next-go')).toHaveCount(0);
   await tidy(page);
-  await page.locator('.results').getByRole('button', { name: '回港口' }).click();
+  await page.locator('.results').getByRole('button', { name: '完成' }).click();
   await expect(page.locator('.battle')).toHaveCount(0);
 });
 

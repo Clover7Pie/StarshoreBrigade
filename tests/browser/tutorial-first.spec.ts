@@ -411,3 +411,53 @@ test('去鍛造的路上返回標題：之後進港口，工坊不會自己跳�
   await page.waitForTimeout(1000);
   expect((await path(page)).at(-1)).toBe('port');
 });
+
+test('第一戰打到一半關掉：從那一波接著打；暫停選單離開就到港口，返回回到標題', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, {});
+  await begin(page, site);
+  await ready(page);
+  await page.getByRole('button', { name: '略過教學' }).click();
+  await auto(page);
+  await page.waitForFunction(() => (window as unknown as BattleWindow).battle.session.shown.wave > 1, null, { timeout: 60_000 });
+  await begin(page, site);
+  await ready(page);
+  const wave = await session(page, ({ shown }) => shown.wave);
+  expect(wave).toBeGreaterThan(1);
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).interrupted.wave, key)).toBe(wave);
+  await page.getByRole('button', { name: '暫停' }).click();
+  await page.getByRole('button', { name: '離開戰鬥' }).click();
+  await page.getByRole('button', { name: '離開', exact: true }).click();
+  await arrived(page, 'port');
+  expect(await path(page)).toEqual(['title', 'port']);
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).interrupted, key)).toBeNull();
+  await page.goBack();
+  await arrived(page, 'title');
+});
+
+test('教學還在說話時暫停：引導跟著停；重看教學沒有自動鈕，離開回到設定', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, { scene: 'port', crab: { seen: true, wins: 2 } });
+  await begin(page, site);
+  await arrived(page, 'port');
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
+  await page.getByRole('tab', { name: '進度' }).click();
+  await page.getByRole('button', { name: '重看教學' }).click();
+  await ready(page);
+  await expect(said(page)).toHaveText(lines.pick.say);
+  await expect(page.locator('.tool-auto')).toBeHidden();
+  await page.getByRole('button', { name: '暫停' }).click();
+  await arrived(page, 'pause');
+  await page.getByRole('button', { name: '繼續' }).click();
+  await arrived(page, 'battle');
+  await expect(said(page)).toHaveText(lines.pick.say);
+  await page.getByRole('button', { name: '暫停' }).click();
+  await page.getByRole('button', { name: '離開戰鬥' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('進度和素材都不受影響');
+  await page.getByRole('button', { name: '離開', exact: true }).click();
+  await arrived(page, 'settings');
+  expect(await path(page)).toEqual(['title', 'port', 'settings']);
+});

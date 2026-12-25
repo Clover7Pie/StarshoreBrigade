@@ -27,6 +27,8 @@ export class Rail {
     if (key === this.key) return;
     this.key = key;
     this.el.style.cssText = `top:${layout.rail}px;width:${layout.right - 6}px`;
+    // 最窄的手機擠一點，扣血的數字才不會被配對次數蓋住。
+    this.el.classList.toggle('tight', layout.right < 500);
     const mine = this.part('mine'), { hero } = this.setup.seats[seat]!, full = row.charge >= maxCharge;
     if (mine.dataset.seat !== String(seat)) {
       mine.dataset.seat = String(seat);

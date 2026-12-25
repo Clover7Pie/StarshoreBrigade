@@ -15,6 +15,7 @@ import { pointed } from '../stage/sets/harbor/live';
 import type { Standee } from '../stage/standee';
 import { html, icon } from '../ui/dom';
 import { chapterCard, expedition, quarry } from './depart';
+import { interruptedPrompt } from './interrupted';
 import { crowd, outfitFor, type Person, sayings } from './people';
 import { digest, newsOf, noticed, type Place, type PlaceId, placeOf, places, skyForm, skyOf } from './places';
 import { trip } from './trip';
@@ -86,8 +87,18 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     for (const item of hud) item.inert = to !== 'idle';
     card.inert = to !== 'inside';
     if (to !== 'idle') hush();
+    if (to === 'idle') queueMicrotask(askAgain);
     pointed.at = to === 'going' || to === 'inside' ? here : null;
   };
+
+  // ── 上次中斷的討伐 ──
+  const interrupted = interruptedPrompt({
+    root: el,
+    picture: boss => { const image = foeAsset(boss); return image ? assetUrl(image, 'full') : null; },
+    depart: () => void visit(placeOf('dock')!, () => nav.open('battle')),
+    block: on => { for (const item of hud) item.inert = on; if (on) { hush(); pointed.at = null; } },
+  });
+  const askAgain = () => { if (alive && mode === 'idle' && nav.path.at(-1) === 'port') interrupted.ask(); };
 
   // ── 新東西的記號 ──
   const nameOf = (hero: keyof typeof heroes) => heroes[hero].name;
@@ -179,7 +190,10 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   };
   addEventListener('popstate', popped);
   // 從建築打開的面板關掉後，港口還在下面，自己走回來。
-  const unwatch = nav.onChange(() => { if (mode === 'out' && nav.path.at(-1) === 'port') void comeHome(); });
+  const unwatch = nav.onChange(() => {
+    // 設定、公告這類面板疊上來時讓開，收掉之後再問。
+    if (nav.path.at(-1) !== 'port') interrupted.close(); else if (mode === 'out') void comeHome(); else queueMicrotask(askAgain);
+  });
   const hurry = () => { if (mode === 'going' || mode === 'coming') stage.hurry(); };
   addEventListener('pointerdown', hurry);
 
@@ -330,6 +344,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     },
     dispose() {
       alive = false; turn++;
+      interrupted.close();
       cancelAnimationFrame(request);
       clearTimeout(hello); clearTimeout(quiet);
       removeEventListener('popstate', popped); removeEventListener('pointerdown', hurry);

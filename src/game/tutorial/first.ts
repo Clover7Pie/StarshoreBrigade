@@ -10,7 +10,15 @@ import { tutorialSetup, veteran } from './setup';
 export async function setOut(nav: Navigator): Promise<void> {
   const campaign = openCampaign(), { scene } = campaign.save;
   if (scene === 'port' || veteran(campaign.save)) return nav.open('port');
-  const fight = () => {
+  const fight = async () => {
+    const { interrupted } = campaign.save;
+    if (interrupted) {
+      // 上次第一戰打到一半：從那一波接著打，讀不出來才重來。
+      const at = nav.path, { dropHunt, pickUp } = await import('../battle/keeper'), left = pickUp(campaign.save);
+      if (nav.path !== at) return;
+      if (left && left !== 'broken') { requestBattle(left); return nav.open('battle'); }
+      dropHunt(campaign, interrupted.trip);
+    }
     requestBattle({ setup: { ...tutorialSetup(), autoFollow: settings.autoFollow } });
     if (nav.path.at(-1) === 'story') nav.replace('battle'); else nav.open('battle');
   };
@@ -21,7 +29,7 @@ export async function setOut(nav: Navigator): Promise<void> {
     if (tale?.[0] !== 'prologue' && campaign.save.scene === 'prologue') campaign.update(save => ({ save: { ...save, scene: 'tutorial' } }));
     if (!tale) return fight();
     // 接著的對話沒載到就直接開打，不要卡在演完的那一段。
-    return openStory(nav, tale[0], { campaign, next: () => void go().catch(cause => { console.warn('下一段沒接上', cause); fight(); }) });
+    return openStory(nav, tale[0], { campaign, next: () => void go().catch(cause => { console.warn('下一段沒接上', cause); return fight(); }) });
   };
   await go();
 }

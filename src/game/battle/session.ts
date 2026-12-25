@@ -3,7 +3,7 @@ import { applyChange, type Battle, type BattleState, type Command, type Entry, t
 type Wave = Extract<Entry, { type: 'wave' }>;
 export type Move = Extract<Entry, { type: 'move' }>;
 type Settle = Extract<Entry, { type: 'settle' }>;
-type End = Extract<Entry, { type: 'end' }>;
+export type End = Extract<Entry, { type: 'end' }>;
 export type Hit = Extract<Step, { kind: 'hit' }>;
 
 /** 畫面要演的事，在規則時間走到的那一刻送出。戰況 `shown` 已經更新到這一刻。 */
@@ -31,12 +31,12 @@ export class BattleSession {
   shown: BattleState;
   /** 核心每次有變化就加一。查詢結果拿它判斷有沒有過期。 */
   version = 0;
-  /** 規則時間的倍速，票 21 使用。 */
+  /** 規則時間的倍速。 */
   speed = 1;
   /** 畫面上正在出招的席位。 */
   readonly acting = new Set<number>();
   private readonly held = new Set<string>();
-  private readonly cues: { at: number; order: number; run(): void }[] = [];
+  private readonly cues: { at: number; order: number; run(): void; end?: End }[] = [];
   private readonly listeners = new Set<(cue: Cue) => void>();
   private order = 0;
   private settled = -1;
@@ -70,6 +70,24 @@ export class BattleSession {
     return true;
   }
 
+  /**
+   * 暫停選單的「重試這波」。招式播到一半核心不收重試：先把它們直接走完、不演，再回到波初。
+   * 走完剛好分出勝負而不能重試時，照原樣演出來。
+   * 略過的裡面有波末回報時交給 `missed`，那一波換階拿到的素材才不會漏記。
+   */
+  rewind(missed: (entry: End) => void = () => {}): boolean {
+    const skipped: Show = [], waiting = () => ['busy', 'settling'].includes(this.battle.refusal({ kind: 'retry' })!);
+    for (let i = 0; i < 1000 && waiting() && this.battle.nextIn !== null; i++) skipped.push(...this.battle.advance());
+    if (this.battle.refusal({ kind: 'retry' })) {
+      this.version++; this.take(skipped); this.play();
+      return false;
+    }
+    const ends = [...this.cues.flatMap(({ end }) => end ?? []), ...skipped.filter(entry => entry.type === 'end')];
+    this.cues.length = 0;
+    for (const entry of ends) missed(entry);
+    return this.command({ kind: 'retry' });
+  }
+
   /** 過了 ms 毫秒的畫面時間。 */
   tick(ms: number) {
     if (this.held.size) return;
@@ -79,12 +97,12 @@ export class BattleSession {
   }
 
   private tell(cue: Cue) { for (const listener of this.listeners) listener(cue); }
-  private cue(at: number, run: () => void) { this.cues.push({ at, order: this.order++, run }); }
+  private cue(at: number, run: () => void, end?: End) { this.cues.push({ at, order: this.order++, run, ...end ? { end } : {} }); }
 
   private take(show: Show) {
     for (const entry of show) {
       if (entry.type === 'wave') this.cue(entry.at, () => { this.shown = entry.state; this.acting.clear(); this.hold('cast'); this.tell({ kind: 'wave', entry }); });
-      else if (entry.type === 'end') this.cue(entry.at, () => { this.shown = applyChange(this.shown, entry.change); this.tell({ kind: 'end', entry }); });
+      else if (entry.type === 'end') this.cue(entry.at, () => { this.shown = applyChange(this.shown, entry.change); this.tell({ kind: 'end', entry }); }, entry);
       else if (entry.type === 'control') this.cue(entry.at, () => { this.shown = applyChange(this.shown, entry.change); this.tell({ kind: 'control' }); });
       else {
         if (entry.type === 'move') this.cue(entry.at, () => { this.acting.add(entry.seat); this.tell({ kind: 'act', entry }); });

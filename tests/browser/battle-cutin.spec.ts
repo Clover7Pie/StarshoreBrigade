@@ -54,7 +54,7 @@ test('點一下跳過：結果和看完相同；連點不會一開始就點掉�
   const watched = await steps(page);
   await open(page, site);
   await follow(page);
-  const box = (await page.locator(skill).boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2, back = (await page.locator('[data-act=leave]').boundingBox())!;
+  const box = (await page.locator(skill).boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2, back = (await page.locator('[data-act=pause]').boundingBox())!;
   // 一口氣按三下：後兩下不會跳過。
   const early = await page.evaluate(async ([x, y]) => {
     const tap = () => { const at = document.elementFromPoint(x!, y!)!, init = { bubbles: true, clientX: x, clientY: y }; at.dispatchEvent(new PointerEvent('pointerdown', init)); at.dispatchEvent(new PointerEvent('pointerup', init)); at.dispatchEvent(new MouseEvent('click', init)); };
@@ -65,7 +65,7 @@ test('點一下跳過：結果和看完相同；連點不會一開始就點掉�
   expect(early).toBe(true);
   expect((await log(page)).map(({ kind }) => kind)).toEqual(['active']);
   await page.waitForTimeout(450);
-  // 剛好點在「離開戰鬥」的位置：只跳過，不離開。
+  // 剛好點在「暫停」的位置：只跳過，不開選單。
   await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
   expect(await starring(page)).toBe(false);
   await after(page);

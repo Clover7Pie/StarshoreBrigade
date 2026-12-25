@@ -1,0 +1,28 @@
+/* 暫停選單：壓暗戰場，中間一張帆布牌。高度 320 也要放得下。 */
+.pause { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 66%, transparent); }
+.pause-sheet { position: relative; isolation: isolate; box-sizing: border-box; width: 360px; max-width: calc(100% - var(--sl) - var(--sr)); padding: 34px 30px 20px; color: var(--ink); text-align: center; filter: drop-shadow(0 8px 14px #0a1038aa); transition: translate var(--slow) var(--snap), scale var(--slow) var(--snap); }
+.pause-sheet::before, .pause-sheet::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.pause-sheet::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.pause-sheet::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.screen[data-state=waiting] .pause-sheet { translate: 0 18px; scale: .94; }
+.pause-title { position: absolute; left: 50%; top: -18px; translate: -50% 0; width: 168px; height: 44px; display: grid; place-items: center; font-size: 24px; font-style: italic; letter-spacing: .3em; isolation: isolate; }
+.pause-title::before, .pause-title::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.pause-title::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 60%, var(--brass)); }
+.pause-title::after { inset: 3px 5px; background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); }
+.pause-title span { padding-left: .3em; }
+.pause-main, .pause-confirm { display: grid; gap: 10px; }
+.pause-where { font-size: var(--t-body); font-weight: 900; color: var(--enamel); }
+.pause .go { height: 56px; font-size: 24px; min-width: 120px; }
+.pause .plate { height: 48px; min-width: 0; }
+.pause .plate.sail { color: var(--ink); }
+.pause .plate:disabled { filter: grayscale(1); opacity: .5; }
+.pause-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pause .plate-row { justify-content: center; padding: 0 8px; }
+.pause .plate-row .ic { font-size: 20px; }
+.pause-leave { justify-self: center; width: 190px; }
+.pause-leave .plate-row { color: var(--hurt-lo); }
+.pause-confirm h3 { margin: 4px 0 0; font-size: 22px; font-weight: 900; }
+.pause-confirm p { font-size: var(--t-button); line-height: 1.6; white-space: pre-line; text-wrap: balance; }
+/* 鍵盤焦點：主按鈕本身是斜切的，用發亮代替方框。 */
+.pause .go:focus-visible { outline: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 0 var(--go-ink)); }
+.pause-confirm .pause-row { margin-top: 6px; align-items: center; }
