@@ -1,0 +1,50 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-boss.png: another boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, neck, legs, tail and four armor plates will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal ancient GIANT TORTOISE with a mountain growing out of the top of its shell. Three-quarter side view facing LEFT, slightly low camera, so that it looms over the viewer.
+- Real giant tortoise proportions and silhouette, recognizable at first glance even as a black shape: a big ROUND HIGH DOME shell with a flared scalloped rim, a thick wrinkled neck, a blunt rounded tortoise head, short fat elephant-like legs, a short pointed tail. The body is LOW and very WIDE: the whole figure is about one and a half times as wide as it is high.
+
+SHELL
+- One continuous smooth curved dome. Its round outline is clearly visible at the front and at the back. The dome itself is dark emerald green tortoise shell.
+- Flared lower rim made of about eight large plain dark slate rim plates that curl outward, running from the neck to the tail.
+- MOUNTAIN: out of the top of the dome grow exactly THREE short broad rocky peaks, blue-violet slate with flat patches of fresh green moss on their upper left planes; the middle one is the highest. All together they are only about one third of the height of the dome. Between the front and the middle peak stands one tiny old shrine with a curved vermilion roof that shows how gigantic the animal is.
+
+FOUR ARMOR PLATES (most important design feature)
+- On the near side of the dome lie exactly FOUR huge thick plates of cool blue-grey rock, side by side in one row from front to back, like the four big side scutes of a tortoise shell turned into stone. They follow the CURVE of the dome: they bulge outward, their upper ends lean inward and are narrower, their lower ends are wider, and the first and the last one are turned away and foreshortened by the roundness of the shell. They belong to the shell like armor grown on it, never like flat boards or gravestones.
+- Each plate is one single massive piece with a chipped faceted bevel edge, thicker than the shell around it, with one simple large carved line, a smaller copy of its own outline, in its middle. Lighter than the shell and the mountain.
+- Narrow dark gaps between the four plates. Bright amber light glows out of these gaps from below.
+- The neck and the legs do not cover the plates.
+
+HEAD AND NECK
+- The thick neck stretches forward from under the front of the shell and is held low, so that the head is thrust forward at the left side of the picture at the height of the lower half of the shell. Deep wrinkle folds in the skin, two or three stone plates on top of the neck.
+- Unmistakably a TORTOISE head: broad, heavy, blunt and rounded, short snout, wide mouth line that reaches far back, a short strong horny beak edge with a small hook in front, no teeth. The mouth is slightly open, upper and lower jaw are separate shapes. A massive cracked stone brow plate like a helmet presses down over the eyes in a furious V. Narrow glowing AMBER eyes, the near one large and clearly visible. Wrathful, ancient, crushing presence.
+
+LEGS AND TAIL (count carefully)
+- Exactly FOUR legs: short, very thick, round pillars, all four visible from the shell rim down to the foot and clearly joined to the body under the rim.
+- TWO NEAR LEGS in full color: near front leg under the first plate, near hind leg under the last plate, with a wide empty gap between them.
+- TWO FAR LEGS, smaller, in darker shadowed color: far front leg stepping forward, to the left of the near front leg and below the neck; far hind leg in the gap between the two near legs, closer to the hind leg. Empty background between all four legs.
+- Each leg has a big rounded shoulder, a few large rock scales on the front, and a broad round foot with three or four blunt pale nails. All feet stand flat.
+- One short thick pointed tail at the right, a few stone scales on top, fully visible.
+
+COLORS, rich and saturated like in image 1
+- Skin of head, neck, legs and tail: strong teal green with deep violet-blue shadows. Dome under the plates: dark emerald. Four plates: light blue-grey rock. Rim, brow, mountain: darker blue-violet slate. Moss: fresh green. Light accents only amber gold: eyes and plate gaps. The tiny roof is the only red spot.
+
+POSE AND LAYOUT
+- Heavy braced combat stance, front legs planted wide, ready to ram. Belly low but clearly above the ground. One single creature. The WHOLE body lies inside the frame with a wide empty margin of at least 6 percent on all four sides.
+
+RENDERING STYLE: identical technique to image 1, so that both monsters clearly come from the same game
+- Clean anime cel shading, thick very dark violet outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single stones or bricks drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and below the belly. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Horns, eagle or bird head, dragon head, teeth, a club on the tail, long slim legs, dinosaur, rhinoceros or robot look, flat boards on the side, more or fewer than four plates, covered or missing plates, three or five legs, merged or hidden legs, flippers, a second head, a snake, big round cute eyes, toy-like look, trees, waterfalls, clouds.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

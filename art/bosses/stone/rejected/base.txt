@@ -1,0 +1,49 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-boss.png: another boss monster of the same game: authority ONLY for rendering technique, line weight, shading, light direction, view angle and level of detail. Do not draw this crab and take none of its body parts
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, neck, legs, tail and the armor slabs will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- An ancient colossal stone tortoise that carries a mountain on its back. Same three-quarter side view as image 1, facing LEFT, slightly low camera, so that it looms over the viewer.
+- It must be recognizable as a TORTOISE at first glance from the silhouette alone: high domed shell, long thick neck with a beaked head stretched forward, four heavy pillar legs, a tail.
+
+SHELL AND MOUNTAIN
+- The dome of the shell rises into exactly THREE broad faceted rocky mountain peaks: a small one in front, the highest in the middle, a medium one behind. Peaks of blue-grey slate rock, their upper left planes covered with flat patches of moss green.
+- Between the front peak and the middle peak stands ONE very small old shrine with a curved vermilion roof, tiny compared to the animal, showing how gigantic it is. Nothing else grows or stands on the mountain.
+
+FOUR ARMOR SLABS (most important design feature)
+- Along the near flank of the shell, below the mountain, hang exactly FOUR huge thick stone armor slabs side by side in one row from front to back, like four closed gate shutters or four great shields that protect the flank. Together they cover the complete flank between the mountain and the lower shell rim.
+- Every slab is one single massive piece of pale cool grey stone, a tall slightly tapered hexagon shield with a chamfered bevel edge, clearly LIGHTER than the shell and the mountain around it. Each one carries one simple large engraved line pattern: a plain diamond.
+- The four slabs have the same height and similar width. A thin dark gap separates neighbours, and a faint amber light shines out of these narrow gaps. They do not overlap each other, and neither the neck nor the legs cover them.
+- Below the slabs runs a thick dark slate rim along the lower edge of the shell.
+
+HEAD AND NECK
+- Long powerful neck with a few big overlapping stone scale plates on top, coming out of the shell on the left, first forward and slightly down, so that the head is held LOW and thrust forward at the left side of the picture, at the height of the slabs, not above the shell.
+- Massive wedge-shaped head with a heavy hooked stone beak, mouth slightly open showing a jagged edge of the beak, a separate lower jaw. Heavy angular stone brow forming a furious V over narrow glowing AMBER eyes, two short blunt horns swept backward behind the brow. Serious, wrathful, ancient.
+
+LEGS AND TAIL (count carefully)
+- Exactly FOUR legs, thick like temple pillars, all four completely visible from the body down to the foot, each one clearly joined to the body below the shell rim.
+- TWO NEAR LEGS in full color: near front leg below the first slab, near hind leg below the last slab, with a wide empty gap between them.
+- TWO FAR LEGS, smaller and in darker shadowed color: far front leg reaching forward to the left of the near front leg, far hind leg visible in the middle gap between the two near legs. Empty background between all four legs, no leg hides another one.
+- Each leg: a rounded shoulder, one thick upper segment with one large stone knee plate, a short lower segment, a broad flat foot with three blunt dark claws. All four feet stand flat.
+- One thick tail behind on the right, tapering, with three stone plates and a blunt rock club at the end, held low and curved slightly up, not touching the hind leg.
+
+COLORS
+- Skin of neck, legs and tail: deep teal green. Scale plates, rim and mountain: blue-grey slate with violet shadows. Moss: fresh green. Armor slabs: pale warm-grey stone. Light accents: only amber gold in the eyes and in the slab gaps. The small roof is the only red spot.
+
+POSE AND LAYOUT
+- Heavy braced combat stance, ready to charge. Belly clearly above the ground. One single creature, the WHOLE body inside the frame with a clear empty margin on all four sides.
+
+RENDERING STYLE: identical technique to image 1, so that both monsters clearly come from the same game
+- Clean anime cel shading, thick very dark violet outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single stones or bricks drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and below the belly. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Three legs, five legs, merged or hidden legs, flippers, a second head, a snake, a dragon face, long fangs, big animal ears, cute or toy-like look, sleepy or funny expression, five or three slabs, slabs broken or missing, a normal pattern of many small shell plates, trees, waterfalls, clouds.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.
