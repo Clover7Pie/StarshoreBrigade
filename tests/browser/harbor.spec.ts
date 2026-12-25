@@ -62,7 +62,7 @@ test('點下方按鈕、名牌、建築本體都走進同一棟，返回鍵退�
     expect(await page.evaluate(() => (window as unknown as App).starshore.nav.path)).toEqual(['title', 'port']);
   }
   // 三種退回的方法：上面用系統返回，這裡用按鈕和 Esc；再退一次才回標題
-  for (const [name, back] of [['圖鑑館', () => page.getByRole('button', { name: '回港口' }).click()], ['碼頭', () => page.keyboard.press('Escape')]] as const) {
+  for (const [name, back] of [['碼頭', () => page.getByRole('button', { name: '回港口' }).click()], ['碼頭', () => page.keyboard.press('Escape')]] as const) {
     await nav(page).getByRole('button', { name }).click();
     await mode(page, 'inside');
     await back();
@@ -115,7 +115,7 @@ test('在別的畫面換了劍、用掉素材，回到港口就看得到', async
   const forge = nav(page).getByRole('button', { name: /工坊/ });
   await expect(forge).toHaveAccessibleName(/可以打造赤潮劍了/);
   // 先走一趟，讓存檔寫成完整的內容
-  await nav(page).getByRole('button', { name: /圖鑑館/ }).click();
+  await nav(page).getByRole('button', { name: /碼頭/ }).click();
   await mode(page, 'inside');
   await page.getByRole('button', { name: '回港口' }).click();
   await mode(page, 'idle');
@@ -198,7 +198,7 @@ test('減少動態時直接切到建築，不推鏡頭', async ({ page, site }) 
   await enter(page, site);
   const moved = await page.evaluate(async () => {
     const { stage } = (window as unknown as App).starshore, seen = new Set<string>();
-    document.querySelector<HTMLElement>('.port-nav [data-place=codex]')!.click();
+    document.querySelector<HTMLElement>('.port-nav [data-place=dock]')!.click();
     for (let i = 0; i < 30; i++) { seen.add(stage.camera.position.toArray().map(value => value.toFixed(2)).join()); await new Promise(requestAnimationFrame); }
     return seen.size;
   });

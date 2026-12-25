@@ -53,6 +53,8 @@ test('略過先看一句前情，再點就離開；略過也算看過', async ({
   await page.locator('.story-recap').click();
   await arrived(page, 'title');
   expect(await seen(page)).toEqual(['prologue']);
+  // 圖鑑館的劇情回顧靠這個標「略過了」
+  expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.port.26'))).toContain('story:skipped:prologue');
 });
 
 test('連點兩下略過，前情還在；隔一下再點才離開', async ({ page, site }) => {
