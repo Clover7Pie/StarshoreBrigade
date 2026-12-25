@@ -58,7 +58,7 @@ export function registryProblems(folders: readonly AssetFolder[]): string[] {
   return problems;
 }
 
-const code = /\.(?:js|css|html|txt)$|^\.nojekyll$/;
+const code = /\.(?:js|css|html|txt|webmanifest)$|^\.nojekyll$/;
 /** 要發布的檔案和登記對照：程式以外的每個檔案，內容都要和某份已登記的檔案相同。 */
 export function releaseProblems(shipped: readonly ShippedFile[], registered: ReadonlySet<string>): string[] {
   const problems = shipped.filter(file => !code.test(file.name) && !registered.has(file.sha)).map(file => `${file.name} 沒有登記`);

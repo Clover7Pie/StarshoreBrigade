@@ -1,0 +1,22 @@
+/* 離線、更新與安裝的提示。顏色取自 tokens.css。 */
+.off-notices { position: absolute; z-index: 5; top: var(--st); left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; pointer-events: auto; }
+.off-note { display: flex; align-items: center; gap: 14px; max-width: min(620px, 100vw / var(--u, 1) - 24px); padding: 8px 14px; line-height: 20px; margin: 0; }
+.off-note > div { display: flex; gap: 6px; flex: none; }
+.off-note .plate { min-height: 46px; min-width: 64px; --slant: 8px; }
+.off-note .plate > span { padding: 0 12px; white-space: nowrap; font-weight: var(--w-heavy); }
+.off-note .go { min-height: 46px; min-width: 88px; }
+.off-note .go .ol { font-size: 18px; white-space: nowrap; }
+.off-backup { flex-wrap: wrap; justify-content: center; }
+.off-why { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #0a1038b3; pointer-events: auto; }
+.off-why-sheet { display: grid; gap: 12px; justify-items: center; width: min(420px, 100% - 40px); box-sizing: border-box; padding: 20px 24px; text-align: center; color: var(--ink); background: var(--sail); border: 4px solid var(--brass); box-shadow: 0 0 0 3px var(--ink), 0 8px 24px #0a103899; }
+.off-why-sheet h2 { font-size: var(--t-title); }
+.off-why-sheet p { line-height: 1.5; }
+.off-why-sheet .go { min-width: 160px; min-height: 52px; }
+
+/* 設定頁的「離線」 */
+.off-state { font-weight: var(--w-heavy); line-height: 20px; }
+.off-meter { height: 16px; border: 3px solid var(--ink); background: #cdbb93; transform: skewX(-20deg); margin: 0 4px; }
+.off-meter i { display: block; height: 100%; background: var(--brass); }
+.off-parts { display: flex; flex-wrap: wrap; gap: 4px 16px; line-height: 20px; color: #6b5a3a; }
+.off-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.off-actions .plate { min-height: 46px; }

@@ -1,0 +1,36 @@
+{
+  "id": "install/icons",
+  "use": "加到主畫面的圖示（一般、maskable、蘋果裝置）",
+  "scene": "install",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "icon-512.png",
+      "width": 512,
+      "height": 512
+    },
+    "small": {
+      "file": "icon-192.png",
+      "width": 192,
+      "height": 192
+    },
+    "maskable": {
+      "file": "maskable-512.png",
+      "width": 512,
+      "height": 512
+    },
+    "apple": {
+      "file": "apple-180.png",
+      "width": 180,
+      "height": 180
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "用本專案的千鳥大立繪合成（Playwright 截圖），沒有另外生圖"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

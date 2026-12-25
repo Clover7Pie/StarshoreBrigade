@@ -6,6 +6,9 @@
 .set-tabs { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .set-tabs button.plate { min-height: 48px; min-width: 104px; flex: none; }
 .set-tabs .plate-row, .set-more .plate-row { padding: 0 14px; }
+.many .set-tabs button.plate { min-height: 46px; }
+.many .set-tabs { gap: 4px; }
+.off-settings { display: flex; flex-direction: column; gap: 10px; }
 .set-pages { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .set-page { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
 .set-problem { grid-column: 1 / -1; color: var(--hurt-lo); font-size: var(--t-body); font-weight: var(--w-heavy); }

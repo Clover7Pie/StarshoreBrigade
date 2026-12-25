@@ -9,6 +9,8 @@ export class Navigator {
   private stack: string[] = [];
   private guarded = false;
   private readonly listeners = new Set<() => void>();
+  /** 暫時不能去的畫面（例如沒網路又還沒下載完）。回傳 true 就留在原地，說明由它自己顯示。 */
+  refuses: ((id: string) => boolean) | null = null;
 
   constructor(private readonly root: string, private readonly known: (id: string) => boolean) {
     this.stack = [root];
@@ -26,6 +28,8 @@ export class Navigator {
   open(id: string) {
     if (!this.known(id)) throw Error('沒有這個畫面：' + id);
     if (this.stack.at(-1) === id) return;
+    // 還是通知一聲：有的畫面（港口）已經走到門口，在等換場，要讓它走回來。
+    if (this.refuses?.(id)) return this.tell();
     this.guard();
     this.stack = [...this.stack, id];
     history.pushState(this.state(this.stack.length - 1), '');
@@ -35,6 +39,8 @@ export class Navigator {
   /** 換掉最上面一層，返回時不會再經過它。例如戰鬥換成結算。 */
   replace(id: string) {
     if (!this.known(id)) throw Error('沒有這個畫面：' + id);
+    // 對話或戰鬥換成不能去的畫面時，退回下面那一層，不停在演完的畫面上。
+    if (this.refuses?.(id)) return this.back();
     this.stack = [...this.stack.slice(0, -1), id];
     history.replaceState(this.state(this.stack.length - 1), '');
     this.tell();
