@@ -272,6 +272,23 @@ test('公告卡只用鍵盤也能看完', async ({ page, site }) => {
   expect((await saved(page)).pending).toEqual([]);
 });
 
+test('正式網址沒有 ?debug，走進港口也會接著播', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(([key]) => {
+    if (localStorage.getItem(key!)) return;
+    localStorage.setItem(key!, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', story: ['prologue', 'before:crab'],
+      crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] }));
+    localStorage.setItem('starshore.hunt.results.replay', '1');
+  }, [key]);
+  await page.goto(site.replace('?debug', ''));
+  await arrived(page, 'title');
+  expect(await page.evaluate(() => 'starshore' in window)).toBe(false);
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'story');
+  await skipStory(page);
+  await expect.poll(async () => (await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
+});
+
 test('中途關掉頁面，下次走進港口從沒播完的那一件接著播', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });

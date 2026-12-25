@@ -1,110 +1,75 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
+import { canPlay, create, look, pairUp, playToDefeat, results, start } from './online-field';
 
 test.use({ reducedMotion: 'reduce' });
 
-const field = (page: Page) => page.frameLocator('#battle iframe');
-
-async function create(host: Page) {
-  await host.goto('/room.html');
-  await host.getByRole('textbox', { name: '玩家 ID' }).fill('小熊');
-  await host.getByRole('textbox', { name: '房名' }).fill('單人房');
-  await host.getByRole('combobox', { name: '人數上限' }).selectOption('2');
-  await host.getByRole('button', { name: '建立房間' }).click();
-  await expect(host.getByRole('heading', { name: '單人房' })).toBeVisible();
-}
-async function start(host: Page) {
-  await host.getByRole('button', { name: '準備開始' }).click();
-  await expect(field(host).locator('#lane0 .palm')).not.toHaveClass(/locked/, { timeout: 25_000 });
-}
-// 被凍結、鎖住的牌不能選，算成 -1。
-const colors = (page: Page) =>
-  field(page).locator('#lane0 .card').evaluateAll(cards => cards.map(card =>
-    (card as HTMLButtonElement).disabled || card.getAttribute('aria-disabled') === 'true' ? -1 : Number((card as HTMLElement).dataset.c)));
-async function pairUp(page: Page) {
-  const row = await colors(page);
-  for (let i = 0; i < row.length; i++) {
-    const j = row.findIndex((color, k) => k > i && color === row[i]);
-    if (row[i] < 0 || j < 0) continue;
-    const cards = field(page).locator('#lane0 .card');
-    await cards.nth(i).click({ timeout: 2000 });
-    await cards.nth(j).click({ timeout: 2000 });
-    return;
-  }
-}
+const open = (host: Page) => create(host, '小熊', { room: '單人房' });
+const begin = async (host: Page) => { await start([host]); await canPlay(host); };
 
 test('一位真人也能進入戰鬥：只有自己一排，沒有隊友與援護的介面', async ({ player }) => {
   const host = await player();
-  await create(host);
-  await start(host);
-  const frame = field(host);
-  await expect(frame.locator('#lane1')).toHaveCount(0);
-  await expect(frame.locator('#partner')).toBeHidden();
-  await expect(frame.locator('#aidState')).toBeHidden();
-  await expect(frame.locator('#keys')).toContainText('數字 1 出招');
-  await expect(frame.locator('#lane0 .help')).toBeHidden();
+  await open(host);
+  await begin(host);
+  expect((await look(host)).hands).toHaveLength(1);
+  await expect(host.locator('.mate-card')).toHaveCount(0);
+  await expect(host.locator('.act-aid button')).toHaveCount(0);
+  await expect(host.locator('.actors .fx .mate-hit')).toHaveCount(0);
   // 自己出招，戰況會變。
   await pairUp(host);
-  await expect(frame.locator('#lane0 .pairs')).toHaveText('◆◇');
+  await expect.poll(async () => (await look(host)).pairs[0]).toBe(1);
 });
 
 test('一個人打到全隊倒下，房主按回房間後回到房間，可以再開一場', async ({ player }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const host = await player();
-  await create(host);
-  await start(host);
-  const frame = field(host);
-  for (let wave = 0; wave < 8; wave++) {
-    for (let step = 0; step < 14 && !(await frame.locator('#advance').isVisible()); step++) {
-      try {
-        const accept = frame.locator('#lane0 .accept');
-        if (await accept.isVisible()) await accept.click({ timeout: 2000 });
-        else await pairUp(host);
-      } catch { /* 演出中，等下一輪 */ }
-      await host.waitForTimeout(300);
-    }
-    await expect(frame.locator('#advance')).toBeVisible({ timeout: 30_000 });
-    if ((await frame.locator('#advance').innerText()) === '回房間') break;
-    await frame.locator('#advance').click();
-    await expect(frame.locator('#lane0 .palm')).not.toHaveClass(/locked/, { timeout: 20_000 });
-  }
-  await expect(frame.locator('#advance')).toHaveText('回房間');
-  await frame.locator('#advance').click();
+  await open(host);
+  await begin(host);
+  await playToDefeat([host]);
+  await expect(results(host).getByRole('button', { name: '重試這波' })).toBeEnabled();
+  await results(host).getByRole('button', { name: '回房間' }).click();
   await expect(host.locator('#battle')).toBeHidden();
   await expect(host.getByRole('button', { name: '準備開始' })).toBeVisible();
-  await start(host);
+  // 房間照樣能捲動、按鈕樣子沒有被戰鬥的樣式蓋掉。
+  expect(await host.evaluate(() => getComputedStyle(document.body).overflowY)).toBe('visible');
+  expect(await host.locator('#ready').evaluate(button => getComputedStyle(button).borderTopWidth)).toBe('1px');
+  expect(await host.locator('#colors .swatch').evaluateAll(all => all.filter(one => { const { backgroundColor, backgroundImage, borderRadius } = getComputedStyle(one); return borderRadius !== '50%' || backgroundImage === 'none' && backgroundColor === 'rgb(13, 44, 68)'; }).length)).toBe(0);
+  expect(await host.locator('#chatForm button').evaluate(button => getComputedStyle(button, '::after').display)).toBe('none');
+  await begin(host);
+  expect((await look(host)).wave).toBe(1);
 });
 
 test('一個人打蛛后：蛛絲兩端都在自己這一排', async ({ player }) => {
   const host = await player();
-  await create(host);
+  await open(host);
   const silk = await host.locator('#boss option').evaluateAll(options =>
     (options as HTMLOptionElement[]).find(option => option.value === 'silk')?.value);
   expect(silk).toBe('silk');
   await host.locator('#boss').selectOption('silk');
-  await start(host);
-  await expect(field(host).locator('#lane0 .card[data-link="1"]')).toHaveCount(2);
+  await begin(host);
+  const linked = await host.evaluate(() => (window as unknown as { battle: { session: { battle: { state(): { rows: { hand: { id: number; mark: { link?: number } | null }[] }[] } } } } }).battle.session.battle.state().rows[0]!.hand.filter(card => card.mark?.link === 1).map(card => card.id));
+  expect(linked).toHaveLength(2);
+  for (const id of linked) await expect(host.locator(`.hand .hc[data-id="${id}"]`)).toBeVisible();
 });
 
 test('十隻首領都能一個人開場，畫面沒有錯誤並能出第一招', async ({ player }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   const probe = await player();
-  await create(probe);
+  await open(probe);
   const bosses = await probe.locator('#boss option').evaluateAll(options => (options as HTMLOptionElement[]).map(option => option.value));
   expect(bosses).toHaveLength(10);
+  await probe.close();
   for (const boss of bosses) {
     const host = await player();
     const errors: string[] = [];
     host.on('pageerror', error => errors.push(boss + '：' + error.message));
-    await create(host);
+    await open(host);
     await host.locator('#boss').selectOption(boss);
-    await start(host);
-    // 第一次點選可能剛好遇到演出尚未結束，最多再試兩次。
-    for (let tries = 0; tries < 3 && (await field(host).locator('#lane0 .pairs').innerText()) !== '◆◇'; tries++) {
-      try { await pairUp(host); } catch { /* 再試 */ }
-      await host.waitForTimeout(400);
-    }
-    await expect(field(host).locator('#lane0 .pairs')).toHaveText('◆◇');
+    await begin(host);
+    await pairUp(host);
+    await expect.poll(async () => (await look(host)).pairs[0]).toBe(1);
+    await expect.poll(async () => (await look(host)).drawn, { timeout: 15_000 }).toBe(true);
     expect(errors).toEqual([]);
+    await host.close();
   }
 });

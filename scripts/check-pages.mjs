@@ -113,7 +113,7 @@ for (let grown = true; grown;) {
   }
 }
 // 新版入口的圖片和延後載入的樣式由登記與程式引用決定，逐一確認真的有被用到。
-if (game) for (const { name } of assets) {
+if (game || lobby) for (const { name } of assets) {
   if (!/\.js$/.test(name) && [...expected].some(file => file.endsWith('.js') && read(file).includes(name))) expected.add('assets/' + name);
 }
 assert.deepEqual(assets.map(file => 'assets/' + file.name).sort(), [...expected].sort());

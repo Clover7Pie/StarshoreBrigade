@@ -1,5 +1,5 @@
 import { audio } from '../audio';
-import type { SeatState } from '../core';
+import type { SeatState, Command } from '../core';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
 import { cardName, kinds } from './facts';
@@ -15,7 +15,11 @@ const byPower = { same: '', sword: '劍技', surge: '引雷' } as const;
 /** 記下寫過的值，沒變就不碰網頁元素。28 張牌每次更新才夠快。 */
 const put = (el: HTMLElement, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
 
-export interface HandHost { readonly boss: Parameters<typeof cardName>[0]; notice(text: string): void; touched(): void }
+export interface HandHost {
+  readonly boss: Parameters<typeof cardName>[0]; notice(text: string): void; touched(): void;
+  /** 配好一對時怎麼出招。沒寫就直接下給核心。 */
+  send?(command: Command): boolean;
+}
 
 /** 玩家自己的一排牌：排版、標示、手勢、合攏。 */
 export class Hand {
@@ -43,7 +47,7 @@ export class Hand {
       has: id => this.selectable && at(id) >= 0,
       can: (first, second) => this.book.partners(at(first)).includes(at(second)),
       print: () => book.print,
-      commit: (first, second) => this.session.command({ kind: 'pair', seat: this.seat, indices: [at(first), at(second)] }),
+      commit: (first, second) => (host.send ?? (command => session.command(command)))({ kind: 'pair', seat: this.seat, indices: [at(first), at(second)] }),
       changed: () => {
         const { pick } = this.picker;
         if (pick !== null && pick !== this.heard) audio.play('select');
@@ -98,6 +102,13 @@ export class Hand {
       if (cue.kind === 'rest') { this.moving = false; this.fit(); }
       this.dirty = true;
     }
+  }
+
+  /** 戰況整個換過，照現在的重擺。選起來的那張還在手上就留著。 */
+  sync() {
+    const { pick } = this.picker, core = this.session.battle.state().rows[this.seat]!.hand;
+    this.reset(); this.settled();
+    if (pick !== null && this.selectable && core.some(card => card.id === pick)) this.picker.tap(pick);
   }
 
   /** 牌由首領那邊依序飛進來。 */
