@@ -66,6 +66,8 @@ describe('世界地圖', () => {
     const save = campaign({ crab: { seen: true, wins: 3, ore: 3, core: 1, best: 12, fastest: 5, flawless: 2 } });
     expect(records(save, 'crab').map(({ value, unit }) => value + unit)).toEqual(['3次', '12連', '5波', '2次']);
     expect(records(save, 'stone').map(({ value }) => value)).toEqual(['—', '—', '—', '—']);
+    // 舊存檔打贏過、但沒記過無傷
+    expect(records(campaign({ crab: { seen: true, wins: 3, flawless: null } }), 'crab').at(-1)).toMatchObject({ value: '—', unit: '' });
     expect(loot(save, 'crab')).toMatchObject({ ore: { name: '潮甲', have: 3 }, blade: '赤潮劍', ready: true, forged: false, learned: true });
   });
 });

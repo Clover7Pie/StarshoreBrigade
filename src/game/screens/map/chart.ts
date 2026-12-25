@@ -14,7 +14,7 @@ export const routes: readonly (readonly [BossId, BossId])[] = [
   ['frost', 'thunder'], ['thunder', 'silk'], ['silk', 'dragon'], ['dragon', 'eclipse'],
 ];
 export const chapterSigns = [
-  { chapter: 1, name: '晴朗海岸', at: [.13, .25] },
+  { chapter: 1, name: '晴朗海岸', at: [.225, .955] },
   { chapter: 2, name: '黃昏群島', at: [.54, .955] },
   { chapter: 3, name: '蝕日高空', at: [.71, .095] },
 ] as const;

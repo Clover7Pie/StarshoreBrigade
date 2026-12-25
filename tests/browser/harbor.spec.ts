@@ -35,7 +35,7 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
   for (const a of boxes) for (const b of boxes) if (a !== b && a.sign) expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${a.who} 和 ${b.who}`).toBe(true);
   await expect(page.locator('.go:visible')).toHaveCount(1);
   // 站在建築前面的說明也要放得下
-  await nav(page).getByRole('button', { name: /公會/ }).click();
+  await nav(page).getByRole('button', { name: /碼頭/ }).click();
   await mode(page, 'inside');
   await expectTidy(page);
 });
@@ -43,16 +43,16 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
 test('點下方按鈕、名牌、建築本體都走進同一棟，返回鍵退回原位', async ({ page, site }) => {
   await enter(page, site);
   const home = await page.evaluate(() => (window as unknown as App).starshore.stage.camera.position.toArray());
-  const roof = await page.locator('.port').evaluate(el => { const { width, height } = el.getBoundingClientRect(); return { x: width * .17, y: height * .32 }; });
+  const roof = await page.locator('.port').evaluate(el => { const { width, height } = el.getBoundingClientRect(); return { x: width * .84, y: height * .36 }; });
   for (const go of [
-    () => nav(page).getByRole('button', { name: '公會' }).click(),
-    () => page.locator('.port-sign.c-guild').click(),
+    () => nav(page).getByRole('button', { name: '碼頭' }).click(),
+    () => page.locator('.port-sign.c-dock').click(),
     () => page.mouse.click(roof.x, roof.y),
   ]) {
     await go();
     await mode(page, 'inside');
-    expect(await shot(page)).toEqual({ shot: 'guild', still: true });
-    await expect(page.getByRole('heading', { name: /公會\s*之後開放/ })).toBeVisible();
+    expect(await shot(page)).toEqual({ shot: 'dock', still: true });
+    await expect(page.getByRole('heading', { name: /碼頭\s*之後開放/ })).toBeVisible();
     await page.goBack();
     await mode(page, 'idle');
     expect(await shot(page)).toEqual({ shot: 'port', still: true });
@@ -85,7 +85,7 @@ test('還在走進去就按返回，也會回到港口，不會跳到標題', as
 test('用鍵盤走進建築再回來，焦點回到同一棟的按鈕', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, site, {}, false);
-  const hall = nav(page).getByRole('button', { name: '公會' });
+  const hall = nav(page).getByRole('button', { name: '碼頭' });
   await hall.focus();
   await page.keyboard.press('Enter');
   await mode(page, 'inside');
@@ -98,7 +98,7 @@ test('用鍵盤走進建築再回來，焦點回到同一棟的按鈕', async ({
 test('瀏覽器的下一頁不會讓返回失靈', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, site, {}, false);
-  await nav(page).getByRole('button', { name: '公會' }).click();
+  await nav(page).getByRole('button', { name: '碼頭' }).click();
   await mode(page, 'inside');
   await page.goBack();
   await mode(page, 'idle');
@@ -120,7 +120,7 @@ test('在別的畫面換了劍、用掉素材，回到港口就看得到', async
   await page.getByRole('button', { name: '回港口' }).click();
   await mode(page, 'idle');
   const before = (await stats(page)).textures;
-  await nav(page).getByRole('button', { name: '公會' }).click();
+  await nav(page).getByRole('button', { name: '碼頭' }).click();
   await mode(page, 'inside');
   // 代替還沒做好的工坊：打造完直接裝備
   await page.evaluate(key => {

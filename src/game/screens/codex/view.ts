@@ -152,7 +152,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       const passive = record.wins >= 3 ? '已解鎖' : `再勝 ${3 - record.wins} 次`;
       return facts([['棲息地', boss.place], ['弱點／抗性', `<b class="weak">${elements[boss.weak]}</b>／<b>${elements[boss.resist]}</b>`], ['專屬武器', `${boss.blade}<small>${weapon}</small>`], ['討伐被動', `${boss.passive}<small>${passive}</small>`]]) +
         (record.wins >= 3 ? `<p class="codex-passive">${passiveFor(id)?.effect ?? ''}<small>在公會的編成畫面裝備${nav.has('formation') ? '' : '（之後開放）'}</small></p>` : '') +
-        `<h3>戰績</h3>` + facts([['討伐成功', count(record.wins, '次')], ['最快通關', count(record.fastest, '波')], ['最高連消', count(record.best || null, '連')], ['無傷討伐', count(record.flawless ?? 0, '次')], ['跳階擊殺', count(record.skips, '次')]]);
+        `<h3>戰績</h3>` + facts([['討伐成功', count(record.wins, '次')], ['最快通關', count(record.fastest, '波')], ['最高連消', count(record.best || null, '連')], ['無傷討伐', count(record.flawless, '次')], ['跳階擊殺', count(record.skips, '次')]]);
     }
     if (access !== 'complete') return locked(at.tab === 'moves' ? '四階段和招式' : '故事');
     if (at.tab === 'moves') return `<div class="codex-moves">${boss.moves.map(({ title, line }, i) =>

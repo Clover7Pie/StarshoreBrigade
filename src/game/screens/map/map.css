@@ -105,11 +105,11 @@
 .map-wip { position: absolute; left: 3px; bottom: 3px; padding: 0 7px; font-size: 12px; line-height: 17px; font-style: normal; font-weight: 900; color: var(--sail); background: #161c46cc; }
 
 .map-affinity { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.map-affinity > span { display: grid; grid-template-columns: 30px 1fr; grid-template-areas: "medal name" "medal rate"; column-gap: 5px; align-items: center; padding: 2px 4px; border: 2px solid var(--safe-lo); background: #e6fbf2; }
+.map-affinity > span { display: grid; grid-template-columns: 34px 1fr; grid-template-areas: "medal name" "medal rate"; column-gap: 7px; align-items: center; padding: 2px 4px; border: 2px solid var(--safe-lo); background: #e6fbf2; }
 .map-affinity > span.resist { border-color: #7b7f99; background: #ecebf2; }
 .map-affinity b { grid-area: name; font-size: 14px; line-height: 17px; font-weight: 900; white-space: nowrap; }
 .map-affinity small { grid-area: rate; font-size: 12px; line-height: 15px; white-space: nowrap; }
-.map-element { grid-area: medal; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; color: #fff; background: linear-gradient(var(--m), var(--m-lo)); box-shadow: 0 0 0 1.500px var(--ink); --cut: var(--m-lo); }
+.map-element { grid-area: medal; box-sizing: border-box; width: 32px; height: 32px; justify-self: center; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; color: #fff; background: linear-gradient(var(--m), var(--m-lo)); box-shadow: 0 0 0 1.500px var(--ink); --cut: var(--m-lo); }
 .map-element .ic { font-size: 19px; }
 .map-tip { flex: none; display: flex; gap: 5px; font-size: 14px; line-height: 18px; }
 .map-tip .ic { font-size: 17px; flex: none; color: var(--brass-lo); --cut: var(--sail); }
@@ -126,6 +126,7 @@
 .map-loot b { margin-left: 2px; font-weight: 900; }
 .map-loot em { font-size: 12px; font-style: normal; font-weight: 900; color: var(--safe-lo); }
 
+.map-relapse { font-weight: 900; color: var(--go-lo); }
 .map-locked { margin: auto 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 900; color: var(--enamel-lo); }
 .map-locked .ic { font-size: 24px; flex: none; }
 

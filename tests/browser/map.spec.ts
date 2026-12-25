@@ -5,7 +5,7 @@ import { arrived, expect, test } from './shell-site';
 // 只等狀態，不等秒數；雲端用軟體繪圖，時間放寬。
 test.describe.configure({ timeout: 120_000 });
 const key = 'starshore.hunt.port.26';
-type App = { starshore: { nav: { path: string[] } } };
+type App = { starshore: { nav: { path: string[]; listeners: Set<unknown> } } };
 
 const won = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, { seen: true, wins: 1 }]));
 const node = (page: Page, id: string) => page.locator(`.map-node[data-boss=${id}]`);
@@ -58,6 +58,7 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await node(page, 'forest').click();
   await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
+  const listeners = () => page.evaluate(() => (window as unknown as App).starshore.nav.listeners.size), before = await listeners();
   await depart(page).evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
   await arrived(page, 'battle');
   expect(await path(page)).toEqual(['title', 'port', 'map', 'battle']);
@@ -65,6 +66,8 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await page.evaluate(() => history.back());
   await arrived(page, 'map');
   await expect(title(page)).toHaveText('蒼岩玄龜');
+  // 打一場回來，盯著路徑的不會越來越多
+  expect(await listeners()).toBe(before);
   await page.getByRole('button', { name: '回港口' }).click();
   await arrived(page, 'port');
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 30_000 });

@@ -21,6 +21,20 @@ import './map.css';
 const lighting = 2600;
 // 離開地圖和編成之前記著看的是哪一隻。
 let last: BossId | null = null;
+// 去打一場再回來會重開地圖，盯著路徑的只留一個。
+let watching = false;
+/** 離開地圖（不是疊上編成、戰鬥或設定）就忘掉看到哪裡。 */
+function forgetOnLeave(nav: ScreenContext['nav']) {
+  if (watching) return;
+  watching = true;
+  const unwatch = nav.onChange(() => {
+    if (nav.path.includes('map')) return;
+    unwatch();
+    watching = false;
+    last = null;
+    requestFormation(null);
+  });
+}
 
 /** 新素材（會動的模型）做好的首領才不標「畫面製作中」。 */
 const unfinished = (boss: BossId) => !bossModels.has(boss);
@@ -32,6 +46,7 @@ const lockIcon = '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path f
 
 export async function openMap({ nav, device }: ScreenContext): Promise<ScreenView> {
   const campaign = openCampaign();
+  forgetOnLeave(nav);
   const { show: fresh, marks } = lights(campaign.save);
   // 一打開就記下亮過了：看到一半離開，下次也不重播。
   if (marks.length) campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, ...marks])] } }));
@@ -86,7 +101,7 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
   }
   function draw() {
     const save = campaign.save, id = picked, boss = bosses[id], locked = veiled.has(id) || stateOf(save, id) === 'locked';
-    const head = `<header><h2>${boss.name}</h2><p>${placeLine(id)}</p></header>`;
+    const head = `<header><h2>${boss.name}</h2><p>${placeLine(id)}${!locked && relapse(save, id) ? '<b class="map-relapse">　殘留能量復發</b>' : ''}</p></header>`;
     const art = `<div class="map-portrait ch${road[id].chapter}${locked ? ' hidden-beast' : ''}">${figure(id)}
       ${locked ? `<i class="map-bigLock">${lockIcon}</i>` : ''}${unfinished(id) ? '<em class="map-wip">畫面製作中</em>' : ''}</div>`;
     if (locked) {
@@ -102,7 +117,7 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
     const blade = gear.forged ? '已打造' : gear.ready ? '可以打造了' : '';
     panel.innerHTML = `${head}<div class="map-scroll">${art}
       <p class="map-affinity"><span>${medal(weak.element)}<b>弱點　${weak.name}</b><small>傷害 ＋${weak.percent}%</small></span><span class="resist">${medal(resist.element)}<b>抗性　${resist.name}</b><small>傷害 −${resist.percent}%</small></span></p>
-      <p class="map-tip">${icon('hint')}<span>${relapse(save, id) ? '殘留的力量又讓牠躁動起來。' : ''}${boss.hint}</span></p>
+      <p class="map-tip">${icon('hint')}<span>${boss.hint}</span></p>
       <dl class="map-records">${records(save, id).map(({ label, value, unit }) => `<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`).join('')}</dl>
       <div class="map-loot" role="group" aria-label="戰利品">
         <p><i>素材</i><span>${gear.ore.name}<b>×${gear.ore.have}</b></span><span>${gear.core.name}<b>×${gear.core.have}</b></span></p>
@@ -202,13 +217,6 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
     enter() {
       requestFormation(null);
       celebrate();
-      // 離開地圖（不是疊上編成或設定）就忘掉看到哪裡。
-      const unwatch = nav.onChange(() => {
-        if (nav.path.includes('map')) return;
-        unwatch();
-        last = null;
-        requestFormation(null);
-      });
     },
     dispose() {
       alive = false;

@@ -49,7 +49,8 @@ export function records(save: CampaignSave, boss: BossId) {
     { label: '討伐次數', value: wins ? `${wins}` : '—', unit: wins ? '次' : '' },
     { label: '最高連數', value: best ? `${best}` : '—', unit: best ? '連' : '' },
     { label: '最快波數', value: fastest ? `${fastest}` : '—', unit: fastest ? '波' : '' },
-    { label: '無傷次數', value: wins ? `${flawless ?? 0}` : '—', unit: wins ? '次' : '' },
+    // 舊存檔可能沒記過無傷，那是「不知道」，不是 0 次。
+    { label: '無傷次數', value: wins && flawless != null ? `${flawless}` : '—', unit: wins && flawless != null ? '次' : '' },
   ];
 }
 
