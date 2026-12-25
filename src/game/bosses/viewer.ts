@@ -1,6 +1,8 @@
 import { loadPuppet } from '../puppet/load';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { html } from '../ui/dom';
+import type { BossId } from '../../hunt/roster';
+import { battleOf } from './battle';
 import { bossIds, loadBoss } from './load';
 import type { BossPlay } from './player';
 import './viewer.css';
@@ -10,7 +12,7 @@ const frame = 50;
 /** 首領和對照用的千鳥站在哪裡，公尺。 */
 const spot = { x: 3.4, z: -3.4 }, hero = { x: -3.6, height: 2.4 };
 /** 連續播放的順序：從登場打到被打倒。沒有的動作跳過，循環的動作各播兩秒。 */
-const story = ['enter', 'idle', 'claws', 'hurt', 'evolve-2', 'surf', 'evolve-3', 'eddy', 'broken', 'evolve-4', 'breaker', 'defeat', 'calm'];
+const story = (id: string) => { const [a, b, c, d] = Object.values(battleOf(id as BossId).strikes).map(({ action }) => action); return ['enter', 'idle', a, 'hurt', 'evolve-2', b, 'evolve-3', c, 'broken', 'evolve-4', d, 'defeat', 'calm'].filter(name => name !== undefined); };
 
 /**
  * 首領檢視頁：換動作、換階段、逐格往前往後，站在真正的戰場裡看，旁邊可以放千鳥比大小。
@@ -19,7 +21,7 @@ const story = ['enter', 'idle', 'claws', 'hurt', 'evolve-2', 'surf', 'evolve-3',
 export async function openViewer({ stage, scope }: ScreenContext): Promise<ScreenView> {
   const query = new URLSearchParams(location.search), who = bossIds().find(id => id === query.get('boss')) ?? bossIds()[0]!, heard: [string, string, number][] = [];
   const [boss, friend] = await Promise.all([loadBoss(scope, who, (moment, action, ms) => { heard.push([action, moment, ms]); }), loadPuppet(scope, 'chidori', { sword: 'basic' })]);
-  const standee = boss.join(stage, spot), partner = stage.stand(friend.standing(hero.height)).place(hero.x), { motions } = boss.player, tour = story.filter(id => motions.has(id)), loops = (id: string) => !!motions.get(id)!.spec.loop;
+  const standee = boss.join(stage, spot), partner = stage.stand(friend.standing(hero.height)).place(hero.x), { motions } = boss.player, tour = story(who).filter(id => motions.has(id)), loops = (id: string) => !!motions.get(id)!.spec.loop;
   let action = motions.has(query.get('act') ?? '') ? query.get('act')! : 'idle', all = false, form = Math.min(3, Math.max(0, Math.trunc(Number(query.get('form'))) || 0)), at = 0, speed = 1, playing = true, last = 0, request = 0;
 
   /** 換階的演出從前一階演起，其他動作照選的階段。天色在爆出來的那一刻換；被打倒、平靜下來時放晴。 */

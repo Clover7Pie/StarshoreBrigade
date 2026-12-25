@@ -193,7 +193,7 @@ export class Boss {
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
     standee.place(x, z, posture.value('lift') * this.scale);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
-    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), '#e2f8ff'); this.lit = white > 0; }
+    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
     if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }

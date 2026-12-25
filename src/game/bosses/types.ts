@@ -66,6 +66,8 @@ export interface BossRig {
   /** 直接接在身體上的零件離鏡頭多近，-1～1。沒寫就照身體表面的弧度。 */
   readonly depth: Readonly<Record<string, number>>;
   readonly limbs: Readonly<Record<string, LimbSpec>>;
+  /** 象腳那種粗腿才寫：腳底永遠是平的，身體壓低時有多少是用變短表現（0～1，約 .97），其餘是彎膝蓋。 */
+  readonly stout?: number;
   readonly lags: Readonly<Record<string, LagSpec>>;
   /** 投在後面零件上的影子：哪些零件一起投、偏多少、多濃。 */
   readonly casts: readonly { readonly parts: readonly string[]; readonly by: Point; readonly power: number }[];

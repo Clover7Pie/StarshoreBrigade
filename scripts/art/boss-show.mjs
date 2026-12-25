@@ -39,16 +39,20 @@ if (S.calm) {
   const whole = clean(load(join(folder, S.calm.file))), { d, w: W, h: H } = whole;
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 2) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const rect = [x0 - pad, y0 - pad, x1 - x0 + 1 + pad * 2, y1 - y0 + 1 + pad * 2], { density = 1, lids = [] } = S.calm;
+  const rect = [x0 - pad, y0 - pad, x1 - x0 + 1 + pad * 2, y1 - y0 + 1 + pad * 2], { density = 1, lids = [], paint } = S.calm;
+  // 眼皮的顏色：下緣的線、上半、下半。沒寫 paint 就是巨蟹臉上的暗紫
+  const [edge, upper, lower] = paint ?? [[30, 12, 28], [70, 42, 66], [86, 54, 80]];
+  // 不能蓋到的眉甲：巨蟹是紅色的，其他首領是偏紫的石頭
+  const brow = paint ? (o) => d[o + 2] > d[o + 1] + 4 && d[o] + d[o + 1] + d[o + 2] > 210 : (o) => d[o] > 120 && d[o + 1] < 100 && d[o + 2] > 50;
   add('calm', crop(whole, ...rect), density);
   calm = { art: 'calm', rect, lids: lids.map(({ at: [cx, cy], radius: [rx, ry] }, n) => {
-    // 眼皮：把眼睛塗成臉的暗色，只塗原本是眼睛或臉的地方，紅色的眉甲不動；下緣畫一道往下彎的線
+    // 眼皮：把眼睛塗成臉的暗色，只塗原本是眼睛或臉的地方，眉甲不動；下緣畫一道往下彎的線
     const box = [cx - rx - 4, cy - ry - 4, rx * 2 + 9, ry * 2 + 9], im = make(box[2], box[3]), m = new Float32Array(im.w * im.h);
     for (let i = 0; i < m.length; i++) {
       const x = i % im.w - rx - 4, y = ((i / im.w) | 0) - ry - 4, o = ((cy + y) * W + cx + x) * 4;
-      m[i] = Math.hypot(x / rx, y / ry) < 1 && !(d[o] > 120 && d[o + 1] < 100 && d[o + 2] > 50) ? 1 : 0;
+      m[i] = Math.hypot(x / rx, y / ry) < 1 && !brow(o) ? 1 : 0;
       const line = Math.abs(y - ry * .34 * (1 - 1.5 * (x / rx) ** 2)) < 2.6 && Math.abs(x) < rx * .86, shade = y < -ry * .1;
-      im.d.set(line ? [30, 12, 28] : shade ? [70, 42, 66] : [86, 54, 80], i * 4);
+      im.d.set(line ? edge : shade ? upper : lower, i * 4);
     }
     const soft = blur1(m, im.w, im.h, .8);
     for (let i = 0; i < m.length; i++) im.d[i * 4 + 3] = soft[i] * 255;

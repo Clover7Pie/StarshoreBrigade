@@ -1,0 +1,13 @@
+{
+  "name": "蒼岩玄龜",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/stone/tools/cut.mjs 從定稿切出來，被擋住的地方在那裡補色。glow＝warm 是琥珀光；water＝false 是腳下沒有水；clean＝切口已經處理好、不要再描邊的零件。",
+  "folder": "art-src/bosses/stone",
+  "base": "final/stone-base.png",
+  "parts": "final/parts",
+  "glow": "warm", "water": false, "ink": [21, 16, 34], "held": [],
+  "skip": ["eye"],
+  "clean": ["near-front-upper", "near-front-lower", "near-hind-upper", "near-hind-lower", "far-front-upper", "far-front-lower", "far-hind-upper", "far-hind-lower"],
+  "glowing": ["body", "eye"],
+  "sheets": { "peak": "final/peak.png" },
+  "pieces": { "peak": { "sheet": "peak", "box": [0, 0, 290, 262], "density": 1.2 } }
+}

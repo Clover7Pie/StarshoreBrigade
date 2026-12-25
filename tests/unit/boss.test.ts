@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PerspectiveCamera, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Motion } from '../../src/game/bosses/action';
+import { battleOf } from '../../src/game/bosses/battle';
 import { Boss } from '../../src/game/bosses/boss';
 import { EffectMesh } from '../../src/game/bosses/effect-mesh';
 import { type BossPlay, BossPlayer } from '../../src/game/bosses/player';
@@ -10,6 +11,7 @@ import { skins } from '../../src/game/bosses/skins';
 import type { BossAction, BossDef, BossLayout, EffectSpec, Moment, Point, ShowLayout } from '../../src/game/bosses/types';
 import type { Spot } from '../../src/game/puppet/skeleton';
 import { budgets } from '../../src/game/shell/asset-rules';
+import type { BossId } from '../../src/hunt/roster';
 // @ts-expect-error 素材工具是純 JavaScript，沒有型別
 import { bossProblems, showProblems } from '../../scripts/art/boss-check.mjs';
 
@@ -41,7 +43,7 @@ it('有巨蟹，十三個動作都在，每個都有中文名字', () => {
 });
 
 describe.each(bosses)('$id', ({ id, def, layout, skeleton, show, make }) => {
-  const moves = Object.entries(def.actions) as [string, BossAction][], once = moves.filter(([, { loop }]) => !loop), { ground, room, middle } = def.rig;
+  const moves = Object.entries(def.actions) as [string, BossAction][], once = moves.filter(([, { loop }]) => !loop), { ground, room, middle } = def.rig, strikes = Object.values(battleOf(id as BossId).strikes).map(({ action }) => action);
 
   it('定稿姿勢時每個零件都在原來的位置', () => {
     const still = skeleton.solve(skeleton.rest.slice()), points: Point[] = [[0, 0], [1536, 0], [0, 1024]];
@@ -173,7 +175,7 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, show, make }) => {
 
   it('每一招剛好命中一次，用到的特效圖都在圖集裡', () => {
     for (const [action, { moments = [], effects = [] }] of moves) {
-      expect(moments.filter(([, name]) => name === 'hit').length, action).toBe(big.includes(action) ? 1 : 0);
+      expect(moments.filter(([, name]) => name === 'hit').length, action).toBe(strikes.includes(action) ? 1 : 0);
       for (const { art } of effects as readonly EffectSpec[]) for (const name of typeof art === 'string' ? [art] : art.map(([, name]) => name)) expect(show?.arts[name], `${action} 的 ${name}`).toBeTruthy();
     }
   });
