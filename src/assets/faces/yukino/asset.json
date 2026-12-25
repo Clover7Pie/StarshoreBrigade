@@ -1,0 +1,22 @@
+{
+  "id": "faces/yukino",
+  "use": "雪乃的頭像：戰鬥介面的隊友牌、自己的席位和提示",
+  "scene": "battle",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 224,
+      "height": 224
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "從大立繪裁切縮小",
+    "record": "scripts/art/faces.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

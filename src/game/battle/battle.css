@@ -91,7 +91,9 @@
 .mate-card::before, .mate-card .pic { content: ""; position: absolute; z-index: -1; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .mate-card::before { inset: 0; background: var(--edge); }
 .mate-card .pic { inset: 2px 3px; background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 45%, var(--ink))); }
-.mate-card .face-art { position: absolute; left: 12px; top: 0; width: 72px; height: calc(var(--mh, 57px) - 19px); }
+/* 頭像是正方形的圖，各處的框形狀不同：裁滿，眼睛留在中間。 */
+.face-art { display: block; object-fit: cover; object-position: 50% 46%; }
+.mate-card .face-art { position: absolute; left: 18px; top: 0; width: 66px; height: calc(var(--mh, 57px) - 19px); object-position: 50% 20%; }
 .mate-card .pic::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: #161c46e6; }
 .mate-card .who { position: absolute; left: 9px; top: 0; font-size: 14px; line-height: 20px; }
 .mate-card .vital { position: absolute; left: 7px; bottom: 2px; height: 20px; display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; }
