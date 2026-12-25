@@ -68,10 +68,13 @@ describe('召喚的時間表', () => {
 });
 
 describe('誰有加入演出', () => {
-  it('雪乃有，立繪和自我介紹都在；其他人照舊用公告卡', () => {
-    const joining = joiningOf('yukino')!;
+  it.each([['yukino', 'ice'], ['yozuki', 'dark']] as const)('%s 有，立繪和自我介紹都在，用自己屬性的顏色', (hero, tone) => {
+    const joining = joiningOf(hero)!;
+    expect([joining.who, joining.tone]).toEqual([hero, tone]);
     expect(people.has(joining.who)).toBe(true); expect(stories.has(joining.story)).toBe(true);
-    expect(summonOf({ id: 'join:yukino', type: 'join', hero: 'yukino' })).toBe(joining);
+    expect(summonOf({ id: `join:${hero}`, type: 'join', hero })).toBe(joining);
+  });
+  it('其他人照舊用公告卡', () => {
     expect(staged({ id: 'join:homura', type: 'join', hero: 'homura' })).toBe(false);
     expect(staged({ id: 'unlock:stone', type: 'unlock', boss: 'stone' })).toBe(false);
   });

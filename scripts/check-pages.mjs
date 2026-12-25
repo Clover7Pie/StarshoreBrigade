@@ -113,7 +113,7 @@ for (let grown = true; grown;) {
   }
 }
 // 新版入口的圖片和延後載入的樣式由登記與程式引用決定，逐一確認真的有被用到。
-if (game) for (const { name } of assets) {
+if (game || lobby) for (const { name } of assets) {
   if (!/\.js$/.test(name) && [...expected].some(file => file.endsWith('.js') && read(file).includes(name))) expected.add('assets/' + name);
 }
 assert.deepEqual(assets.map(file => 'assets/' + file.name).sort(), [...expected].sort());
@@ -122,6 +122,10 @@ for (const file of release.filter(name => /\.(?:js|css|html|txt)$/.test(name))) 
   assert(!/m0-60-(victory|defeat)|reports\/m0|tests\/(unit|browser)|\.preview\/|\.spec\.ts/i.test(read(file)),
     '停止發布，發現測試資料或本機預覽路徑 ' + file);
   assert(!/sourceMappingURL|sourcesContent|localhost|file:\/\/|docs\/|\.scratch\/|[A-Z]:\\Users\\/i.test(read(file)), file);
+}
+// 抽卡還沒開放：公開建置裡不能有任何抽卡字樣。開放時拿掉這一段。
+for (const file of release.filter(name => /\.(?:js|css|html|webmanifest)$/.test(name))) {
+  assert(!/抽卡|卡池|保底|召喚 \d+ 次|starshore\.gacha|gacha-/.test(read(file)), '停止發布，隱藏中的抽卡外露 ' + file);
 }
 writeFileSync(resolve(dist, '.nojekyll'), '');
 console.log('PASS 公開檔案清單', release);

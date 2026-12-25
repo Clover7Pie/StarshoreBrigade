@@ -158,12 +158,11 @@ test('記號看過就消失並存檔，重新整理也不再出現', async ({ pa
   await expect(page.locator('.port-new')).toHaveCount(2);
 });
 
-test('點人會做動作、輪流說三句以上，沒有小人的夥伴先不出現', async ({ page, site }) => {
+test('四個人都在，點人會做動作、輪流說三句以上', async ({ page, site }) => {
   await enter(page, site, { team: 4, crab: rich, stone: rich });
-  // 打贏巨蟹和玄龜，雪乃、夜月都加入了；夜月還沒有小人。
-  await expect(page.locator('.port-person')).toHaveCount(3);
-  await expect(page.locator('.port-person[data-who=yozuki]')).toHaveCount(0);
-  for (const name of ['千鳥', '焰華', '雪乃']) {
+  // 打贏巨蟹和玄龜，雪乃、夜月都加入了。
+  await expect(page.locator('.port-person')).toHaveCount(4);
+  for (const name of ['千鳥', '焰華', '雪乃', '夜月']) {
     const heard = new Set<string>();
     for (let i = 0; i < 4; i++) {
       await page.getByRole('button', { name, exact: true }).click();

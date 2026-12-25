@@ -142,13 +142,26 @@ test('演到一半按返回或關掉頁面，下次從召喚重演，獎勵不�
 test('演完就釋放，重看不會越用越多', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const stats = () => page.evaluate(() => { const { textures, geometries } = (window as unknown as App).starshore.stage.stats(); return { textures, geometries }; });
-  await enter(page, site);
-  await arrived(page, 'summon');
-  const first = await stats();
-  for (let i = 0; i < 2; i++) {
-    await page.evaluate(() => (window as unknown as { starshore: { rebuild(): Promise<unknown> } }).starshore.rebuild());
+  // 換好畫面時第一格可能還沒畫，圖和模型還沒上顯示卡：等人站定、數字一秒沒變才算。
+  const stats = async () => {
     await arrived(page, 'summon');
+    await step(page, 'rest');
+    return page.evaluate(async () => {
+      const read = () => { const { textures, geometries } = (window as unknown as App).starshore.stage.stats(); return { textures, geometries }; };
+      let last = read();
+      for (let still = 0; still < 10;) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const now = read();
+        still = now.textures > 0 && now.textures === last.textures && now.geometries === last.geometries ? still + 1 : 0;
+        last = now;
+      }
+      return last;
+    });
+  };
+  await enter(page, site);
+  const first = await stats();
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => (window as unknown as { starshore: { rebuild(): Promise<unknown> } }).starshore.rebuild());
     expect(await stats()).toEqual(first);
   }
 });
