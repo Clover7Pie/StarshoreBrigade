@@ -54,7 +54,7 @@ export class Cloth {
     }
     // 從根部往外把每節拉回固定長度。before 是上一節相對原形轉了多少，這一節會被拉向同樣的角度。
     let before = hang;
-    const moved = new Float64Array((n + 1) * 2), bone = leg && posture[`leg${leg}`], lean = bone ? (Math.atan2(bone.ay, bone.ax) - bone.limb.angle * Math.PI / 180) * .62 : 0;
+    const moved = new Float64Array((n + 1) * 2), bone = leg && posture[`leg${leg}`], lean = bone ? (Math.atan2(bone.ay, bone.ax) - bone.limb.angle * Math.PI / 180) * (chain.cling ?? .62) : 0;
     for (let j = 1; j <= n; j++) {
       const x0 = p[j * 2 - 2]!, y0 = p[j * 2 - 1]!, rest = turns[j - 1]!, want = rest + before + (j === 1 ? lean : 0);
       let dx = p[j * 2]! - x0, dy = p[j * 2 + 1]! - y0;

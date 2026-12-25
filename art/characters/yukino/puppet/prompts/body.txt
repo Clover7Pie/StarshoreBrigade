@@ -1,0 +1,33 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/yukino-q.png: the finished character that has to be taken apart into layers (authority for the design, shapes, proportions, colors, lines and shading of every part)
+- refs/homura-body.png: finished parts sheet of a teammate (authority ONLY for the way parts are separated, their size, orientation and construction; do not copy its clothes or colors)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) for the 2D skeletal animation of the battle character in image 1, an adult woman in her mid-twenties, guard officer of a snowy kingdom, for an original fantasy RPG.
+TASK: take the clothed body of image 1 apart into separate layers, the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts in image 1. Stacked back together, the parts must give exactly the drawing of image 1 again: same three-quarter view facing right, same shapes, same colors, same line thickness, same shading. All parts are drawn at one common scale, the same scale as in image 2.
+SHEET LAYOUT: exactly 11 separate pieces in two rows, with wide empty space between all pieces. No piece touches or overlaps another one, none is repeated, none is missing. No head, no hair, no hands.
+
+TOP ROW, from left to right:
+1. TORSO (same place, size and construction as the torso of image 2), without arms, head and neck: upper body of the tailored white double-breasted officer's coat with the high stiff collar (ice-blue rim, small silver buttons, dark slate-blue inside), ice-blue edged lapels, the ice-blue braided cord looped in two arcs over the near half of the chest, the silver six-pointed snowflake badge on the far half of the chest, two rows of silver buttons and the ice-blue front edge. Both shoulders are closed, smooth, rounded white cloth: NO epaulettes, no sleeves, no open armholes, no cut ovals. It continues a little below the waist as plain white coat WITHOUT the belt and ends in a smooth rounded lower edge.
+2. BELT: only the narrow white-silver belt with the square silver buckle, curved around the waist exactly as in image 1, as one closed flat band, nothing above or below it.
+3. PELVIS: the hip area of the slate-blue trousers. It ends at the top of the thighs in two short round stumps. No belt, no coat.
+4. NEAR EPAULETTE (the left one in image 1): silver shoulder board with its two studs and the short silver fringe, complete.
+5. FAR EPAULETTE (the right one in image 1): silver shoulder board with its stud and the short silver fringe, complete.
+6. NEAR ARM (the left arm in image 1) as ONE straight vertical piece, elbow straight, same height as the near arm of image 2: round white shoulder cap at the top (no epaulette), slim white coat sleeve with a few soft folds, polished silver forearm guard with its rims, and directly below it the wide ice-blue cuff with two silver buttons at the lower end. It ends at the lower rim of the cuff. No hand.
+7. FAR ARM (the right arm in image 1) as ONE straight vertical piece, constructed the same way: round white shoulder cap, white sleeve, silver forearm guard, ice-blue cuff with two silver buttons. No hand.
+
+BOTTOM ROW, from left to right:
+8. NEAR TROUSER LEG: one straight vertical slate-blue trouser leg with a few soft folds near the knee, complete from the hip down to the shin. Both ends are closed, smooth, round caps painted in the same cloth; no visible cut surface, no lighter oval. No boot.
+9. FAR TROUSER LEG: same construction as piece 8, for the right leg of image 1.
+10. NEAR COAT PANEL (the left half of the coat skirt of image 1): the whole white panel from the waist down to its hem, complete also where the belt covers it, with its soft folds, its lavender-blue shadows and the ice-blue trim along its front edge (right side) and no buttons. Same flared shape as in image 1. The top end is smooth and closed.
+11. FAR COAT PANEL (the right half of the coat skirt of image 1): the whole white panel from the waist down to its hem, complete, with the ice-blue trim along its front edge (left side) and the four silver buttons in its upper part, same flared shape as in image 1. The top end is smooth and closed.
+JOINT RULES (very important)
+- Wherever a part will be connected to another one, it continues a little past the joint and ends in a smooth, fully painted, rounded cap in the normal color with the normal outline.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted cut lines, no skeleton, no numbers, no captions.
+- White cloth carries clearly visible lavender shadow shapes, exactly as in image 1.
+RENDERING STYLE: identical to the finished character. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light airy colors, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Any clothes, tools or colors of image 2, assembled body parts, a complete figure, a head, hair, hands, boots, weapons, swapped sides, extra pieces, different view angles, different scales, text, labels, numbers, logos, signature, watermark, border.

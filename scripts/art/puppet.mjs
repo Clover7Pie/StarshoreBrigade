@@ -179,7 +179,7 @@ function character(who, only) {
   for (const [id, file, O] of outfits) {
     const M = sheet(O.mother);
     if (M.w !== T.size[0] || M.h !== T.size[1]) stop([`${file}：母圖 ${O.mother} 要是 ${T.size.join('×')}，現在是 ${M.w}×${M.h}`]);
-    const parts = (O.layers ? cutLayers : cutOutfit)(M, sheet(O.parts), O, templateOf(O)), name = `characters/${who}-${id}`;
+    const parts = (O.layers ? cutLayers : cutOutfit)(M, sheet(O.parts), O, templateOf(O), C.rig), name = `characters/${who}-${id}`;
     const packed = pack(name, Object.entries(parts).map(([slot, im]) => ({ slot, im, grid: 16 })), 1024);
     register(name, `${C.name}小人的衣服：${O.name}`, packed.size, record, {}, { name: O.name, layers: packed.layers });
     checkSheet(`${who}-${id}`, O, M, parts, head, C.rig);

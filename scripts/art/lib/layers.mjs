@@ -20,7 +20,7 @@ function plain(im, { c, r, from: [fx, fy, fw, fh] }) {
 }
 
 /** 切一套衣服。回傳 { 層名: 母圖大小的圖 }。欄位說明在 art/characters/README.md。 */
-export function cutLayers(M, B, O, T) {
+export function cutLayers(M, B, O, T, rig) {
   const S = T.size, [W, H] = S, N = W * H, P = placeParts(B, O, T), A = alphaMask(M), out = {};
   for (const { part, ...rest } of O.plain ?? []) plain(P[part], rest);
   let taken = new Float32Array(N);
@@ -33,7 +33,7 @@ export function cutLayers(M, B, O, T) {
       let im = art === 'part' ? stack : over(masked(stack, map(N, (i) => hidden[i] * A[i])), masked(M, map(N, (i) => own[i] * (1 - taken[i]))));
       if (inside) im = masked(im, polyMask(S, inside, { feather: 2 }));
       if (!loose) im = main1(im);
-      if (slot === 'body') Object.assign(out, splitLegs(im, T)); else out[slot] = im;
+      if (slot === 'body') Object.assign(out, splitLegs(im, T, rig?.hipLine)); else out[slot] = im;
     }
     taken = most(taken, own);
   }

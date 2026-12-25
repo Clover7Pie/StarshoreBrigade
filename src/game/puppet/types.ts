@@ -83,6 +83,8 @@ export interface ChainSpec {
   readonly phase: number;
   /** 貼著哪條腿（衣襬）。 */
   readonly leg?: 'N' | 'F';
+  /** 腿抬多少，衣襬跟著轉幾成。沒寫是 .62；下襬很寬、開衩的大衣寫小一點，蹲下時才蓋得住大腿外側。 */
+  readonly cling?: number;
 }
 /** 座標是母圖像素，x 往右、y 往下；角度是度數，0 向右、90 向下。N 是靠近鏡頭的一側，F 是遠側。 */
 export interface RigSpec {
