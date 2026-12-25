@@ -2,6 +2,7 @@ import { assets, assetUrl } from '../../shell/catalog';
 import { goLandscape } from '../../shell/device';
 import type { ScreenDef } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
+import { setOut } from '../../tutorial/first';
 import { portrait } from './portrait';
 import './title.css';
 
@@ -22,9 +23,16 @@ export default {
     </div>`);
     await el.querySelector('img')!.decode().catch(() => {});
     for (const button of el.querySelectorAll<HTMLElement>('[data-open]')) button.onclick = () => nav.open(button.dataset.open!);
+    let going = false;
     el.querySelector<HTMLElement>('.title-start')!.onclick = () => {
       void goLandscape(device);
-      nav.open('port');
+      if (going) return;
+      going = true;
+      el.querySelector('.title-problem')?.remove();
+      setOut(nav).catch(cause => {
+        console.warn('劇情沒接上', cause);
+        el.append(html('<p class="note title-problem" role="alert">劇情沒載到，請再按一次。</p>'));
+      }).finally(() => { going = false; });
     };
     return { el };
   },

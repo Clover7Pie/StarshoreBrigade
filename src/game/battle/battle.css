@@ -162,12 +162,12 @@
 .tool-auto[aria-disabled=true] .tool-lock { display: block; }
 @media (prefers-reduced-motion: reduce) { .tool-auto[aria-pressed=true] > .ic { animation: none; } }
 /* 自動中：只蓋住自己的手牌，戰場和血量照常看得到。 */
-.autopilot { position: absolute; z-index: 20; display: grid; place-items: center; background: #161c4659; }
+.autopilot { position: absolute; z-index: 20; display: grid; place-items: center; }
+.battle.auto .hand { opacity: .6; }
 .autopilot .plate { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 26px; font-size: var(--t-button); white-space: nowrap; }
 .autopilot b { font-weight: 900; }
 .autopilot .ic { font-size: 22px; --cut: transparent; }
 .battle.auto .acts { visibility: hidden; }
-.battle.won :is(.autopilot), .battle[data-state=end] .autopilot { background: none; }
 .battle.aiding .autopilot { display: none; }
 .tools .call { animation: call 1.1s var(--glide) infinite alternate; }
 @keyframes call { to { filter: drop-shadow(0 0 9px #fff3a0) brightness(1.35); } }
@@ -214,6 +214,10 @@
 .rail .turns i::before { content: ""; position: absolute; inset: 4px; rotate: 45deg; background: linear-gradient(135deg, #ffe98d, #f29a1c); border: 2px solid var(--ink); }
 .rail .turns .used::before { background: #4b5478; } .rail .turns .used .ic { opacity: .35; }
 .rail .turns .ic { position: relative; font-size: 17px; color: var(--ink); }
+.rail.tight .guard { min-width: 0; padding: 0 14px 0 32px; font-size: 14px; } .rail.tight .guard .ic { font-size: 29px; } .rail.tight .guard em { font-size: 18px; }
+.rail.tight .life { left: calc(var(--sl) + 220px); gap: 4px; } .rail.tight .life > .ic { font-size: 18px; } .rail.tight .pips { gap: 1px; } .rail.tight .pips i { width: 6px; } .rail.tight .life b { font-size: 17px; }
+/* 沒牌可配、收招就倒下：配對次數沒有用了，讓位給警告。 */
+.rail.tight .doomed ~ .turns { visibility: hidden; }
 
 /* 按住預覽：蓋住戰況列，不碰上面的角色 */
 .rail .peek { left: var(--sl); right: 0; top: -1px; height: 38px; gap: 12px; padding: 0 22px 0 16px; color: var(--ink); isolation: isolate; z-index: 2; animation: peek .16s var(--snap); }

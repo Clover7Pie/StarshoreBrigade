@@ -34,5 +34,11 @@ export { expect } from '@playwright/test';
 /** 等到某個畫面進場完成、可以操作。 */
 export const arrived = (page: Page, id: string) => page.waitForFunction(id => document.documentElement.dataset.screen === id, id, { timeout: 25_000 });
 
+/** 已經打完教學戰的玩家：「開始冒險」直接到港口。要在 `goto` 之前呼叫，已有存檔就不動。全新存檔的流程在 tutorial-first.spec.ts。 */
+export const settled = (page: Page) => page.addInitScript(() => {
+  const key = 'starshore.hunt.port.26';
+  if (location.protocol !== 'about:' && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port' }));
+});
+
 interface Stats { textures: number; geometries: number; time: number; paused: boolean }
 export const stats = (page: Page) => page.evaluate(() => (window as unknown as { starshore: { stage: { stats(): Stats } } }).starshore.stage.stats());

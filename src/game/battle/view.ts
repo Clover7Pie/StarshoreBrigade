@@ -22,8 +22,9 @@ import { practiceCampaign } from '../screens/results/flow';
 import { trackHunt } from '../screens/results/track';
 import { showResults } from '../screens/results/view';
 import { settings } from '../shell/settings';
-import { dropHunt, keepHunt } from './keeper';
+import { admit, dropHunt, enteredWith, keepHunt } from './keeper';
 import { Pause } from './pause';
+import { startCoach } from '../tutorial/start';
 import { Tempo } from './tempo';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
@@ -47,9 +48,14 @@ const deafTime = 300, tapTime = 600, startTime = 200;
 const savor = { won: [700, 150], lost: [1700, 500] } as const;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const { setup, resume, practice, trip, pinFollow } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
+  const booked = requestedBattle(), match = admit(booked, booked.practice ? null : openCampaign());
+  // 這一場已經打完或放棄了，瀏覽器的下一頁又走進來：回港口，不從頭開一場新的。
+  if (!match) { nav.backTo('port'); return { el: document.createElement('div') }; }
+  const { setup, resume, practice, tutorial, trip, pinFollow } = match, { boss } = setup, crew = setup.seats.length, { textures } = device;
   // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
   const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures, resume: trip });
+  /** 這一場有教學，原本的第一次提示就不出現。 */
+  const coached = !practice || !!tutorial;
   // 1P 也能交給電腦，才接手得了任何一席。
   const follow = pinFollow ? setup.autoFollow : settings.autoFollow, resumed = resume ? resumeBattle(resume).battle : null;
   const battle = resumed ?? createBattle({ ...setup, autoFollow: follow, freeControl: true });
@@ -183,11 +189,14 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const tempo: Tempo = new Tempo(session, {
     seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
     pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
-  }, { auto: true, unlocked: campaign.save[boss].wins > 0 });
+  }, { auto: !(practice && tutorial), unlocked: campaign.save[boss].wins > 0 });
   const pause = new Pause(nav, session, {
     title: () => `${bosses[boss].name}　第 ${session.shown.wave} 波`,
     clear: () => { tempo.stop(); clearHands(); },
-    abandon: () => dropHunt(campaign, ledger.trip),
+    practice: !!practice,
+    missed: entry => { ledger.end(entry.report, battle.state(), seat); },
+    // 自己說不打了，或倒下之後沒有重試，這一場就結束。打到一半按上一頁走掉的留著，港口會問。
+    gone: quit => { if (quit || summary && !summary.won) dropHunt(campaign, ledger.trip); },
     closed: byKeyboard => { hand.dirty = true; if (byKeyboard) tempo.el.querySelector<HTMLElement>('[data-act=pause]')!.focus({ preventScroll: true }); },
   });
   const keep = () => keepHunt(campaign, ledger.trip, session.shown.wave, session.battle.checkpoint(), seat);
@@ -198,10 +207,10 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
-  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = false;
+  let form = session.shown.attack.form, ended = false, cast = 0, idle = 0, wantHint = false, spoken: AidPreview | null = null, taught = coached;
   stage.phase(form, 0);
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
-  let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false, deaf = 0;
+  let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = coached, keyboard = false, deaf = 0;
   const later: ReturnType<typeof cueSounds> = [];
   /** 這一波分出勝負了，等演完要蓋上的結算；過了多久、有沒有點一下催它。 */
   let summary: Summary | null = null, sheet: ReturnType<typeof showResults> | null = null, seen = 0, rushed = false;
@@ -212,7 +221,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
-    sheet = showResults(el, summary, { nav, setup, campaign, textures, retry: () => { send({ kind: 'retry' }); }, abandon: () => dropHunt(campaign, ledger.trip) });
+    sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, retry: () => { send({ kind: 'retry' }); } });
   };
 
   const measure = () => {
@@ -271,6 +280,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else if (cue.kind === 'act' && cue.entry.seat === seat && (cue.entry.act === 'active' || cue.entry.act === 'ward')) { if (!actors.starring) actors.shout(`${cue.entry.name}！`, 'good'); say(`發動${cue.entry.name}`); }
     hand.dirty = true;
   });
+
+  // 要在 session.start() 之前接上，才聽得到第一波。
+  const coach = coached ? startCoach({ el, setup, session, book, hand, rescue, aidBook, get seat() { return seat; }, get auto() { return tempo.running; } }, campaign, { device }) : null;
 
   const giveHint = () => {
     const best = book.best();
@@ -405,6 +417,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (coming > 0) coming -= gap;
     conclude(gap);
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
+    coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || tempo.running || !!sheet);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
@@ -449,6 +462,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       document.addEventListener('visibilitychange', background);
       addEventListener('blur', background);
       measure();
+      enteredWith(booked, ledger.trip);
       session.start();
       pause.sync();
       unhook = stage.onFrame(frame);
@@ -461,6 +475,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       actors.dispose();
       pause.dispose(); tempo.dispose();
       sheet?.dispose();
+      coach?.dispose();
       clearTimeout(toastTimer);
       explain.hide();
       sizes.disconnect();

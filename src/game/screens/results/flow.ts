@@ -33,7 +33,26 @@ export function replayWanted() {
 }
 
 export const goHome: Then = nav => nav.backTo('port');
-export const goForge: Then = nav => { if (nav.path.at(-1) === 'port') nav.open('forge'); else nav.backTo('forge'); };
+/** 先回到港口，走到了再打開下一個畫面。 */
+function viaPort(nav: Navigator, id: string) {
+  const page = document.documentElement;
+  const watch = new MutationObserver(() => {
+    if (page.dataset.screen !== 'port') return;
+    stop();
+    nav.open(id);
+  });
+  // 還沒走到港口玩家就去了別處，後面那一步作廢，不能之後才突然跳出來。
+  const off = nav.onChange(() => { if (nav.path.at(-1) !== 'port') stop(); });
+  const stop = () => { watch.disconnect(); off(); };
+  watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
+  goHome(nav);
+}
+export const goForge: Then = nav => {
+  if (nav.path.at(-1) === 'port') nav.open('forge');
+  // 第一戰是從標題直接開始的，底下還沒有港口。
+  else if (nav.path.includes('port')) nav.backTo('forge');
+  else viaPort(nav, 'forge');
+};
 
 /** 同一隻首領、同一批人，換一副牌再打一場。 */
 export const goAgain = (setup: BattleSetup): Then => nav => {
@@ -42,14 +61,7 @@ export const goAgain = (setup: BattleSetup): Then => nav => {
   if (top === 'port') return nav.open('battle');
   if (top !== 'battle') return nav.replace('battle');
   // 戰鬥換成戰鬥不會重新進場，先回港口再出發。
-  const page = document.documentElement;
-  const watch = new MutationObserver(() => {
-    if (page.dataset.screen !== 'port') return;
-    watch.disconnect();
-    nav.open('battle');
-  });
-  watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
-  nav.backTo('port');
+  viaPort(nav, 'battle');
 };
 
 export interface CardBooking { readonly campaign: Campaign; readonly then: Then }

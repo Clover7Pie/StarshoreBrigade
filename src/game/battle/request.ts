@@ -25,6 +25,8 @@ export interface BattleRequest {
   readonly trip?: Trip;
   /** 照 setup 寫的追擊選法，不跟著設定（測試網址的 `&follow=ask`）。 */
   readonly pinFollow?: boolean;
+  /** 練習時也教，而且從頭教一遍（重看教學）。不是練習時，存檔裡沒教過的本來就會教。 */
+  readonly tutorial?: boolean;
 }
 // 沒人說要打哪一場就進場（測速、檢視），不算玩家的紀錄。
 let wanted: BattleRequest = { setup: defaultSetup, practice: true };

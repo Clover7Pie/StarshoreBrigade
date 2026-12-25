@@ -20,11 +20,13 @@ export const tutorialSeed = 101825;
 export const tutorialSetup = (): BattleSetup => expedition(newCampaign(), tutorialSeed);
 
 type Campaign = { readonly save: CampaignSave; update(change: (save: CampaignSave) => { save: CampaignSave }): unknown };
+/** 打贏過任何首領。不必從頭教，也不用再走一次序章。 */
+export const veteran = (save: CampaignSave) => bossIds.some(id => save[id].wins > 0);
 /** 教過哪些，讀寫存檔的 `hints`。單機討伐都用這一份，連線共鬥不用。 */
 export function lessonMemory(campaign: Campaign) {
   const { save } = campaign;
   return {
-    seen: seenLessons(save.hints, bossIds.some(id => save[id].wins > 0)),
+    seen: seenLessons(save.hints, veteran(save)),
     learned(lessons: readonly Lesson[]) {
       campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, ...lessons.map(hintOf)])] } }));
     },

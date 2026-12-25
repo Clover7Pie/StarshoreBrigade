@@ -18,6 +18,8 @@ export interface Field {
   readonly rescue: { readonly seat: number | null };
   /** 現在操作的席位。 */
   readonly seat: number;
+  /** 自動戰鬥中：電腦打的不算玩家學到，也不停下來教。 */
+  readonly auto?: boolean;
 }
 export interface Memory { readonly seen: readonly Lesson[]; learned(lessons: readonly Lesson[]): void }
 
@@ -54,7 +56,7 @@ export class Coach {
     if (cue.kind === 'wave') { this.quiet = breath; tutor.note({ kind: 'wave' }); }
     if (cue.kind === 'end') tutor.note({ kind: 'end' });
     if (cue.kind === 'step' && cue.step.kind === 'evolve') tutor.note({ kind: 'evolve' });
-    if (cue.kind === 'control' || cue.kind === 'wave' || cue.kind === 'end' || cue.entry.type !== 'move') return;
+    if (cue.kind === 'control' || cue.kind === 'wave' || cue.kind === 'end' || cue.entry.type !== 'move' || this.field.auto) return;
     const { entry } = cue;
     // 電腦隊友自己幫的不算，玩家還沒學到。
     if (cue.kind === 'act' && entry.act === 'aid' && [this.field.rescue.seat, this.helping].includes(entry.seat)) tutor.note({ kind: 'aid' });

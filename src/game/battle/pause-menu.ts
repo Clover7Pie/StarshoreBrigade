@@ -39,7 +39,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
     if (from) find(`[data-do=${from}]`).focus({ preventScroll: true });
   };
   const ask = (kind: keyof typeof confirms) => {
-    const { title, text, yes, no } = confirms[kind];
+    const { title, yes, no } = confirms[kind], text = kind === 'leave' && host?.practice ? '練習到這裡結束。\n進度和素材都不受影響。' : confirms[kind].text;
     asking = kind; main.hidden = true; confirm.hidden = false;
     find('#pause-ask').textContent = title; find('#pause-why').textContent = text;
     // 橘色大按鈕給重試的「重試」和離開的「繼續戰鬥」：手快按到也不會虧。

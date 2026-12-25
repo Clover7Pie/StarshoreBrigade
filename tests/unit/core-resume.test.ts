@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropHunt, keepHunt } from '../../src/game/battle/keeper';
+import { admit, dropHunt, enteredWith, keepHunt, pickUp } from '../../src/game/battle/keeper';
 import { defaultSetup } from '../../src/game/battle/request';
 import { BattleSession } from '../../src/game/battle/session';
 import { openCampaign } from '../../src/game/campaign/store';
@@ -111,5 +111,59 @@ describe('招播到一半重試', () => {
     session.resume('menu'); session.resume('cast');
     session.tick(5000);
     expect(seen.filter(kind => kind === 'rest').length).toBe(seen.filter(kind => kind === 'act').length);
+  });
+
+  it('最後一招還在播、直接走完就結束這一波：重試前把波末回報交出來，素材不會漏記', () => {
+    /** 全部交給電腦，打到 until 那一刻。同樣的操作每次都一樣。 */
+    const play = (until: number) => {
+      const battle = from(start => { start.progress.boss = 660; }), session = new BattleSession(battle), told: string[] = [];
+      session.on(cue => told.push(cue.kind));
+      session.start(); session.resume('cast');
+      session.command({ kind: 'delegate', seat: 0 });
+      for (let i = 0; i < 20000 && battle.state().phase !== 'end' && battle.time < until; i++) {
+        if (battle.nextIn === null && battle.refusal({ kind: 'keep-aid' }) === null) session.command({ kind: 'keep-aid' });
+        session.tick(16);
+      }
+      return { battle, session, told };
+    };
+    const { battle: whole } = play(Infinity), { paid } = whole.report('progress');
+    expect(paid).toBeGreaterThan(0);
+    const { battle, session, told } = play(whole.time - 100), ends: number[] = [];
+    expect(battle.state().phase).not.toBe('end');
+    expect(session.rewind(entry => ends.push(entry.report.paid))).toBe(true);
+    expect(ends).toEqual([paid]);
+    expect(told).not.toContain('end');
+    expect(session.shown.phase).toBe('play');
+  });
+});
+
+describe('同一份請求再進場一次', () => {
+  const begin = () => {
+    const campaign = memory(), request = { setup: defaultSetup };
+    enteredWith(request, trip);
+    return { campaign, request };
+  };
+  it('第一次照著開；打到一半再進場接著打，不從頭開新的一場', () => {
+    const { campaign, request } = begin();
+    expect(admit({ setup: defaultSetup }, campaign)).toEqual({ setup: defaultSetup });
+    keepHunt(campaign, trip, 1, createBattle(setup).checkpoint(), 0);
+    expect(admit(request, campaign)).toMatchObject({ trip: { id: trip.id }, resume: saved(campaign).snapshot });
+  });
+  it('已經打完、放棄或換了一場就不再開', () => {
+    const { campaign, request } = begin();
+    expect(admit(request, campaign)).toBeNull();
+    keepHunt(campaign, { ...trip, id: 'another' }, 1, createBattle(setup).checkpoint(), 0);
+    expect(admit(request, campaign)).toBeNull();
+  });
+  it('練習每次都從頭', () => {
+    const { request } = begin();
+    expect(admit(request, null)).toBe(request);
+  });
+  it('紀錄壞掉說得出來，沒有就是沒有', () => {
+    const { campaign } = begin();
+    expect(pickUp(campaign.save)).toBeNull();
+    keepHunt(campaign, trip, 1, createBattle(setup).checkpoint(), 0);
+    expect(pickUp(campaign.save)).toMatchObject({ trip });
+    expect(pickUp({ ...campaign.save, interrupted: { ...saved(campaign), snapshot: '{' } })).toBe('broken');
   });
 });

@@ -110,6 +110,7 @@ test('按鈕都按得到，和首領資訊互不重疊', async ({ page, site, is
 test('沒打贏過不能自動：按鈕鎖住，按了只說明', async ({ page, site }) => {
   await open(page, site, '&save');
   await expect(tool(page, 'auto')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.battle.deaf')).toHaveCount(0);
   await tool(page, 'auto').click({ force: true });
   await expect(page.locator('.battle .toast')).toHaveText('打贏一次之後才能自動');
   await expect(veil(page)).toBeHidden();
@@ -278,4 +279,54 @@ test('還有劇情沒播完時先播劇情，回到港口再問續打', async ({
   await page.evaluate(() => (window as unknown as { starshore: { nav: { back(): void } } }).starshore.nav.back());
   await arrived(page, 'port');
   await expect(ask(page)).toBeVisible({ timeout: 30_000 });
+});
+
+const forward = (page: Page) => page.evaluate(() => history.forward());
+const back = (page: Page) => page.evaluate(() => (window as unknown as { starshore: { nav: { back(): void } } }).starshore.nav.back());
+const stack = (page: Page) => page.evaluate(() => (window as unknown as { starshore: { nav: { path: string[] } } }).starshore.nav.path);
+
+test('打到一半按上一頁再按下一頁：接著同一場打；已經放棄的回港口', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await open(page, site, '&save');
+  await rebuild(page, { boss: 660 });
+  await delegate(page);
+  await page.locator('.next-go').click({ timeout: 90_000 });
+  await expect.poll(async () => (await saved(page))!.interrupted?.wave).toBe(2);
+  const begun = await board(page), { trip } = (await saved(page))!.interrupted!;
+  await back(page);
+  await arrived(page, 'title');
+  await forward(page);
+  await arrived(page, 'battle');
+  await canPick(page);
+  expect(await board(page)).toEqual(begun);
+  expect((await saved(page))!.interrupted).toMatchObject({ wave: 2, trip: { id: trip.id, paid: trip.paid } });
+  // 放棄之後，下一頁不能又開一場。
+  await back(page);
+  await arrived(page, 'title');
+  await edit(page, 'save.interrupted = null');
+  await forward(page);
+  await arrived(page, 'port');
+  expect(await stack(page)).toEqual(['title', 'port']);
+  expect((await saved(page))!.interrupted).toBeNull();
+});
+
+test('倒下的結算上按 Esc 離開，和按「回港口」一樣算打完', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await unlocked(page, site, { seats: { 0: { health: 1, ward: false }, 1: { health: 1, ward: false }, 2: { health: 1, ward: false }, 3: { health: 1, ward: false } } });
+  await tool(page, 'speed').click();
+  await tool(page, 'auto').click();
+  await expect(page.locator('.results.lose[data-armed]')).toBeVisible({ timeout: 90_000 });
+  expect((await saved(page))!.interrupted).not.toBeNull();
+  await page.keyboard.press('Escape');
+  await arrived(page, 'title');
+  expect((await saved(page))!.interrupted).toBeNull();
+});
+
+test('最窄的手機上，扣血的數字和自動中的手牌都看得清楚', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '只有窄畫面會擠');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await open(page, site);
+  const [life, turns, guard] = await page.evaluate(() => ['.life', '.turns', '.guard'].map(name => { const { left, right } = document.querySelector('.battle .rail ' + name)!.getBoundingClientRect(); return { left, right }; }));
+  expect(guard!.right).toBeLessThanOrEqual(life!.left + 6);
+  expect(life!.right).toBeLessThanOrEqual(turns!.left + 1);
 });

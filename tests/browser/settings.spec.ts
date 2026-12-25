@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { expectTidy } from './shell-audit';
-import { arrived, expect, test } from './shell-site';
+import { arrived, expect, settled, test } from './shell-site';
 
 type Hooks = {
   starshore: {
@@ -49,7 +49,7 @@ test('四塊都整齊、有名稱，返回鍵和 Esc 關閉', async ({ page, sit
   await expect(dialog(page).getByRole('tab', { name: '戰鬥' })).toHaveAttribute('aria-selected', 'true');
   // 還沒做好的功能不放按鈕。
   await tab(page, '進度');
-  await expect(dialog(page).getByRole('button', { name: /重看/ })).toHaveCount(0);
+  await expect(dialog(page).getByRole('button', { name: /重看/ })).toHaveText(['重看教學']);
   await page.keyboard.press('Escape');
   await arrived(page, 'title');
   await page.getByRole('button', { name: '設定' }).click();
@@ -184,6 +184,7 @@ test('換畫質不用當場編新的著色器', async ({ page, site }) => {
 });
 
 test('太慢時降級並提示一次，改回後不再自動改', async ({ page, site }) => {
+  await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
   await page.getByRole('button', { name: '開始冒險' }).click();
@@ -220,6 +221,7 @@ test('內部測速頁走完四個場景並能複製', async ({ page, site, conte
 });
 
 test('在港口改完設定直接出發，這一場就照新的來', async ({ page, site }) => {
+  await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
   await page.getByRole('button', { name: '開始冒險' }).click();
