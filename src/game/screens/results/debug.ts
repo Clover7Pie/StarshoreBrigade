@@ -24,8 +24,9 @@ function prepare(campaign: Campaign, kind: string) {
     if (kind === 'win') Object.assign(crab, { owned: true });
     // 其他首領沒有素材，避免「去鍛造」跑出別把劍。
     const others = Object.fromEntries(bossIds.filter(id => id !== 'crab').map(id => [id, { ...save[id], ore: 0, core: 0 }]));
+    const partners = kind === 'join' && !save.partners.includes('yukino') ? [...save.partners, 'yukino' as const] : save.partners;
     const pending = kind === 'join' ? ['join:yukino', 'unlock:stone'] : kind === 'unlock' ? ['unlock:lava', 'unlock:frost', 'unlock:sand'] : save.pending;
-    return { save: { ...save, ...others, crab, pending } };
+    return { save: { ...save, ...others, crab, pending, partners } };
   });
 }
 
@@ -51,7 +52,7 @@ export function watchDebugEntry(query: URLSearchParams) {
   const campaign: Campaign = query.has('save') ? openCampaign() : practiceCampaign();
   prepare(campaign, kind);
   let opened = false;
-  const watch = new MutationObserver(() => {
+  const look = () => {
     const app = (window as unknown as { starshore?: { nav: Navigator } }).starshore;
     if (!app) return;
     const { screen } = page.dataset;
@@ -75,6 +76,8 @@ export function watchDebugEntry(query: URLSearchParams) {
         setTimeout(() => stage(app.nav, query, campaign), 600);
       }, 50);
     }
-  });
+  }, watch = new MutationObserver(look);
   watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
+  // 這支程式載得比標題畫面慢時，標題已經開好了。
+  look();
 }

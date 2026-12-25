@@ -15,7 +15,7 @@ import { banned, voices } from '../../src/game/story/voices';
 const scripts = Object.entries(import.meta.glob<Script>('../../src/game/story/scripts/*/index.ts', { eager: true, import: 'default' })).map(([path, script]) => ({ folder: path.split('/').at(-2)!, script }));
 const find = (id: string) => scripts.find(({ folder }) => folder === id)!.script;
 /** 每段可以有幾句。 */
-const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4] };
+const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4], yukino: [6, 10] };
 
 describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
   it('代號和資料夾同名，場景存在', () => {
@@ -59,7 +59,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('三段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab' }));
+  it('四段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', yukino: 'join:yukino' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);

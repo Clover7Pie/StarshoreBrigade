@@ -7,10 +7,11 @@ import { markPlayed } from '../../campaign/hunt';
 import type { CampaignEvent } from '../../campaign/road';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { skillText } from '../../battle/skills';
+import { bring, fighting } from '../../summon/bring';
 import { html, icon } from '../../ui/dom';
 import { face } from './art';
 import { cardBatch } from './data';
-import { bookedCard, markReplay, playEvents, retryText, storyOf } from './flow';
+import { bookedCard, markReplay, playEvents, retryText, staged } from './flow';
 import './results.css';
 
 const numerals = ['', '一', '二', '三'];
@@ -40,7 +41,11 @@ export function openCards({ nav }: ScreenContext): ScreenView {
   function draw() {
     batch = cardBatch(campaign.save);
     const { title, body } = content(batch);
-    card.innerHTML = `<h2 class="results-ribbon plate"><span class="ol">${title}</span></h2>${body}<button class="go results-ok" autofocus><b class="ol">好！</b></button>`;
+    // 剛加入、還沒在隊伍裡的夥伴，可以直接帶去打下一場。
+    const [first] = batch, rookie = first?.type === 'join' && campaign.save.partners.includes(first.hero) && !fighting(campaign.save, first.hero) ? first.hero : null;
+    card.innerHTML = `<h2 class="results-ribbon plate"><span class="ol">${title}</span></h2>${body}${rookie
+      ? `<div class="results-choice"><button class="plate results-later"><span class="plate-row">先回港口</span></button><button class="go results-ok" autofocus><b class="ol">帶她出戰</b></button></div>`
+      : `<button class="go results-ok" autofocus><b class="ol">好！</b></button>`}`;
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     audio.play('skill');
     // 連點看完上一張時，不要順手把這一張也按掉。
@@ -48,14 +53,13 @@ export function openCards({ nav }: ScreenContext): ScreenView {
     clearTimeout(timer);
     timer = window.setTimeout(() => { armed = true; card.dataset.armed = ''; }, 350);
     delete card.dataset.armed;
-    const ok = card.querySelector<HTMLButtonElement>('button')!;
-    ok.onclick = () => {
+    const done = (join: Hero | null) => {
       if (!armed) return;
-      campaign.update(save => ({ save: batch.reduce((now, event) => markPlayed(now, event.id), save) }));
+      campaign.update(save => ({ save: batch.reduce((now, event) => markPlayed(now, event.id), join ? bring(save, join) : save) }));
       markReplay(campaign);
       const next = cardBatch(campaign.save)[0];
       // 下一件還是公告卡（包括沒有劇本的戰後事件）就在同一張面板上換，面板不會自己重開。
-      if (next && !storyOf(next)) { draw(); card.querySelector<HTMLElement>('button')!.focus({ preventScroll: true }); return; }
+      if (next && !staged(next)) { draw(); card.querySelector<HTMLElement>('.results-ok')!.focus({ preventScroll: true }); return; }
       armed = false;
       if (!next) return then(nav);
       card.querySelector('.results-error')?.remove();
@@ -65,6 +69,9 @@ export function openCards({ nav }: ScreenContext): ScreenView {
         card.append(html(`<p class="results-error" role="alert">${retryText}</p>`));
       });
     };
+    card.querySelector<HTMLElement>('.results-ok')!.onclick = () => done(rookie);
+    const later = card.querySelector<HTMLElement>('.results-later');
+    if (later) later.onclick = () => done(null);
   }
   if (cardBatch(campaign.save).length) draw(); else queueMicrotask(() => then(nav));
   return { el, dispose: () => clearTimeout(timer) };
