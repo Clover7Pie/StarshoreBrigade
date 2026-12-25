@@ -3,6 +3,7 @@ import { createAudio } from './engine';
 import { clips } from './library';
 
 export { battleMusic, type CueSound, cueSounds } from './cues';
+export { bossSounds, type Note, storyMusic } from './score';
 export { audioCredits } from './library';
 export type { MusicName, SoundName } from './names';
 export type { AudioSettings } from './settings';

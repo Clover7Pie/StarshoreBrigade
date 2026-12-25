@@ -1,0 +1,31 @@
+{
+  "id": "audio/music-story-somber",
+  "use": "沉重劇情音樂",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "Emma_MA",
+    "url": "https://opengameart.org/content/at-the-end-of-hope"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "At the End of Hope",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "At the End of Hope — Emma_MA，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/at-the-end-of-hope，經剪輯、轉檔",
+    "gainDb": -1.9,
+    "loop": true,
+    "loopStart": 27.25,
+    "loopEnd": 99.25
+  }
+}

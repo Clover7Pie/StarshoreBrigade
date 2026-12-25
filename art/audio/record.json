@@ -115,6 +115,127 @@
       "files": [
         "100-CC0-SFX_0.zip"
       ]
+    },
+    {
+      "id": "80-cc0-creature-sfx",
+      "url": "https://opengameart.org/content/80-cc0-creature-sfx",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "files": [
+        "80-CC0-creature-SFX_0.zip"
+      ]
+    },
+    {
+      "id": "80-cc0-creture-sfx-2",
+      "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "files": [
+        "80-CC0-creature-sfx-2.zip"
+      ]
+    },
+    {
+      "id": "cc0-deep-monster-roar",
+      "url": "https://opengameart.org/content/cc0-deep-monster-roar",
+      "author": "trazzz123",
+      "license": "CC0 1.0",
+      "files": [
+        "monster_roar.wav"
+      ]
+    },
+    {
+      "id": "ice-spells",
+      "url": "https://opengameart.org/content/ice-spells",
+      "author": "bart",
+      "license": "CC0 1.0",
+      "files": [
+        "icespells.zip"
+      ]
+    },
+    {
+      "id": "unchained-destiny-rock",
+      "url": "https://opengameart.org/content/unchained-destiny-rock",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "unchained_destiny_opening.wav",
+        "unchained_destiny_loop.wav"
+      ]
+    },
+    {
+      "id": "boss-battle-8-metal",
+      "url": "https://opengameart.org/content/boss-battle-8-metal",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "boss_battle_8_metal_opening.wav",
+        "boss_battle_8_metal_loop.wav"
+      ]
+    },
+    {
+      "id": "fight-for-better-future-rockmetal",
+      "url": "https://opengameart.org/content/fight-for-better-future-rockmetal",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "fight_for_better_future.wav"
+      ]
+    },
+    {
+      "id": "boss-battle-9-metal",
+      "url": "https://opengameart.org/content/boss-battle-9-metal",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "boss_battle_9_metal_opening.wav",
+        "boss_battle_9_metal_loop.wav"
+      ]
+    },
+    {
+      "id": "boss-battle-6-metal",
+      "url": "https://opengameart.org/content/boss-battle-6-metal",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "Boss Battle 6 Metal V2.wav"
+      ]
+    },
+    {
+      "id": "childrens-march-theme",
+      "url": "https://opengameart.org/content/childrens-march-theme",
+      "author": "CleytonKauffman",
+      "license": "CC0 1.0",
+      "files": [
+        "childrens_march_theme.zip"
+      ]
+    },
+    {
+      "id": "at-the-end-of-hope",
+      "url": "https://opengameart.org/content/at-the-end-of-hope",
+      "author": "Emma_MA",
+      "license": "CC0 1.0",
+      "files": [
+        "at_the_end_of_hope_intro.wav",
+        "at_the_end_of_hope_loop.wav"
+      ]
+    },
+    {
+      "id": "heros-reprise",
+      "url": "https://opengameart.org/content/heros-reprise",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "hero_reprise_0.wav"
+      ]
+    },
+    {
+      "id": "ending-scene",
+      "url": "https://opengameart.org/content/ending-scene",
+      "author": "nene",
+      "license": "CC0 1.0",
+      "files": [
+        "Ending Scene V3.wav"
+      ]
     }
   ],
   "outputs": {
@@ -175,6 +296,117 @@
       "lufs": -11.3,
       "truePeak": -0.4,
       "gainDb": -4.7
+    },
+    "music-battle-ch2": {
+      "joins": [
+        75.59
+      ],
+      "from": [
+        "unchained_destiny_opening.wav",
+        "unchained_destiny_loop.wav",
+        "unchained_destiny_loop.wav"
+      ],
+      "seconds": 136.063,
+      "bytes": 1639489,
+      "lufs": -14.4,
+      "truePeak": -1.4,
+      "gainDb": -3.6,
+      "loopStart": 15.368118,
+      "loopEnd": 136.31288
+    },
+    "music-battle-ch3": {
+      "joins": [
+        60.6
+      ],
+      "from": [
+        "boss_battle_8_metal_opening.wav",
+        "boss_battle_8_metal_loop.wav",
+        "fight_for_better_future.wav"
+      ],
+      "seconds": 128.729,
+      "bytes": 1551718,
+      "lufs": -16.3,
+      "truePeak": -2,
+      "gainDb": -1.7,
+      "loopStart": 9.851406,
+      "loopEnd": 128.97932
+    },
+    "music-battle-dragon": {
+      "joins": [
+        59.469
+      ],
+      "from": [
+        "boss_battle_9_metal_opening.wav",
+        "boss_battle_9_metal_loop.wav",
+        "boss_battle_9_metal_loop.wav"
+      ],
+      "seconds": 101.947,
+      "bytes": 1230098,
+      "lufs": -12.3,
+      "truePeak": -2,
+      "gainDb": -5.7,
+      "loopStart": 17.241156,
+      "loopEnd": 102.196667,
+      "high": 59.718912
+    },
+    "music-battle-eclipse": {
+      "from": [
+        "Boss Battle 6 Metal V2.wav"
+      ],
+      "seconds": 209.64,
+      "bytes": 2102119,
+      "lufs": -16.3,
+      "truePeak": -3.9,
+      "gainDb": -1.7,
+      "loopStart": 0.25,
+      "loopEnd": 209.890295
+    },
+    "music-story-calm": {
+      "from": [
+        "Children's March Theme.wav"
+      ],
+      "seconds": 64,
+      "bytes": 774941,
+      "lufs": -18.3,
+      "truePeak": -2.5,
+      "gainDb": 0.3,
+      "loopStart": 0.25,
+      "loopEnd": 64.25
+    },
+    "music-story-somber": {
+      "from": [
+        "at_the_end_of_hope_intro.wav",
+        "at_the_end_of_hope_loop.wav"
+      ],
+      "seconds": 99,
+      "bytes": 1194676,
+      "lufs": -16.1,
+      "truePeak": -2.8,
+      "gainDb": -1.9,
+      "loopStart": 27.25,
+      "loopEnd": 99.25
+    },
+    "music-summon": {
+      "from": [
+        "hero_reprise_0.wav"
+      ],
+      "seconds": 14.9,
+      "bytes": 179663,
+      "lufs": -13.6,
+      "truePeak": -2.1,
+      "gainDb": -4.4
+    },
+    "music-ending": {
+      "from": [
+        "Ending Scene V3.wav"
+      ],
+      "seconds": 105.9,
+      "bytes": 1277746,
+      "lufs": -18.1,
+      "truePeak": -1.2,
+      "gainDb": 0.1,
+      "loopStart": 0.25,
+      "loopEnd": 106.15
     },
     "sfx-select": {
       "from": [
@@ -352,6 +584,411 @@
       "rms50Db": -11.134,
       "gainDb": -1.9,
       "attackMs": 2.358
+    },
+    "sfx-roar": {
+      "from": [
+        []
+      ],
+      "seconds": 2.2,
+      "bytes": 22772,
+      "peakDb": -1.5,
+      "rms50Db": -10.843,
+      "gainDb": -0.2,
+      "attackMs": 70.816
+    },
+    "sfx-beast": {
+      "from": [
+        [
+          "roar_05.ogg"
+        ]
+      ],
+      "seconds": 0.9,
+      "bytes": 9710,
+      "peakDb": -1.5,
+      "rms50Db": -11.795,
+      "gainDb": -0.2,
+      "attackMs": 131.655
+    },
+    "sfx-howl": {
+      "from": [
+        [
+          "howl.ogg"
+        ]
+      ],
+      "seconds": 0.81,
+      "bytes": 8927,
+      "peakDb": -1.5,
+      "rms50Db": -5.705,
+      "gainDb": -7.3,
+      "attackMs": 3.152
+    },
+    "sfx-growl": {
+      "from": [
+        [
+          "grunt_07.ogg"
+        ]
+      ],
+      "seconds": 0.73,
+      "bytes": 7882,
+      "peakDb": -1.5,
+      "rms50Db": -5.358,
+      "gainDb": -7.6,
+      "attackMs": 6.825
+    },
+    "sfx-screech": {
+      "from": [
+        [
+          "scream_01.ogg"
+        ]
+      ],
+      "seconds": 0.824,
+      "bytes": 8927,
+      "peakDb": -1.5,
+      "rms50Db": -13.977,
+      "gainDb": -1,
+      "attackMs": 3.583
+    },
+    "sfx-chitter": {
+      "from": [
+        [
+          "bug_07.ogg"
+        ],
+        [
+          "bug_12.ogg",
+          -4
+        ]
+      ],
+      "seconds": 0.332,
+      "bytes": 3963,
+      "peakDb": -1.73,
+      "rms50Db": -15.081,
+      "gainDb": 0.1,
+      "attackMs": 2.585
+    },
+    "sfx-stomp": {
+      "from": [
+        [
+          "stomp_01.ogg"
+        ]
+      ],
+      "seconds": 0.364,
+      "bytes": 4225,
+      "peakDb": -1.5,
+      "rms50Db": -9.363,
+      "gainDb": -1.6,
+      "attackMs": 2.88
+    },
+    "sfx-splash": {
+      "from": [
+        [
+          "splash_01.ogg"
+        ],
+        [
+          "splash_02.ogg",
+          -3
+        ]
+      ],
+      "seconds": 0.569,
+      "bytes": 6314,
+      "peakDb": -1.5,
+      "rms50Db": -12.96,
+      "gainDb": 0,
+      "attackMs": 6.576
+    },
+    "sfx-rock": {
+      "from": [
+        [
+          "stones_03.ogg"
+        ]
+      ],
+      "seconds": 0.685,
+      "bytes": 7621,
+      "peakDb": -1.712,
+      "rms50Db": -13.485,
+      "gainDb": 0.5,
+      "attackMs": 5.896
+    },
+    "sfx-wood": {
+      "from": [
+        [
+          "wood_04.ogg"
+        ],
+        [
+          "item_wood_01.ogg",
+          -3
+        ]
+      ],
+      "seconds": 0.408,
+      "bytes": 4747,
+      "peakDb": -1.521,
+      "rms50Db": -14.469,
+      "gainDb": 0.5,
+      "attackMs": 1.066
+    },
+    "sfx-fire": {
+      "from": [
+        [
+          "spell_fire_05.ogg"
+        ]
+      ],
+      "seconds": 1.162,
+      "bytes": 12323,
+      "peakDb": -1.5,
+      "rms50Db": -13.655,
+      "gainDb": 0.7,
+      "attackMs": 48.503
+    },
+    "sfx-blast": {
+      "from": [
+        [
+          "explosion.ogg"
+        ],
+        [
+          "stones_03.ogg",
+          -9
+        ]
+      ],
+      "seconds": 1.232,
+      "bytes": 13106,
+      "peakDb": -1.629,
+      "rms50Db": -11.869,
+      "gainDb": 0.9,
+      "attackMs": 1.859
+    },
+    "sfx-freeze": {
+      "from": [
+        [
+          "ice.wav"
+        ]
+      ],
+      "seconds": 0.735,
+      "bytes": 8143,
+      "peakDb": -1.514,
+      "rms50Db": -14.88,
+      "gainDb": 0.9,
+      "attackMs": 1.088
+    },
+    "sfx-blizzard": {
+      "from": [
+        [
+          "coldsnap.wav"
+        ]
+      ],
+      "seconds": 1.139,
+      "bytes": 12061,
+      "peakDb": -1.787,
+      "rms50Db": -14.592,
+      "gainDb": 0.6,
+      "attackMs": 1.429
+    },
+    "sfx-shatter": {
+      "from": [
+        [
+          "glass_05.ogg"
+        ]
+      ],
+      "seconds": 0.335,
+      "bytes": 3963,
+      "peakDb": -1.5,
+      "rms50Db": -14.046,
+      "gainDb": -2,
+      "attackMs": 1.179
+    },
+    "sfx-sand": {
+      "from": [
+        [
+          "noise_01.ogg"
+        ],
+        [
+          "noise_02.ogg",
+          -3
+        ]
+      ],
+      "seconds": 0.492,
+      "bytes": 5531,
+      "peakDb": -1.5,
+      "rms50Db": -15.603,
+      "gainDb": -2.4,
+      "attackMs": 11.361
+    },
+    "sfx-thunder": {
+      "from": [
+        [
+          "explosion.ogg"
+        ],
+        [
+          "noise_02.ogg",
+          -8
+        ],
+        [
+          "stones_01.ogg",
+          -8
+        ]
+      ],
+      "seconds": 0.492,
+      "bytes": 5531,
+      "peakDb": -1.584,
+      "rms50Db": -11.839,
+      "gainDb": 0.8,
+      "attackMs": 1.043
+    },
+    "sfx-silk": {
+      "from": [
+        [
+          "swish-2.wav"
+        ],
+        [
+          "creak2.ogg",
+          -8
+        ]
+      ],
+      "seconds": 0.736,
+      "bytes": 8143,
+      "peakDb": -1.5,
+      "rms50Db": -12.294,
+      "gainDb": -3.7,
+      "attackMs": 3.673
+    },
+    "sfx-wind": {
+      "from": [
+        [
+          "swish-9.wav"
+        ]
+      ],
+      "seconds": 0.375,
+      "bytes": 4486,
+      "peakDb": -1.5,
+      "rms50Db": -7.85,
+      "gainDb": -6.1,
+      "attackMs": 23.107
+    },
+    "sfx-gong": {
+      "from": [
+        [
+          "gong_02.ogg"
+        ]
+      ],
+      "seconds": 0.917,
+      "bytes": 9972,
+      "peakDb": -1.5,
+      "rms50Db": -10.254,
+      "gainDb": -2.7,
+      "attackMs": 15.488
+    },
+    "sfx-ice-shield": {
+      "from": [
+        [
+          "ice.wav"
+        ],
+        [
+          "glass_03.ogg",
+          -6
+        ]
+      ],
+      "seconds": 0.735,
+      "bytes": 8143,
+      "peakDb": -1.785,
+      "rms50Db": -13.283,
+      "gainDb": 0.3,
+      "attackMs": 1.088
+    },
+    "sfx-ice-counter": {
+      "from": [
+        [
+          "glass_05.ogg"
+        ],
+        [
+          "coldsnap.wav",
+          -4
+        ]
+      ],
+      "seconds": 0.9,
+      "bytes": 9710,
+      "peakDb": -1.637,
+      "rms50Db": -12.15,
+      "gainDb": 0.1,
+      "attackMs": 1.179
+    },
+    "sfx-summon-omen": {
+      "from": [
+        [
+          "bell_02.ogg"
+        ],
+        [
+          "spell_02.ogg",
+          -6
+        ]
+      ],
+      "seconds": 0.413,
+      "bytes": 4747,
+      "peakDb": -1.5,
+      "rms50Db": -13.485,
+      "gainDb": -1.5,
+      "attackMs": 1.429
+    },
+    "sfx-summon-burst": {
+      "from": [
+        [
+          "explosion.ogg"
+        ],
+        [
+          "bell_03.ogg",
+          -4
+        ]
+      ],
+      "seconds": 1.172,
+      "bytes": 12323,
+      "peakDb": -1.548,
+      "rms50Db": -11.001,
+      "gainDb": 0,
+      "attackMs": 1.066
+    },
+    "sfx-summon-appear": {
+      "from": [
+        [
+          "confirmation_003.ogg"
+        ],
+        [
+          "glass_04.ogg",
+          -6
+        ]
+      ],
+      "seconds": 0.474,
+      "bytes": 5531,
+      "peakDb": -1.5,
+      "rms50Db": -10.625,
+      "gainDb": -3.4,
+      "attackMs": 0.045
+    },
+    "sfx-map-light": {
+      "from": [
+        [
+          "maximize_006.ogg"
+        ],
+        [
+          "glass_004.ogg",
+          -4
+        ]
+      ],
+      "seconds": 0.611,
+      "bytes": 6837,
+      "peakDb": -1.5,
+      "rms50Db": -9.263,
+      "gainDb": -5.7,
+      "attackMs": 0.023
+    },
+    "sfx-page": {
+      "from": [
+        [
+          "bookFlip2.ogg"
+        ]
+      ],
+      "seconds": 0.347,
+      "bytes": 4225,
+      "peakDb": -1.745,
+      "rms50Db": -17.327,
+      "gainDb": 0.3,
+      "attackMs": 1.655
     }
   },
   "checks": {
@@ -362,7 +999,14 @@
       "usualMaxStep": 0.0174,
       "rms50msBeforeDb": -27.5,
       "rms50msAfterDb": -28.6,
-      "repeatResidualDb": -18.5
+      "repeatResidualDb": -18.5,
+      "seamHalfSecond": {
+        "beforeDb": -27,
+        "afterDb": -23.7,
+        "beforeTone": 0.187,
+        "afterTone": 0.161
+      },
+      "longestQuietMs": 0
     },
     "music-port": {
       "loopStart": 0.25,
@@ -371,7 +1015,14 @@
       "usualMaxStep": 0.0361,
       "rms50msBeforeDb": -7.8,
       "rms50msAfterDb": -7.2,
-      "repeatResidualDb": -26.2
+      "repeatResidualDb": -26.2,
+      "seamHalfSecond": {
+        "beforeDb": -5.8,
+        "afterDb": -9.3,
+        "beforeTone": 0.038,
+        "afterTone": 0.037
+      },
+      "longestQuietMs": 1380
     },
     "music-battle": {
       "loopStart": 1.873946,
@@ -380,7 +1031,14 @@
       "usualMaxStep": 0.2731,
       "rms50msBeforeDb": -7.3,
       "rms50msAfterDb": -8.1,
-      "repeatResidualDb": -15.3
+      "repeatResidualDb": -15.3,
+      "seamHalfSecond": {
+        "beforeDb": -8.5,
+        "afterDb": -8.7,
+        "beforeTone": 0.158,
+        "afterTone": 0.182
+      },
+      "longestQuietMs": 0
     },
     "music-battle-phase4": {
       "loopStart": 0.25,
@@ -389,11 +1047,225 @@
       "usualMaxStep": 0.1102,
       "rms50msBeforeDb": -12.6,
       "rms50msAfterDb": -13,
-      "repeatResidualDb": -18.4
+      "repeatResidualDb": -18.4,
+      "seamHalfSecond": {
+        "beforeDb": -12.2,
+        "afterDb": -11.7,
+        "beforeTone": 0.127,
+        "afterTone": 0.108
+      },
+      "longestQuietMs": 0
     },
-    "sfx-select": {
+    "music-battle-ch2": {
+      "loopStart": 15.368118,
+      "loopEnd": 136.31288,
+      "seamStep": 0.0461,
+      "usualMaxStep": 0.1726,
+      "rms50msBeforeDb": -12.9,
+      "rms50msAfterDb": -13.8,
+      "repeatResidualDb": -13.2,
+      "seamHalfSecond": {
+        "beforeDb": -13.4,
+        "afterDb": -13.6,
+        "beforeTone": 0.217,
+        "afterTone": 0.239
+      },
+      "joins": [
+        {
+          "at": 75.59,
+          "beforeDb": -16.8,
+          "afterDb": -13.3,
+          "beforeTone": 0.242,
+          "afterTone": 0.256
+        }
+      ],
+      "longestQuietMs": 0
+    },
+    "music-battle-ch3": {
+      "loopStart": 9.851406,
+      "loopEnd": 128.97932,
+      "seamStep": 0.0439,
+      "usualMaxStep": 0.1469,
+      "rms50msBeforeDb": -16.7,
+      "rms50msAfterDb": -17.6,
+      "repeatResidualDb": -9.8,
+      "seamHalfSecond": {
+        "beforeDb": -16.5,
+        "afterDb": -15.2,
+        "beforeTone": 0.293,
+        "afterTone": 0.287
+      },
+      "joins": [
+        {
+          "at": 60.6,
+          "beforeDb": -17.2,
+          "afterDb": -16.4,
+          "beforeTone": 0.224,
+          "afterTone": 0.276
+        }
+      ],
+      "longestQuietMs": 430
+    },
+    "music-battle-dragon": {
+      "loopStart": 17.241156,
+      "loopEnd": 102.196667,
+      "seamStep": 0.0601,
+      "usualMaxStep": 0.19,
+      "rms50msBeforeDb": -8.8,
+      "rms50msAfterDb": -15.2,
+      "repeatResidualDb": -11.8,
+      "seamHalfSecond": {
+        "beforeDb": -10.8,
+        "afterDb": -11.6,
+        "beforeTone": 0.201,
+        "afterTone": 0.176
+      },
+      "joins": [
+        {
+          "at": 59.469,
+          "beforeDb": -11.1,
+          "afterDb": -10.4,
+          "beforeTone": 0.203,
+          "afterTone": 0.168
+        }
+      ],
+      "longestQuietMs": 0
+    },
+    "music-battle-eclipse": {
+      "loopStart": 0.25,
+      "loopEnd": 209.890295,
+      "seamStep": 0.1042,
+      "usualMaxStep": 0.1577,
+      "rms50msBeforeDb": -13.6,
+      "rms50msAfterDb": -12.7,
+      "repeatResidualDb": -15,
+      "seamHalfSecond": {
+        "beforeDb": -15.9,
+        "afterDb": -14,
+        "beforeTone": 0.244,
+        "afterTone": 0.2
+      },
+      "longestQuietMs": 170
+    },
+    "music-story-calm": {
+      "loopStart": 0.25,
+      "loopEnd": 64.25,
+      "seamStep": 0.0032,
+      "usualMaxStep": 0.0228,
+      "rms50msBeforeDb": -23.8,
+      "rms50msAfterDb": -25.3,
+      "repeatResidualDb": -30.9,
+      "seamHalfSecond": {
+        "beforeDb": -23.6,
+        "afterDb": -19.7,
+        "beforeTone": 0.133,
+        "afterTone": 0.095
+      },
+      "longestQuietMs": 0
+    },
+    "music-story-somber": {
+      "loopStart": 27.25,
+      "loopEnd": 99.25,
+      "seamStep": 0.0109,
+      "usualMaxStep": 0.0481,
+      "rms50msBeforeDb": -16,
+      "rms50msAfterDb": -16.8,
+      "repeatResidualDb": -20.3,
+      "seamHalfSecond": {
+        "beforeDb": -14.1,
+        "afterDb": -15.1,
+        "beforeTone": 0.078,
+        "afterTone": 0.083
+      },
+      "longestQuietMs": 0
+    },
+    "music-ending": {
+      "loopStart": 0.25,
+      "loopEnd": 106.15,
+      "seamStep": 0.0008,
+      "usualMaxStep": 0.0187,
+      "rms50msBeforeDb": -21.5,
+      "rms50msAfterDb": -22.8,
+      "repeatResidualDb": -22,
+      "seamHalfSecond": {
+        "beforeDb": -24.1,
+        "afterDb": -25.4,
+        "beforeTone": 0.08,
+        "afterTone": 0.067
+      },
+      "longestQuietMs": 1100
+    },
+    "sfx-aid": {
+      "leadingMs": 0,
+      "peakDb": -2
+    },
+    "sfx-beast": {
+      "leadingMs": 63.5,
+      "peakDb": -2
+    },
+    "sfx-bell": {
+      "leadingMs": 0.6,
+      "peakDb": -2.5
+    },
+    "sfx-blast": {
+      "leadingMs": 1.2,
+      "peakDb": -1.8
+    },
+    "sfx-blizzard": {
+      "leadingMs": 0,
+      "peakDb": 0.3
+    },
+    "sfx-button": {
       "leadingMs": 0,
       "peakDb": -1.5
+    },
+    "sfx-chitter": {
+      "leadingMs": 0.2,
+      "peakDb": -1.6
+    },
+    "sfx-fire": {
+      "leadingMs": 12.7,
+      "peakDb": -1.9
+    },
+    "sfx-forge": {
+      "leadingMs": 1.9,
+      "peakDb": -1.7
+    },
+    "sfx-freeze": {
+      "leadingMs": 1,
+      "peakDb": 0.5
+    },
+    "sfx-gong": {
+      "leadingMs": 15.4,
+      "peakDb": -1.9
+    },
+    "sfx-growl": {
+      "leadingMs": 3.1,
+      "peakDb": -1.9
+    },
+    "sfx-guard": {
+      "leadingMs": 0,
+      "peakDb": -0.8
+    },
+    "sfx-howl": {
+      "leadingMs": 1.6,
+      "peakDb": -1.9
+    },
+    "sfx-hurt": {
+      "leadingMs": 1,
+      "peakDb": -2
+    },
+    "sfx-ice-counter": {
+      "leadingMs": 0,
+      "peakDb": -1.7
+    },
+    "sfx-ice-shield": {
+      "leadingMs": 1,
+      "peakDb": -0.3
+    },
+    "sfx-map-light": {
+      "leadingMs": 0,
+      "peakDb": -1.9
     },
     "sfx-match": {
       "leadingMs": 0,
@@ -401,49 +1273,89 @@
       "pitchHz": 313,
       "periodicity": 0.93
     },
-    "sfx-sparkle": {
+    "sfx-page": {
       "leadingMs": 0,
       "peakDb": -1.5
-    },
-    "sfx-button": {
-      "leadingMs": 0,
-      "peakDb": -1.5
-    },
-    "sfx-bell": {
-      "leadingMs": 0.6,
-      "peakDb": -2.5
-    },
-    "sfx-slash": {
-      "leadingMs": 1.2,
-      "peakDb": -2
-    },
-    "sfx-guard": {
-      "leadingMs": 0,
-      "peakDb": -0.8
-    },
-    "sfx-hurt": {
-      "leadingMs": 1,
-      "peakDb": -2
-    },
-    "sfx-skill": {
-      "leadingMs": 0.9,
-      "peakDb": -2.2
-    },
-    "sfx-ward": {
-      "leadingMs": 0,
-      "peakDb": -1.9
-    },
-    "sfx-aid": {
-      "leadingMs": 0,
-      "peakDb": -2
     },
     "sfx-phase": {
       "leadingMs": 12.9,
       "peakDb": -2.2
     },
-    "sfx-forge": {
-      "leadingMs": 1.9,
+    "sfx-roar": {
+      "leadingMs": 4.2,
+      "peakDb": -1.9
+    },
+    "sfx-rock": {
+      "leadingMs": 1,
+      "peakDb": -0.6
+    },
+    "sfx-sand": {
+      "leadingMs": 1.1,
+      "peakDb": -1.5
+    },
+    "sfx-screech": {
+      "leadingMs": 1.3,
+      "peakDb": -2.1
+    },
+    "sfx-select": {
+      "leadingMs": 0,
+      "peakDb": -1.5
+    },
+    "sfx-shatter": {
+      "leadingMs": 0,
+      "peakDb": -1.8
+    },
+    "sfx-silk": {
+      "leadingMs": 1.4,
+      "peakDb": -1.9
+    },
+    "sfx-skill": {
+      "leadingMs": 0.9,
+      "peakDb": -2.2
+    },
+    "sfx-slash": {
+      "leadingMs": 1.2,
+      "peakDb": -2
+    },
+    "sfx-sparkle": {
+      "leadingMs": 0,
+      "peakDb": -1.5
+    },
+    "sfx-splash": {
+      "leadingMs": 1.2,
+      "peakDb": -2.1
+    },
+    "sfx-stomp": {
+      "leadingMs": 2.2,
+      "peakDb": -1.9
+    },
+    "sfx-summon-appear": {
+      "leadingMs": 0,
       "peakDb": -1.7
+    },
+    "sfx-summon-burst": {
+      "leadingMs": 1,
+      "peakDb": -1.9
+    },
+    "sfx-summon-omen": {
+      "leadingMs": 0,
+      "peakDb": -1.9
+    },
+    "sfx-thunder": {
+      "leadingMs": 1,
+      "peakDb": -1.6
+    },
+    "sfx-ward": {
+      "leadingMs": 0,
+      "peakDb": -1.9
+    },
+    "sfx-wind": {
+      "leadingMs": 9.1,
+      "peakDb": -2
+    },
+    "sfx-wood": {
+      "leadingMs": 1,
+      "peakDb": -0.1
     }
   }
 }
