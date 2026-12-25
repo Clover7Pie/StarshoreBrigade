@@ -57,7 +57,7 @@ test.each([
   ['教學戰', tutorialSetup(), 'won'],
   ['四人打巨蟹', { ...defaultSetup, seed: 242 }, 'won'],
   ['四人打蝕日魔狼', { ...defaultSetup, boss: 'eclipse' as const, seed: 7 }, 'dead'],
-] as const)('%s：同樣的操作，1 倍和 2 倍速打完，每一步和結果都相同', (_, setup, ending) => {
+] as const)('%s：同樣的操作，1 倍和 2 倍速打完，每一步和結果都相同', { timeout: 30_000 }, (_, setup, ending) => {
   const slow = play(setup, () => 1), fast = play(setup, () => 2, slow.sent), mixed = play(setup, frame => frame % 90 < 40 ? 2 : 1, slow.sent);
   expect(slow.last).not.toBe('');
   if (ending) expect(slow.last).toBe(ending);

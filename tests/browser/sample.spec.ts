@@ -47,24 +47,18 @@ async function ready(page: Page) {
   await canPick(page);
   await quick(page);
 }
-/** 交給電腦打到分出勝負；倒下就按「重試這波」再打。沒打贏過的首領「自動」鈕還鎖著，所以直接下指令。 */
+/** 交給電腦打到分出勝負，回傳有沒有打贏。沒打贏過的首領「自動」鈕還鎖著，所以直接下指令。 */
 async function finish(page: Page) {
-  for (let tries = 0; tries < 6; tries++) {
-    await page.evaluate(() => {
-      const { session } = (window as unknown as BattleWindow).battle, able = (kind: 'next' | 'keep-aid') => session.battle.refusal({ kind }) === null;
-      for (const seat of session.battle.state().manualSeats) session.command({ kind: 'delegate', seat });
-      const timer = setInterval(() => {
-        if (!session.shown.boss || document.querySelector('.results')) return clearInterval(timer);
-        if (able('next')) session.command({ kind: 'next' }); else if (session.battle.nextIn === null && able('keep-aid')) session.command({ kind: 'keep-aid' });
-      }, 60);
-    });
-    await expect(page.locator('.results[data-armed]')).toBeVisible({ timeout: 150_000 });
-    if (await page.locator('.results.win').count()) return;
-    await button(page, '重試這波').click();
-    await canPick(page);
-    await quick(page);
-  }
-  throw Error('試了六次都沒打贏');
+  await page.evaluate(() => {
+    const { session } = (window as unknown as BattleWindow).battle, able = (kind: 'next' | 'keep-aid') => session.battle.refusal({ kind }) === null;
+    for (const seat of session.battle.state().manualSeats) session.command({ kind: 'delegate', seat });
+    const timer = setInterval(() => {
+      if (!session.shown.boss || document.querySelector('.results')) return clearInterval(timer);
+      if (able('next')) session.command({ kind: 'next' }); else if (session.battle.nextIn === null && able('keep-aid')) session.command({ kind: 'keep-aid' });
+    }, 60);
+  });
+  await expect(page.locator('.results[data-armed]')).toBeVisible({ timeout: 150_000 });
+  return await page.locator('.results.win').count() > 0;
 }
 /** 結算之後的公告一張一張按掉。 */
 async function cards(page: Page, titles: readonly string[]) {
@@ -84,7 +78,8 @@ test('全新存檔走完整條路：序章、教學戰、港口、再討伐、�
   // 自己先配一對，確認真的出得了招，後面交給電腦。
   for (const id of (await bestPair(page))!) { const { x, y } = await spot(page, id); await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); }
   await expect.poll(() => page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.rows[0]!.pairs), { timeout: 20_000 }).toBeGreaterThan(0);
-  await finish(page);
+  // 教學戰的種子固定，四種代打風格都贏。
+  expect(await finish(page)).toBe(true);
   expect((await saved(page)).crab).toMatchObject({ wins: 1, core: 1 });
   await button(page, '回港口').click();
   await read(page, 'after-crab');
@@ -93,12 +88,16 @@ test('全新存檔走完整條路：序章、教學戰、港口、再討伐、�
   expect(await path(page)).toEqual(['title', 'port']);
   expect(await saved(page)).toMatchObject({ scene: 'port', pending: [], story: expect.arrayContaining(['prologue', 'before:crab', 'after:crab']) });
 
-  // 再討伐：主線的下一隻。還沒有戰前對話的首領直接開打。
-  await button(page, '出發討伐，蒼岩玄龜').click();
-  await ready(page);
-  expect(await path(page)).toEqual(['title', 'port', 'battle']);
-  await finish(page);
-  await button(page, '回港口').click();
+  // 再討伐：主線的下一隻。還沒有戰前對話的首領直接開打。每次的牌都不同，倒下就回港口再出發一次。
+  for (let hunts = 1, won = false; !won; hunts++) {
+    expect(hunts, '打了八場都沒贏').toBeLessThanOrEqual(8);
+    await button(page, '出發討伐，蒼岩玄龜').click();
+    await ready(page);
+    expect(await path(page)).toEqual(['title', 'port', 'battle']);
+    won = await finish(page);
+    await button(page, '回港口').click();
+    if (!won) await port(page);
+  }
   await cards(page, ['討伐紀錄', '夥伴加入！', '新的討伐！']);
   await port(page);
 
