@@ -449,7 +449,7 @@ function startBattle(room: Room, me: number) {
     console.error(error);
     // 席位和憑證都留著，回大廳可以再連一次。
     link?.leave();
-    showLobby(error?.constructor?.name === 'FieldProblem' ? error.message : '戰鬥畫面沒有載入成功，請檢查網路後從大廳重新連線。');
+    showLobby(error?.name === 'FieldProblem' ? error.message : '戰鬥畫面沒有載入成功，請檢查網路後從大廳重新連線。');
   });
 }
 const newTrip = (): SeatTrip => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), paid: 0, won: false, skip: false });

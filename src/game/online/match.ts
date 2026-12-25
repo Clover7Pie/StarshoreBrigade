@@ -85,8 +85,11 @@ export class OnlineMatch {
   repaints = 0;
   /** 自己的波初狀態和房主廣播的是否相同。還沒比對是空的。 */
   waveCheck: '' | 'ok' | 'mismatch' = '';
-  /** 略過演出時漏掉的波末回報，由畫面接手記帳。 */
-  missed: (entry: End) => void = () => {};
+  /** 略過演出時漏掉的波末回報，由畫面接手記帳。畫面還沒載好就先留著，接手時補交。 */
+  get missed() { return this.keeper ?? (entry => { this.owed.push(entry); }); }
+  set missed(keeper: (entry: End) => void) { this.keeper = keeper; for (const entry of this.owed.splice(0)) keeper(entry); }
+  private keeper: ((entry: End) => void) | null = null;
+  private readonly owed: End[] = [];
   /** 房主已排定的指令，含自己已被確認的。房主端就是補給重連者的那一份。 */
   private readonly confirmed: Order[] = [];
   /** 自己送出、還沒被確認的預演。 */

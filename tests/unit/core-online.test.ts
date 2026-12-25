@@ -318,6 +318,21 @@ describe('重連、代理與房主轉移', () => {
 });
 
 describe('打完一場', () => {
+  test('畫面還沒載好就打完的波，等畫面接手記帳時補交，不會漏掉收穫', () => {
+    const silent: Line = { command: () => true, applied: () => {}, rejected: () => {}, wave: () => {}, dump: () => {}, over: () => {}, finish: () => {} };
+    const match = new OnlineMatch({ setup: setupFor('crab', 2), me: 0, host: true, line: silent });
+    match.open();
+    match.proxy([0, 1]);
+    // 一直沒有呼叫 session.start()：畫面還在載入，又切到背景。
+    for (let i = 0; i < 4000 && match.session.battle.state().phase !== 'end'; i++) match.tick(250, false);
+    expect(match.session.battle.state().phase).toBe('end');
+    match.tick(250, false);
+    const kept: number[] = [];
+    match.missed = ({ report }) => { kept.push(report.wave); };
+    expect(kept).toEqual([1]);
+    match.missed = ({ report }) => { kept.push(report.wave); };
+    expect(kept).toEqual([1]);
+  });
   test('全部演完才回報打完，房主才能帶大家回房間', () => {
     const room = new Room(setupFor('crab', 2));
     room.downlink();

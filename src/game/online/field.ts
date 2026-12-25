@@ -25,7 +25,7 @@ import { OnlineMatch } from './match';
 const beat = 250;
 
 /** 這台裝置不能顯示戰場。訊息直接給玩家看。 */
-export class FieldProblem extends Error {}
+export class FieldProblem extends Error { override name = 'FieldProblem'; }
 
 /** box 是放戰場的地方；parts 是房間頁的聊天、投票和提示，開戰時移進遊戲介面，回房間時放回去。 */
 export async function mountField(box: HTMLElement, parts: readonly HTMLElement[]): Promise<OpenArena> {

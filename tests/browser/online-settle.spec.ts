@@ -24,6 +24,12 @@ test('打完一場後房主帶全員回原房間，只清除準備，戰鬥中�
   await host.locator('#chatToggle').click();
   await playToDefeat([host, guest]);
   await expect(results(guest)).toBeVisible({ timeout: 20_000 });
+  // 場上寫「誰倒下了」用的是玩家自己打的名字，只能當文字顯示，不能變成網頁的一部分。
+  expect(await guest.evaluate(() => {
+    const { words } = (window as unknown as { battle: { actors: { words: { lost(who: string, places: []): void } } } }).battle.actors;
+    words.lost('<u id=x>狐倒下了', []);
+    return [document.querySelectorAll('#x').length, [...document.querySelectorAll('.fallen')].at(-1)!.textContent];
+  })).toEqual([0, '<u id=x>狐倒下了']);
   // 結算看得到每個人的名字。只有房主能按「回房間」，訪客是灰色的等待房主。
   for (const page of [host, guest]) await expect(results(page).locator('.results-crew small')).toHaveText(['小熊', '小狐']);
   await expect(results(guest).locator('.results-main')).toBeDisabled();

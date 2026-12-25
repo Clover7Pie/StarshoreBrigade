@@ -133,7 +133,10 @@ export class Words {
     this.el.classList.add('lost');
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
     const half = lengthOf(who) * 17 * this.scale + 8, x = Math.min(.5 * this.wide, this.next().left - half - 10);
-    this.fx.append(html(`<b class="ol fallen" style="left:${(x / this.wide * 100).toFixed(2)}%">${who}</b>`));
+    const line = html(`<b class="ol fallen" style="left:${(x / this.wide * 100).toFixed(2)}%"></b>`);
+    // 連線時裡面有玩家自己打的名字，只當文字放進去。
+    line.textContent = who;
+    this.fx.append(line);
     for (const at of places) { const [u, v] = this.stage.screen(...at); this.fx.append(html(`<b class="kneel" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">倒下</b>`)); }
   }
   /** 最後一擊：只留下連數，其他的字收掉。 */
