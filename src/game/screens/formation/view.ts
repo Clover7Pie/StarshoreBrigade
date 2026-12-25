@@ -15,7 +15,7 @@ import { loadPortrait } from '../../portrait/load';
 import type { Portrait } from '../../portrait/portrait';
 import type { PortraitLayout } from '../../portrait/types';
 import { dressed } from '../../portrait/worn';
-import { loadOutfit, loadPuppet, loadSword, outfitsOf, puppets, swordIds } from '../../puppet/load';
+import { loadOutfit, loadSword, outfitsOf, swordIds } from '../../puppet/load';
 import { Puppet } from '../../puppet/puppet';
 import type { SwordArt } from '../../puppet/types';
 import { assets, assetUrl } from '../../shell/catalog';
@@ -66,7 +66,7 @@ const kept: { hero: Hero | null; tab: Tab } = { hero: null, tab: 'blade' };
 
 export async function openFormation({ nav, stage, scope, layer, device }: ScreenContext): Promise<ScreenView> {
   const campaign = openCampaign(), asked = formationRequest(), boss = asked?.boss ?? quarry(campaign.save), foe = affinity(boss);
-  const known = puppets(), forged = swordIds(), foeImage = assets.get('scenes/harbor-foe-' + boss), below = nav.path.at(-2);
+  const forged = swordIds(), foeImage = assets.get('scenes/harbor-foe-' + boss), below = nav.path.at(-2);
   let at = Math.max(0, kept.hero ? campaign.save.party.indexOf(kept.hero) : 0), tab: Tab = kept.tab, peek: string | null = null, alive = true;
 
   const el = html(`<div class="fm">
@@ -103,7 +103,7 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
   const cast = new Map<Hero, Member>();
   let tall = 1.8, wide = 0, high = 0, footed = -1;
   const swordOf = (who: Hero, save: CampaignSave = campaign.save) => { const id = gearAt(save, save.party.indexOf(who)).weapon; return forged.includes(id) ? id : 'basic'; };
-  const make = async (who: Hero, sword: string, costume: string): Promise<Body> => known.includes(who) ? loadPuppet(scope, who, { outfit: outfitFor(costume, outfitsOf(who)), sword }) : loadBody(scope, who, sword);
+  const make = (who: Hero, sword: string, costume: string): Promise<Body> => loadBody(scope, who, sword, costume);
   async function arrive(who: Hero) {
     const sword = swordOf(who), costume = campaign.save.costumes.worn[who], body = await make(who, sword, costume);
     if (!alive) return;

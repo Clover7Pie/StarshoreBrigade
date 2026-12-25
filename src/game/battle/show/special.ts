@@ -18,7 +18,7 @@ export class Special {
   private on: Cutin | null = null;
   private past = 0;
 
-  constructor(private readonly stage: Stage, private readonly scope: ResourceScope, private readonly layer: Group, private readonly setup: BattleSetup, private readonly session: BattleSession) {}
+  constructor(private readonly stage: Stage, private readonly scope: ResourceScope, private readonly layer: Group, private readonly setup: BattleSetup, private readonly session: BattleSession, private readonly costumes: readonly string[]) {}
 
   /** 正在演，戰場被蓋住。 */
   get playing() { return this.on !== null; }
@@ -31,7 +31,7 @@ export class Special {
     this.people.set(seat, null);
     const { hero, weapon } = this.setup.seats[seat]!;
     try {
-      const cutin = await loadCutin(this.scope, hero, { sword: weapon ?? 'basic', calm: this.stage.calm, title: heroes[hero].active });
+      const cutin = await loadCutin(this.scope, hero, { sword: weapon ?? 'basic', costume: this.costumes[seat]!, calm: this.stage.calm, title: heroes[hero].active });
       if (!cutin) return;
       this.layer.add(cutin.root); this.people.set(seat, cutin);
       await this.stage.prime((renderer, scene, camera) => cutin.prime(renderer, scene, camera));

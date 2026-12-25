@@ -9,6 +9,7 @@ import { bosses, elements, heroes } from '../facts';
 import type { BattleSession, Cue, Move } from '../session';
 import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
+import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
 import { Ice } from './ice';
@@ -70,16 +71,17 @@ const deaf = { opening: 0, evolve: 260, finish: 520 } as const;
 const blowing = new Set<Step['kind']>(['hit', 'pursuit', 'flames', 'counter', 'team-hit']);
 const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
 
-export async function loadCast({ stage, scope, layer, setup, session, me, news }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News }): Promise<Cast> {
+/** costumes 是每一席穿哪一套；沒給就照這台裝置的存檔。 */
+export async function loadCast({ stage, scope, layer, setup, session, me, news, costumes = setup.seats.map(({ hero }) => wornBy(hero)) }: { readonly costumes?: readonly string[]; readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News }): Promise<Cast> {
   const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
-  const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
+  const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }, seat) => {
     const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
-    const [body, { art }] = await Promise.all([loadBody(scope, hero, weapon), loadSword(scope, weapon)]);
+    const [body, { art }] = await Promise.all([loadBody(scope, hero, weapon, costumes[seat]!), loadSword(scope, weapon)]);
     return { body, art };
   })]);
   // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
   // 大招特寫也在載入畫面後面先準備好，登場時才不會頓；網路太慢就不等，之後在背景補。
-  const special = new Special(stage, scope, layer, setup, session);
+  const special = new Special(stage, scope, layer, setup, session, costumes);
   await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
   // 冰晶護盾和反擊只有雪乃有，隊伍裡沒有她就不準備。

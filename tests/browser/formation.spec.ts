@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
@@ -161,4 +163,19 @@ test('舊隊伍有重複的人：港口亮記號，進編成說明換了誰，�
   await arrived(page, 'port');
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 30_000 });
   await expect(team).toHaveAttribute('aria-label', '編成');
+});
+
+test('換了衣服，戰鬥裡的小人和大招特寫都跟著穿', async ({ page, site }) => {
+  const digest = (data: Buffer) => createHash('sha256').update(data).digest('hex');
+  // 建置會改檔名，用圖檔內容認是哪一套。
+  const art = new Map(['characters/chidori-courier', 'characters/chidori-night', 'cutins/chidori', 'cutins/chidori-night']
+    .flatMap(id => ['full', 'small'].map(size => [digest(readFileSync(`src/assets/${id}/${size}.webp`)), id] as const)));
+  const seen = new Set<string>();
+  page.on('response', response => { if (response.url().endsWith('.webp')) void response.body().then(data => { const id = art.get(digest(data)); if (id) seen.add(id); }, () => {}); });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', costumes: { owned: { chidori: ['guild', 'night'] }, worn: { chidori: 'night' } } })]);
+  // 直接開戰，不經過港口：這裡載的圖都是戰鬥要的。
+  await page.goto(`${site}&battle=crab&seed=7`);
+  await arrived(page, 'battle');
+  await expect.poll(() => [...seen].sort(), { timeout: 30_000 }).toEqual(['characters/chidori-night', 'cutins/chidori-night']);
+  if (process.env.SHOT) { await page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 }); await page.screenshot({ path: process.env.SHOT }); }
 });
