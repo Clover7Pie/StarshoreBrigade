@@ -41,6 +41,17 @@ const skipStory = async (page: Page) => {
   await page.waitForTimeout(600);
   await page.locator('.story-recap').click();
 };
+/** 雪乃加入：略過召喚和自我介紹，停在最後那張卡。演出本身在 join-yukino.spec.ts。 */
+const meet = async (page: Page) => {
+  await arrived(page, 'summon');
+  await page.getByRole('button', { name: '略過' }).click();
+  await skipStory(page);
+  await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+};
+const later = async (page: Page, name = '先不帶') => {
+  await expect(page.locator('.results-card[data-armed]')).toBeVisible();
+  await page.getByRole('button', { name }).click();
+};
 
 // 一場戰鬥換四種視窗大小量。尺寸自己指定，只要在一個專案跑。
 for (const kind of ['win', 'record', 'forge', 'lose']) test(`${kind} 在四種尺寸都放得下`, async ({ page, site, isMobile }) => {
@@ -49,6 +60,8 @@ for (const kind of ['win', 'record', 'forge', 'lose']) test(`${kind} 在四種�
   await show(page, site, kind);
   for (const [width, height] of [[844, 390], [1280, 720], [568, 320], [1024, 768]] as const) {
     await page.setViewportSize({ width, height });
+    // 介面跟著 resize 事件換比例，畫面忙的時候會晚一點
+    await expect.poll(() => page.evaluate(() => Math.abs(Number(document.documentElement.style.getPropertyValue('--u')) - Math.max(1, Math.min(innerWidth / 844, innerHeight / 390))))).toBeLessThan(.001);
     // 戰鬥自己給螢幕閱讀器的那一行本來就藏在畫面外
     await expectTidy(page, { ignore: '.battle .sr' });
     // 右邊那一欄的東西不能擠出畫面，也不能互相壓到
@@ -121,7 +134,8 @@ test('首次打贏回港口：戰後對話、夥伴加入、解鎖依序', async
   await show(page, site, 'win');
   await button(page, '回港口').click();
   await skipStory(page);
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   await arrived(page, 'port');
   expect(await path(page)).toEqual(['title', 'port']);
@@ -133,7 +147,8 @@ test('去鍛造', async ({ page, site, isMobile }) => {
   await show(page, site, 'forge');
   await button(page, '去鍛造').click();
   await skipStory(page);
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page);
   await arrived(page, 'forge');
 });
 
@@ -143,7 +158,8 @@ test('再打一次開一場新的戰鬥', async ({ page, site, isMobile }) => {
   await show(page, site, 'win');
   await button(page, '再打一次').click();
   await skipStory(page);
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page);
   await ok(page, '新的討伐！');
   await arrived(page, 'battle');
   await expect(panel(page)).toHaveCount(0);
@@ -175,7 +191,7 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
 
 test('公告卡接著公告卡：沒有劇本的戰後事件在同一張面板上換', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
-  await seed(page, { pending: ['join:yukino', 'after:stone', 'unlock:forest'] });
+  await seed(page, { pending: ['join:yozuki', 'after:stone', 'unlock:forest'] });
   await enter(page, site);
   await ok(page, '夥伴加入！');
   await ok(page, '討伐紀錄');
@@ -187,6 +203,7 @@ test('公告卡接著公告卡：沒有劇本的戰後事件在同一張面板�
 test('夥伴加入卡用一句話介紹主動技', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
   await open(page, site, 'join');
+  await meet(page);
   await expect(page.locator('.results-card')).toContainText('手上每張冰牌，多守一張', { timeout: 30_000 });
   await expect(page.locator('.results-card')).not.toContainText('＋');
 });
@@ -195,7 +212,8 @@ test('沒加 &save 的檢視入口不動玩家的補播記號', async ({ page, s
   test.skip(isMobile);
   await page.addInitScript(() => localStorage.setItem('starshore.hunt.results.replay', '1'));
   await open(page, site, 'join');
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   await expect(page.locator('.results-card')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.results.replay'))).toBe('1');
@@ -222,7 +240,7 @@ test('結算上劇情沒載到：說一句話，按鈕還能按', async ({ page,
 test('公告卡接劇情沒載到：說一句話，「好！」還能按', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
   await breakStory(page);
-  await seed(page, { pending: ['join:yukino', 'after:crab'] });
+  await seed(page, { pending: ['join:yozuki', 'after:crab'] });
   await enter(page, site);
   await ok(page, '夥伴加入！');
   const card = page.locator('.results-card');
@@ -235,12 +253,18 @@ test('公告卡接劇情沒載到：說一句話，「好！」還能按', async
 test('公告卡只用鍵盤也能看完', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, site, 'join', '&save');
+  await arrived(page, 'summon');
+  await page.keyboard.press('Escape');
+  await arrived(page, 'story');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story-recap')).toBeVisible();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
   await expectTidy(page);
-  for (const title of ['夥伴加入！', '新的討伐！']) {
+  for (const [title, main] of [['夥伴加入！', '帶她出戰'], ['新的討伐！', '好！']] as const) {
     await expect(page.locator('.results-ribbon')).toHaveText(title);
     await expect(page.locator('.results-card[data-armed]')).toBeVisible();
-    await expect(page.getByRole('button', { name: '好！' })).toBeFocused();
+    await expect(page.getByRole('button', { name: main })).toBeFocused();
     await page.keyboard.press('Enter');
   }
   await expect(page.locator('.results-card')).toHaveCount(0);
@@ -267,10 +291,11 @@ test('中途關掉頁面，下次走進港口從沒播完的那一件接著播',
   await arrived(page, 'story');
   await enter();
   await skipStory(page);
-  await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+  await meet(page);
   expect((await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
   await enter();
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page, '先回港口');
   await expect(page.locator('.results-ribbon')).toHaveText('新的討伐！');
   await enter();
   await ok(page, '新的討伐！');
@@ -287,7 +312,7 @@ test('按返回離開公告卡，不會馬上又跳出來', async ({ page, site,
   test.skip(isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, site, 'join', '&save');
-  await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+  await meet(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('.results-card')).toHaveCount(0);
   await arrived(page, 'port');
@@ -304,7 +329,8 @@ test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async
   await arrived(page, 'title');
   await page.getByRole('button', { name: '開始冒險' }).click();
   await skipStory(page);
-  await ok(page, '夥伴加入！');
+  await meet(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   expect((await saved(page)).crab).toMatchObject({ wins: 1, ore: 3 });
 });

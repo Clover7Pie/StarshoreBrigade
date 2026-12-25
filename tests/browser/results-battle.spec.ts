@@ -136,6 +136,7 @@ test('倒下後點開首領的牌陣：關掉才蓋上結算，重試不會卡�
   for (let i = 0; i < 40; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(60); }
   await expect(sheet(page, 'lose')).toBeVisible();
   await page.keyboard.up('Enter');
+  await expect(page.locator('.results[data-armed]')).toBeVisible({ timeout: 20_000 });
   await page.keyboard.press('Enter');
   await expect(page.locator('.results')).toHaveCount(0);
   await canPick(page);

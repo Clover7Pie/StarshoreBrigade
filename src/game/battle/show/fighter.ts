@@ -66,6 +66,10 @@ export class Fighter {
   get head(): readonly [x: number, y: number, z: number] { return [this.x, this.lift + this.home.tall * 1.02, this.z]; }
   get chest(): readonly [x: number, y: number, z: number] { return [this.x + .1, this.lift + this.home.tall * .52, this.z]; }
 
+  /** 站在自己位子上時胸口的位置；人是不是離開了那裡。 */
+  get post(): readonly [x: number, y: number, z: number] { return [this.stage.across(this.home.across, this.home.z) + .1, this.home.tall * .52, this.home.z]; }
+  get far() { return Math.abs(this.x - this.post[0] + .1) > .5; }
+
   /** 換站位，自己跑過去。 */
   move(home: Station, perch: Perch) {
     if (home === this.home) return;

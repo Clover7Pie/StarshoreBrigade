@@ -121,7 +121,7 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     if (act === 'retry') { dispose(); options.retry(); }
     else if (act === 'back') { if (!left) { left = true; nav.back(); } }
     else if (act === 'trial') { requestTrial({ held: true }); leave(goTrial); }
-    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial') : goHome);
+    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial', options.campaign ?? openCampaign()) : goHome);
   }, { capture: true });
   host.append(el);
   el.querySelector<HTMLElement>('[autofocus]')!.focus({ preventScroll: true });

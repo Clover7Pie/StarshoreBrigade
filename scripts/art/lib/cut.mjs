@@ -70,10 +70,10 @@ export function placeParts(B, O, T, boxes = findParts(B, T)) {
   return Object.fromEntries(Object.keys(T.parts).filter((k) => !T.parts[k].unused).map((k) => [k, place(k)]));
 }
 
-/** 遠側腿另外出一層（畫在後面）；兩層在髖部重疊一段，像素和權重都一樣，所以看不出接縫。 */
-export function splitLegs(skin, T) {
-  const [MW, MH] = T.size, N = MW * MH, S = [MW, MH], [c0, f0] = hipLine.far, sp = hipLine.split, nl = Math.hypot(f0[0] - c0[0], f0[1] - c0[1]), nx = -(f0[1] - c0[1]) / nl, ny = (f0[0] - c0[0]) / nl;
-  const farSide = polyMask(S, [...sp, [1000, 1342], [1000, 600], [815 + nx * 0, 640], [700, 690]], { feather: 1 });
+/** 遠側腿另外出一層（畫在後面）。line 是這位角色的髖部分界，沒寫就用共用的；兩層在髖部重疊一段，像素和權重都一樣，所以看不出接縫。 */
+export function splitLegs(skin, T, line = hipLine) {
+  const [MW, MH] = T.size, N = MW * MH, S = [MW, MH], [c0, f0] = line.far, sp = line.split, nl = Math.hypot(f0[0] - c0[0], f0[1] - c0[1]), nx = -(f0[1] - c0[1]) / nl, ny = (f0[0] - c0[0]) / nl;
+  const farSide = polyMask(S, [...sp, [1000, 1342], [1000, 600], [f0[0], 640], [sp[0][0] + 6, 690]], { feather: 1 });
   const dF = (i) => ((i % MW) - c0[0]) * nx + (((i / MW) | 0) - c0[1]) * ny;
   return { legF: masked(skin, map(N, (i) => (dF(i) > -26 ? farSide[i] : 0))), body: masked(skin, map(N, (i) => 1 - (dF(i) > 0 ? farSide[i] : 0) * ss(0, 30, dF(i)))) };
 }
@@ -240,7 +240,9 @@ export function cutHead(C, sheet) {
   // 脖子是從同一張頭圖切的，要一起乘，不然下巴底下會有一道色差
   const toned = (im) => { if (F.tone) for (let i = 0; i < im.d.length; i++) if (i % 4 < 3) im.d[i] *= F.tone[i % 4]; return im; };
   Object.values(faces).forEach(toned);
-  for (const [k, im] of Object.entries(faces)) put('face', k, masked(im, map(b0[2] * b0[3], (i) => 1 - nOut[i])), m, 64);
+  // keep：後髮要從頭的側面露出來時，光頭那一塊不留。沒寫就整顆頭都在
+  const shown = F.keep && polyMask(fs, F.keep.map(([x, y]) => [x - b0[0], y - b0[1]]), { feather: 5 });
+  for (const [k, im] of Object.entries(faces)) put('face', k, masked(im, map(b0[2] * b0[3], (i) => (1 - nOut[i]) * (shown ? shown[i] : 1))), m, 64);
   {
     const im = toned(crop(base, ...b0)), a = alphaMask(im), n = b0[2] * b0[3];
     const v = masked(im, nIn);
@@ -249,7 +251,9 @@ export function cutHead(C, sheet) {
     for (let i = 0; i < n; i++) v.d[i * 4 + 3] = 255 * Math.max(nIn[i] * a[i], a[i] * ss(0.3, 0.7, near[i]) * ((i / b0[2] | 0) < 345 - b0[1] ? 1 : 0));
     put('neck', null, v, m, 16);
   }
-  for (const h of C.hair) put(h.slot, null, crop(base, ...h.box), toMother(h.fit, h.box[2], h.box[3]), 16);
+  // keep：前後兩片頭髮接起來會看到一圈邊時，只留這個範圍，soft 是邊緣淡出幾像素
+  const lock = (h) => { const im = crop(base, ...h.box); return h.keep ? masked(im, polyMask([im.w, im.h], h.keep.map(([x, y]) => [x - h.box[0], y - h.box[1]]), { feather: h.soft ?? 1 })) : im; };
+  for (const h of C.hair) put(h.slot, null, lock(h), toMother(h.fit, h.box[2], h.box[3]), 16);
   // 直直的一條（辮子）：鋪在同名的擺動鏈上
   for (const b of C.strips ?? []) put(b.slot, null, crop(base, ...b.box), null, 14, { strip: { top: 10, middle: b.box[2] / 2, along: b.along, across: b.across } });
   for (const [k, h] of Object.entries(C.hands)) {

@@ -90,6 +90,10 @@
 .results-line > .ic { font-size: 56px; color: var(--enamel); --cut: var(--sail); }
 .results-ok { width: 168px; height: 50px; flex: none; }
 .results-ok b { font-size: 25px; -webkit-text-stroke-width: 6px; }
+/* 新夥伴：帶她出戰，或先不帶 */
+.results-choice { display: flex; align-items: center; gap: 12px; }
+.results-choice .plate { height: 48px; }
+.results-choice .results-ok { width: 190px; }
 /* 主按鈕一出現就有鍵盤焦點：用沿著斜角的白光，不畫方框 */
 .results-main:focus-visible, .results-ok:focus-visible { outline: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 4px 0 var(--go-ink)); }
 
