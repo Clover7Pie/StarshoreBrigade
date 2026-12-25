@@ -123,5 +123,9 @@ for (const file of release.filter(name => /\.(?:js|css|html|txt)$/.test(name))) 
     '停止發布，發現測試資料或本機預覽路徑 ' + file);
   assert(!/sourceMappingURL|sourcesContent|localhost|file:\/\/|docs\/|\.scratch\/|[A-Z]:\\Users\\/i.test(read(file)), file);
 }
+// 抽卡還沒開放：公開建置裡不能有任何抽卡字樣。開放時拿掉這一段。
+for (const file of release.filter(name => /\.(?:js|css|html|webmanifest)$/.test(name))) {
+  assert(!/抽卡|卡池|保底|召喚 \d+ 次|starshore\.gacha|gacha-/.test(read(file)), '停止發布，隱藏中的抽卡外露 ' + file);
+}
 writeFileSync(resolve(dist, '.nojekyll'), '');
 console.log('PASS 公開檔案清單', release);
