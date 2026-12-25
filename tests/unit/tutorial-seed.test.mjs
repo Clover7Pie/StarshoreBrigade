@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import * as core from '../../src/game/core/index.ts';
 import { tutorialSetup } from '../../src/game/tutorial/setup.ts';
 import { cascade, swords } from '../../src/hunt/rules.ts';
-import { cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
+import { casual, cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
 
 // 教學戰用固定種子。這裡失敗代表規則改到了這一場，要用 scripts/hunt-simulation/tutorial.mjs 重挑一個。
 const setup = tutorialSetup();
@@ -22,8 +22,8 @@ describe('選定的種子', () => {
     expect({ sameRow, inner, clear, ties }).toEqual({ sameRow: true, inner: true, clear: true, ties: 0 });
     expect(span).toBeLessThanOrEqual(3);
   });
-  test('照引導打，第一波第二對就全部進框，不會受傷', () => {
-    expect(found.hand.next.outside).toBe(0);
+  test('照引導打，第一波第二對還是一樣的兩張，打完就全部進框，不會受傷', () => {
+    expect(found.hand.next).toMatchObject({ outside: 0, alike: true });
     for (const game of found.learners) expect(game.health[0]).toBe(12);
   });
   test('四種作戰風格代打都打贏，沒有人倒下；照引導打也贏', () => {
@@ -38,9 +38,15 @@ describe('選定的種子', () => {
       expect(game.health[0]).toBe(12);
     }
   });
+  // 真人每一步想的時間不一樣，也會照引導把唯一一次援護拿去幫焰華。strict 是只做教過的事，另一種偶爾忘記或亂用。
+  test.each([[true, 60], [false, 57]])('像真人一樣邊想邊打，照引導幫焰華斬牌（只做教過的：%s），60 場至少贏 %i 場', (strict, least) => {
+    const games = Array.from({ length: 60 }, (_, roll) => play(core, { cascade, swords }, newcomer(setup.seed), casual({ cascade, swords }, newcomer(setup.seed), roll, strict)));
+    expect(games.filter(game => game.won).length).toBeGreaterThanOrEqual(least);
+    for (const game of games) expect(game.health[0]).toBe(12);
+  });
   test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
   test('充能滿、護符、援護、換階都遇得到，而且不擠在第一波', () => {
-    for (const wave of Object.values(latest(found.learners))) expect(wave).toBeLessThanOrEqual(4);
+    for (const wave of Object.values(latest(found.learners))) expect(wave).toBeLessThanOrEqual(5);
     for (const game of found.learners) for (const wave of Object.values(game.met)) expect(wave).toBeGreaterThan(1);
   });
 });

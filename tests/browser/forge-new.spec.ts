@@ -171,9 +171,33 @@ test('素材不足可以直接去打那隻首領；沒解鎖的只說條件', as
   await rail(page, /赤潮劍/).click();
   await expect(page.getByRole('img', { name: '潮甲，已有 1，需要 3' })).toBeVisible();
   await page.getByRole('button', { name: '去討伐巨蟹' }).click();
+  // 沒看過的戰前對話先演，和港口的「出發討伐」一樣；打完或離開直接回工坊。
+  await arrived(page, 'story');
+  await page.getByRole('button', { name: '略過' }).click();
+  await expect(page.locator('.story-recap')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.locator('.story-recap').click();
   await arrived(page, 'battle');
   await page.evaluate(() => history.back());
   await arrived(page, 'forge');
+});
+
+test('按了去討伐、對話還在載入：先不能去打造別把，載好就演；離開後工坊照常能用', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  let free = () => {};
+  const gate = new Promise<void>(done => { free = done; });
+  await page.route('**/*.js', async route => { const response = await route.fetch(); if ((await response.text()).includes('管他的，我先上')) await gate; await route.fulfill({ response }); });
+  await enter(page, site, { crab: { seen: true, ore: 1 }, stone: rich });
+  await rail(page, /赤潮劍/).click();
+  await page.getByRole('button', { name: '去討伐巨蟹' }).click();
+  await rail(page, /玄武劍/).click({ timeout: 1500 }).catch(() => {});
+  await expect(page.locator('.forge-info h2')).toHaveText('赤潮劍');
+  free();
+  await arrived(page, 'story');
+  await page.evaluate(() => history.back());
+  await arrived(page, 'forge');
+  await rail(page, /玄武劍/).click();
+  await expect(make(page)).toBeEnabled();
 });
 
 test('只用鍵盤：選劍、打造、裝備、回港口', async ({ page, site }) => {

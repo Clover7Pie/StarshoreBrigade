@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { type BattleWindow, canPick } from './battle-hand';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, settled, stats, test } from './shell-site';
 
@@ -222,4 +223,141 @@ test('離開再進場十次，資源不會越用越多', async ({ page, site }) 
   }
   await settle();
   await expect.poll(used).toEqual(first);
+});
+
+// ── 出發前的戰前對話 ──
+const path = (page: Page) => page.evaluate(() => (window as unknown as App).starshore.nav.path);
+const stories = (page: Page) => page.evaluate(key => (JSON.parse(localStorage.getItem(key) ?? '{}') as { story?: string[] }).story ?? [], key);
+const depart = (page: Page) => page.getByRole('button', { name: '出發討伐，潮甲巨蟹' }).click();
+/** 記下走過哪些畫面，含一閃而過的。 */
+const trace = (page: Page) => page.evaluate(() => {
+  const { nav } = (window as unknown as { starshore: { nav: { path: string[]; onChange(run: () => void): void } } }).starshore, trail: string[] = Object.assign(window, { trail: [] as string[] }).trail;
+  nav.onChange(() => trail.push(nav.path.at(-1)!));
+});
+const trail = (page: Page) => page.evaluate(() => (window as unknown as { trail: string[] }).trail);
+/** 從暫停選單離開戰鬥。 */
+async function quit(page: Page) {
+  await page.mouse.click(300, 60);
+  await canPick(page);
+  await page.getByRole('button', { name: '暫停' }).click();
+  await page.getByRole('button', { name: '離開戰鬥' }).click();
+  await page.getByRole('button', { name: '離開', exact: true }).click();
+  await arrived(page, 'port');
+}
+/** 打贏這一場：首領剩一點血，全部交給電腦。 */
+async function win(page: Page) {
+  await page.evaluate(async () => { const w = window as unknown as BattleWindow; w.battle.rehearse({ boss: 12 }); await w.starshore.rebuild(); });
+  await arrived(page, 'battle');
+  await page.mouse.click(300, 60);
+  await canPick(page);
+  await page.evaluate(() => {
+    const { session } = (window as unknown as BattleWindow).battle;
+    session.command({ kind: 'delegate', seat: 0 });
+    session.on(() => queueMicrotask(() => { if (session.battle.refusal({ kind: 'keep-aid' }) === null) session.command({ kind: 'keep-aid' }); }));
+  });
+  await expect(page.locator('.results.win[data-armed]')).toBeVisible({ timeout: 90_000 });
+}
+/** 戰前對話的程式檔先卡著，放行或弄壞由呼叫的人決定。 */
+async function holdStory(page: Page) {
+  let settle = (_: 'load' | 'fail') => {};
+  const gate = new Promise<'load' | 'fail'>(done => { settle = done; });
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    if ((await response.text()).includes('牠在囤牌') && await gate === 'fail') return route.abort();
+    await route.fulfill({ response });
+  });
+  return settle;
+}
+
+test('從港口出發先演戰前對話：中途返回回到港口、下次再演；略過就開打，之後不再演', async ({ page, site }, { project }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, {});
+  await depart(page);
+  await arrived(page, 'story');
+  await expect(page.locator('.story')).toHaveAttribute('data-story', 'before-crab');
+  expect(await path(page)).toEqual(['title', 'port', 'story']);
+  await expectTidy(page);
+  if (process.env.SAMPLE_SHOTS) await page.waitForTimeout(1000);
+  if (process.env.SAMPLE_SHOTS) await page.screenshot({ path: `${process.env.SAMPLE_SHOTS}/${project.use.viewport!.width}-港口出發-戰前對話.png` });
+  await page.goBack();
+  await arrived(page, 'port');
+  await mode(page, 'idle');
+  expect(await stories(page)).toEqual([]);
+  await depart(page);
+  await arrived(page, 'story');
+  await page.getByRole('button', { name: '略過' }).click();
+  await expect(page.locator('.story-recap')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.locator('.story-recap').click();
+  await arrived(page, 'battle');
+  // 返回時不會經過對話。
+  expect(await path(page)).toEqual(['title', 'port', 'battle']);
+  expect(await stories(page)).toEqual(['before:crab']);
+  await quit(page);
+  await mode(page, 'idle');
+  expect(await path(page)).toEqual(['title', 'port']);
+  await trace(page);
+  await depart(page);
+  await arrived(page, 'battle');
+  expect(await trail(page)).toEqual(['battle']);
+  await page.goBack();
+  await arrived(page, 'port');
+});
+
+test('繼續討伐和再打一次都不演戰前對話', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // 打贏過、戰後的事都看過，只有戰前對話沒看過；這一場打到一半關掉頁面。
+  const save = { version: 26, team: 2, maxTeam: 3, scene: 'port', partners: ['chidori', 'homura', 'yukino'], story: ['after:crab', 'join:yukino'], crab: { seen: true, wins: 1 }, stone: { seen: true } };
+  await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify(save)]);
+  await page.goto(`${site}&battle=crab&seed=242&save`);
+  await arrived(page, 'battle');
+  await page.mouse.click(300, 60);
+  await canPick(page);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  await trace(page);
+  await page.getByRole('button', { name: '繼續討伐' }).click();
+  await arrived(page, 'battle');
+  await win(page);
+  await page.getByRole('button', { name: '再打一次' }).click();
+  await expect.poll(() => trail(page)).toEqual(['battle', 'port', 'battle']);
+  await arrived(page, 'battle');
+  expect(await path(page)).toEqual(['title', 'port', 'battle']);
+  expect(await stories(page)).not.toContain('before:crab');
+});
+
+test('戰前對話沒載到就直接開打，下次出發再演', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const settle = await holdStory(page);
+  await enter(page, site, {});
+  await depart(page);
+  await mode(page, 'out');
+  settle('fail');
+  await arrived(page, 'battle');
+  expect(await path(page)).toEqual(['title', 'port', 'battle']);
+  expect(await stories(page)).toEqual([]);
+});
+
+test('戰前對話還在載入時離開：不會蓋上來，回到港口也不會突然開演', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const settle = await holdStory(page);
+  await enter(page, site, {});
+  await depart(page);
+  await mode(page, 'out');
+  await page.goBack();
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  await mode(page, 'idle');
+  settle('load');
+  await page.waitForTimeout(1200);
+  expect(await path(page)).toEqual(['title', 'port']);
+  await mode(page, 'idle');
+  await depart(page);
+  await arrived(page, 'story');
 });

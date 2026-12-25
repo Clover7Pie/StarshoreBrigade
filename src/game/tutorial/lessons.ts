@@ -33,7 +33,7 @@ export const lines: Readonly<Record<Beat, Line>> = {
   pick: { who: 'homura', mood: 'happy', say: '點這兩張一樣的！', spare: '一樣的兩張，點下去！', gesture: 'pair', hold: true, dim: true },
   count: { who: 'homura', mood: 'normal', say: '數字大的，砍下去！', spare: '數字越大，打越痛！', gesture: 'tap', hold: true, dim: true },
   chain: { who: 'chidori', mood: 'surprised', say: '靠在一起又消了！', spare: '還在消！停不下來！', gesture: 'none', hold: false, dim: false },
-  guard: { who: 'homura', mood: 'normal', say: '消到全進框，就不痛！', spare: '框外的牌會打到妳！', gesture: 'point', hold: true, dim: true },
+  guard: { who: 'homura', mood: 'normal', say: '消到全進框，就不痛！', spare: '框外的牌會打到妳！', gesture: 'pair', hold: true, dim: true },
   charge: { who: 'chidori', mood: 'happy', say: '滿了滿了！快按！', spare: '閃電滿了，讓我斬！', gesture: 'tap', hold: true, dim: true },
   ward: { who: 'homura', mood: 'normal', say: '用護符，這下擋得住！', spare: '護符拿出來，擋住！', gesture: 'tap', hold: true, dim: true },
   aid: { who: 'homura', mood: 'surprised', say: '快點我！幫我斬一張！', spare: '擋不住啦，快來幫我！', gesture: 'tap', hold: true, dim: true },

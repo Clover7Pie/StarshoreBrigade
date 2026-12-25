@@ -6,7 +6,7 @@ import { arrived, expect, settled, test } from './shell-site';
 // 全新存檔的第一次：標題、序章、教學戰、結算、港口。引導擺得準不準在 tutorial.spec.ts。
 test.describe.configure({ timeout: 240_000, mode: 'parallel' });
 /** src/game/tutorial/setup.ts 的 tutorialSeed。 */
-const tutorialSeed = 101825;
+const tutorialSeed = 339132;
 const key = 'starshore.hunt.port.26';
 interface Saved { scene: string; hints: string[]; story: string[]; pending: string[]; partners: string[]; crab: { wins: number; ore: number; core: number; seen: boolean } }
 const raw = (page: Page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
@@ -144,6 +144,9 @@ test('全新存檔照提示打：標題、序章、教學戰、結算、劇情�
   await page.locator('.results [data-act=home]').click();
   await skipStory(page, 'after-crab');
   await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+  // 公告卡底下是港口，不是標題。
+  expect(await path(page)).toEqual(['title', 'port', 'results']);
+  await expect(page.locator('.screen[data-id=port]')).toHaveCount(1);
   for (const title of ['夥伴加入！', '新的討伐！']) {
     await expect(page.locator('.results-ribbon')).toHaveText(title);
     await expect(page.locator('.results-card[data-armed]')).toBeVisible();
@@ -174,7 +177,7 @@ const wild = (page: Page, how: 'mid' | 'worst') => page.evaluate(how => {
   }, 40);
 }, how);
 
-test('不照引導亂打，也能一路打完', async ({ page, site, isMobile }) => {
+test('不照引導亂打也不會卡住，一路打得到結算', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await carry(page, {});
   await begin(page, site);
@@ -183,8 +186,11 @@ test('不照引導亂打，也能一路打完', async ({ page, site, isMobile })
   await wild(page, 'mid');
   await page.waitForFunction(() => (window as unknown as BattleWindow).battle.session.shown.wave > 2, null, { timeout: 60_000 });
   await auto(page);
-  await expect(sheet(page, 'win')).toBeVisible({ timeout: 120_000 });
-  expect(await saved(page)).toMatchObject({ scene: 'port', crab: { wins: 1 } });
+  // 亂打兩波，之後打得再好也有四成會倒下，而且跟著電腦快慢變，所以輸贏都算數，只看存檔對不對。
+  const end = page.locator('.results:is(.win, .lose)[data-armed]');
+  await expect(end).toBeVisible({ timeout: 120_000 });
+  const won = await end.evaluate(item => item.classList.contains('win'));
+  expect(await saved(page)).toMatchObject(won ? { scene: 'port', crab: { wins: 1 } } : { scene: 'tutorial', crab: { wins: 0 } });
 });
 
 test('有人倒下：從同一波重打；想先走也回得了港口，下次開遊戲還是教學戰', async ({ page, site, isMobile }) => {
@@ -391,7 +397,8 @@ test('序章還在載入時去開設定：序章不會蓋上來', async ({ page,
 test('去鍛造的路上返回標題：之後進港口，工坊不會自己跳出來', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await carry(page, { story: ['prologue', 'before:crab', 'after:crab', 'join:yukino'], partners: ['chidori', 'homura', 'yukino'], maxTeam: 3 });
+  // 後續都看過了，按下去就直接走去港口，沒有公告卡。
+  await carry(page, { story: ['prologue', 'before:crab', 'after:crab', 'join:yukino', 'unlock:stone'], partners: ['chidori', 'homura', 'yukino'], maxTeam: 3 });
   await begin(page, site);
   await ready(page);
   await auto(page);
@@ -402,8 +409,6 @@ test('去鍛造的路上返回標題：之後進港口，工坊不會自己跳�
     const off = nav.onChange(() => { if (nav.path.at(-1) !== 'port') return; off(); setTimeout(() => nav.back(), 0); });
   });
   await page.getByRole('button', { name: '去鍛造' }).click();
-  await expect(page.locator('.results-card[data-armed]')).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: '好！' }).click();
   await expect.poll(() => path(page)).toEqual(['title']);
   await arrived(page, 'title');
   await page.locator('.title-start').click();

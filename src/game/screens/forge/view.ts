@@ -3,17 +3,18 @@ import { type Hero, heroes } from '../../../hunt/heroes';
 import { type BossId, bosses } from '../../../hunt/roster';
 import { recipe, swords, type Weapon } from '../../../hunt/rules';
 import { audio } from '../../audio';
-import { requestBattle } from '../../battle/request';
 import { openCampaign } from '../../campaign/store';
 import { homeButton } from '../../port/home';
 import { loadPuppet, loadSword, outfitsOf, puppets, swordIds } from '../../puppet/load';
 import type { Puppet } from '../../puppet/puppet';
 import { outfitFor } from '../../port/people';
 import { assets, assetUrl } from '../../shell/catalog';
+import { settings } from '../../shell/settings';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { showcase, smith } from '../../stage/sets/forge/layout';
 import type { Standee } from '../../stage/standee';
 import type { SwordArt } from '../../puppet/types';
+import { openHunt } from '../../story/before';
 import { html, icon } from '../../ui/dom';
 import { craft, equip, firstPick, forgeSwords, huntFor, sample, skillOf, stateOf, stateText, type SwordState, unlockText, weaponOf } from './data';
 import { faceSheet, faceStyle } from './face';
@@ -222,8 +223,9 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
     const make = info.querySelector<HTMLButtonElement>('.forge-make'), hunt = info.querySelector<HTMLButtonElement>('.forge-hunt');
     if (make) make.onclick = () => start(id);
     if (hunt) hunt.onclick = () => {
-      requestBattle({ setup: huntFor(campaign.save, id as BossId, Math.floor(Math.random() * 2 ** 31)) });
-      nav.open('battle');
+      // 對話還在載入時先鎖住，不然可以去打造別把，打到一半被對話蓋掉。
+      main.inert = true;
+      void openHunt(nav, { setup: { ...huntFor(campaign.save, id as BossId, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } }, campaign).finally(() => { main.inert = phase !== 'idle'; });
     };
     for (const button of info.querySelectorAll<HTMLButtonElement>('[data-hero]')) button.onclick = () => wear(button.dataset.hero as Hero, id);
   }
@@ -328,7 +330,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
       <p class="forge-done ol">打造完成！</p>
       <div class="forge-prize"><img src="${blade(id, 'large')}" alt="${nameOf(id)}" draggable="false"></div>
       <h2 class="forge-name ol">${nameOf(id)}</h2>
-      <p class="forge-art note">劍技「${skill.art}」　${skill.line.replace('每波第一對：', '')}</p>
+      <p class="forge-art note">劍技「${skill.art}」　${skill.line}</p>
       <div class="forge-give"><p class="ol">裝備給</p>${crew(id)}<button class="plate forge-keep"><span class="plate-row">先收著</span></button></div>`;
     rays(result.querySelector<HTMLCanvasElement>('.forge-rays')!, swordArt(id).light[1]);
     const keep = result.querySelector<HTMLButtonElement>('.forge-keep')!;

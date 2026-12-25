@@ -1,5 +1,5 @@
 import { html } from '../ui/dom';
-import { type Box, grow, handArea, join, type Keep, merge, placeBubble, type Point, pose, reach, type Reach, tipOn } from './aim';
+import { type Box, grow, handArea, join, type Keep, merge, placeBubble, type Point, pose, reach, type Reach } from './aim';
 import { fingerArt, fingerTip } from './finger';
 import './guide.css';
 import { headArt } from './head';
@@ -11,14 +11,14 @@ export interface Cue {
   readonly line: Line;
   /** 手指要指的。gesture 是 pair 時有兩個。找不到就先不顯示手指。 */
   targets(): readonly Found[];
+  /** 一起框起來，但手指不指的。 */
+  also?(): readonly Found[];
   /** 除了目標，還要保持明亮的。 */
   clear?(): readonly Found[];
   /** 不能蓋到的，以及多不能蓋。 */
   keep?(): readonly (readonly [Found, number])[];
   /** 框比目標大多少。旁邊很擠的用小一點。 */
   readonly margin?: number;
-  /** 手固定從哪一邊伸過來，單位向量。沒有就自己挑最不擋的。 */
-  from?(): Point | null;
   /** 指尖按在多靠邊，0 是正中央、1 是邊上。目標裡都是字的靠邊按。 */
   readonly depth?: number;
   /** 這一帶別放對話，比例相對於整個畫面。 */
@@ -107,7 +107,7 @@ export class Guide {
     const room = { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight }, { gesture, dim } = cue.line;
     // 圓章的名字掛在下緣外面，一起框進來才不會被切到。
     const targets = cue.targets().flatMap(found => { const box = measure(found), name = measure(found?.querySelector(':scope > .name')); return box ? [name ? join(box, name) : box] : []; });
-    this.drawShade(room, targets, dim ? boxes(cue.clear?.()) : null);
+    this.drawShade(room, [...targets, ...boxes(cue.also?.())], dim ? boxes(cue.clear?.()) : null);
     const keeps = (cue.keep?.() ?? []).flatMap(([found, weight]) => { const box = measure(found); return box ? [{ ...box, weight }] : []; });
     // 轉大小、牌重排時，牌會一張一張滑到位。還在動就一直重挑，全部停下來才算數，不會留著半路上選的方向。
     const scene = [room, ...targets, ...keeps];
@@ -132,7 +132,7 @@ export class Guide {
     const { gesture } = this.cue!.line, spots = gesture === 'pair' ? targets.slice(0, 2) : targets.slice(0, 1);
     // 兩張牌用同一個方向伸手，選兩邊加起來最不擋的。
     const avoid = [...keeps, ...targets.map(box => ({ ...box, weight: 1.2 }))];
-    const fixed = this.cue!.from?.(), first = fixed ? { side: fixed, tip: tipOn(spots[0]!, fixed, gesture, this.cue!.depth), cost: 0 } : reach(spots[0]!, gesture, room, avoid, this.side, this.cue!.depth), second = spots[1] && reach(spots[1], gesture, room, avoid, first.side, this.cue!.depth);
+    const first = reach(spots[0]!, gesture, room, avoid, this.side, this.cue!.depth), second = spots[1] && reach(spots[1], gesture, room, avoid, first.side, this.cue!.depth);
     this.side = first.side;
     const { press, at, alpha } = pose(gesture, this.clock, calm), from = first.tip, to = second?.tip ?? from, { side } = first;
     // 換牌時手抬起來、走一點弧線，看得出是移過去再點，不是拖著牌。

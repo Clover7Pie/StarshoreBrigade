@@ -81,14 +81,16 @@ export class PairBook {
     return found;
   }
 
-  /** 全部算完後的一組好配對：連數最高，同樣連數選剩下最少的。還沒算完是 undefined，沒有可配的是 null。 */
-  best(): readonly [number, number] | null | undefined {
+  /** 全部算完後的一組好配對：連數最高，同樣連數選剩下最少的。還沒算完是 undefined，沒有可配的是 null。alike 只看同一種牌的。 */
+  best(alike = false): readonly [number, number] | null | undefined {
     this.sync();
-    let top: readonly [number, number] | null = null, score = -1;
+    const { hand } = this.session.battle.state().rows[this.seat]!;
+    let top: readonly [number, number] | null = null, score = -Infinity;
     for (let a = 0; a < this.legal.length; a++) for (const b of this.legal[a]!) {
       if (b < a) continue;
       const found = this.fresh.get(key(a, b));
       if (!found) return undefined;
+      if (alike && hand[a]!.color !== hand[b]!.color) continue;
       const value = (found.defeats ? 1e4 : 0) + found.chain * 100 - found.outside;
       if (value > score) { score = value; top = [a, b]; }
     }

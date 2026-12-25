@@ -36,6 +36,8 @@ export type Deed =
 
 /** 連消那一句至少留多久才讀得完（毫秒）。 */
 const readTime = 1800;
+/** 出現多久之後才點得掉（毫秒）。 */
+const tapAfter = 500;
 /** 只是提醒、不必做事的，最多留多久。援護和戰鬥畫面給玩家決定的時間一樣長。 */
 const glance = 4500, askTime = 8000;
 /** 護符多守的張數。超過這個數，用了也擋不住，就不教。 */
@@ -104,6 +106,9 @@ export class Tutor {
     }
     this.tried.clear();
   }
+
+  /** 點了畫面。只要看一眼的那句，看到了就能點掉；剛跳出來的不算，那一下是在點別的。 */
+  tap() { if (this.now === 'evolve' && this.age >= tapAfter) this.learn('evolve'); }
 
   /** 過了 gap 毫秒之後該顯示哪一句。null 是什麼都不顯示。 */
   look(sight: Sight, gap = 0): Beat | null {

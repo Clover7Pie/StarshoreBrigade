@@ -157,6 +157,20 @@ describe('換手與搶先操作', () => {
     expect(saved).toEqual([]);
     expect(it.look(open, 16)).toBe('evolve');
   });
+  test('換階那句看到了就能點掉；剛跳出來那一下不算，別句點了也不會跳過', () => {
+    const { it, saved } = tutor(...basics);
+    it.note({ kind: 'evolve' });
+    expect(it.look(open)).toBe('evolve');
+    it.tap();
+    expect(it.look(open, 600)).toBe('evolve');
+    it.tap();
+    expect(it.look(open, 16)).toBeNull();
+    expect(saved).toEqual(['evolve']);
+    const first = tutor();
+    expect(first.it.look(open)).toBe('pick');
+    first.it.look(open, 600); first.it.tap();
+    expect(first.it.look(open, 16)).toBe('pick');
+  });
 });
 
 describe('存檔、略過與重看', () => {

@@ -1,20 +1,27 @@
 import type { Page } from '@playwright/test';
 import { type Beat, lines } from '../../src/game/tutorial/lessons';
+import type { BattleWindow } from './battle-hand';
 import { boxOf, distance, expect, layout, lesson, overlaps, press, test, type TutorialWindow } from './tutorial-site';
 
 test.describe.configure({ timeout: 90_000 });
 
 /** 每一則指的東西。pick 指開場最好的那一對的第一張。 */
 const targets: Partial<Record<Beat, string>> = {
-  pick: '.hand:not(.rescue) .hc >> nth=5', count: '.hand:not(.rescue) .hc >> nth=7', guard: '.rail .guard', charge: '.acts .skill', ward: '.acts .ward',
+  pick: '.hand:not(.rescue) .hc >> nth=5', count: '.hand:not(.rescue) .hc >> nth=6', charge: '.acts .skill', ward: '.acts .ward',
   aid: '.mate-card.need', 'aid-other': '.mate-card.need', 'aid-me': '.acts .aid-slot', 'aid-cut': '.rescue .hc.best', evolve: '.foe-next',
 };
+
+/** 守住那一課指現在最好的一對：指著盾牌的話，照著點什麼都不會發生。 */
+const bestCard = (page: Page) => page.evaluate(() => {
+  const { coach } = window as unknown as { coach: { sight: { best: number[] } } }, [first] = coach.sight.best!;
+  return `.hand:not(.rescue) .hc[data-id="${first}"]`;
+});
 
 async function clear(page: Page, beat: Beat) {
   const { tip, say, face, skip, hand, links, cards, guard, buttons, screen } = await layout(page), { gesture } = lines[beat];
   if (gesture === 'none') expect(tip).toBeNull();
   else {
-    const away = distance(tip!, await boxOf(page, targets[beat]!));
+    const away = distance(tip!, await boxOf(page, targets[beat] ?? await bestCard(page)));
     if (gesture === 'point') { expect(away).toBeGreaterThan(0); expect(away).toBeLessThan(16); } else expect(away).toBe(0);
   }
   for (const part of [say, face, ...skip ? [skip] : []]) expect(overlaps(part, screen)).toBeCloseTo(part.w * part.h, 0);
@@ -66,9 +73,51 @@ test('引導不擋操作：照手指點，一路教到守住；點別的牌也�
   await expect(said).toHaveText(lines.chain.say, { timeout: 15_000 });
   await expect(page.locator('.coach-skip')).toBeHidden();
   await expect(said).toHaveText(lines.guard.say, { timeout: 15_000 });
+  // 這一課照手指點，也真的選得到牌。
+  await expect.poll(picked).toBeNull();
+  await point();
+  await expect.poll(picked).not.toBeNull();
   await tap(await middle('.coach-skip'));
   await expect(page.locator('.coach')).toBeHidden();
   expect(await page.evaluate(() => { const w = window as unknown as TutorialWindow; return [w.coach.tutor.finished, w.battle.session.holding('lesson')]; })).toEqual([true, false]);
+});
+
+test('幫隊友斬牌：選起來之後手指還在同一張，照著點兩下就斬掉最好的那張', async ({ page, base, hasTouch }) => {
+  await lesson(page, base, 'aid-cut');
+  const said = page.locator('.coach-say .note'), best = page.locator('.rescue .hc.best');
+  await expect(said).toHaveText(lines['aid-cut'].say);
+  await expect(best.first()).toBeVisible();
+  await press(page);
+  const ids = await best.evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id));
+  // 指尖落在哪張牌上。
+  const pointed = () => page.evaluate(() => {
+    const { left, top } = document.querySelector('.coach-finger')!.getBoundingClientRect();
+    const under = [...document.querySelectorAll<HTMLElement>('.rescue .hc')].find(card => { const box = card.getBoundingClientRect(); return left >= box.left && left <= box.right && top >= box.top && top <= box.bottom; });
+    return { x: left, y: top, id: under?.dataset.id };
+  });
+  const tap = async ({ x, y }: { x: number; y: number }) => hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  // 檢視頁是快轉過來的，開場演出還沒收：先點一下空地跳過。
+  await tap({ x: 420, y: 130 });
+  await expect(page.locator('.battle')).not.toHaveClass(/deaf|bare/);
+  await expect.poll(async () => (await pointed()).id).toBe(ids[0]);
+  const first = await pointed();
+  await tap(first);
+  await expect(page.locator('.rescue .hc.pick')).toHaveAttribute('data-id', first.id!);
+  await page.waitForTimeout(700);
+  const second = await pointed();
+  expect(second.id).toBe(first.id);
+  await tap(second);
+  await expect(page.locator('.rescue')).toBeHidden();
+});
+
+test('「牠換招了」照手指點招式牌就收掉，不必乾等', async ({ page, base, hasTouch }) => {
+  await lesson(page, base, 'evolve');
+  const said = page.locator('.coach-say .note').filter({ hasText: lines.evolve.say });
+  await expect(said).toBeVisible();
+  await page.waitForTimeout(600);
+  const { x, y, w, h } = await boxOf(page, '.foe-next'), at = [x + w / 2, y + h / 2] as const;
+  await (hasTouch ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+  await expect(said).toBeHidden({ timeout: 1500 });
 });
 
 test('電腦隊友自己援護不算學會，親手幫才算', async ({ page, base }, { project }) => {
