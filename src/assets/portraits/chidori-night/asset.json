@@ -1,0 +1,30 @@
+{
+  "id": "portraits/chidori-night",
+  "use": "千鳥（夜間信使服）的大立繪：半身、六種表情和眨眼",
+  "scene": "story",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1876,
+      "height": 1540
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1312,
+      "height": 1076
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖的定稿，用 art/story/portraits.mjs 去背、合成表情、拼成一張後壓縮",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

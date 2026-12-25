@@ -35,6 +35,12 @@ node art/characters/chidori/cutin/make.mjs swords crab    # 一把劍；不寫�
 
 `grip`：`at` 握點，`angle` 劍的角度，`persp` 透視強度；`toGuard`、`toPommel`、`guardT`、`pommelT`、`tipT` 是沿劍軸量的長度（到護手、到柄頭、護手多長、柄頭多長、到劍尖），`gripWidth` 握柄粗細，`bend` 握柄往下彎多少。量原圖的劍尖、護手、握柄三處位置，加上靠近和遠離鏡頭兩處寬度，就能算出來。
 
+## 加另一套衣服
+
+1. 拿原本那套**已去劍的底圖**改圖，只換衣服，頭、手、姿勢不動。一張就夠：握點、手指、閉眼都沿用原本的。
+2. 複製 `cutin.json` 成 `<衣服>.json`，只改 `name` 和 `base`，跑 `make.mjs <角色>-<衣服>`。手或臉有移動時才要改座標。
+3. 會飄的布不同時，在 `people/<角色>.ts` 的 `outfits` 寫這一套的 `wisps`。
+
 ## 加一把劍
 
 平面圖畫成正常長度、水平、柄頭在左，一張放兩到三把。寫 `art/swords/<代號>/cutin.json`，再跑 `make.mjs swords <代號>`。

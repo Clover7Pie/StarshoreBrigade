@@ -1,0 +1,29 @@
+/* 五組編成並排，一眼看完。 */
+.presets-back .sheet { width: min(800px, 100% - var(--sl) - var(--sr)); padding: 36px 26px 14px 30px; }
+.presets { display: flex; flex-direction: column; gap: 6px; }
+.presets-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.presets-slot { display: flex; flex-direction: column; gap: 6px; padding: 7px 6px 8px; border: 2px solid #c9b183; background: #fffdf4; }
+.presets-slot.using { border-color: var(--safe-lo); background: #e6fbf2; box-shadow: 0 0 0 2px var(--safe); }
+.presets-slot.empty { border-style: dashed; background: #fff6; }
+.presets-slot input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 4px; border: 0; border-bottom: 2px solid #c9b183; border-radius: 0; background: none; color: var(--ink); font: 900 16px/1 var(--font); text-align: center; -webkit-user-select: text; user-select: text; }
+.presets-slot input:focus { outline: 3px solid var(--enamel); outline-offset: -1px; background: #fff; }
+.presets-blank { height: 46px; display: grid; place-items: center; font-size: 16px; color: #7a6a4a; }
+.presets-crew { flex: 1; min-height: 100px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px; color: #7a6a4a; font-weight: 900; }
+.presets-crew i { position: relative; width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--brass); background-color: #5a6290; background-repeat: no-repeat; }
+.presets-crew img { position: absolute; right: -7px; bottom: -6px; width: 25px; height: 25px; filter: drop-shadow(0 0 1px var(--ink)); }
+.presets-slot button.plate { width: 100%; font-size: 15px; font-weight: 900; --slant: 8px; }
+.presets-slot button.plate:disabled { opacity: .5; cursor: default; }
+.presets-slot .sure::after { background: linear-gradient(175deg, var(--hurt), var(--hurt-lo)); }
+.presets-said { min-height: 20px; line-height: 20px; font-size: 14px; font-weight: 900; text-align: center; color: var(--safe-lo); }
+@media (max-width: 720px) {
+  .presets-back .sheet { padding-inline: 20px 16px; }
+  .presets-row { gap: 4px; }
+  .presets-slot { padding-inline: 3px; }
+  .presets-crew i { width: 40px; height: 40px; }
+  .presets-crew img { width: 21px; height: 21px; right: -4px; }
+}
+@media (max-height: 350px) {
+  .presets-back .sheet { padding-top: 32px; }
+  .presets-crew { min-height: 46px; gap: 1px; }
+  .presets-crew i { width: 32px; height: 32px; }
+}
