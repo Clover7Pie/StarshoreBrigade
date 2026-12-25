@@ -5,7 +5,7 @@
 .crewmates .mate-card { width: 148px; text-align: left; --mid: calc(19px + (var(--mh, 57px) - 19px) / 2); }
 .crewmates .mate-card .pic { background: linear-gradient(100deg, var(--tint) 20%, color-mix(in srgb, var(--tint) 35%, var(--ink)) 34%, var(--ink)); }
 .crewmates .mate-card .pic::after { inset: 0 0 auto; height: 18px; }
-.crewmates .mate-card .face-art { left: 5px; top: 17px; width: 40px; height: calc(var(--mh, 57px) - 21px); }
+.crewmates .mate-card .face-art { left: 5px; top: 17px; width: 40px; height: calc(var(--mh, 57px) - 21px); object-position: 50% 46%; }
 .crewmates .blade { position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
 .crewmates .dot { position: absolute; left: 11px; top: 4px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 1.500px solid #fff; }
 .crewmates .mate-card .who { left: 28px; right: 6px; top: 0; font-size: 14px; line-height: 20px; letter-spacing: 0; -webkit-text-stroke-width: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
