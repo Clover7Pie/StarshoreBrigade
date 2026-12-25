@@ -1,26 +1,13 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
+import { enter as enterRoom, openRoom, turnTo } from './online-lobby';
 
 const lines = (page: Page) => page.getByRole('log', { name: '聊天室訊息' }).getByRole('listitem');
 const box = (page: Page) => page.getByRole('textbox', { name: '聊天訊息' });
-const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 
-async function create(page: Page, name: string, color = '紅') {
-  await page.goto('/room.html');
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  // 起始顏色是隨機的，固定下來才不會剛好撞到測試要選的顏色。
-  await page.getByRole('group', { name: '顏色' }).getByRole('button', { name: color, exact: true }).click();
-  await page.getByRole('textbox', { name: '房名' }).fill('閒聊房');
-  await page.getByRole('button', { name: '建立房間' }).click();
-  await expect(page.getByRole('heading', { name: '閒聊房' })).toBeVisible();
-}
-async function enter(page: Page, name: string) {
-  await page.goto('/room.html');
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  await page.getByRole('button', { name: '重整大廳' }).click();
-  await rooms(page).getByRole('button', { name: '加入' }).click();
-  await expect(page.getByRole('heading', { name: '閒聊房' })).toBeVisible();
-}
+// 起始顏色是隨機的，固定下來才不會剛好撞到測試要選的顏色。
+const create = (page: Page, name: string, color = '紅') => openRoom(page, name, { room: '閒聊房', tint: color });
+const enter = (page: Page, name: string) => enterRoom(page, name, '閒聊房');
 async function say(page: Page, text: string) {
   await box(page).fill(text);
   await box(page).press('Enter');
@@ -30,6 +17,7 @@ test('一位成員送出訊息，其他人立即看到名字與顏色', async ({
   const host = await player(), guest = await player();
   await create(host, '小熊');
   await enter(guest, '小狐');
+  await turnTo(guest, '名牌');
   await guest.getByRole('group', { name: '顏色' }).getByRole('button', { name: '金藍', exact: true }).click();
   await say(guest, '大家好');
   await expect(lines(host)).toHaveText(['小狐大家好']);
@@ -72,6 +60,7 @@ test('發話者改名後舊訊息的名字更新；後加入的人看得到保�
   await enter(guest, '小狐');
   await say(guest, '第一句');
   await say(host, '房主說話');
+  await turnTo(guest, '名牌');
   await guest.getByRole('textbox', { name: '玩家 ID' }).fill('大狐');
   await expect(lines(host)).toHaveText(['大狐第一句', '小熊房主說話']);
   await enter(late, '小鹿');

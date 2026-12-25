@@ -69,7 +69,7 @@ export class Crewmates {
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
       part('doing').textContent = what;
       const { what: kit } = this.about(seat, what);
-      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`, what].filter(Boolean).join('，');
+      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`].join('，');
     }
   }
 }

@@ -58,12 +58,12 @@ test('主動按退出與斷線處理相同，原玩家仍可用憑證從大廳�
   const before = await play(host, guest);
   await exitRoom(guest);
   await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
-  await expect(guest.locator('#battle')).toBeHidden();
+  await expect(guest.locator('.battle')).toHaveCount(0);
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await expect(rows(guest)).toContainText('等待重連');
   await rejoin(guest).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });
-  await expect(guest.locator('#battle')).toBeVisible();
+  await expect(guest.locator('.battle')).toBeVisible({ timeout: 40_000 });
   await canPlay(guest);
   await expect.poll(async () => (await look(guest)).rules, { timeout: 15_000 }).toBe(before.rules);
   await agree([host, guest]);

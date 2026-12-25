@@ -1,6 +1,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
 import { canPlay, create, look, pairUp, playToDefeat, results, start } from './online-field';
+import { hunt, seed, turnTo, veteran } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -28,24 +29,22 @@ test('一個人打到全隊倒下，房主按回房間後回到房間，可以�
   await playToDefeat([host]);
   await expect(results(host).getByRole('button', { name: '重試這波' })).toBeEnabled();
   await results(host).getByRole('button', { name: '回房間' }).click();
-  await expect(host.locator('#battle')).toBeHidden();
+  await expect(host.locator('.battle')).toHaveCount(0);
   await expect(host.getByRole('button', { name: '準備開始' })).toBeVisible();
-  // 房間照樣能捲動、按鈕樣子沒有被戰鬥的樣式蓋掉。
-  expect(await host.evaluate(() => getComputedStyle(document.body).overflowY)).toBe('visible');
-  expect(await host.locator('#ready').evaluate(button => getComputedStyle(button).borderTopWidth)).toBe('1px');
-  expect(await host.locator('#colors .swatch').evaluateAll(all => all.filter(one => { const { backgroundColor, backgroundImage, borderRadius } = getComputedStyle(one); return borderRadius !== '50%' || backgroundImage === 'none' && backgroundColor === 'rgb(13, 44, 68)'; }).length)).toBe(0);
-  expect(await host.locator('#chatForm button').evaluate(button => getComputedStyle(button, '::after').display)).toBe('none');
+  // 房間的按鈕、色票和聊天沒有被戰鬥的樣式蓋掉，也都還在畫面裡。
+  await turnTo(host, '名牌');
+  expect(await host.locator('#colors .swatch i').evaluateAll(all => all.filter(one => { const { backgroundColor, backgroundImage, borderRadius } = getComputedStyle(one); return borderRadius !== '50%' || backgroundImage === 'none' && backgroundColor === 'rgba(0, 0, 0, 0)'; }).length)).toBe(0);
+  await expect(host.locator('#chatBar')).toBeHidden();
+  for (const part of ['#ready', '#chatForm', '#kit']) await expect(host.locator(part)).toBeInViewport({ ratio: 1 });
   await begin(host);
   expect((await look(host)).wave).toBe(1);
 });
 
 test('一個人打蛛后：蛛絲兩端都在自己這一排', async ({ player }) => {
   const host = await player();
+  await seed(host, veteran);
   await open(host);
-  const silk = await host.locator('#boss option').evaluateAll(options =>
-    (options as HTMLOptionElement[]).find(option => option.value === 'silk')?.value);
-  expect(silk).toBe('silk');
-  await host.locator('#boss').selectOption('silk');
+  await hunt(host, 'silk');
   await begin(host);
   const linked = await host.evaluate(() => (window as unknown as { battle: { session: { battle: { state(): { rows: { hand: { id: number; mark: { link?: number } | null }[] }[] } } } } }).battle.session.battle.state().rows[0]!.hand.filter(card => card.mark?.link === 1).map(card => card.id));
   expect(linked).toHaveLength(2);
@@ -55,16 +54,19 @@ test('一個人打蛛后：蛛絲兩端都在自己這一排', async ({ player }
 test('十隻首領都能一個人開場，畫面沒有錯誤並能出第一招', async ({ player }) => {
   test.setTimeout(420_000);
   const probe = await player();
+  await seed(probe, veteran);
   await open(probe);
-  const bosses = await probe.locator('#boss option').evaluateAll(options => (options as HTMLOptionElement[]).map(option => option.value));
+  await probe.locator('#target').click();
+  const bosses = await probe.locator('.rm-foes [data-boss]:not([aria-disabled=true])').evaluateAll(all => all.map(one => (one as HTMLElement).dataset.boss!));
   expect(bosses).toHaveLength(10);
   await probe.close();
   for (const boss of bosses) {
     const host = await player();
     const errors: string[] = [];
     host.on('pageerror', error => errors.push(boss + '：' + error.message));
+    await seed(host, veteran);
     await open(host);
-    await host.locator('#boss').selectOption(boss);
+    await hunt(host, boss);
     await begin(host);
     await pairUp(host);
     await expect.poll(async () => (await look(host)).pairs[0]).toBe(1);

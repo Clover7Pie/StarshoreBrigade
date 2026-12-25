@@ -68,7 +68,9 @@ export class Club {
   private transfer: Transfer | undefined;
   /** 畫面上的戰場。轉移房主時先停在原地，等新的一場接上。 */
   private shown: Arena | undefined;
-  private wave: string | undefined;
+  /** 最近一波的波初狀態。寫在介面的節點上，測試才核對得到每一端是不是同一份。 */
+  private get wave(): string | undefined { return this.hud.el.dataset.wave; }
+  private set wave(value: string | undefined) { if (value === undefined) delete this.hud.el.dataset.wave; else this.hud.el.dataset.wave = value; }
   private joining = '';
   private rejoining = false;
   /** 接手別人開放的席位：像新加入一樣領自己的收穫，但戰況要從房主那裡補。 */
