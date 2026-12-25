@@ -6,6 +6,9 @@ import { arrived, expect, test } from './shell-site';
 // 雪乃加入：打贏巨蟹、召喚、自我介紹、帶她出戰。
 test.describe.configure({ timeout: 150_000, mode: 'parallel' });
 const key = 'starshore.hunt.port.26';
+let broken: string[];
+test.beforeEach(({ page }) => { broken = []; page.on('pageerror', error => broken.push(error.message)); });
+test.afterEach(() => expect(broken, '不能有沒接住的錯誤').toEqual([]));
 interface Saved { party: string[]; team: number; partners: string[]; pending: string[]; story: string[]; crab: { wins: number; ore: number; core: number } }
 type App = { starshore: { nav: { path: string[] }; stage: { stats(): { textures: number; geometries: number } } } };
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null') as Saved, key);
@@ -210,4 +213,43 @@ test('從打贏巨蟹到帶她出戰：召喚、自我介紹、港口，下一�
   await page.waitForFunction(() => (window as unknown as Show).battle.actors.ices[2]!.shielded, null, { timeout: 90_000 });
   await page.waitForTimeout(450);
   await shot('5-冰晶護盾');
+});
+
+type Sounds = { heard: string[]; audio: { play(name: string, options?: object): void; status(): { wanted: string | null } } };
+const listen = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as Sounds, play = w.audio.play.bind(w.audio);
+  w.heard = [];
+  w.audio.play = (name, options) => { w.heard.push(name); play(name, options); };
+});
+const summoned = (page: Page) => page.evaluate(() => (window as unknown as Sounds).heard.filter(name => name.startsWith('summon-')));
+const music = (page: Page) => page.evaluate(() => (window as unknown as Sounds).audio.status().wanted);
+/** 走到標題先記下聲音，再開始。 */
+const loud = async (page: Page, site: string) => {
+  await page.addInitScript(([key, text]) => { localStorage.setItem(key!, text!); localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, JSON.stringify(winner)]);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await listen(page);
+  await button(page, '開始冒險').click();
+  await arrived(page, 'summon');
+};
+
+test('召喚有自己的音樂，預兆、爆光、現身各響一次；離開後換回去', async ({ page, site }) => {
+  await loud(page, site);
+  await expect.poll(() => music(page)).toBe('music-summon');
+  await step(page, 'rest');
+  expect(await summoned(page)).toEqual(['summon-omen', 'summon-burst', 'summon-appear']);
+  await page.waitForTimeout(500);
+  await page.locator('.summon-tap').click();
+  await arrived(page, 'story');
+  await expect.poll(() => music(page)).not.toBe('music-summon');
+});
+
+test('一開始就跳到最後：前面的聲音不補放，只響現身那一聲', async ({ page, site }) => {
+  await loud(page, site);
+  await page.locator('.summon-tap').click();
+  await step(page, 'rest');
+  await page.waitForTimeout(600);
+  const heard = await summoned(page);
+  expect(heard).not.toContain('summon-burst');
+  expect(heard.filter(name => name === 'summon-appear')).toHaveLength(1);
 });

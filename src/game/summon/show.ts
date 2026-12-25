@@ -14,7 +14,8 @@ import { beats, frameAt, settled } from './timeline';
 const spot = .765;
 /** 剛跳到最後時，連點的第二下不算。 */
 const settleMs = 350;
-const cues: readonly (readonly [at: number, sound: SoundName])[] = [[beats.drop, 'ward'], [1.6, 'select'], [2.0, 'select'], [beats.burst, 'phase'], [beats.burst + .12, 'skill'], [beats.name, 'aid']];
+/** 預兆、爆光、角色從剪影亮起來。減少動態時沒有前兩段，只留最後一聲。 */
+const cues: readonly (readonly [at: number, sound: SoundName])[] = [[.2, 'summon-omen'], [beats.burst, 'summon-burst'], [beats.lit, 'summon-appear']];
 
 export interface ShowView extends ScreenView { seek(t: number): void; readonly time: number }
 
@@ -62,15 +63,16 @@ export async function openShow({ nav, stage, scope, layer }: ScreenContext, { sh
     draw();
     portrait.advance(ms);
     if (still !== null) return;
-    for (; played < cues.length && cues[played]![0] <= t; played++) if (!calm) audio.play(cues[played]![1]);
+    for (; played < cues.length && cues[played]![0] <= t; played++) audio.play(cues[played]![1]);
     if (!calm && !shook && t >= beats.burst) { shook = true; stage.shake(1.1, .55); stage.push({ to: [x, 2.1, 0], by: .10, seconds: .5, hold: Infinity }); }
   };
   const go = () => { if (left) return; left = true; if (options.next) options.next(nav); else nav.back(); };
   /** 演到一半先跳到最後，讓人看清楚是誰；已經演完才往下。 */
   const tap = () => {
     if (settled(t, calm)) { if (performance.now() - ready > settleMs) go(); return; }
+    // 跳過去的聲音不補放，只有人出現的那一聲還沒放過才放。
+    if (played < cues.length) audio.play(cues.at(-1)![1]);
     played = cues.length; shook = true;
-    if (t < beats.burst) audio.play('skill');
     t = beats.rest;
     el.classList.add('rushed');
     stage.home(.3);
@@ -92,7 +94,8 @@ export async function openShow({ nav, stage, scope, layer }: ScreenContext, { sh
     seek(to) { still = to; if (to < t) { portrait.show(false, true); clock = 0; } t = to; clock = to; draw(); },
     enter() {
       addEventListener('keydown', key, { capture: true });
-      if (still !== null) t = still;
+      if (still !== null) t = still; else audio.music('summon');
+      if (calm && still === null) { played = cues.length; audio.play(cues.at(-1)![1]); }
       // 預兆時鏡頭慢慢靠近，爆發前剛好停住。
       if (began) stage.push({ to: [0, 1.4, 0], by: .13, seconds: beats.hush, hold: Infinity });
       stop = stage.onFrame(step);

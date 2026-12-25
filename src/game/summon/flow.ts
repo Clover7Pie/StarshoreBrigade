@@ -43,7 +43,7 @@ async function introduce(nav: Navigator, { story }: Joining, next: (nav: Navigat
   }
 }
 /** 不寫存檔的紀錄本。 */
-const unrecorded = { save: { story: [] as string[] }, update: () => ({ result: null, problem: null }) } as never;
+const unrecorded = { save: { story: [] as string[], hints: [] as string[] }, update: () => ({ result: null, problem: null }) } as never;
 
 /**
  * 重看某位夥伴的加入：召喚加自我介紹，演完回到原本的畫面，不動存檔。沒有專屬演出就回傳 false，什麼都不做。

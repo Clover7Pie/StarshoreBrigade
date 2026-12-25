@@ -1,6 +1,6 @@
 // 召喚演出的時間表，只有數字，不碰畫面。單位是秒。
-/** 流星落水、魔法陣畫好、光收住、爆發、名字、台詞、可以繼續。 */
-export const beats = { drop: .95, drawn: 2.35, hush: 2.75, burst: 3.05, name: 3.95, line: 4.5, rest: 5.1 } as const;
+/** 流星落水、魔法陣畫好、光收住、爆發、剪影亮起來、名字、台詞、可以繼續。 */
+export const beats = { drop: .95, drawn: 2.35, hush: 2.75, burst: 3.05, lit: 3.57, name: 3.95, line: 4.5, rest: 5.1 } as const;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export const ramp = (from: number, to: number, t: number) => { const k = clamp((t - from) / (to - from)); return k * k * (3 - 2 * k); };
@@ -47,7 +47,7 @@ export function frameAt(t: number, calm = false): Frame {
     rays: before ? 0 : .5 + .7 * fade(since, .7),
     white: before ? .22 * ramp(burst - .09, burst, t) : fade(Math.max(0, since - .07), .17),
     dim: before ? .5 * ramp(hush - .25, hush, t) : 0,
-    here: since >= .1, lit: since >= .52,
+    here: since >= .1, lit: since >= beats.lit - burst,
   };
 }
 /** 這個時間點以後就是等玩家點一下。 */
