@@ -11,7 +11,7 @@ import { bring, fighting } from '../../summon/bring';
 import { html, icon } from '../../ui/dom';
 import { face } from './art';
 import { cardBatch } from './data';
-import { bookedCard, markReplay, playEvents, retryText, staged } from './flow';
+import { bookedCard, goHome, markReplay, playEvents, retryText, staged } from './flow';
 import './results.css';
 
 const numerals = ['', '一', '二', '三'];
@@ -41,10 +41,10 @@ export function openCards({ nav }: ScreenContext): ScreenView {
   function draw() {
     batch = cardBatch(campaign.save);
     const { title, body } = content(batch);
-    // 剛加入、還沒在隊伍裡的夥伴，可以直接帶去打下一場。
+    // 剛加入、還沒在隊伍裡的夥伴，可以直接帶去打下一場。不帶的話照玩家在結算選的走，按鈕寫真正會去的地方。
     const [first] = batch, rookie = first?.type === 'join' && campaign.save.partners.includes(first.hero) && !fighting(campaign.save, first.hero) ? first.hero : null;
     card.innerHTML = `<h2 class="results-ribbon plate"><span class="ol">${title}</span></h2>${body}${rookie
-      ? `<div class="results-choice"><button class="plate results-later"><span class="plate-row">先回港口</span></button><button class="go results-ok" autofocus><b class="ol">帶她出戰</b></button></div>`
+      ? `<div class="results-choice"><button class="plate results-later"><span class="plate-row">${then === goHome ? '先回港口' : '先不帶'}</span></button><button class="go results-ok" autofocus><b class="ol">帶她出戰</b></button></div>`
       : `<button class="go results-ok" autofocus><b class="ol">好！</b></button>`}`;
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     audio.play('skill');

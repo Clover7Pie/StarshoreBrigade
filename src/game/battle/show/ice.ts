@@ -216,6 +216,8 @@ export class Ice {
     }
     if (all.length || this.pillars.mesh.visible) this.pillars.draw(all);
   }
+  /** 首領倒下：盾收起來；已經打中的冰柱照樣演完，還沒到的不用再竄。 */
+  settle() { this.shield.drop(); if (!this.lance?.struck) this.lance = null; }
   /** 開新的一波、有人倒下或離開：全部收掉。 */
   clear() { this.shield.drop(); this.lance = null; this.pillars.draw([]); }
 }

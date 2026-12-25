@@ -206,7 +206,8 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   part('[data-act=back]').onclick = () => nav.back();
   part('[data-act=settings]').onclick = () => nav.open('settings');
   part('.port-depart').onclick = () => void visit(placeOf('dock')!, () => {
-    // 設定面板開關後，港口手上的存檔還是舊的，偏好以設定為準。
+    // 港口上面疊過設定或公告卡（帶新夥伴出戰）的話，手上的存檔是舊的，出發前先接上最新的。
+    campaign.update(save => ({ save }));
     void openHunt(nav, { setup: { ...expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } }, campaign);
   });
   if (!foe) void import('../battle/facts').then(({ beast }) => { if (alive) part('.port-foe').innerHTML = beast(boss, 0); }, cause => console.warn('首領小圖沒載到', cause));

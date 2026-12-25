@@ -56,6 +56,17 @@ export function cutout(im, { holes = true } = {}) {
 /** 零件挪開後會露出的一圈：用周圍的顏色往內補。零件正下方保留原圖，不會破洞。 */
 function fillRing(im, m, steps) { const cut = clone(im); for (let i = 0; i < m.length; i++) if (m[i] > .5) cut.d[i * 4 + 3] = 0; bleedColor(cut, 205, steps); for (let i = 0; i < m.length; i++) cut.d[i * 4 + 3] = im.d[i * 4 + 3]; return cut; }
 
+/** 擦掉直直的瀏海上的眉毛：每一直行拿上下兩端的顏色接起來，髮絲才不會糊掉。 */
+function fillDown(im, m) {
+  const { w, h, d } = im, from = clone(im).d;
+  for (let x = 0; x < w; x++) for (let y = 1; y < h - 1; y++) {
+    if (!m[y * w + x]) continue;
+    let end = y; while (end < h - 1 && m[end * w + x]) end++;
+    for (let k = y; k < end; k++) for (let c = 0, t = (k - y + 1) / (end - y + 1); c < 3; c++) d[(k * w + x) * 4 + c] = from[((y - 1) * w + x) * 4 + c] * (1 - t) + from[(end * w + x) * 4 + c] * t;
+    y = end;
+  }
+}
+
 function build(id) {
   const spec = JSON.parse(readFileSync(at(`portraits/${id}.json`), 'utf8')), { face } = spec, [bx, by, bw, bh] = face.box;
   console.log(spec.name);
@@ -65,7 +76,8 @@ function build(id) {
   for (const mood of moods) faces[mood] = mood === 'normal' ? small(base) : blend(small(base), small(art[mood]), zone);
   // 閉眼的來源要先擦掉它自己的眉毛，免得和別的表情的眉毛疊成兩道。
   const calm = clone(faces.closed), brow = mask(bw, bh, face.tidy, 0, face.box, 1.6);
-  if (face.tidy.length) { for (let i = 0; i < brow.length; i++) if (brow[i]) calm.d[i * 4 + 3] = 0; bleedColor(calm, 205, 16); for (let i = 0; i < brow.length; i++) calm.d[i * 4 + 3] = 255; }
+  if (face.straight) fillDown(calm, brow);
+  else if (face.tidy.length) { for (let i = 0; i < brow.length; i++) if (brow[i]) calm.d[i * 4 + 3] = 0; bleedColor(calm, 205, 16); for (let i = 0; i < brow.length; i++) calm.d[i * 4 + 3] = 255; }
   const eyes = mask(bw, bh, face.eyes.map(({ area }) => area), 1.6, face.box);
   for (const mood of moods) {
     cells.push({ id: mood, im: faces[mood] });
@@ -76,6 +88,9 @@ function build(id) {
     cells.push({ id: mood + '-shut', im: shut });
   }
   let body = cutout(base);
+  // 臉的範圍比頭髮寬時，格子裡會帶到底色：照去背後的透明度挖掉。
+  const hole = small(body);
+  for (const { id: cell, im } of cells) if (!cell.endsWith('-shut')) for (let i = 0; i < bw * bh; i++) if (hole.d[i * 4 + 3] < 255) for (let c = 0; c < 4; c++) im.d[i * 4 + c] = hole.d[i * 4 + c];
   const parts = [];
   for (const { id: part, poly, ring = 12 } of spec.parts) {
     const m = mask(base.w, base.h, [poly], .8, [0, 0], 1.2), xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), box = [Math.min(...xs) - 6, Math.min(...ys) - 6];

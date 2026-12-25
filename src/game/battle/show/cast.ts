@@ -352,7 +352,7 @@ export class Cast implements Actors {
   }
   /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */
   private fall(step: Step, seat: number, contact: Contact) {
-    for (const ice of this.ices) ice?.clear();
+    for (const ice of this.ices) ice?.settle();
     this.boss = 'down'; this.strike = null; this.evolving = null; this.session.resume(striking);
     const by = step.kind === 'counter' ? step.hits.at(-1)?.seat ?? -1 : seat, points = step.kind === 'team-hit' ? step.points : step.kind === 'counter' ? step.hits.reduce((sum, { blow }) => sum + blow.points, 0) : 'blow' in step ? step.blow.points : 0;
     this.words.last();

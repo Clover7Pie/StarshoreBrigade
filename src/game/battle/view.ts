@@ -21,6 +21,7 @@ import type { Summary } from '../screens/results/data';
 import { practiceCampaign } from '../screens/results/flow';
 import { trackHunt } from '../screens/results/track';
 import { showResults } from '../screens/results/view';
+import { keepOpening } from '../screens/trial/record';
 import { settings } from '../shell/settings';
 import { admit, dropHunt, enteredWith, keepHunt } from './keeper';
 import { Pause } from './pause';
@@ -190,11 +191,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
     pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
   }, { auto: !(practice && tutorial), unlocked: campaign.save[boss].wins > 0 });
+  /** 分出勝負時，連消最多的那一手留給工坊試劍；每波的回報不帶這一手，要另外跟核心要。練習場不算。 */
+  const hold = () => { if (!practice) keepOpening(session.battle.report('finish')); };
   const pause = new Pause(nav, session, {
     title: () => `${bosses[boss].name}　第 ${session.shown.wave} 波`,
     clear: () => { tempo.stop(); clearHands(); },
     practice: !!practice,
-    missed: entry => { ledger.end(entry.report, battle.state(), seat); },
+    missed: entry => { if (ledger.end(entry.report, battle.state(), seat)) hold(); },
     // 自己說不打了，或倒下之後沒有重試，這一場就結束。打到一半按上一頁走掉的留著，港口會問。
     gone: quit => { if (quit || summary && !summary.won) dropHunt(campaign, ledger.trip); },
     closed: byKeyboard => { hand.dirty = true; if (byKeyboard) tempo.el.querySelector<HTMLElement>('[data-act=pause]')!.focus({ preventScroll: true }); },
@@ -256,6 +259,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 分出勝負就停下自動，結算上的「重試這波」回到手動。
     if (!shown.boss || fallen) tempo.stop();
     summary = ledger.end(cue.entry.report, session.battle.state(), seat); seen = 0; rushed = false;
+    if (summary) hold();
   };
 
   session.on(cue => {

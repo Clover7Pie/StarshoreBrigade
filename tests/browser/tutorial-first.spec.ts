@@ -29,6 +29,13 @@ const skipStory = async (page: Page, id: string) => {
   await page.waitForTimeout(600);
   await page.locator('.story-recap').click();
 };
+/** 雪乃加入：略過召喚和自我介紹，停在加入那張卡。 */
+const meet = async (page: Page) => {
+  await arrived(page, 'summon');
+  await page.getByRole('button', { name: '略過' }).click();
+  await skipStory(page, 'yukino');
+  await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+};
 /** 首領登場點一下跳過，等到可以出牌。 */
 const ready = async (page: Page) => {
   await arrived(page, 'battle');
@@ -143,14 +150,14 @@ test('全新存檔照提示打：標題、序章、教學戰、結算、劇情�
   for (const lesson of ['pick', 'count', 'chain', 'guard', 'charge', 'evolve']) expect(won.hints).toContain('teach:' + lesson);
   await page.locator('.results [data-act=home]').click();
   await skipStory(page, 'after-crab');
-  await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
+  await meet(page);
   // 公告卡底下是港口，不是標題。
   expect(await path(page)).toEqual(['title', 'port', 'results']);
   await expect(page.locator('.screen[data-id=port]')).toHaveCount(1);
   for (const title of ['夥伴加入！', '新的討伐！']) {
     await expect(page.locator('.results-ribbon')).toHaveText(title);
     await expect(page.locator('.results-card[data-armed]')).toBeVisible();
-    await page.getByRole('button', { name: '好！' }).click();
+    await page.getByRole('button', { name: title === '夥伴加入！' ? '帶她出戰' : '好！' }).click();
   }
   await arrived(page, 'port');
   expect(await path(page)).toEqual(['title', 'port']);
@@ -308,10 +315,11 @@ test('第一戰打贏按「去鍛造」：先到港口再進工坊，返回也�
   await expect(sheet(page, 'win')).toBeVisible({ timeout: 120_000 });
   await page.getByRole('button', { name: '去鍛造' }).click();
   await skipStory(page, 'after-crab');
+  await meet(page);
   for (const title of ['夥伴加入！', '新的討伐！']) {
     await expect(page.locator('.results-ribbon')).toHaveText(title, { timeout: 30_000 });
     await expect(page.locator('.results-card[data-armed]')).toBeVisible();
-    await page.getByRole('button', { name: '好！' }).click();
+    await page.getByRole('button', { name: title === '夥伴加入！' ? '帶她出戰' : '好！' }).click();
   }
   await arrived(page, 'forge');
   expect(await path(page)).toEqual(['title', 'port', 'forge']);

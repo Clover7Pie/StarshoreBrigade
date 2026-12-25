@@ -10,6 +10,7 @@ import { homeButton } from '../../port/home';
 import { assets, assetUrl } from '../../shell/catalog';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { findStory, openStory, storyIds } from '../../story/flow';
+import { replayJoining } from '../../summon/flow';
 import { html, icon } from '../../ui/dom';
 import { faceStyle } from '../forge/face';
 import { accessOf, accessText, chapterNames, firstBoss, freshPassives, memories, type Memory, passivesTold, shelf, type Tale } from './data';
@@ -236,11 +237,13 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
     el.inert = true;
     at.back = true;
     try {
-      await openStory(nav, id, { campaign, next: nav => {
+      const next = () => {
         // 在這裡看的，港口就不用再提醒「有新的劇情可以重看」。
         campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, 'port:story:' + tale.event])] } }));
         nav.back();
-      } });
+      };
+      // 有召喚演出的夥伴，連召喚一起重看。
+      if (!tale.event.startsWith('join:') || !replayJoining(nav, tale.event.slice(5), next)) await openStory(nav, id, { campaign, next });
     } catch (cause) {
       at.back = false;
       console.warn('劇情沒載到', id, cause);

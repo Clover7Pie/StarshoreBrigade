@@ -46,6 +46,16 @@ describe('冰晶反擊', () => {
     walk(16); ice.burst(); walk(100); expect(count()).toBeGreaterThan(many);
     walk(1000); expect(count()).toBe(0);
   });
+  test('反擊打倒首領：整叢照樣冒出來再融掉；別人先打倒的，路上的冰柱收掉', () => {
+    const { ice, walk, count, rule } = make();
+    ice.aim(rule(), rule() + 224, [2, 0, 0], [6, 0, 0]);
+    walk(224); const many = count(); ice.burst(); ice.settle(); walk(100);
+    expect(count()).toBeGreaterThan(many);
+    walk(1000); expect(count()).toBe(0);
+    ice.aim(rule(), rule() + 224, [2, 0, 0], [6, 0, 0]);
+    walk(120); ice.settle(); walk(16);
+    expect(count()).toBe(0);
+  });
   test('打中之前先分出勝負：不會一直留在場上', () => {
     const { ice, walk, count, rule } = make();
     ice.aim(rule(), rule() + 224, [2, 0, 0], [6, 0, 0]);

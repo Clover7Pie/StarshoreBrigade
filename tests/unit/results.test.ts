@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSetup } from '../../src/game/battle/request';
+import { defaultSetup, requestBattle, requestedBattle } from '../../src/game/battle/request';
 import { markPlayed } from '../../src/game/campaign/hunt';
 import { newCampaign, restoreCampaign, type CampaignSave, type Trip } from '../../src/game/campaign/save';
 import { createBattle, type BattleState, type HuntReport, type SeatState } from '../../src/game/core';
+import { goAgain, type Campaign } from '../../src/game/screens/results/flow';
+import { bring } from '../../src/game/summon/bring';
 import { adviceFor, cardBatch, nextEvent, settleHunt, type Defeat, type Victory } from '../../src/game/screens/results/data';
 
 const setup = defaultSetup;
@@ -15,6 +17,28 @@ const won = (save: CampaignSave, change: Partial<HuntReport> = {}, run = trip())
   settleHunt(save, { trip: run, report: report(change), state: { ...base, boss: 0 }, setup });
 /** 打過巨蟹幾次的存檔。 */
 const veteran = (record: Partial<CampaignSave['crab']>) => { const save = newCampaign(); return { ...save, crab: { ...save.crab, seen: true, wins: 1, ...record } }; };
+
+describe('再打一次', () => {
+  const nav = { path: ['title', 'port'], open: () => {} } as never;
+  const two = { ...setup, seats: setup.seats.slice(0, 2) };
+  const crew = () => requestedBattle().setup.seats.map(({ hero }) => hero);
+  const camp = (save: CampaignSave) => ({ save, update: () => {} }) as unknown as Campaign;
+  const fresh = { ...newCampaign(), partners: ['chidori', 'homura', 'yukino'] } as CampaignSave;
+  it('平常是同一批人；剛帶新夥伴出戰，下一場就有她', () => {
+    requestBattle({ setup: two, practice: false });
+    const save = { ...fresh, team: 2 };
+    goAgain(two, false, camp(save))(nav);
+    expect(requestedBattle().setup.seats).toEqual(two.seats);
+    goAgain(two, false, camp(bring(save, 'yukino')))(nav);
+    expect(crew()).toEqual(['chidori', 'homura', 'yukino']);
+    expect(requestedBattle().setup.boss).toBe(two.boss);
+  });
+  it('練習場不看存檔的隊伍', () => {
+    requestBattle({ setup: two, practice: true });
+    goAgain(two, false, camp(bring({ ...fresh, team: 2 }, 'yukino')))(nav);
+    expect(crew()).toEqual(['chidori', 'homura']);
+  });
+});
 
 describe('記帳', () => {
   it('打贏拿 3 份素材和 1 顆核心，列出隊伍與數字', () => {

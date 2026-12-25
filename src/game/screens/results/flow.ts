@@ -3,6 +3,7 @@ import { requestBattle, requestedBattle } from '../../battle/request';
 import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
+import { expedition } from '../../port/depart';
 import { openStory, storyIds } from '../../story/flow';
 import { joiningOf, playJoining } from '../../summon/flow';
 import type { CampaignEvent } from '../../campaign/road';
@@ -55,9 +56,14 @@ export const goForge: Then = nav => {
   else viaPort(nav, 'forge');
 };
 
-/** 同一隻首領、同一批人再打一場。平常換一副牌；教學戰的牌是挑過的，same 就照原本那副。 */
-export const goAgain = (setup: BattleSetup, same = false): Then => nav => {
-  requestBattle({ setup: same ? setup : { ...setup, seed: Math.floor(Math.random() * 2 ** 31) }, practice: requestedBattle().practice });
+/**
+ * 同一隻首領、同一批人再打一場。平常換一副牌；教學戰的牌是挑過的，same 就照原本那副。
+ * 中間的公告卡可能剛帶了新夥伴出戰，這時整隊改照存檔排。
+ */
+export const goAgain = (setup: BattleSetup, same = false, campaign?: Campaign): Then => nav => {
+  const { practice } = requestedBattle(), seed = Math.floor(Math.random() * 2 ** 31), fresh = campaign && !practice ? expedition(campaign.save, seed).seats : setup.seats;
+  const joined = fresh.some(({ hero }) => !setup.seats.some(seat => seat.hero === hero));
+  requestBattle({ setup: same ? setup : { ...setup, seed, seats: joined ? fresh : setup.seats }, practice });
   const top = nav.path.at(-1);
   if (top === 'port') return nav.open('battle');
   if (top !== 'battle') return nav.replace('battle');

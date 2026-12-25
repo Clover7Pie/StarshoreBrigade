@@ -5,6 +5,9 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { html, icon } from '../../ui/dom';
+import { heldOpening } from '../trial/record';
+import { requestTrial } from '../trial/request';
+import '../trial/results-entry.css';
 import { face, oreStyle } from './art';
 import type { Defeat, Summary, Victory } from './data';
 import { goAgain, goForge, goHome, playEvents, retryText, type Campaign, type Then } from './flow';
@@ -27,6 +30,12 @@ export interface ResultsOptions {
 
 /** 全部出現要多久；點一下提早出現後，隔多久才收按鈕（毫秒）。 */
 const whole = 1900, settle = 320;
+
+/** 回到打這場之前的地方，換成試劍。 */
+const goTrial: Then = nav => { if (nav.path.at(-1) === 'port') nav.open('trial'); else nav.backTo('trial'); };
+/** 這一場記下了起手，而且底下有港口可以回。 */
+const trialButton = (nav: Navigator, s: Summary, practice: boolean) => !practice && nav.path.includes('port') && heldOpening()?.boss === s.boss
+  ? '<button class="plate results-trial" data-act="trial"><span class="plate-row">拿這一手試劍</span></button>' : '';
 
 const stamp = '<em class="results-record">新紀錄！</em>';
 const stat = (label: string, value: number, unit: string, record: boolean, step: number) =>
@@ -78,7 +87,7 @@ function defeat(s: Defeat, practice: boolean, falls: number) {
 export function showResults(host: HTMLElement, summary: Summary, options: ResultsOptions) {
   const { nav, setup, textures = 'full', practice = false, falls = 1 } = options;
   const el = html(`<div class="results ${summary.won ? 'win' : 'lose'}" role="dialog" aria-label="${summary.won ? '討伐成功' : '有人倒下了'}">
-    <div class="results-side">${summary.won ? victory(summary, textures, practice) : defeat(summary, practice, falls)}</div></div>`);
+    <div class="results-side">${summary.won ? victory(summary, textures, practice) : defeat(summary, practice, falls)}</div>${trialButton(nav, summary, practice)}</div>`);
   let armed = false, left = false, timer = 0;
   const arm = () => { armed = true; el.dataset.armed = ''; };
   timer = window.setTimeout(arm, matchMedia('(prefers-reduced-motion: reduce)').matches ? settle : whole);
@@ -111,7 +120,8 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     audio.play('button');
     if (act === 'retry') { dispose(); options.retry(); }
     else if (act === 'back') { if (!left) { left = true; nav.back(); } }
-    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial') : goHome);
+    else if (act === 'trial') { requestTrial({ held: true }); leave(goTrial); }
+    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial', options.campaign ?? openCampaign()) : goHome);
   }, { capture: true });
   host.append(el);
   el.querySelector<HTMLElement>('[autofocus]')!.focus({ preventScroll: true });

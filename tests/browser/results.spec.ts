@@ -48,9 +48,9 @@ const meet = async (page: Page) => {
   await skipStory(page);
   await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
 };
-const later = async (page: Page) => {
+const later = async (page: Page, name = '先不帶') => {
   await expect(page.locator('.results-card[data-armed]')).toBeVisible();
-  await page.getByRole('button', { name: '先回港口' }).click();
+  await page.getByRole('button', { name }).click();
 };
 
 // 一場戰鬥換四種視窗大小量。尺寸自己指定，只要在一個專案跑。
@@ -65,11 +65,11 @@ for (const kind of ['win', 'record', 'forge', 'lose']) test(`${kind} 在四種�
     // 戰鬥自己給螢幕閱讀器的那一行本來就藏在畫面外
     await expectTidy(page, { ignore: '.battle .sr' });
     // 右邊那一欄的東西不能擠出畫面，也不能互相壓到
-    const overlaps = await page.evaluate(() => {
+    // 電腦忙的時候，改完視窗大小要等下一格畫面樣式才會跟上
+    await expect.poll(() => page.evaluate(() => {
       const rows = [...document.querySelectorAll('.results-side > *')].map(el => el.getBoundingClientRect());
       return rows.filter((box, i) => box.top < -1 || box.bottom > innerHeight + 1 || i > 0 && box.top < rows[i - 1]!.bottom - 1).length;
-    });
-    expect(overlaps, `${width}×${height}`).toBe(0);
+    }), { message: `${width}×${height}`, timeout: 20_000 }).toBe(0);
     // 紀錄章不能蓋住它那一格的字
     expect(await page.evaluate(() => [...document.querySelectorAll('.results-stat:has(> .results-record)')].filter(stat => {
       const stamp = stat.querySelector('.results-record')!.getBoundingClientRect(), label = stat.querySelector('small, p')!.getBoundingClientRect();
@@ -135,7 +135,7 @@ test('首次打贏回港口：戰後對話、夥伴加入、解鎖依序', async
   await button(page, '回港口').click();
   await skipStory(page);
   await meet(page);
-  await later(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   await arrived(page, 'port');
   expect(await path(page)).toEqual(['title', 'port']);
@@ -213,7 +213,7 @@ test('沒加 &save 的檢視入口不動玩家的補播記號', async ({ page, s
   await page.addInitScript(() => localStorage.setItem('starshore.hunt.results.replay', '1'));
   await open(page, site, 'join');
   await meet(page);
-  await later(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   await expect(page.locator('.results-card')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('starshore.hunt.results.replay'))).toBe('1');
@@ -295,7 +295,7 @@ test('中途關掉頁面，下次走進港口從沒播完的那一件接著播',
   expect((await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
   await enter();
   await meet(page);
-  await later(page);
+  await later(page, '先回港口');
   await expect(page.locator('.results-ribbon')).toHaveText('新的討伐！');
   await enter();
   await ok(page, '新的討伐！');
@@ -330,7 +330,7 @@ test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async
   await page.getByRole('button', { name: '開始冒險' }).click();
   await skipStory(page);
   await meet(page);
-  await later(page);
+  await later(page, '先回港口');
   await ok(page, '新的討伐！');
   expect((await saved(page)).crab).toMatchObject({ wins: 1, ore: 3 });
 });

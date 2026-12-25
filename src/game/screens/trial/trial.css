@@ -1,0 +1,75 @@
+/* 試劍。左欄是千鳥，右邊上面是十一把劍的結果、下面是戰鬥的大牌。顏色、牌子沿用共用樣式。 */
+.trial { position: absolute; inset: 0; --side: 186px; -webkit-user-select: none; user-select: none; }
+.screen.scene .trial button { pointer-events: auto; }
+.screen.scene .trial .hand { pointer-events: auto; }
+
+.trial-head { position: absolute; left: var(--sl); right: calc(var(--sr) + 58px); top: var(--st); height: 44px; display: flex; align-items: center; gap: 8px; }
+.trial-head > * { flex: none; margin: 0; }
+.trial-back { width: 48px; height: 44px; }
+.trial-title { height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 22px 0 16px; font-size: var(--t-title); --slant: 14px; }
+.trial-title .ic { font-size: 26px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.trial-sources { display: flex; gap: 3px; }
+.trial-sources button { height: 44px; min-width: 66px; padding: 0 9px; font-size: 14px; font-weight: 900; color: var(--ink); background: linear-gradient(var(--sail), var(--sail-lo)); border: 2px solid var(--brass-lo); }
+.trial-sources button[aria-pressed=true] { color: #fff; background: linear-gradient(var(--go), var(--go-lo)); border-color: #fff; }
+.trial > .home-button { position: absolute; right: var(--sr); top: var(--st); width: 48px; height: 44px; pointer-events: auto; }
+.trial-head > .trial-foe { flex: 1; min-width: 0; font-size: 14px; line-height: 17px; font-weight: 900; color: #fff; text-align: right; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); }
+
+/* 十一把劍＋一格小結 */
+.trial-board { position: absolute; left: calc(var(--sl) + var(--side)); right: var(--sr); top: calc(var(--st) + 50px); bottom: calc(var(--hand-top, 150px) + 27px); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.trial-sword { position: relative; min-height: 44px; padding: 2px 4px 9px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; color: var(--ink); background: linear-gradient(var(--sail), var(--sail-lo)); border: 2px solid #a5906a; box-shadow: 0 3px 6px #0a103877; }
+.trial-sword > img { position: absolute; left: 1px; top: 1px; width: 26px; height: 26px; }
+.trial-name { grid-row: 1; justify-self: end; font-size: 14px; font-weight: 900; line-height: 15px; white-space: nowrap; }
+.trial-score { grid-row: 2; font-size: 14px; font-weight: 900; white-space: nowrap; line-height: 24px; }
+.trial-score b { font-size: 21px; margin: 0 1px; }
+.trial-bar { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 6px; background: #161c4633; }
+.trial-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #7f8ab8, #5a6290); transition: width var(--slow) var(--glide); }
+.trial-sword.top { border-color: var(--go-lo); background: linear-gradient(#fff8cf, #ffd95c); }
+.trial-sword.top .trial-score b { color: var(--go-lo); }
+.trial-sword.top .trial-bar > i { background: linear-gradient(90deg, var(--go), var(--go-lo)); }
+.trial-sword[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 3px var(--safe-lo), 0 0 12px var(--safe); z-index: 1; }
+/* 還沒打造的劍：圖示褪色、外框改虛線，左下角另外寫明。 */
+.trial-sword.unmade { border-style: dashed; }
+.trial-sword.unmade > img { filter: grayscale(.85) opacity(.7); }
+.trial-sum { margin: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #fff; background: #161c46cc; border: 2px solid var(--brass); }
+.trial-sum b { font-size: 15px; line-height: 20px; color: var(--brass-hi); white-space: nowrap; }
+.trial-sum small { font-size: 14px; line-height: 16px; font-weight: 900; }
+
+.trial-hint { position: absolute; left: calc(var(--sl) + var(--side)); right: var(--sr); bottom: calc(var(--hand-top, 150px) + 6px); margin: 0; height: 18px; font-size: 14px; line-height: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); z-index: 2; pointer-events: none; }
+
+/* 放在腿的高度，不蓋住臉和劍。 */
+.trial-count { position: absolute; left: var(--sl); width: calc(var(--side) - 8px); bottom: calc(var(--sb) + 100px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.trial-count b { font-size: 40px; line-height: 44px; }
+.trial-count span { font-size: 24px; line-height: 28px; }
+.trial-count.pop { animation: trial-pop .28s var(--snap); }
+@keyframes trial-pop { from { scale: 1.45; } }
+
+.trial-mine { position: absolute; left: var(--sl); width: calc(var(--side) - 8px); bottom: var(--sb); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.trial-mine > b { max-width: 100%; box-sizing: border-box; padding: 1px 10px; font-size: 14px; line-height: 20px; white-space: nowrap; color: #fff; background: #161c46cc; border: 2px solid var(--brass); }
+.trial-mine > small { font-size: 14px; line-height: 17px; font-weight: 900; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); }
+.trial-materials { height: 44px; }
+
+.trial-acts { position: absolute; bottom: var(--sb); width: 76px; margin-left: 6px; display: flex; flex-direction: column; gap: 8px; }
+.trial-acts .plate { height: 48px; width: 100%; }
+.trial-acts .plate-row { justify-content: center; padding: 0; }
+
+@media (max-width: 760px) {
+  .trial { --side: 92px; }
+  .trial-title b { display: none; }
+  .trial-title { padding: 0 14px; }
+  .trial-sources button { min-width: 56px; padding: 0 5px; }
+  .trial-head { gap: 5px; }
+  .trial-board { gap: 3px; }
+  .trial-sword > img { width: 18px; height: 18px; }
+  .trial-score b { font-size: 17px; }
+  .trial-score { font-size: 14px; line-height: 20px; }
+}
+/* 最小的手機：劍改成左右滑的一排，手牌用滿寬度，劍名和「看材料」移到左上，千鳥不站進來 */
+@media (max-width: 620px) {
+  .trial-board { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px; margin: -4px; gap: 5px; scroll-padding: 4px 96px 4px 4px; }
+  .trial-sword { flex: 0 0 92px; box-sizing: border-box; }
+  .trial-sum { flex: 0 0 84px; position: sticky; right: -4px; z-index: 2; background: #161c46f2; }
+  .trial-mine { bottom: auto; top: calc(var(--st) + 48px); gap: 2px; }
+  .trial-mine > small, .trial-count { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .trial-count.pop { animation: none; } .trial-bar > i { transition: none; } }
+@media (min-height: 600px) { .trial-sword > img { width: 40px; height: 40px; } .trial-name { font-size: 15px; } }

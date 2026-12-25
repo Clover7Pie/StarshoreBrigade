@@ -91,10 +91,9 @@ test('演到一半點一下就跳到看清楚是誰，再點一下才往下；�
   test.skip(isMobile, '尺寸自己換');
   await enter(page, site);
   await arrived(page, 'summon');
-  await page.locator('.summon-tap').click();
+  // 連點的第二下不會連這一頁也跳過。兩下一起按，電腦再忙也算連點。
+  await page.locator('.summon-tap').evaluate((tap: HTMLElement) => { tap.click(); tap.click(); });
   await step(page, 'rest');
-  // 連點的第二下不會連這一頁也跳過
-  await page.locator('.summon-tap').click();
   expect((await path(page)).at(-1)).toBe('summon');
   for (const [width, height] of [[844, 390], [667, 375], [1280, 720], [568, 320]] as const) {
     await page.setViewportSize({ width, height });
@@ -196,11 +195,6 @@ test('從打贏巨蟹到帶她出戰：召喚、自我介紹、港口，下一�
   await shot('4-港口');
   expect(await saved(page)).toMatchObject({ party: ['chidori', 'homura', 'yukino', 'yozuki'], team: 3, pending: [], crab: { wins: 1 } });
 
-  // 重開遊戲再出發：港口開著的時候手上還是加入前的隊伍，見票 29 回報。
-  await page.goto(site);
-  await arrived(page, 'title');
-  await button(page, '開始冒險').click();
-  await arrived(page, 'port');
   // 照平常的路出發，她站在第三席。充能先補滿，看她自己放大招。
   await page.getByRole('button', { name: /^出發討伐/ }).click();
   await arrived(page, 'battle');
@@ -252,4 +246,24 @@ test('一開始就跳到最後：前面的聲音不補放，只響現身那一�
   const heard = await summoned(page);
   expect(heard).not.toContain('summon-burst');
   expect(heard.filter(name => name === 'summon-appear')).toHaveLength(1);
+});
+
+test('圖鑑館重看：召喚接自我介紹，回到劇情回顧，存檔的隊伍不變', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify({ ...winner, pending: [], story: [...winner.story, 'join:yukino'] })]);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await button(page, '開始冒險').click();
+  await arrived(page, 'port');
+  await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /圖鑑館/ }).click();
+  await arrived(page, 'codex');
+  await button(page, '劇情回顧').click();
+  await page.locator('button[data-tale=yukino]').click();
+  await arrived(page, 'summon');
+  await button(page, '略過').click();
+  await skipIntro(page);
+  await arrived(page, 'codex');
+  await expect(page.locator('button[data-tale=yukino]')).toBeVisible();
+  expect(await path(page)).toEqual(['title', 'port', 'codex']);
+  expect(await saved(page)).toMatchObject({ team: 2, pending: [], crab: { wins: 1, ore: 3, core: 1 } });
 });
