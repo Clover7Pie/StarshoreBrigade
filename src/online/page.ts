@@ -1,20 +1,24 @@
 import './room-page.css';
 import { listRooms, lobbyAvailable, type Reconnect, type RoomEntry } from './directory';
-import { clampName, clampText, colorNames, displayNames, randomName, seatTags, type SeatTag } from './identity';
+import type { Arena, OpenArena, Order, Player, Report, SeatTrip } from './arena';
+import { clampName, clampText, colorNames, displayNames, randomName, seatTags } from './identity';
 import { RoomLink, type Act, type Heir } from './net';
 import { heirs, paused, type Room } from './room';
 import { commissions } from '../hunt/commissions';
 import { openProgress, type HuntRecord } from '../hunt/progress';
 import { recordHunt, startHunt } from '../hunt/records';
+import { frameArena } from './frame';
 import { describeBoss, describeLoadout, loadKit, type Choice } from './kit';
 import type { Loadout } from './room';
 import { beep, unlockAudio } from './sound';
 import { limitInput, shieldTyping } from './typing';
 
-// 離線單檔版：戰鬥畫面內嵌在檔案裡，用 srcdoc 開；file: 頁面的來源是 null，不能當 postMessage 的目標來源。
+// 離線單檔版：舊的戰鬥畫面內嵌在檔案裡，用 iframe 開。
 const embeddedBattle = document.getElementById('embeddedBattle');
 const offline = !!embeddedBattle;
-const frameTarget = location.protocol === 'file:' ? '*' : location.origin;
+// 網站用新的戰鬥畫面。單檔建置的根目錄是「/」，這個條件會在建置時算掉，遊戲的程式和素材不會被包進單檔。
+const modern = import.meta.env.DEV || import.meta.env.BASE_URL === './';
+document.documentElement.classList.add('lobby', modern ? 'modern' : 'old');
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let link: RoomLink | undefined;
 let refreshing = 0;
@@ -108,7 +112,8 @@ $('chatForm').addEventListener('submit', event => {
 let chatOpen = false;
 let chatSeen = { length: 0, key: '' };
 function paintChatMode() {
-  const fighting = !!battle;
+  // 新畫面在轉移房主時停在原地，聊天照戰鬥中的樣子。
+  const fighting = !!battle || modern && !!transfer;
   const folded = fighting && !chatOpen;
   const box = $('chat');
   box.hidden = !current;
@@ -116,7 +121,8 @@ function paintChatMode() {
   box.dataset.open = String(!folded);
   $('chatPanel').hidden = folded;
   $('chatToggle').hidden = !fighting;
-  $('exitBattle').hidden = !fighting;
+  // 新畫面平常從戰鬥選單退出；轉移房主時戰鬥停住了，才需要這一顆。
+  $('exitBattle').hidden = !fighting || modern && !transfer;
   $('chatToggle').setAttribute('aria-expanded', String(!folded));
   $('chatToggle').setAttribute('aria-label', folded ? '展開聊天室' : '收合聊天室');
   if (!folded) $('chatToggle').classList.remove('flash');
@@ -140,8 +146,15 @@ $('chatToggle').addEventListener('click', () => {
   paintChatMode();
   // 收合後把鍵盤焦點還給戰鬥畫面，快捷鍵才繼續有效。
   if (chatOpen) $<HTMLInputElement>('chatText').focus();
-  else battle?.frame.focus();
+  else battle?.arena?.focus();
 });
+// 戰鬥中在聊天按 Esc 是收起聊天，不是打開選單。要比下面的 shieldTyping 先掛上。
+addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !battle || !chatOpen || !$('chat').contains(event.target as Node)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  $('chatToggle').click();
+}, true);
 let chatSignature = '';
 function paintChat(room: Room) {
   const log = $('chatLog');
@@ -167,15 +180,12 @@ function paintChat(room: Room) {
 // ── 其他玩家的游標 ──
 const cursorLayer = $('cursors');
 const cursors = new Map<number, HTMLElement>();
-function showCursor(id: number, x: number | null, y: number | null, lane?: number) {
+function showCursor(id: number, x: number | null, y: number | null) {
   const member = current?.room.members.find(m => m.id === id);
   if (!current || !member || id === current.me) return;
   let item = cursors.get(id);
-  if (lane !== undefined && y !== null) {
-    // 對方指著某一席的手牌列：換算成那一列在自己畫面上的位置。
-    const row = battle?.frame.contentDocument?.getElementById('lane' + lane)?.getBoundingClientRect();
-    y = row ? (row.top + row.height * y) / innerHeight : null;
-  }
+  // 戰鬥中看不到隊友的牌，游標沒有意義，改由頭像顯示「正在選牌」。
+  if (battle) x = y = null;
   if (x === null || y === null) {
     if (item) item.hidden = true;
     return;
@@ -215,7 +225,7 @@ function clearCursors() {
 }
 // 位置用畫面比例表示，不同大小的視窗看到的相對位置一致。
 addEventListener('pointermove', event => {
-  if (current) link?.moveCursor(event.clientX / innerWidth, event.clientY / innerHeight);
+  if (current && !battle) link?.moveCursor(event.clientX / innerWidth, event.clientY / innerHeight);
 });
 document.documentElement.addEventListener('pointerleave', () => { if (current) link?.moveCursor(null, null); });
 
@@ -250,16 +260,10 @@ bossSelect.addEventListener('change', () => { boss = bossSelect.value; link?.set
 // ── 畫面切換 ──
 // 回到大廳；沒有原因就是自己退出。
 function showLobby(reason = '') {
-  if (battle) {
-    clearTimeout(battle.leaving);
-    battle = undefined;
-    $('battle').replaceChildren();
-    $('battle').hidden = true;
-    $('app').hidden = false;
-  }
   link = undefined;
   current = undefined;
   if (transfer) { clearTimeout(transfer.timer); transfer = undefined; }
+  closeArena();
   $('pause').hidden = true;
   pausedNow = false;
   votesSignature = '';
@@ -303,23 +307,20 @@ $('eye').addEventListener('click', () => {
 $('password').addEventListener('click', () => { if (current) void copyPassword(current.room.password); });
 
 // ── 戰鬥 ──
-// 戰鬥在同一頁的 iframe 裡跑，這一頁只負責在戰鬥畫面與房間之間傳指令。
-type Order = { type: 'online-apply'; seat: number; kind: string; indices: number[]; round?: number }
-  | { type: 'online-wave-host'; snapshot: unknown }
-  | { type: 'online-restore'; dump: unknown } | { type: 'online-dump-request'; to: number } | { type: 'online-pause'; on: boolean } | { type: 'online-proxy'; seats: number[] }
-  | { type: 'online-seats'; seats: SeatTag[] };
-type Hunt = { boss: string; code: string; trip: ReturnType<typeof startHunt> };
+// 戰鬥畫面自己算規則、自己演，這一頁只負責在它與房間之間傳指令（arena.ts）。
+type Hunt = { boss: string; code: string; seed: number; trip: SeatTrip };
 
 // ── 重連憑證 ──
 // 只存在這個瀏覽器，以房間為單位；席位被別人接手或房間結束後作廢。討伐收穫的進度一併記著，
 // 重連回來才不會把已經領過的素材再領一次。
 const seatPrefix = 'starshore-online-seat:';
-type Seat = { credential: string; paid: number; won: boolean; at: number };
+type Seat = { credential: string; trip: SeatTrip | null; /** trip 是哪一場的。房間可以連打好幾場。 */ seed: number; at: number };
 function loadSeat(code: string): Seat | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(seatPrefix + code) ?? 'null');
     if (value && typeof value.credential === 'string' && value.credential) {
-      return { credential: value.credential, paid: Number.isInteger(value.paid) ? value.paid : 0, won: value.won === true, at: Number(value.at) || 0 };
+      const { trip } = value, known = trip && typeof trip.id === 'string' && trip.id && Number.isInteger(trip.paid);
+      return { credential: value.credential, trip: known ? { id: trip.id, paid: trip.paid, won: trip.won === true, skip: trip.skip === true } : null, seed: Number(value.seed), at: Number(value.at) || 0 };
     }
   } catch { /* 讀不到就當作沒有憑證 */ }
   return undefined;
@@ -347,8 +348,9 @@ let joining = '';
 let rejoining = false;
 // 接手別人開放的席位：像新加入一樣領自己的討伐進度，但戰況要從房主那裡補。
 let takingOver = false;
-let battle: {
-  frame: HTMLIFrameElement; seats: number[]; host: boolean; mine: number; ready: boolean; backlog: Order[];
+type Fight = {
+  /** 戰鬥畫面。還在下載時沒有，先到的訊息壓在 backlog。 */
+  arena?: Arena; seats: number[]; host: boolean; backlog: Order[];
   hunt: Hunt;
   // 討伐已經打完（獲勝或有人倒下），並且這個畫面把最後的結果交給房間頁了。
   over: boolean;
@@ -356,19 +358,41 @@ let battle: {
   leaving?: ReturnType<typeof setTimeout>;
   /** 重連的人在收到房主補的戰況之前，先到的指令都已包含在裡面，要丟掉。 */
   catching?: boolean;
-} | undefined;
+};
+let battle: Fight | undefined;
 // 送給戰鬥畫面；它還在載入時先壓著。
 function post(order: Order) {
   if (!battle) return;
-  if (battle.ready) battle.frame.contentWindow?.postMessage(order, frameTarget);
+  if (battle.arena) battle.arena.post(order);
   else battle.backlog.push(order);
 }
+/** 現在畫面上的戰場。轉移房主時先停在原地，等新的一場接上。 */
+let shown: Arena | undefined;
+let ground: Promise<OpenArena> | undefined;
+/** 進房就先在背景下載戰鬥畫面，開戰時不用等。失敗的話下一次再試。 */
+function openField(): Promise<OpenArena> {
+  if (!modern) return Promise.resolve(frameArena($('battle'), embeddedBattle));
+  return ground ??= import('../game/online/field').then(({ mountField }) => mountField($('battle'), ['chat', 'pause', 'proxyNote', 'transferNote'].map($)))
+    .catch(error => { ground = undefined; throw error; });
+}
+/** 收掉戰場，回到房間或大廳的版面。 */
+function closeArena() {
+  if (battle) { clearTimeout(battle.leaving); battle = undefined; }
+  shown?.close(false);
+  shown = undefined;
+  $('battle').hidden = true;
+  delete $('battle').dataset.wave;
+  $('app').hidden = false;
+  document.documentElement.classList.add('lobby');
+}
 
-// 席位中途換人接手或改由 AI 代理時，戰鬥畫面上的 ID 跟著換。
+/** 每一席現在是誰。 */
+const playersOf = (room: Room): Player[] => seatTags(room.members).map((tag, seat) => ({ ...tag, away: room.members[seat]!.away }));
+// 席位中途斷線、換人接手或改由 AI 代理時，戰鬥畫面上的隊友跟著換。
 let seatsSignature = '';
 function syncSeats(room: Room) {
   if (!battle || room.phase !== 'started') return;
-  const seats = seatTags(room.members);
+  const seats = playersOf(room);
   if (JSON.stringify(seats) === seatsSignature) return;
   seatsSignature = JSON.stringify(seats);
   post({ type: 'online-seats', seats });
@@ -388,45 +412,52 @@ function startBattle(room: Room, me: number) {
   const snapshot = moved?.wave ? JSON.parse(moved.wave) : undefined;
   // 房主轉移後的新房主只在手上有波初狀態時才還原，否則從頭開始；其他人向新房主要戰況。
   const restoring = moved && host ? !!snapshot : returning || taking;
-  const params = new URLSearchParams({
-    ...(restoring ? { restore: '1' } : {}),
-    online: '1', host: host ? '1' : '0', seat: String(seats.indexOf(me)), seed: String(room.seed),
-    boss: room.target, crew: String(seats.length), manual: '1234', mute: '0',
-    party: room.members.map(m => m.loadout.hero).join(','),
-    weapons: room.members.map(m => m.loadout.weapon).join(','),
-    passives: room.members.map(m => m.loadout.passive ?? '').join(','),
-    seats: JSON.stringify(seatTags(room.members)),
-  });
-  seatsSignature = params.get('seats')!;
-  const frame = document.createElement('iframe');
-  frame.title = '連線討伐戰';
-  frame.dataset.options = params.toString();
-  if (embeddedBattle) frame.srcdoc = JSON.parse(embeddedBattle.textContent ?? '""');
-  else frame.src = './hunt.html';
-  // 素材、核心與討伐紀錄由各人的瀏覽器寫進各自的存檔，規則與單機共鬥相同。
-  const saved = returning ? loadSeat(room.code) : undefined;
-  const hunt: Hunt = { boss: room.target, code: room.code, trip: { paid: saved?.paid ?? 0, won: saved?.won ?? false, skip: false } };
-  if (!returning) {
-    writeHunt(hunt, record => { hunt.trip = startHunt(record); });
+  // 重連和接手房主沿用原本那一場的行程，同一場的收穫才不會再領一次。
+  const held = returning ? loadSeat(room.code) : undefined, saved = held?.seed === room.seed ? held.trip : null;
+  const hunt: Hunt = { boss: room.target, code: room.code, seed: room.seed, trip: saved ?? newTrip() };
+  if (!saved) {
+    // 舊畫面的收穫由這一頁記進舊存檔；新畫面自己記進新存檔。
+    if (!modern) writeHunt(hunt, record => { Object.assign(hunt.trip, startHunt(record)); });
     keepTrip(hunt);
   }
   // 訪客向房主要戰況；房主轉移後的新房主則用自己手上最近一波的波初狀態，本波進度作廢。
   if (restoring && !host) link?.requestCatchup();
-  battle = { frame, seats, host, mine: me, ready: false, backlog: [], hunt, over: false, catching: restoring && !host };
+  // 房間裡的游標停在開戰那一刻，不帶進戰鬥。
+  clearCursors();
+  const mine: Fight = { seats, host, backlog: [], hunt, over: false, catching: restoring && !host };
+  battle = mine;
   if (moved && host && snapshot) post({ type: 'online-restore', dump: { snapshot, round: 1, log: [] } });
   if (moved) noteTransfer(moved.room, room);
+  const players = playersOf(room);
+  seatsSignature = JSON.stringify(players);
   $('app').hidden = true;
   $('battle').hidden = false;
-  $('battle').replaceChildren(frame);
+  document.documentElement.classList.remove('lobby');
   chatOpen = false;
   paintChatMode();
-  frame.focus();
+  const plan = { boss: room.target, seed: room.seed, seats: room.members.map(m => m.loadout), players, me: seats.indexOf(me), host, restoring: !!restoring, fresh: !saved, trip: hunt.trip };
+  openField().then(open => {
+    if (battle !== mine) return;
+    mine.arena = shown = open(plan, message => {
+      // 轉移房主時停在原地的畫面，也能從選單退出。
+      if (message.type === 'online-leave' && transfer) { exitBattle(); return true; }
+      return battle === mine && hear(message);
+    });
+    for (const order of mine.backlog.splice(0)) mine.arena.post(order);
+  }).catch(error => {
+    if (battle !== mine) return;
+    console.error(error);
+    // 席位和憑證都留著，回大廳可以再連一次。
+    link?.leave();
+    showLobby(error?.constructor?.name === 'FieldProblem' ? error.message : '戰鬥畫面沒有載入成功，請檢查網路後從大廳重新連線。');
+  });
 }
+const newTrip = (): SeatTrip => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), paid: 0, won: false, skip: false });
 
-// 把這一場已領的進度記在憑證旁邊。沒有憑證的人（房主）不需要。
+// 把這一場的行程記在憑證旁邊，重連回來才接得上。
 function keepTrip(hunt: Hunt) {
   const seat = loadSeat(hunt.code);
-  if (seat) saveSeat(hunt.code, { ...seat, paid: hunt.trip.paid, won: hunt.trip.won });
+  if (seat) saveSeat(hunt.code, { ...seat, trip: hunt.trip, seed: hunt.seed });
 }
 
 // 存檔狀態沿用單機的說法：寫不進去時這一場的收穫只在本次有效。
@@ -520,10 +551,9 @@ function startTransfer(info: { room: Room; me: number; heir?: Heir }) {
   if (battle) {
     clearTimeout(battle.leaving);
     battle = undefined;
-    $('battle').replaceChildren();
-    $('battle').hidden = true;
+    shown?.close(true);
     delete $('battle').dataset.wave;
-    $('app').hidden = false;
+    if (!modern) closeArena();
   }
   clearCursors();
   chatOpen = false;
@@ -537,6 +567,7 @@ function startTransfer(info: { room: Room; me: number; heir?: Heir }) {
   $('pauseCount').textContent = '';
   $('pause').hidden = false;
   transfer = { room: info.room, me: info.me, heir: info.heir, code, at: Date.now(), wave, hosting: false, lostRace: false };
+  paintChatMode();
   tryTransfer();
 }
 function tryTransfer() {
@@ -591,7 +622,7 @@ function paintVotes(room: Room, me: number, away: Room['members'], names: Map<nu
       textContent: `AI 代理 ${count(seat.id, 'ai')}／${voters.length} 人、開放席位 ${count(seat.id, 'open')}／${voters.length} 人；要全部在線的人選同一項才成立` });
     const row = Object.assign(document.createElement('span'), { className: 'choices' });
     for (const [choice, text] of [['wait', '等待'], ['ai', 'AI 代理'], ['open', '開放席位']] as const) {
-      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text, className: 'plate' });
       button.setAttribute('aria-pressed', String(mine(seat.id) === choice));
       button.setAttribute('aria-label', `${text}（${label}）`);
       button.addEventListener('click', () => link?.vote(seat.id, choice));
@@ -599,7 +630,7 @@ function paintVotes(room: Room, me: number, away: Room['members'], names: Map<nu
     }
     if (me === room.host) {
       for (const [choice, text] of [['ai', '強制 AI 代理'], ['open', '強制開放席位']] as const) {
-        const force = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+        const force = Object.assign(document.createElement('button'), { type: 'button', textContent: text, className: 'plate force' });
         force.setAttribute('aria-label', `${text}（${label}）`);
         force.addEventListener('click', () => link?.force(seat.id, choice));
         row.append(force);
@@ -623,12 +654,7 @@ function endBattle() {
   proxySignature = '';
   $('proxyNote').hidden = true;
   lastResume = 0;
-  clearTimeout(battle.leaving);
-  battle = undefined;
-  $('battle').replaceChildren();
-  $('battle').hidden = true;
-  delete $('battle').dataset.wave;
-  $('app').hidden = false;
+  closeArena();
   // 戰鬥畫面關掉就不會再送「游標離開」，隊友在戰鬥裡的最後位置要自己清掉。
   clearCursors();
   chatOpen = false;
@@ -658,65 +684,27 @@ function toBattle(from: number, act: Act) {
   post({ type: 'online-apply', seat, kind: act.kind, indices: act.indices, round: act.round });
 }
 
-addEventListener('message', event => {
-  if (!battle || event.source !== battle.frame.contentWindow || event.origin !== location.origin) return;
-  const m = event.data as { type?: string; seat?: number; kind?: string; indices?: number[] } | null;
-  if (m?.type === 'online-ready') {
-    battle.ready = true;
-    for (const order of battle.backlog.splice(0)) battle.frame.contentWindow?.postMessage(order, frameTarget);
-    return;
-  }
-  if (m?.type === 'online-dump') {
-    const { to, dump } = m as unknown as { to: unknown; dump: unknown };
-    if (battle.host && typeof to === 'number' && Number.isInteger(to)) link?.sendCatchup(to, dump);
-    return;
-  }
-  if (m?.type === 'online-over') {
-    // 這個畫面是否已完整打完（含房主排的指令都處理完）；回房間時要等它結算寫完。
-    battle.over = (m as { over?: unknown }).over === true;
-    leaveWhenSettled();
-    return;
-  }
-  if (m?.type === 'online-finish') {
-    if (battle.host) link?.finishBattle();
-    return;
-  }
-  if ((m as { event?: string } | null)?.event === 'progress' || (m as { event?: string } | null)?.event === 'finish') {
-    takeProgress(m as unknown as Record<string, unknown>);
-    return;
-  }
-  if (m?.type === 'online-cursor') {
-    // 戰鬥畫面裡的滑鼠位置（畫面比例）；房間頁自己收不到 iframe 裡的 pointermove。
-    const { x, y, lane } = m as unknown as { x: unknown; y: unknown; lane?: number };
-    if (x === null && y === null) link?.moveCursor(null, null);
-    else if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
-      link?.moveCursor(Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y)), lane);
-    }
-    return;
-  }
-  if (m?.type === 'online-wave') {
+// 戰鬥畫面回報的事。傳回 false 是沒送出去。
+function hear(m: Report): boolean {
+  if (!battle) return false;
+  const kind = typeof m.kind === 'string' ? m.kind : '', indices = Array.isArray(m.indices) ? m.indices as number[] : [];
+  const round = typeof m.round === 'number' ? m.round : undefined, id = Number.isInteger(m.seat) ? battle.seats[m.seat as number] : undefined;
+  if (m.event === 'progress' || m.event === 'finish') { takeProgress(m); return true; }
+  switch (m.type) {
+    case 'online-command': return !!kind && !!link?.sendAct({ kind, indices, round });
+    case 'online-applied': if (battle.host && kind && id !== undefined) link?.relayAct(id, { kind, indices }); break;
+    case 'online-rejected': if (battle.host && id !== undefined) link?.refuse(id, round); break;
     // 房主自己算出來的波初狀態：存一份，並廣播給所有訪客。
-    if (battle.host) {
-      heldWave((m as unknown as { snapshot: unknown }).snapshot);
-      link?.relayWave((m as unknown as { snapshot: unknown }).snapshot);
-    }
-    return;
+    case 'online-wave': if (battle.host) { heldWave(m.snapshot); link?.relayWave(m.snapshot); } break;
+    case 'online-dump': if (battle.host && Number.isInteger(m.to)) link?.sendCatchup(m.to as number, m.dump); break;
+    // 這個畫面是否已完整打完（含房主排的指令都處理完）；回房間時要等它結算寫完。
+    case 'online-over': battle.over = m.over === true; leaveWhenSettled(); break;
+    case 'online-finish': if (battle.host) link?.finishBattle(); break;
+    case 'online-saved': battle.hunt.trip = m.trip as SeatTrip; keepTrip(battle.hunt); showSaved(m.lasting === true); break;
+    case 'online-leave': exitBattle(); break;
   }
-  if (m?.type === 'online-rejected' && battle.host && Number.isInteger(m.seat)) {
-    const id = battle.seats[m.seat!];
-    if (id !== undefined) link?.refuse(id, (m as { round?: number }).round);
-    return;
-  }
-  if (!m || typeof m.kind !== 'string' || !Array.isArray(m.indices)) return;
-  if (m.type === 'online-command') {
-    // 送不出去（連線已斷）時讓戰鬥收回這道預演。
-    if (!link?.sendAct({ kind: m.kind, indices: m.indices, round: (m as { round?: number }).round })) battle.frame.contentWindow?.postMessage({ type: 'online-denied', round: (m as { round?: number }).round }, frameTarget);
-  }
-  else if (m.type === 'online-applied' && battle.host && Number.isInteger(m.seat)) {
-    const id = battle.seats[m.seat!];
-    if (id !== undefined) link?.relayAct(id, { kind: m.kind, indices: m.indices });
-  }
-});
+  return true;
+}
 
 function showRoom(room: Room, me: number) {
   const entering = !current;
@@ -732,6 +720,7 @@ function showRoom(room: Room, me: number) {
     syncSeats(room);
   }
   if (entering) {
+    void openField().catch(() => { /* 開戰時會再試一次，失敗才告訴玩家 */ });
     revealed = false;
     $('copied').textContent = '';
     // 房主設好密碼時已經在送出的當下複製，這裡只回報結果。
@@ -825,14 +814,14 @@ function begin() {
       showLobby(reason);
     },
     notice: text => { if (link === mineLink) alertText(text); },
-    cursor: (id, x, y, lane) => { if (link === mineLink) showCursor(id, x, y, lane); },
+    cursor: (id, x, y) => { if (link === mineLink) showCursor(id, x, y); },
     act: (from, act) => { if (link === mineLink) toBattle(from, act); },
     wave: snapshot => { if (link === mineLink) heldWave(snapshot); },
     seat: (credential, code) => {
       const room = code || joining;
       if (link !== mineLink || !room) return;
       const old = loadSeat(room);
-      if (old?.credential !== credential) saveSeat(room, { credential, paid: 0, won: false, at: Date.now() });
+      if (old?.credential !== credential) saveSeat(room, { credential, trip: battle?.hunt.trip ?? null, seed: battle?.hunt.seed ?? 0, at: Date.now() });
     },
     lost: info => { if (link === mineLink) startTransfer(info); },
     catchupRequest: id => { if (link === mineLink) post({ type: 'online-dump-request', to: id }); },
@@ -845,7 +834,7 @@ function begin() {
       if (snapshot && typeof snapshot === 'object') $('battle').dataset.wave = JSON.stringify(snapshot);
       post({ type: 'online-restore', dump });
     },
-    refused: round => { if (link === mineLink) battle?.frame.contentWindow?.postMessage({ type: 'online-denied', round }, frameTarget); },
+    refused: round => { if (link === mineLink) post({ type: 'online-denied', round }); },
   });
   return link = mineLink;
 }
@@ -953,10 +942,13 @@ $('leave').addEventListener('click', () => {
   showLobby();
 });
 // 戰鬥中退出房間與斷線同樣處理：席位保留，原玩家可以用憑證回來。房主退出則房間解散。
-$('exitBattle').addEventListener('click', () => {
-  if (battle?.host && !confirm('你是房主，退出後房主會交給下一位玩家，你之後可以用憑證回來。確定要退出嗎？')) return;
+function exitBattle() {
   link?.leave();
   showLobby();
+}
+$('exitBattle').addEventListener('click', () => {
+  if (battle?.host && !confirm('你是房主，退出後房主會交給下一位玩家，你之後可以用憑證回來。確定要退出嗎？')) return;
+  exitBattle();
 });
 // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。
 addEventListener('pagehide', () => link?.leave());

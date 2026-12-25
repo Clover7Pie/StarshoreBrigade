@@ -22,8 +22,10 @@ export interface ActionsHost {
   /** 援護斬鈕：開啟選牌，選牌時按下是返回。 */
   aid(): void;
   cut(): void;
+  /** 連線的訪客：下一波由房主決定，按鈕只說在等誰。 */
+  readonly follower?: boolean;
 }
-interface Pick { tone: string; icon: string; name: string; label: string; look?: string; /** 長按的說明。 */ what?: string; /** 會倒下。 */ fatal?: boolean; /** 剛出現時多久不收點擊（毫秒）。 */ guard?: number; run(): void }
+interface Pick { tone: string; icon: string; name: string; label: string; look?: string; /** 長按的說明。 */ what?: string; /** 只能看，不能按。 */ still?: boolean; /** 會倒下。 */ fatal?: boolean; /** 剛出現時多久不收點擊（毫秒）。 */ guard?: number; run(): void }
 type Shown = 'on' | 'wait' | 'off';
 
 /** 同一格在這段時間內連點，算同一串（毫秒）。 */
@@ -126,6 +128,7 @@ export class Actions {
         this.button = html<HTMLButtonElement>(pick.tone === 'go'
           ? `<button class="go next-go" autofocus data-what="go"><span class="ol">${pick.name}</span></button>`
           : `<button class="medal main ready ${pick.look ?? 'end-turn'}" data-what="end" data-tone="${pick.tone}"><svg class="frame"><use href="#f-medal"/></svg>${icon(pick.icon)}<span class="name ol">${pick.name}</span>${pick.fatal ? '<b class="doom">會倒下！</b>' : ''}</button>`);
+        this.button.disabled = !!pick.still;
         this.born = performance.now();
         this.button.onclick = event => { if (!event.detail || performance.now() - this.born >= (this.pick?.guard ?? 0)) this.pick?.run(); };
         if (pick.what) this.explain.attach(this.button, () => ({ name: this.pick?.name ?? '', what: this.pick?.what ?? '' }));
@@ -199,7 +202,7 @@ export class Actions {
   private choose(state: BattleState, seat: number, now: Standing, ended: boolean, aid: AidView): Pick | null {
     const { host } = this, { send } = host;
     // 打贏或有人倒下時沒有下一波，接下來的選擇都在結算畫面。
-    if (ended) return this.battle.refusal({ kind: 'next' }) ? null : { tone: 'go', icon: '', name: '下一波', label: '下一波', run: () => send({ kind: 'next' }) };
+    if (ended) return this.battle.refusal({ kind: 'next' }) ? null : host.follower ? { tone: 'go', icon: '', name: '等待房主', label: '等待房主進下一波', still: true, run: () => {} } : { tone: 'go', icon: '', name: '下一波', label: '下一波', run: () => send({ kind: 'next' }) };
     if (aid.open) return aid.picked ? { tone: 'aid', icon: 'rescue', name: '斬！', label: '斬這一張', look: 'cut-now', run: () => host.cut() } : null;
     const { finish, settle, follow } = this.options!;
     if (finish && settle) return aid.keep

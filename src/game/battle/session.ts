@@ -58,6 +58,8 @@ export class BattleSession {
     if (this.started) return;
     this.started = true;
     if (!this.patient) this.take(this.battle.opening);
+    // 畫面還沒好之前戰況就換過（重連）：直接照現在的擺好。
+    if (this.skimmed) this.redraw();
     this.play();
   }
   on(listener: (cue: Cue) => void) { this.listeners.add(listener); }
@@ -103,7 +105,7 @@ export class BattleSession {
    * 略過的裡面有波末回報時交給 `missed`。
    */
   skim(ms: number, missed: (entry: End) => void = () => {}) {
-    if (!this.started) return;
+    if (!this.started && !this.patient) return;
     const show = this.battle.advance(ms * this.speed), ends = [...this.cues.flatMap(({ end }) => end ?? []), ...show.filter(entry => entry.type === 'end')];
     if (!show.length && !this.cues.length && !this.acting.size) return;
     this.drop();
@@ -113,7 +115,7 @@ export class BattleSession {
   private drop() { this.cues.length = 0; this.acting.clear(); for (const reason of ['cast', 'strike']) this.held.delete(reason); }
   private redraw() {
     this.drop();
-    this.skimmed = false; this.version++; this.settled = this.version;
+    this.skimmed = !this.started; this.version++; this.settled = this.version;
     this.shown = this.battle.state();
     if (this.started) for (const listener of this.synced) listener();
   }

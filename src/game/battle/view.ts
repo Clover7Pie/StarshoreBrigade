@@ -34,6 +34,7 @@ import { loadCast } from './show/cast';
 import type { News } from './show/scenes';
 import { Crewmates } from '../online/mates';
 import { showCrewResults } from '../online/results';
+import { defaultCostume } from '../campaign/save';
 
 /** 每格花在預先試算配對的時間（毫秒）。留大半格給畫面。 */
 const thinking = 5;
@@ -85,7 +86,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const book = new PairBook(session, seat), aidBook = new AidBook(session, setup);
   /** 連線時叫玩家的名字，同隊可能有兩個同樣的角色。 */
   const nameOf = (id: number) => online ? online.crew.name(id) : heroes[setup.seats[id]!.hero].name;
-  const el = html(`<div class="battle"><div class="tray"></div>
+  const el = html(`<div class="battle${online ? ' online' : ''}"><div class="tray"></div>
     <div class="tools aux"><button class="plate" data-act="hint" aria-label="提示一組好配對">${icon('hint')}</button></div>
     <p class="note ask" hidden></p><p class="note toast" hidden></p><p class="sr" role="status"></p><i class="probe"></i></div>`);
   const find = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
@@ -115,7 +116,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     beaten: () => audio.music(null),
     won: () => audio.music('victory'),
   };
-  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf }), rail = new Rail(setup), banner = new Banner(setup);
+  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (online) return; if (open) session.hold('deck'); else session.resume('deck'); });
   const send = (command: Command) => {
@@ -215,7 +216,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const aidFirst = () => { if (rescue.seat === null) return false; notice('先斬一張，或按返回'); return true; };
   const mates = online ? new Crewmates(setup, seat, online.crew, told => { explain.peek(told); }) : new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
-  const actions = new Actions(session, setup, { send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
+  const actions = new Actions(session, setup, { follower: online ? !online.match.host : false, send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
   // ── 節奏：倍速、自動、暫停 ──
   const clearHands = () => { hand.abort(); hand.picker.clear(); cancelRescue(); explain.hide(); toast.hidden = true; wantHint = false; };
   const tempo: Tempo = new Tempo(session, {
@@ -274,6 +275,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     stage.footing((hand.layout.rail - footGap) / el.clientHeight);
     actors.place();
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
+    // 聊天和投票的牌子要留在戰況列上面，不蓋到手牌。
+    if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
   };
@@ -536,7 +539,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       pause.sync();
       unhook = stage.onFrame(frame);
       request = requestAnimationFrame(watch);
-      if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
+      if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, match: online?.match, crew: online?.crew, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
     },
     leave() { cancelAnimationFrame(request); unhook(); hand.abort(); },
     dispose() {

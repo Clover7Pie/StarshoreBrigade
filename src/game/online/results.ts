@@ -1,5 +1,4 @@
 // 連線的結算：和單人同一套樣式，按鈕換成房主帶大家重試或回房間，其他人等房主。
-import { audio } from '../audio';
 import type { BattleSetup } from '../core';
 import { bosses } from '../battle/facts';
 import { face, oreStyle } from '../screens/results/art';
@@ -42,14 +41,14 @@ export function showCrewResults(host: HTMLElement, summary: Summary, { crew, set
       : won ? '<button class="go results-main" data-act="finish" autofocus><b class="ol">回房間</b></button>'
       : '<button class="plate" data-act="finish"><span class="plate-row">回房間</span></button><button class="go results-main" data-act="retry" autofocus><b class="ol">重試這波</b></button>'}</div></div></div>`);
   el.querySelectorAll('.results-crew small').forEach((label, seat) => { label.textContent = crew.name(seat); });
-  const born = performance.now();
+  el.classList.add('fresh');
+  const ready = setTimeout(() => el.classList.remove('fresh'), settle);
   el.addEventListener('click', event => {
     const act = (event.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
-    if (!act || event.detail && performance.now() - born < settle) return;
-    audio.play('button');
+    if (!act) return;
     if (act === 'retry') retry(); else finish();
   });
   host.append(el);
   el.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true });
-  return { el, dispose: () => el.remove() };
+  return { el, dispose: () => { clearTimeout(ready); el.remove(); } };
 }

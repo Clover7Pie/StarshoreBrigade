@@ -8,7 +8,7 @@ export interface Mate {
   readonly ai: boolean;
   /** 斷線了，還沒決定怎麼辦。 */
   readonly away: boolean;
-  /** 造型的名稱。原本的造型不寫。 */
+  /** 造型代號，由那位玩家自己傳來。沒傳或這一端不認得時照預設造型演，不看本機的存檔。 */
   readonly costume?: string;
 }
 

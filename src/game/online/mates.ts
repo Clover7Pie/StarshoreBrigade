@@ -6,9 +6,13 @@ import { face, tint } from '../battle/faces';
 import { heroes, standing } from '../battle/facts';
 import type { MatesView } from '../battle/mates';
 import type { BattleSetup, SeatState } from '../core';
+import { defaultCostume } from '../campaign/save';
 import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
 import type { Crew, Mate } from './crew';
+
+/** 換了衣服才寫。這一端沒有的造型照預設演，也就不寫。 */
+const costumeName = (hero: string, costume: string | undefined) => costume && costume !== defaultCostume && assets.get(`characters/${hero}-${costume}`)?.use.split('：')[1];
 
 /** 隊友現在在做什麼。 */
 export function doing(row: Pick<SeatState, 'health' | 'state'>, mate: Mate | undefined, acting: boolean, playing: boolean): string {
@@ -37,7 +41,7 @@ export class Crewmates {
 
   private about(seat: number, now: string): Told {
     const { hero, weapon } = this.setup.seats[seat]!, mate = this.crew.list[seat];
-    return { name: this.crew.name(seat), what: [heroes[hero].name, mate?.costume, swords[(weapon ?? 'basic') as Weapon].name, mate?.ai && 'AI 代理中', now].filter(Boolean).join('・') };
+    return { name: this.crew.name(seat), what: [heroes[hero].name, costumeName(hero, mate?.costume), swords[(weapon ?? 'basic') as Weapon].name, mate?.ai && 'AI 代理中', now].filter(Boolean).join('・') };
   }
 
   /** room 是畫面上緣到戰況列的高度。 */
@@ -53,16 +57,18 @@ export class Crewmates {
       if (key === slot.key) continue;
       slot.key = key;
       const part = (name: string) => button.querySelector<HTMLElement>('.' + name)!;
-      button.className = ['mate-card', busy && 'busy', !row.health && 'down', now.safe && 'safe', mate?.away && 'away'].filter(Boolean).join(' ');
+      button.className = ['mate-card', busy && 'busy', !row.health && 'down', now.safe && 'safe', mate?.away && !mate.ai && 'away'].filter(Boolean).join(' ');
       part('dot').className = `dot c${mate?.color ?? 0}`;
       // 名字是玩家自己打的，只當文字放進去。
-      part('who').textContent = this.crew.name(seat);
+      const name = this.crew.name(seat);
+      part('who').textContent = name;
+      part('who').classList.toggle('long', [...name].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 2 : 1), 0) > 14);
       part('ai').hidden = !mate?.ai;
       part('vital').querySelector('em')!.textContent = String(row.health);
       part('charge').classList.toggle('full', row.charge >= maxCharge);
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
       part('doing').textContent = what;
-      const { name, what: kit } = this.about(seat, what);
+      const { what: kit } = this.about(seat, what);
       button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`].join('，');
     }
   }
