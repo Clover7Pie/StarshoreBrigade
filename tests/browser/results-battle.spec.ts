@@ -111,3 +111,28 @@ test('等結算時點一下就提早出來', async ({ page, site, isMobile }) =>
   const waited = await page.evaluate(() => (window as unknown as { waited: number }).waited);
   expect(waited).toBeGreaterThan(450); expect(waited).toBeLessThan(1500);
 });
+
+test('倒下後點開首領的牌陣：關掉才蓋上結算，重試不會卡住；按住 Enter 不會按掉結算', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await open(page, site, '', { seats: { 0: { health: 1, ward: false } } });
+  await lose(page);
+  await page.waitForFunction(() => (document.querySelector('.battle') as HTMLElement).dataset.state === 'end', null, { timeout: 60_000 });
+  await page.getByRole('button', { name: /首領的牌陣/ }).click();
+  await expect(page.getByRole('dialog', { name: '首領的牌陣' })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.results')).toHaveCount(0);
+  await page.getByRole('button', { name: '關閉' }).click();
+  // 從結算出現前就一直按著。焦點先離開牌陣的按鈕，不然 Enter 會再打開它。
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.down('Enter');
+  await expect(page.locator('.results')).toHaveCount(1);
+  for (let i = 0; i < 40; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(60); }
+  await expect(sheet(page, 'lose')).toBeVisible();
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.results')).toHaveCount(0);
+  await canPick(page);
+  await expect(page.getByRole('dialog', { name: '首領的牌陣' })).toBeHidden();
+  const time = () => page.evaluate(() => (window as unknown as BattleWindow).battle.session.battle.time), before = await time();
+  await expect.poll(time).toBeGreaterThan(before);
+});

@@ -184,7 +184,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   let summary: Summary | null = null, sheet: ReturnType<typeof showResults> | null = null, seen = 0, rushed = false;
   /** 每格看一次能不能蓋上結算。 */
   const conclude = (gap: number) => {
-    if (!summary || sheet || actors.bare || actors.starring || summary.won && !actors.won) return;
+    // 玩家正在看首領的牌陣，等關掉再說。
+    if (!summary || sheet || foe.showing || actors.bare || actors.starring || summary.won && !actors.won) return;
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
@@ -381,7 +382,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   // Esc 先收掉眼前的東西，不直接離開戰鬥。方向鍵選牌，Enter 或空白鍵確認。
   const keydown = (event: KeyboardEvent) => {
     // 結算蓋上之後，按鍵都交給結算和外殼。
-    if (sheet || el.closest('[inert]')) return;
+    if (el.closest('[inert]') || el.querySelector('.results')) return;
     keyboard = true;
     // 按著不放會連續送出，確認鍵只認第一下。
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault();
