@@ -83,6 +83,8 @@ describe('戰鬥事件轉音效', () => {
     ['技能', { kind: 'act', entry: move('active') }, 'skill'],
     ['護符', { kind: 'act', entry: move('ward') }, 'ward'],
     ['援護', { kind: 'act', entry: move('aid') }, 'aid'],
+    ['冰盾', step({ kind: 'shield' }), 'ice-shield'],
+    ['冰晶反擊', step({ kind: 'counter', hits: [] }), 'ice-counter'],
     ['換階', step({ kind: 'evolve', from: 0, to: 1 }), 'phase'],
   ])('%s', (_, cue, name) => expect(cueSounds(cue).map(sound => sound.name)).toEqual([name]));
   it('沒有聲音的事件回空清單', () => {

@@ -28,6 +28,11 @@ for (const key of ['title', 'port', 'battle', 'battle-phase4', 'battle-ch2', 'ba
     repeatResidualDb: db(rms(a.map((v, i) => v - b[i])) / (rms(a) + 1e-9)),
   };
 }
+{
+  // 白龍第四階從曲尾跳回升調段起點：兩邊各收放 4 毫秒，落差不能比附近大。
+  const { entry, x } = read('music-battle-dragon'), h = Math.round(entry.sound.high * SR), e = Math.round(entry.sound.loopEnd * SR);
+  checks['music-battle-dragon'].highSeam = { step: +Math.abs(x[h] - x[e - 1]).toFixed(4), before2msDb: db(rms(x.subarray(e - 88, e))), after2msDb: db(rms(x.subarray(h, h + 88))) };
+}
 for (const key of soundKeys) {
   const { x } = read('sfx-' + key), peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   checks['sfx-' + key] = { leadingMs: +(x.findIndex(v => Math.abs(v) > peak / 30) / SR * 1000).toFixed(1), peakDb: db(peak) };

@@ -25,8 +25,9 @@ export function cueSounds(cue: Cue, seat = 0): CueSound[] {
   switch (step.kind) {
     case 'hit': return sound('match', by, step.depth);
     case 'flames': case 'pursuit': return sound('slash', by);
-    case 'counter': case 'team-hit': return sound('slash');
-    case 'shield': return sound('ward', by);
+    case 'team-hit': return sound('slash');
+    case 'counter': return sound('ice-counter');
+    case 'shield': return sound('ice-shield', by);
     case 'roar': return step.points > 0 ? sound('hurt') : [];
     case 'loss': return sound((step.losses[seat] ?? 0) + (step.extra[seat] ?? 0) > 0 ? 'hurt' : 'guard');
     case 'evolve': return sound('phase');

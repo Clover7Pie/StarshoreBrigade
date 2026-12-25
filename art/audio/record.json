@@ -1114,6 +1114,11 @@
       "rms50msBeforeDb": -8.8,
       "rms50msAfterDb": -15.2,
       "repeatResidualDb": -11.8,
+      "highSeam": {
+        "step": 0.0092,
+        "before2msDb": -12,
+        "after2msDb": -20.4
+      },
       "seamHalfSecond": {
         "beforeDb": -10.8,
         "afterDb": -11.6,
