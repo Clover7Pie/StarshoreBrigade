@@ -14,7 +14,7 @@ const some = (i: number, k: number) => (Math.sin(i * 127.1 + k * 311.7) * 43758.
 /** 血月升起來、退掉各多久，毫秒。 */
 const rising = 420, setting = 320;
 /** 血月的半徑是身高的幾倍；中心比胸口往後、往上多少倍身高。 */
-const wide = .47, behind = .10, above = .16;
+const wide = .47, behind = .04, above = .17;
 /** 同時最多幾顆血珠，一顆從首領飛回來多久：和她打完跳回來差不多同時到，血珠一路追著人。 */
 const most = 48, flying = 660;
 

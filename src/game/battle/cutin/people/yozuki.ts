@@ -22,7 +22,7 @@ export default {
     { path: [[1272, 765], [1292, 820], [1270, 885]], wide: 36, swing: 7, whip: 20, speed: 5, lag: 1.6, phase: 4.6 },
   ],
   gather: [[1152, 268, 440, -.03], [1146, 266, 384, -.03]],
-  hold: { x: 838, wide: 1660, tall: 830, floor: 938 },
+  hold: { x: 820, wide: 1696, tall: 840, floor: 938 },
   draw: 58, thrust: 74, swing: 0, pivot: [845, 475], whirl: .03, weight: .85,
   // 拳頭和袖口跟著劍，到上臂漸漸不動；身體的邊和後面的頭髮不能被拉走。
   reach: (x, y) => 1 - smooth(100, 215, Math.hypot(x - 850, (y - 475) * 1.1)),
