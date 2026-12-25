@@ -1,0 +1,28 @@
+{
+  "id": "audio/sfx-screech",
+  "use": "音效：尖鳴",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/80-cc0-creature-sfx"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "80 CC0 creature SFX",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "80 CC0 creature SFX — rubberduck，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/80-cc0-creature-sfx，經剪輯、轉檔",
+    "gainDb": -1
+  }
+}

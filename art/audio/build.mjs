@@ -3,7 +3,7 @@
 //   node art/audio/build.mjs --source <資料夾>   原檔放別的地方時
 // 需要 ffmpeg 和 unzip。壓縮檔只讀出下面點名的音檔，不解出其他東西。
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,7 +32,7 @@ export function createReader(source) {
     }
     return pcm(file, channels);
   };
-  return { read, temp, close: () => rmSync(temp, { recursive: true, force: true }) };
+  return { read, pcm, temp, close: () => rmSync(temp, { recursive: true, force: true }) };
 }
 
 const db = value => 20 * Math.log10(value + 1e-12);
@@ -91,6 +91,33 @@ export const music = [
   { key: 'victory', use: '勝利短曲', ref: ['victory-fanfare-short', 'Heavy_ConceptB.wav'], title: 'Victory Fanfare Short',
     cut: [.128, 11.84], note: '剪掉開頭空白' },
 ];
+/**
+ * 第二章之後的音樂。`intro` 只播一次；`body` 是循環段，多段時接著輪流播，響度先調到和第一段一樣。
+ * `semitones` 是整段移調（速度不變）。`high` 表示最後一段另外給第四階從那裡開始播。
+ */
+const nene = (id, name) => [id, name + '.wav'];
+const unchained = 'unchained-destiny-rock', metal8 = 'boss-battle-8-metal', metal9 = 'boss-battle-9-metal';
+export const longMusic = [
+  { key: 'battle-ch2', use: '第二章戰鬥音樂', title: 'Unchained Destiny',
+    intro: nene(unchained, 'unchained_destiny_opening'), body: [{ ref: nene(unchained, 'unchained_destiny_loop') }, { ref: nene(unchained, 'unchained_destiny_loop'), semitones: 2 }],
+    note: '循環段後面接一遍升兩個半音的版本' },
+  { key: 'battle-ch3', use: '第三章戰鬥音樂', title: 'Boss Battle 8 Metal', intro: nene(metal8, 'boss_battle_8_metal_opening'),
+    body: [{ ref: nene(metal8, 'boss_battle_8_metal_loop') }, { ref: ['fight-for-better-future-rockmetal', 'fight_for_better_future.wav'], optional: true }],
+    note: '兩首接著輪流播' },
+  { key: 'battle-dragon', use: '白龍戰音樂', title: 'Boss Battle 9 Metal', intro: nene(metal9, 'boss_battle_9_metal_opening'),
+    body: [{ ref: nene(metal9, 'boss_battle_9_metal_loop') }, { ref: nene(metal9, 'boss_battle_9_metal_loop'), semitones: 2 }],
+    high: true, note: '循環段後面接一遍升兩個半音的版本' },
+  { key: 'battle-eclipse', use: '蝕日魔狼戰音樂', title: 'Boss Battle 6 Metal',
+    body: [{ ref: ['boss-battle-6-metal', 'Boss Battle 6 Metal V2.wav'] }], bitrate: '80k' },
+  { key: 'story-calm', use: '輕鬆劇情音樂', title: "Children's March Theme",
+    body: [{ ref: ['childrens-march-theme', 'childrens_march_theme.zip', "Children's March Theme.wav"] }] },
+  { key: 'story-somber', use: '沉重劇情音樂', title: 'At the End of Hope',
+    intro: ['at-the-end-of-hope', 'at_the_end_of_hope_intro.wav'], body: [{ ref: ['at-the-end-of-hope', 'at_the_end_of_hope_loop.wav'] }] },
+  // 整首 30 秒，取最高潮到尾聲那一段。
+  { key: 'summon', use: '召喚演出音樂', title: "Hero's Reprise", body: [{ ref: ['heros-reprise', 'hero_reprise_0.wav'] }], cut: [12, 26.9], once: true },
+  { key: 'ending', use: '結局與製作名單音樂', title: 'Ending Scene', body: [{ ref: ['ending-scene', 'Ending Scene V3.wav'] }], cut: [0, 105.9] },
+];
+
 /** 音樂整體響度（LUFS）。勝利短曲稍大一點。 */
 const musicTarget = key => key === 'victory' ? -16 : -18;
 
@@ -115,8 +142,42 @@ export const effects = [
   { key: 'forge', use: '鍛造', parts: [[...misc, 'metal_05.ogg']], level: -13, max: .7 },
 ];
 
+const beasts = ['80-cc0-creature-sfx', '80-CC0-creature-SFX_0.zip'], beasts2 = ['80-cc0-creture-sfx-2', '80-CC0-creature-sfx-2.zip'];
+const ice = ['ice-spells', 'icespells.zip'], deep = ['cc0-deep-monster-roar', 'monster_roar.wav'];
+const books = ['50-rpg-sound-effects', 'RPGsounds_Kenney.zip'], swish = ['swishes-sound-pack', 'swishes.zip'];
+/** 首領與演出的素材。同一個檔案靠音高、疊加、長短組出不同首領（見 score.ts）。 */
+effects.push(...[
+  ['roar', '首領低吼', [deep], -11, 2.2],
+  ['beast', '首領吼叫', [[...beasts2, 'roar_05.ogg']], -12],
+  ['howl', '狼嚎', [[...beasts, 'howl.ogg']], -13, undefined, 1.6],
+  ['growl', '低鳴', [[...beasts2, 'grunt_07.ogg']], -13],
+  ['screech', '尖鳴', [[...beasts, 'scream_01.ogg']], -15],
+  ['chitter', '節肢摩擦聲', [[...beasts2, 'bug_07.ogg'], [...beasts2, 'bug_12.ogg', -4]], -15],
+  ['stomp', '重踏', [[...beasts2, 'stomp_01.ogg']], -11],
+  ['splash', '水花', [[...misc, 'splash_01.ogg'], [...misc, 'splash_02.ogg', -3]], -13],
+  ['rock', '岩石', [[...rpg, 'stones_03.ogg']], -13],
+  ['wood', '樹木', [[...rpg, 'wood_04.ogg'], [...rpg, 'item_wood_01.ogg', -3]], -14],
+  ['fire', '火焰', [[...rpg, 'spell_fire_05.ogg']], -13, 1.2],
+  ['blast', '爆裂', [[...misc, 'explosion.ogg'], [...rpg, 'stones_03.ogg', -9]], -11, undefined, 1.8],
+  ['freeze', '結冰', [[...ice, 'ice.wav']], -14],
+  ['blizzard', '暴風雪', [[...ice, 'coldsnap.wav']], -14, 1.8],
+  ['shatter', '碎裂', [[...misc, 'glass_05.ogg']], -16],
+  ['sand', '飛沙', [[...misc, 'noise_01.ogg'], [...misc, 'noise_02.ogg', -3]], -18],
+  ['thunder', '雷擊', [[...misc, 'explosion.ogg'], [...misc, 'noise_02.ogg', -8], [...rpg, 'stones_01.ogg', -8]], -11],
+  ['silk', '蛛絲', [[...swish, 'swish-2.wav'], [...books, 'creak2.ogg', -8]], -16],
+  ['wind', '風刃', [[...swish, 'swish-9.wav']], -14, undefined, 3],
+  ['gong', '黑日鐘聲', [[...misc, 'gong_02.ogg']], -13, 1.4],
+  ['ice-shield', '冰盾', [[...ice, 'ice.wav'], [...misc, 'glass_03.ogg', -6]], -13],
+  ['ice-counter', '冰晶反擊', [[...misc, 'glass_05.ogg'], [...ice, 'coldsnap.wav', -4]], -12, .9],
+  ['summon-omen', '召喚預兆', [[...misc, 'bell_02.ogg'], [...rpg, 'spell_02.ogg', -6]], -15, 1.5],
+  ['summon-burst', '召喚爆發', [[...misc, 'explosion.ogg'], [...misc, 'bell_03.ogg', -4]], -11, 1.3],
+  ['summon-appear', '召喚現身', [[...interfaceZip, 'confirmation_003.ogg'], [...misc, 'glass_04.ogg', -6]], -14],
+  ['map-light', '地圖亮起', [[...interfaceZip, 'maximize_006.ogg'], [...interfaceZip, 'glass_004.ogg', -4]], -15],
+  ['page', '翻頁', [[...books, 'bookFlip2.ogg']], -17],
+].map(([key, use, parts, level, max, stretch]) => ({ key, use, parts, level, max, stretch, firm: true })));
+
 /** 剪掉頭尾、混合、限長、淡出、峰值拉到 -1.5 dBFS。 */
-export function effect(reader, { parts, max }) {
+export function effect(reader, { parts, max, stretch = 1, firm, level }) {
   const layers = parts.map(part => {
     const gain = typeof part.at(-1) === 'number' ? part.at(-1) : 0;
     const [track] = reader.read(typeof part.at(-1) === 'number' ? part.slice(0, -1) : part, 1);
@@ -125,14 +186,88 @@ export function effect(reader, { parts, max }) {
     const start = Math.max(0, track.findIndex(v => Math.abs(v) > top * linear(-36)) - SR / 1000 | 0);
     let end = track.length - 1;
     while (end > start && Math.abs(track[end]) < top * linear(-46)) end--;
-    return track.slice(start, end + 1).map(v => v / top * linear(gain));
+    const cut = track.slice(start, end + 1).map(v => v / top * linear(gain));
+    // 放慢＝拉長又壓低，短促的素材才像風、像嚎叫。
+    return stretch === 1 ? cut : Float32Array.from({ length: Math.floor((cut.length - 1) * stretch) }, (_, i) => {
+      const at = i / stretch, k = Math.floor(at);
+      return cut[k] + (cut[k + 1] - cut[k]) * (at - k);
+    });
   });
   const length = Math.min(Math.max(...layers.map(layer => layer.length)), max ? Math.round(max * SR) : Infinity);
   const out = new Float32Array(length);
   for (const layer of layers) for (let i = 0; i < Math.min(length, layer.length); i++) out[i] += layer[i];
   const fade = Math.min(length, Math.round((max ? .08 : .008) * SR)), scale = linear(-1.5) / peakOf([out]);
   for (let i = 0; i < length; i++) out[i] *= scale * Math.min(1, (length - i) / fade);
+  // 尖峰高、平均小的素材（結冰、碎石）光調播放音量會爆音，改在檔案裡放大並把尖峰壓圓。
+  if (firm) for (let pass = 0; pass < 3; pass++) {
+    const boost = linear(level) / loudest(out);
+    if (boost <= linear(1)) break;
+    for (let i = 0; i < length; i++) {
+      const v = out[i] * boost, a = Math.abs(v);
+      out[i] = a <= .6 ? v : Math.sign(v) * (.6 + .24 * Math.tanh((a - .6) / .24));
+    }
+  }
   return out;
+}
+
+/** 原檔下載到了就回傳檔名。 */
+function find(source, [id, name]) {
+  const folder = join(source, id);
+  return existsSync(join(folder, name)) ? name : undefined;
+}
+
+/** 剪掉頭尾的空白（低於 -50 dBFS），只用在要和別首接在一起的整首曲子。 */
+function trim(tracks) {
+  const loud = i => tracks.some(t => Math.abs(t[i]) > .003);
+  let a = 0, b = tracks[0].length;
+  while (a < b && !loud(a)) a++;
+  while (b > a && !loud(b - 1)) b--;
+  return tracks.map(t => t.slice(a, b));
+}
+
+/** 移調但不變速。前後各墊一遍再取中間，接頭才不會有處理的痕跡。 */
+function transpose(reader, tracks, semitones) {
+  const n = tracks[0].length, input = join(reader.temp, 'shift-in.wav'), output = join(reader.temp, 'shift-out.wav');
+  write(tracks.map(t => { const all = new Float32Array(n * 3); for (let i = 0; i < 3; i++) all.set(t, n * i); return all; }), input, ['-c:a', 'pcm_f32le']);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', input, '-af', `rubberband=pitch=${2 ** (semitones / 12)}:transients=crisp`, '-c:a', 'pcm_f32le', output]);
+  return reader.pcm(output, 2).map(t => t.slice(n, n * 2));
+}
+
+function assemble(reader, source, { intro, body, cut }) {
+  const present = body.filter(part => find(source, part.ref) || !part.optional);
+  const load = ([id, name, member]) => {
+    const file = find(source, [id, name]);
+    if (!file) throw Error(`缺原檔 ${id}/${name}`);
+    return { tracks: reader.read(member ? [id, file, member] : [id, file], 2), name: member ?? file };
+  };
+  const loudness = tracks => { const file = join(reader.temp, 'level.wav'); write(tracks, file, ['-c:a', 'pcm_f32le']); return lufs(file).integrated; };
+  let base;
+  const pieces = present.map(({ ref, semitones }) => {
+    let { tracks, name } = load(ref);
+    if (present.length > 1) tracks = trim(tracks);
+    if (semitones) tracks = transpose(reader, tracks, semitones);
+    const own = loudness(tracks);
+    base ??= own;
+    const scale = linear(base - own);
+    return { tracks: tracks.map(t => t.map(v => v * scale)), name };
+  });
+  // 前奏和第一段是同一首，原本的音量差就是作者要的。
+  if (intro) pieces.unshift(load(intro));
+  if (cut) pieces[0].tracks = pieces[0].tracks.map(t => t.slice(Math.round(cut[0] * SR), Math.round(cut[1] * SR)));
+  const total = pieces.reduce((sum, piece) => sum + piece.tracks[0].length, 0), edge = Math.round(.004 * SR);
+  const tracks = [0, 1].map(c => {
+    const all = new Float32Array(total);
+    let at = 0;
+    pieces.forEach((piece, n) => {
+      all.set(piece.tracks[c], at);
+      // 換到不同素材的接點，兩邊各收放 4 毫秒，免得喀一聲；前奏接第一段是作者切好的，不動。
+      if (n && !(intro && n === 1)) for (let i = 0; i < edge; i++) { all[at - 1 - i] *= i / edge; all[at + i] *= i / edge; }
+      at += piece.tracks[0].length;
+    });
+    return all;
+  });
+  const ids = [...new Set([...intro ? [intro[0]] : [], ...present.map(part => part.ref[0])])];
+  return { tracks, ids, used: pieces.map(piece => piece.name), parts: pieces.map(piece => piece.tracks[0].length / SR) };
 }
 
 function register(key, { use, file, title, ids, note, sound }) {
@@ -178,6 +313,35 @@ function build(source) {
       register(key, { use: track.use, file: 'full.mp3', title: track.title, ids: [track.ref[0]], note: track.note,
         sound: { gainDb, loop: !!track.loop, ...loop } });
       record.outputs[key] = { from: track.ref.slice(1), seconds: round(seconds), bytes: statSync(file).size, lufs: measured.integrated, truePeak: measured.truePeak, gainDb, ...loop };
+    }
+    for (const track of longMusic) {
+      const key = 'music-' + track.key, file = join(folder(key), 'full.mp3');
+      const { tracks, parts, used, ids } = assemble(reader, source, track);
+      const length = tracks[0].length / SR, from = track.intro ? parts[0] : 0;
+      let out = tracks, loop = {};
+      // 來源常貼著滿刻度，轉 MP3 前先留一點餘裕。
+      const top = peakOf(out);
+      if (top > .84) out = out.map(t => t.map(v => v * .84 / top));
+      if (!track.once) {
+        out = loopable(out, from, length);
+        const at = v => Math.round((Math.round(v * SR) + Math.round(margin * SR)) / SR * 1e6) / 1e6;
+        loop = { loopStart: at(from), loopEnd: at(length), ...track.high && used.length > 1 ? { high: at(length - parts.at(-1)) } : {} };
+      } else {
+        const fade = Math.round(.6 * SR);
+        out = out.map(t => t.map((v, i) => v * Math.min(1, i / (.02 * SR), (t.length - i) / fade)));
+      }
+      write(out, file, ['-c:a', 'libmp3lame', '-b:a', track.bitrate ?? '96k']);
+      let measured = lufs(file);
+      const lift = musicTarget(track.key) - measured.integrated;
+      if (measured.truePeak + lift > -1) {
+        write(out, file, ['-af', `volume=${lift}dB,alimiter=limit=0.84:level=false`, '-c:a', 'libmp3lame', '-b:a', track.bitrate ?? '96k']);
+        measured = lufs(file);
+      }
+      const gainDb = Math.round((musicTarget(track.key) - measured.integrated) * 10) / 10;
+      register(key, { use: track.use, file: 'full.mp3', title: track.title, ids, note: track.note,
+        sound: { gainDb, loop: !track.once, ...loop } });
+      const joins = parts.slice(0, -1).map((_, i) => round(parts.slice(0, i + 1).reduce((a, b) => a + b, 0))).slice(track.intro ? 1 : 0);
+      record.outputs[key] = { ...joins.length ? { joins } : {}, from: used, seconds: round(length), bytes: statSync(file).size, lufs: measured.integrated, truePeak: measured.truePeak, gainDb, ...loop };
     }
     for (const item of effects) {
       const key = 'sfx-' + item.key, name = item.wav ? 'full.wav' : 'full.mp3', file = join(folder(key), name);

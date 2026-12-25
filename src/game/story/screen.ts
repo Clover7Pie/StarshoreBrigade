@@ -1,3 +1,4 @@
+import { audio, storyMusic } from '../audio';
 import type { Navigator } from '../shell/navigator';
 import type { ScreenDef } from '../shell/types';
 import { booked, openStory, playStory, storyIds } from './flow';
@@ -36,6 +37,6 @@ export default {
       if (typeof next === 'function') next(nav); else if (next) nav.replace(next); else nav.back();
     });
     if (viewer) Object.assign(window, { story: telling });
-    return { el: telling.el, enter: () => telling.start(), leave: () => { here = false; }, dispose: () => { here = false; telling.dispose(); if (viewer && (window as { story?: unknown }).story === telling) delete (window as { story?: unknown }).story; } };
+    return { el: telling.el, enter: () => { audio.music(storyMusic(script.event)); telling.start(); }, leave: () => { here = false; }, dispose: () => { here = false; telling.dispose(); if (viewer && (window as { story?: unknown }).story === telling) delete (window as { story?: unknown }).story; } };
   },
 } satisfies ScreenDef;

@@ -3,6 +3,7 @@ import { passiveFor } from '../../../hunt/passives';
 import { bosses, type BossId, elements } from '../../../hunt/roster';
 import { recipe } from '../../../hunt/rules';
 import { bossIds as models, loadBoss } from '../../bosses/load';
+import { audio, bossSounds } from '../../audio';
 import type { Boss } from '../../bosses/boss';
 import { openCampaign } from '../../campaign/store';
 import { homeButton } from '../../port/home';
@@ -184,7 +185,9 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       void (again ? Promise.resolve() : portrait()).then(() => {
         if (!live || at.boss !== id) return;
         const move = bosses[id].moves[i]!.id, act = actions[move] ?? move;
-        if (live.player.motions.has(act)) live.play(act);
+        if (!live.player.motions.has(act)) return;
+        let loud = false;
+        live.play(act, { on: moment => { if (!loud && (moment === 'launch' || moment === 'hit')) { loud = true; for (const note of bossSounds(id, i)) audio.play(note.name, note); } } });
       });
     };
     for (const button of book.querySelectorAll<HTMLButtonElement>('[data-tale]')) button.onclick = () => void replay(button.dataset.tale!);
@@ -298,6 +301,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   function pick(id: BossId) {
     if (id === at.boss) return;
     at.boss = id; at.form = 0; at.calm = false; at.tab = 'data';
+    audio.play('page');
     render();
     rack.querySelector(`[data-boss=${id}]`)!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

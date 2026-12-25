@@ -11,6 +11,9 @@ export interface Clip {
   readonly loop?: boolean;
   readonly loopStart?: number;
   readonly loopEnd?: number;
+  /** 音樂的播放速率與起播位置（秒），第四階用。 */
+  readonly rate?: number;
+  readonly from?: number;
 }
 
 export interface AudioHost {
@@ -165,7 +168,8 @@ export function createAudio(host: AudioHost) {
       if (wanted === key) wanted = null;
       drop(voice);
     };
-    source.start();
+    if (clip.rate !== undefined) source.playbackRate.value = clip.rate;
+    source.start(0, clip.from ?? 0);
     ramp(voice, voice.full, clip.loop ? fadeSeconds : .05);
     current = voice;
   }
@@ -205,7 +209,7 @@ export function createAudio(host: AudioHost) {
     try { effect.source.stop(); } catch { /* 已經停了 */ }
   }
 
-  function play(name: SoundName, options: { chain?: number; level?: number; delay?: number } = {}) {
+  function play(name: SoundName, options: { chain?: number; level?: number; delay?: number; rate?: number } = {}) {
     if (!context || hidden() || settings.muted || !settings.sfx) return;
     // 來電等中斷時聲音的時鐘停住，這時排的音效會在恢復時一次爆出來。
     if (context.state !== 'running') return;
@@ -215,7 +219,8 @@ export function createAudio(host: AudioHost) {
       if (!decoded) { void buffer(key); continue; }
       const at = context.currentTime + layer.delay + (options.delay ?? 0);
       const loud = linear(host.clips[key]!.gainDb) * layer.level * (options.level ?? 1);
-      const twin = effects.find(effect => effect.key === key && effect.rate === layer.rate && Math.abs(effect.at - at) < limits.merge);
+      const rate = layer.rate * (options.rate ?? 1);
+      const twin = effects.find(effect => effect.key === key && effect.rate === rate && Math.abs(effect.at - at) < limits.merge);
       // 兩個人同時出招只出一聲，音量取大的，自己的才不會被隊友的小聲吃掉。
       if (twin) { twin.gain.gain.value = Math.max(twin.gain.gain.value, loud); continue; }
       const same = effects.filter(effect => effect.key === key);
@@ -223,10 +228,10 @@ export function createAudio(host: AudioHost) {
       if (effects.length >= limits.total) stopEffect(effects[0]!);
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = decoded;
-      source.playbackRate.value = layer.rate;
+      source.playbackRate.value = rate;
       gain.gain.value = loud;
       source.connect(gain).connect(sfxBus);
-      const effect = { key, rate: layer.rate, at, source, gain };
+      const effect = { key, rate, at, source, gain };
       source.onended = () => { effects = effects.filter(other => other !== effect); source.disconnect(); gain.disconnect(); };
       source.start(at);
       effects.push(effect);

@@ -28,6 +28,7 @@ const finish = (page: Page) => expect(async () => {
   expect(await page.locator('html').getAttribute('data-screen')).toBe('codex');
 }).toPass({ timeout: 40_000, intervals: [500] });
 const shelf = (page: Page) => page.getByRole('navigation', { name: '選擇巨獸' }).getByRole('button');
+const music = (page: Page) => page.evaluate(() => (window as unknown as { audio: { status(): { wanted: string | null } } }).audio.status().wanted);
 const forms = (page: Page) => page.getByRole('group', { name: '四階段' }).getByRole('button');
 
 test('全新存檔只看得到剪影，回港口走得回去', async ({ page, site }) => {
@@ -42,11 +43,14 @@ test('全新存檔只看得到剪影，回港口走得回去', async ({ page, si
   await expect(page.locator('button[data-tale]')).toHaveCount(2);
   await expect(page.locator('.codex-card.locked')).toHaveCount(1);
   // 序章在港口演，場景和圖鑑館不同，回來仍停在劇情回顧的同一張卡
+  expect(await music(page)).toBe('music-port');
   await page.getByRole('button', { name: '播放序章' }).press('Enter');
   await arrived(page, 'story');
+  await expect.poll(() => music(page)).toBe('music-story-calm');
   await page.keyboard.press('Escape');
   await finish(page);
   await expect(page.getByRole('button', { name: '播放序章', exact: true })).toBeFocused();
+  await expect.poll(() => music(page)).toBe('music-port');
   await page.getByRole('button', { name: '回港口' }).click();
   await arrived(page, 'port');
 });
