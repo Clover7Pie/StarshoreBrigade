@@ -32,6 +32,7 @@ export function readDrawn(keep: Keep): Drawn | null {
 export function summonNow(campaign: Campaign, keep: Keep, pool: Pool, times: number, random: Random): { drawn: Drawn; problem: string | null } {
   const { result, problem } = campaign.update(save => pull(save, pool, times, random));
   const drawn: Drawn = { pool: pool.id, results: result.results, seen: false };
-  keepDrawn(keep, drawn);
+  // 獎勵沒寫進存檔就不留紀錄，不然重開後會看到其實沒拿到的東西。
+  if (!problem) keepDrawn(keep, drawn);
   return { drawn, problem: problem?.message ?? null };
 }

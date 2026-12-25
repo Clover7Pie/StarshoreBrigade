@@ -169,6 +169,13 @@ describe('先存檔再演出', () => {
     expect(summonNow(openCampaign(() => disk), disk, harbor, 1, seeded(3)).problem).toContain('無法寫入');
   });
 
+  it('存檔寫不進去時不留這一輪的紀錄，重開後不會看到沒拿到的獎勵', () => {
+    const disk = memory();
+    const full = { getItem: disk.getItem, setItem: (key: string, value: string) => { if (key !== drawnKey) throw Error('full'); disk.setItem(key, value); } };
+    expect(summonNow(openCampaign(() => full), full, harbor, 10, seeded(3)).problem).toContain('無法寫入');
+    expect(readDrawn(disk)).toBeNull();
+  });
+
   it('紀錄壞掉或卡池改過就當作沒有', () => {
     const disk = memory();
     for (const bad of ['', '{', 'null', '{"pool":"gone","results":[{}]}', '{"pool":"harbor","results":[{"key":"nobody","rarity":5,"fresh":true,"tokens":0}]}']) {

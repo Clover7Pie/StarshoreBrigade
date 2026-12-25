@@ -193,7 +193,7 @@ function overview(context: ScreenContext, now: Session): ScreenView {
     enter() {
       calmSea(); audio.music('port');
       now.drawn = { ...drawn, seen: true };
-      keepDrawn(now.keep, now.drawn);
+      if (!now.problem) keepDrawn(now.keep, now.drawn);
     },
   };
 }
