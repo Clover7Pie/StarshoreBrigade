@@ -62,6 +62,14 @@ export class Explain {
     this.say(`${name}：${why ?? '現在不能用'}`);
     this.leave();
   }
+  /** 點一下就看一句，過一會自己收掉。 */
+  peek({ name, what, why }: Told) {
+    this.settle();
+    this.from = null;
+    this.write(name, what, why ?? '');
+    this.say([name, what, why].filter(Boolean).join('，'));
+    this.leave();
+  }
   /** 每次畫面更新時呼叫：說明跟著戰況換，按鈕不見了就收掉。 */
   refresh() {
     if (!this.from) return;

@@ -47,6 +47,8 @@ export interface Actors {
   yield(): void;
   /** 場地中央的大字。 */
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
+  /** 連線：戰況整個換過，正在演的全部略過，照現在的戰況站好。 */
+  sync(): void;
   dispose(): void;
 }
 
@@ -70,7 +72,7 @@ const deaf = { opening: 0, evolve: 260, finish: 520 } as const;
 const blowing = new Set<Step['kind']>(['hit', 'pursuit', 'flames', 'counter', 'team-hit']);
 const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
 
-export async function loadCast({ stage, scope, layer, setup, session, me, news }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News }): Promise<Cast> {
+export async function loadCast({ stage, scope, layer, setup, session, me, news, nameOf = seat => heroes[setup.seats[seat]!.hero].name }: { readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News; /** 場上的字怎麼稱呼這一席。 */ readonly nameOf?: (seat: number) => string }): Promise<Cast> {
   const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
   const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }) => {
     const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
@@ -84,7 +86,7 @@ export async function loadCast({ stage, scope, layer, setup, session, me, news }
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
   // 冰晶護盾和反擊只有雪乃有，隊伍裡沒有她就不準備。
   const ices = setup.seats.map(({ hero }) => { if (hero !== 'yukino') return null; const ice = new Ice(stage, effects); layer.add(ice.root); return ice; });
-  const cast = scope.own(new Cast(stage, effects, foe, fighters, ices, setup, session, special, me, news));
+  const cast = scope.own(new Cast(stage, effects, foe, fighters, ices, setup, session, special, me, news, nameOf));
   stage.warm();
   return cast;
 }
@@ -117,7 +119,7 @@ export class Cast implements Actors {
   private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
 
-  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News, private readonly nameOf: (seat: number) => string) {
     this.crew = fighters.length;
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
@@ -165,6 +167,21 @@ export class Cast implements Actors {
     const title = bosses[this.setup.boss].moves[form]!.title;
     if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
     else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
+  }
+  sync() {
+    const { shown } = this.session, over = !shown.boss || shown.rows.some(row => !row.health), form = shown.phase === 'end' && !over ? shown.next.form : shown.attack.form, fresh = this.boss === 'new';
+    this.words.clear(); this.drama.skip(); this.special.stop(); this.titles.leave(true);
+    this.due.length = 0; this.marks.clear(); this.strike = null; this.evolving = null; this.last = null; this.broken = this.reeling = 0; this.session.resume(striking);
+    for (const ice of this.ices) ice?.clear();
+    this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
+    if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
+    if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
+    else if (this.boss !== 'down') {
+      // 沒看到最後一擊，直接擺成打完的樣子。
+      this.boss = 'down';
+      this.drama.run(finish(this.troupe, { contact: this.face(), sword: this.fighters[this.me]!.sword, points: shown.total, by: undefined }));
+      this.drama.skip();
+    }
   }
   /** 外觀、天色、聲音換到第幾階。同一階只換一次。 */
   private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.troupe.news.evolved(to); }
@@ -347,7 +364,7 @@ export class Cast implements Actors {
   }
   /** 有人倒下，這一波就輸了：寫清楚是誰，倒下的人頭上掛牌子。 */
   private lose() {
-    const fallen = this.fighters.filter(({ down }) => down), names = fallen.map(fighter => heroes[this.setup.seats[this.fighters.indexOf(fighter)]!.hero].name);
+    const fallen = this.fighters.filter(({ down }) => down), names = fallen.map(fighter => this.nameOf(this.fighters.indexOf(fighter)));
     if (fallen.length) this.words.lost(`${names.length === this.crew && this.crew > 1 ? '全隊' : names.join('、')}倒下了`, fallen.map(({ home }) => [this.stage.across(home.across, home.z), .58 * home.tall, home.z] as const));
   }
   /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */

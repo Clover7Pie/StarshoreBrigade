@@ -72,7 +72,10 @@ export class Actions {
   /** 出招途中一律回答「等這一招播完」，按鈕先沿用出招前的樣子，才不會每一招都閃一下。 */
   private readonly looks: Record<'skill' | 'ward', Shown> = { skill: 'off', ward: 'off' };
 
-  constructor(private readonly battle: Battle, private readonly setup: BattleSetup, private readonly host: ActionsHost, private readonly explain: Explain) {
+  private get battle() { return this.session.battle; }
+
+  /** 連線時戰況可能整份換掉，所以每次都跟 session 要現在的。 */
+  constructor(private readonly session: { readonly battle: Battle }, private readonly setup: BattleSetup, private readonly host: ActionsHost, private readonly explain: Explain) {
     this.skill.dataset.what = 'skill'; this.ward.dataset.what = 'ward'; this.onward.dataset.what = 'onward';
     this.onward.querySelector('.name')!.textContent = '繼續配對';
     this.onward.ariaLabel = '繼續配對，再打一對，就不能追擊了';

@@ -20,6 +20,8 @@ export interface TempoHost {
 export interface TempoOptions {
   /** 這一場有沒有自動戰鬥可用。教學戰鬥關掉。 */
   readonly auto: boolean;
+  /** 連線：只管自己看多快，規則固定守住就自動追擊，右邊那顆是選單。 */
+  readonly online?: boolean;
   /** 打贏過這隻首領。 */
   readonly unlocked: boolean;
 }
@@ -44,13 +46,14 @@ export class Tempo {
     this.off = settings.on(now => {
       session.speed = now.speed;
       // 只在設定真的改了才下指令，開戰時指定的選法（測試網址）不會被蓋掉。
-      if (now.autoFollow !== follow) { follow = now.autoFollow; session.command({ kind: 'auto-follow', on: follow }); host.changed(); }
+      if (!options.online && now.autoFollow !== follow) { follow = now.autoFollow; session.command({ kind: 'auto-follow', on: follow }); host.changed(); }
       this.render();
     });
     this.button('speed').onclick = () => { settings.set({ speed: settings.speed === 2 ? 1 : 2 }); };
     this.button('pause').onclick = event => host.pause(!event.detail);
     this.button('auto').onclick = () => { if (this.running) this.stop(); else this.start(); };
     this.button('auto').hidden = !options.auto;
+    if (options.online) { const menu = this.button('pause'); menu.innerHTML = icon('gear'); menu.ariaLabel = '選單'; }
     this.veil.onclick = () => this.stop();
     this.render();
   }
