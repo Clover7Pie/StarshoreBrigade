@@ -507,7 +507,7 @@ describe.each(cast)('播放：$who', ({ who, head, skeleton, hair, loose }) => {
       for (let t = 0; t < actions.get(id)!.seconds * 1000; t += 24) {
         player.to(t);
         const posture = player.posture(), drape = player.drape(posture), frame = { posture, drape, hair: hairSwing(posture, drape) };
-        for (const { n, move } of meshes) for (let i = 0; i < n; i += 3) {
+        for (const { n, move } of meshes) for (let i = 0; i < n; i += n < 20 ? 1 : 3) { // 劍只有九個點，跳著量會漏掉劍尖
           move(frame, i, out);
           const x = (out[0] - rig.middle - posture.root) / tall, y = (rig.ground - out[1]) / tall;
           room[0] = Math.min(room[0]!, x); room[1] = Math.max(room[1]!, x); room[2] = Math.min(room[2]!, y); room[3] = Math.max(room[3]!, y);

@@ -1,0 +1,34 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/yozuki-head.png: enlarged head of the finished character (authority for face, eyes, brows, ear, hair, moon ornament, colors and linework; ignore its plain white background and the clothing)
+- refs/sister-head.png: finished head and hands sheet of a teammate (authority ONLY for layout, construction of the bare heads, size, hand poses, line weight and finish; do not copy her face, hair, white gloves or colors)
+- refs/yozuki-q.png: the whole finished character (authority for proportions and for her black gloves with the thin violet lines)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) with the head and hands of the character in image 1 and image 3, for 2D skeletal animation in an original fantasy RPG. She is an adult woman in her mid-twenties, a moonlight spellblade. Says little, dry, unimpressed.
+TASK: take the finished head of image 1 apart into separate layers, exactly the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts. Stacked back together, the parts must give exactly the head of image 1 again: same three-quarter view facing right, same face shape, same eyes, same colors, same line thickness, same shading. All parts at one common scale.
+SHEET LAYOUT: exactly 11 separate pieces in two rows with wide empty space between them. No piece touches or overlaps another one. No piece is missing or repeated.
+
+TOP ROW, five versions of the BARE HEAD side by side, evenly spaced: complete face, near ear, smooth bare skull in plain skin color without any hair, and the neck ending in a round lower end. The five heads are pixel-identical in outline, size, angle, height on the sheet, ear, neck and skin shading. ONLY eyes, brows and mouth differ:
+1. NORMAL: exactly the face of image 1: big deep violet eyes with a small dark red glint looking to the right, upper lids slightly lowered, thin dark plum brows, the near one slightly raised, long dark red tapered lash wings, small flat closed mouth. Cool and unimpressed. The parts of eyes and brows that the bangs cover in image 1 are fully drawn.
+2. EYES CLOSED: the same flat closed mouth, both eyes closed as in a calm blink, one clean dark tapered lash line per eye, gently curved downward.
+3. SHARP SHOUT: intense wide open eyes, brows pulled down, mouth open in one short sharp shout.
+4. HURT: both eyes squeezed shut in pain, brows raised at the inner ends, teeth clenched.
+5. FOCUSED: absolute concentration. Eyes open and narrow, looking steadily to the right; brows low, level and straight; mouth a short straight closed line. Cold and composed: no snarl, no teeth.
+
+BOTTOM ROW, from left to right:
+6. FRONT HAIR: one piece with the glossy black hair (violet highlights) that lies on top of the head, exactly as in image 1: the smooth rounded crown of the skull, the full blunt straight bangs across the forehead, the blunt cheek-length side lock in front of the near ear, the blunt side lock beside the far cheek, and the single silver crescent-moon ornament above the near ear, at the same place, size and angle as in image 1. The place of the face and the place of the ear are empty and transparent. At the back it ends in one smooth rounded edge just behind the ear at the height of the ear lobe; the long back hair is NOT part of this piece.
+7. SWORD HAND (her right hand in the black glove, wrist at the bottom): a closed fist holding a short plain round BRIGHT GREEN stick that runs diagonally from the upper left to the lower right, the same pose as the hand with the stick in image 2. All four fingers are wrapped around the stick in front of it, side by side. The stick sticks out a little on both sides. The thin glowing violet circuit lines run over the back of the hand.
+8. TENSE HAND (her left hand in the black glove, wrist at the bottom): fingers spread and bent like claws, the same pose as in image 2, violet lines on the back of the hand.
+9. FIST (her left hand in the black glove, wrist at the bottom): closed to a fist, violet lines on the back of the hand.
+10. PEACE HAND (her left hand in the black glove, wrist at the bottom): V sign, index and middle finger up. Palm side, no lines.
+11. OPEN PALM (her left hand in the black glove, wrist at the bottom): flat open palm facing the viewer, all five fingers straight and spread. Exactly four fingers and one thumb. Palm side, no lines.
+RULES (very important)
+- The gloves are soft charcoal black cloth with clearly visible lavender highlights and outlines, exactly as in image 3, so that every finger stays readable. All gloved hands end at the narrow wrist in a smooth, fully painted round black cap. NO coat cuff; it belongs to another part.
+- The hair is clearly BLACK with cool violet highlights, the same depth of color as in image 1. It must not turn purple.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted lines, no cut marks, no skeleton, no numbers, no captions.
+RENDERING STYLE: identical to the finished character. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light from the upper left front, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Hair on the bare heads, a face inside the hair piece, clothing, collar, body, bare skin hands, different head angles or sizes, extra or missing fingers, extra pieces, a second moon ornament, a childlike or toddler look, text, labels, numbers, logos, signature, watermark, border.

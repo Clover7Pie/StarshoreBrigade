@@ -1,0 +1,19 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1672 x 941)
+transparent: true
+refs:
+- refs/yozuki-flat.png: the picture to edit; its plain grey background stands for transparency
+
+PURPOSE: first frame of a short animation: the heroine stands with calmly closed eyes for an instant before she opens them. The new picture will be laid exactly on top of input image 1 and only the eyes and the mouth will be used, so everything must line up to the pixel.
+
+EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face outline, the same hair strands, moon ornament, coat, collar, pendant and gloves, the same line thickness, the same colors and the same light. Keep also nose, cheeks, ear, bangs and side locks.
+
+THE ONLY CHANGES
+- BOTH EYES are fully closed, calm. Each closed eye is one clean, dark, tapered lash line that curves gently downward and sits where the lower lid is in input image 1, from the same inner corner to the same outer corner, with the same small dark red outer wing. Above it only smooth eyelid skin and one thin crease. No iris, no white of the eye.
+- THE BROWS are level and relaxed in the same place.
+- THE MOUTH is one short, flat, neutral closed line at the same place, no smile. The chin and jaw outline stay exactly where they are.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, the same cut-out silhouette as in input image 1.
+
+AVOID
+- Any change of pose, crop, scale, position, hair, clothing or color. Half-open eyes, a wink, tears, blush, sad or sleepy look, text, watermark, border, white outline, halo.
