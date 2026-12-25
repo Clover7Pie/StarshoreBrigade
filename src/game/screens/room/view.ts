@@ -50,20 +50,21 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
       <div class="rm-top"><button class="plate plate-icon rm-back" id="leave" aria-label="退出房間">${icon('back')}</button><h1 class="plate rm-title"><b id="title"></b></h1></div>
       <section class="fm-panel rm-side">
         <div class="rm-info"><b id="count"></b><div id="passwordBox"><button id="password" aria-label="複製密碼"></button><button id="eye"></button></div></div>
-        <p id="copied" role="status"></p><div class="rm-chat"></div>
+        <div class="rm-chat"></div>
       </section>
       <div class="rm-goal"><button class="note" id="target"></button><p class="note" id="swap" role="status" hidden></p><div class="rm-say"></div><p class="ol" id="saveState" role="status" hidden></p></div>
       <ul id="members" aria-label="房間成員"></ul><div class="rm-empty" aria-hidden="true"></div>
       <section class="fm-panel" id="kit" aria-label="我的配裝"><div class="fm-tabs" role="group" aria-label="要換什麼">${tabs.map(([id, mark, name]) => `<button data-tab="${id}">${mark}<b>${name}</b></button>`).join('')}</div><div class="fm-page"></div></section>
       <button class="go fm-go" id="ready"><b class="ol"></b></button>
     </div>
+    <p id="copied" role="status"></p>
     <p class="note rm-closed" role="alert" hidden>連線共鬥尚未開放。</p>
   </div>`);
   el.style.setProperty('--ores', `url('${assetUrl(assets.get('scenes/forge-ores')!, device.textures)}')`);
   const part = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
   const lobby = part('.rm-lobby'), inside = part('.rm-inside'), list = part('#members'), blanks = part('.rm-empty'), page = part('.fm-page'), area = part('.rm-area'), hall = part('.rm-hall');
   const alert = html('<p id="alert" class="note" role="alert" hidden></p>');
-  let tab: Tab = kept.tab, alive = true, revealed = false;
+  let read = '', tab: Tab = kept.tab, alive = true, revealed = false;
   /** 內容沒變就不重畫：房間每秒廣播好幾次，重畫會打斷按到一半的手指和鍵盤焦點。 */
   const drawn = new Map<string, string>(), changed = (what: string, now: unknown) => { const text = JSON.stringify(now); if (drawn.get(what) === text) return false; drawn.set(what, text); return true; };
 
@@ -163,7 +164,10 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
     }
     button.disabled = !club.hosting || !club.idle;
     const note = part('#swap');
-    note.hidden = !who || !club.idle;
+    // 看過了（自己按下準備）或開始倒數就收掉，取消準備也不再跳出來。
+    const news = JSON.stringify(swap);
+    if (swap && (club.member?.ready || !club.idle)) read = news;
+    note.hidden = !who || read === news;
     if (who) note.textContent = `${who.name}${who.suffix}還沒解鎖${bosses[swap!.from as BossId].short}，換成大家都能打的${bosses[swap!.to as BossId].short}了。${room.members.length > 1 ? '請再準備一次。' : ''}`;
   }
   const cell = (key: string, inner: string, on: boolean, name: string) => `<button class="fm-cell" data-pick="${key}" aria-pressed="${on}" aria-label="${name}">${inner}</button>`;
@@ -211,7 +215,7 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
   function drawRoom() {
     const { room } = club.current!, ready = part<HTMLButtonElement>('#ready'), prepared = !!club.member?.ready;
     part('#title').textContent = room.name;
-    part('#count').textContent = `${room.members.length} / ${room.capacity} 人`;
+    part('#count').innerHTML = `${room.members.length} / ${room.capacity}<i> 人</i>`;
     part('#passwordBox').hidden = room.password === '';
     part('#password').textContent = revealed ? room.password : '＊＊＊＊';
     if (changed('eye', revealed)) {
@@ -225,7 +229,7 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
     saved.hidden = club.stored === null;
     saved.textContent = club.stored ? '本機共用存檔' : '無法存檔，僅本次有效';
     saved.classList.toggle('error', club.stored === false);
-    ready.querySelector('b')!.textContent = prepared ? '按下取消準備' : '準備開始';
+    ready.querySelector('b')!.textContent = prepared ? '取消準備' : '準備開始';
     ready.classList.toggle('dim', prepared);
     ready.disabled = room.phase === 'started';
     drawGoal(); drawMembers(); drawKit();

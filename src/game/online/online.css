@@ -30,8 +30,8 @@
   .doing { left: 74px; }
   .mate-card .guarded { right: -14px; }
 }
-/* 更窄的手機：長名字折成兩行，選牌中不另外寫字。 */
-@media (max-width: 720px) {
+/* 手機：長名字折成兩行，在做什麼不寫字，看頭像：出招的發亮、收招的打勾、倒下和斷線的變灰。 */
+@media (max-width: 1000px) {
   .crewmates:has(.mate-card ~ .mate-card ~ .mate-card) {
     .mate-card { width: 98px; --mid: calc(27px + (var(--mh, 57px) - 27px) / 2); }
     .mate-card .pic::after { height: 27px; }
@@ -40,9 +40,12 @@
     .dot { top: 8px; }
     .mate-card .who { height: 27px; display: grid; align-content: center; line-height: 13px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
     .mate-card .who.long { font-size: 12px; }
-    .mate-card .vital { left: 36px; top: calc(var(--mid) - 11px); }
-    .doing { display: none; left: 62px; letter-spacing: -.5px; }
-    .mate-card:is(.busy, .down, .away) .doing { display: block; }
+    .mate-card .vital { left: 38px; top: calc(var(--mid) - 11px); }
+    .doing { display: none; left: 23px; top: auto; bottom: 3px; width: 14px; height: 14px; font-size: 0; border-radius: 50%; background: var(--safe); border: 1.500px solid #fff; box-sizing: border-box; }
+    .done .doing { display: block; }
+    .doing::after { content: ""; position: absolute; left: 3.500px; top: .5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 42deg; }
+    .busy { --edge: #fff; filter: drop-shadow(0 0 5px #ffd23c) drop-shadow(0 0 2px #ffd23c); }
+    .busy .face-art { filter: brightness(1.15); }
   }
 }
 /* 隊友牌比單人寬，右邊的東西讓開。 */
@@ -130,9 +133,10 @@ html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 
 /* ── 倒數和其他人的游標：蓋在房間和剛換過去的戰場上，不擋手指 ── */
 .crew-over { position: absolute; inset: 0; z-index: 61; pointer-events: none; overflow: hidden; }
-.crew-over #countdown { position: absolute; left: 50%; top: 36%; translate: -50% -50%; margin: 0; font-size: 128px; line-height: 1; font-weight: 900; font-style: italic; white-space: nowrap; color: var(--brass-hi); -webkit-text-stroke: 16px var(--ink); paint-order: stroke fill; }
-.crew-over #countdown.tick { animation: crew-tick .9s var(--snap) both; }
-@keyframes crew-tick { 0% { scale: 1.7; opacity: 0; } 22%, 80% { scale: 1; opacity: 1; } 100% { scale: .92; opacity: .55; } }
+/* 和主要按鈕同一套：米白的字、橘紅的邊、深藍的外框，從上面砸下來。 */
+.crew-over #countdown { position: absolute; left: 50%; top: 40%; translate: -50% -50%; margin: 0; padding: 0 .16em; font-size: 150px; line-height: 1; font-weight: 900; font-style: italic; white-space: nowrap; color: #fff8e2; -webkit-text-stroke: 20px var(--go-lo); paint-order: stroke fill; filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 8px 0 #0a103866); }
+.crew-over #countdown.tick { animation: crew-tick .34s cubic-bezier(.3, 0, .7, 1) both; }
+@keyframes crew-tick { 0% { scale: 2.1; translate: -50% -95%; } 55% { scale: 1.08 .84; translate: -50% -44%; } 78% { scale: .97 1.05; translate: -50% -52%; } 100% { scale: 1; } }
 /* 進到戰場就收掉。 */
 #ui:has(.screen.scene[data-id=battle][data-state=shown]) #countdown { display: none; }
 #cursors { position: absolute; inset: 0; }

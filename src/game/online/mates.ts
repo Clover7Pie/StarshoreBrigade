@@ -57,7 +57,7 @@ export class Crewmates {
       if (key === slot.key) continue;
       slot.key = key;
       const part = (name: string) => button.querySelector<HTMLElement>('.' + name)!;
-      button.className = ['mate-card', busy && 'busy', !row.health && 'down', now.safe && 'safe', mate?.away && !mate.ai && 'away'].filter(Boolean).join(' ');
+      button.className = ['mate-card', busy && 'busy', what === '收招了' && 'done', !row.health && 'down', now.safe && 'safe', mate?.away && !mate.ai && 'away'].filter(Boolean).join(' ');
       part('dot').className = `dot c${mate?.color ?? 0}`;
       // 名字是玩家自己打的，只當文字放進去。
       const name = this.crew.name(seat);
@@ -69,7 +69,7 @@ export class Crewmates {
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
       part('doing').textContent = what;
       const { what: kit } = this.about(seat, what);
-      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`].join('，');
+      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`, what].filter(Boolean).join('，');
     }
   }
 }

@@ -1,7 +1,10 @@
 /* 連線共鬥的大廳和房間。帆布、分頁、格子沿用編成（formation.css），這裡只寫房間自己的。 */
-.rm { position: absolute; inset: 0; --panel: 264px; --side: 212px; --me: 270px; }
+.rm { position: absolute; inset: 0; --panel: 264px; --side: 212px; --me: 304px; --lean: 8px; }
 .rm .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rm :is(input, button):disabled { cursor: default; }
+/* 斜邊收斂一點，內距跟著斜邊讓：左上和右下都碰不到字。 */
+.rm :is(.fm-card, .fm-panel)::before, .rm :is(.fm-card, .fm-panel)::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.rm :is(.fm-card, .fm-panel) { padding-left: calc(var(--lean) + 12px); padding-right: calc(var(--lean) + 11px); }
 /* 甲板留給人站的那一塊：程式照它排位置 */
 .rm-area { position: absolute; top: 0; bottom: 0; left: calc(var(--sl) + var(--side) + 6px); right: calc(var(--sr) + var(--panel) + 6px); }
 .rm[data-mode=lobby] .rm-area { left: var(--sl); right: auto; width: var(--me); }
@@ -32,12 +35,12 @@
 /* 別人選走的顏色畫上禁止符號 */
 .swatch.banned i { filter: saturate(.45); }
 .swatch.banned::after { content: ""; position: absolute; width: 34px; height: 34px; box-sizing: border-box; border: 4px solid #e0392f; border-radius: 50%; background: linear-gradient(45deg, transparent 45%, #e0392f 45% 55%, transparent 55%); }
-.rm-me { width: var(--me); gap: 6px; padding: 9px 16px 8px 20px; }
+.rm-me { width: var(--me); gap: 6px; padding-block: 10px 10px; }
 .rm-mine { display: grid; align-content: center; flex: 1; }
-.rm-mine .rm-badge label { display: grid; gap: 2px; } .rm-mine .rm-badge { gap: 10px; }
+.rm-mine .rm-badge label { display: grid; gap: 2px; } .rm-mine .rm-badge { gap: 10px; } .rm-mine #colors { grid-template-columns: repeat(4, 1fr); }
 
 /* ── 大廳 ── */
-.rm-hall { left: calc(var(--sl) + var(--me) + 16px); width: auto; padding: 8px 18px 12px 24px; }
+.rm-hall { left: calc(var(--sl) + var(--me) + 16px); width: auto; padding-block: 8px 12px; }
 .rm-hall header { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .rm-hall h2 { font-size: 20px; font-weight: 900; }
 .rm-hall header .plate { height: 44px; } .rm-hall header .plate-row { font-size: 15px; padding: 0 14px; } .rm-hall header .ic { font-size: 18px; }
@@ -60,13 +63,15 @@
 #alert::before { background: linear-gradient(#c8334c, var(--hurt-lo)); }
 
 /* ── 房間左邊：人數、密碼、聊天 ── */
-.rm-side { left: var(--sl); right: auto; top: calc(var(--st) + 50px); bottom: var(--sb); width: var(--side); padding: 6px 12px 10px 15px; gap: 4px; }
+.rm-side { left: var(--sl); right: auto; top: calc(var(--st) + 50px); bottom: var(--sb); width: var(--side); padding-block: 6px 12px; gap: 4px; }
 .rm-info { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
-#count { font-size: 15px; font-weight: 900; white-space: nowrap; color: var(--enamel-lo); }
+#count i { font-style: normal; } #count { font-size: 15px; font-weight: 900; white-space: nowrap; color: var(--enamel-lo); }
 #passwordBox { display: flex; align-items: center; }
 #password { white-space: nowrap; height: 44px; min-width: 62px; font-size: 16px; font-weight: 900; letter-spacing: .06em; text-decoration: underline dotted 2px; text-underline-offset: 4px; -webkit-user-select: text; user-select: text; }
 #eye { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; color: var(--enamel); --cut: var(--sail); }
-#copied { flex: none; font-size: 12px; line-height: 16px; color: var(--safe-lo); } #copied:empty { display: none; }
+/* 一直都在，寫了字才看得到：朗讀器要先認得這一塊，之後寫進來的字才會念。 */
+#copied { position: absolute; left: calc(var(--sl) + var(--lean) + 12px); top: calc(var(--st) + 100px); z-index: 2; width: calc(var(--side) - 2 * var(--lean) - 23px); box-sizing: border-box; padding: 5px 6px; font-size: 13px; line-height: 17px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--safe), var(--safe-lo)); pointer-events: none; animation: fm-pop 200ms var(--snap) backwards; }
+#copied:empty { padding: 0; background: none; animation: none; }
 .rm-chat { flex: 1; min-height: 0; display: flex; }
 .rm-chat .crew-chat { flex: 1; min-width: 0; display: flex; }
 .rm-chat #chatBar { display: none; }
@@ -89,13 +94,14 @@
 
 /* ── 站在甲板上的人：腳下是名字、裝備和準備 ── */
 #members, .rm-empty { position: absolute; left: 0; right: 0; bottom: var(--sb); height: 104px; list-style: none; }
-.rm-tag { position: absolute; top: 0; translate: -50% 0; box-sizing: border-box; padding: 3px 3px 4px; display: grid; justify-items: center; gap: 1px; text-align: center; color: #fff; background: linear-gradient(#1c2870e8, #161c46e8); border: 2px solid #7d8bd0; border-top: 4px solid var(--tint); }
+.rm-tag { position: absolute; top: 0; translate: -50% 0; box-sizing: border-box; height: 86px; padding: 4px 3px 4px; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 1px; text-align: center; color: #fff; background: linear-gradient(#1c2870e8, #161c46e8); border: 2px solid #7d8bd0; border-top: 4px solid var(--tint); }
 .rm-tag.mine { border-color: var(--brass); border-top-color: var(--tint); }
 .rm-tag.ready { background: linear-gradient(#0d8069f0, #075346f0); border-color: #7ff0d2; border-top-color: var(--tint); }
 .rm-who { max-width: 100%; font-size: 13px; line-height: 15px; }
 .rm-who b { font-weight: 900; overflow-wrap: anywhere; }
-.rm-tag .dot { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 1.500px solid #fff; }
-.rm-tag .twin { margin: 0 0 0 3px; background: var(--sail); color: var(--ink); }
+/* 顏色和同名的編號釘在角上，不佔名字的位置，每張牌一樣高。 */
+.rm-tag .dot { position: absolute; left: -5px; top: -9px; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+.rm-tag .twin { position: absolute; right: -5px; top: -10px; margin: 0; border: 1px solid var(--ink); z-index: 1; background: var(--sail); color: var(--ink); }
 .rm-host { position: absolute; left: 50%; top: -20px; translate: -50% 0; padding: 0 8px; font-size: 12px; line-height: 17px; font-weight: 900; color: var(--ink); background: linear-gradient(#ffe98d, #f7a823); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); white-space: nowrap; }
 .rm-tag .gear { position: relative; display: flex; height: 25px; align-items: center; } .rm-tag .gear img { width: 25px; height: 25px; filter: drop-shadow(0 0 1px #000); } .rm-tag .gear .fm-core { width: 21px; height: 21px; }
 .rm-tag .state { white-space: nowrap; font-size: 13px; line-height: 16px; font-weight: 900; color: #c4cdf5; } .rm-tag .state.on { color: #fff2b8; }
@@ -109,7 +115,7 @@
 .rm-hero .face-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 .rm-hero b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 14px; line-height: 21px; font-weight: 900; color: #fff; background: #1c2870dd; }
 .rm-hero[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 3px var(--go), 0 0 9px 2px #ffb21f; } .rm-hero[aria-pressed=true] b { background: var(--go-lo); }
-#ready.dim::after { background: linear-gradient(176deg, #8b93b8, #59618a 34%, #3f466b); animation: none; } #ready.dim { --stroke: var(--ink); } #ready.dim b { font-size: 21px; }
+#ready.dim::after { background: linear-gradient(176deg, #8b93b8, #59618a 34%, #3f466b); animation: none; } #ready.dim { --stroke: var(--ink); }
 .rm .fm-go:disabled { filter: grayscale(.8); }
 
 /* ── 疊上去的面板 ── */
@@ -137,13 +143,14 @@
 
 /* 比 844 窄的手機 */
 @media (max-width: 800px) {
-  .rm { --panel: 232px; --side: 152px; --me: 250px; }
-  .rm-tag { border-width: 4px 1px 1px; padding: 2px 0 3px; } .rm-tag .state { font-size: 12px; }
+  .rm { --panel: 232px; --side: 158px; --me: 250px; --lean: 5px; } .rm #colors { grid-template-columns: repeat(4, 1fr); }
+  .rm-tag { border-width: 4px 1px 1px; padding: 3px 0; } .rm-tag .state { font-size: 12px; }
   .rm #kit .fm-tabs button { font-size: 13px; } #swap { padding-inline: 9px; font-size: 12px; line-height: 16px; }
   #password { min-width: 0; font-size: 14px; letter-spacing: 0; } #eye { width: 44px; font-size: 21px; margin-left: -4px; }
-  .rm-side { padding-inline: 11px 8px; } .rm #kit.fm-panel { padding-inline: 11px 9px; }
+  .rm :is(.fm-card, .fm-panel) { padding-left: calc(var(--lean) + 10px); padding-right: calc(var(--lean) + 9px); }
+  #count i { display: none; }
   .rm-odds { display: none; } #target { gap: 4px; padding-inline: 4px 9px; } .rm-foe b { font-size: 15px; } #target em { padding: 0 6px; }
   .rm-who { font-size: 12px; line-height: 14px; } .rm-chat #chatForm .plate { width: 46px; min-width: 44px; } .rm-chat #chatText { padding: 0 6px; font-size: 16px; }
-  .rm-hall { padding-inline: 20px 14px; } .rm-row { gap: 6px; padding-left: 9px; } .rm-row input { width: 74px; } .rm-join { min-width: 66px !important; padding: 0 10px; }
+  .rm-row { gap: 6px; padding-left: 9px; } .rm-row input { width: 74px; } .rm-join { min-width: 66px !important; padding: 0 10px; }
   .rm-inside .rm-title { font-size: 14px; padding: 0 12px; } #passwordBox { margin-right: -6px; } #count { font-size: 13px; }
 }

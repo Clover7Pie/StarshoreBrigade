@@ -2,6 +2,7 @@
 import '../ui/ui.css';
 import { audio } from '../audio';
 import { App } from '../shell/app';
+import { setCurrentNav } from '../shell/current';
 import { missing3D, readDevice } from '../shell/device';
 import { settings } from '../shell/settings';
 import { html } from '../ui/dom';
@@ -22,6 +23,8 @@ export async function boot() {
   const device = { ...readDevice(), get calm() { return settings.calm; } }, loading = new Loading(cover), problem = missing3D();
   if (problem) { showUnsupported(problem, device); loading.hide(); return; }
   const app = new App(game.querySelector<HTMLElement>('#ui')!, game.querySelector('canvas')!, loading, device);
+  // 從這裡回港口時，沒播完的劇情也要接得上。
+  setCurrentNav(app.nav);
   watchOrientation(device, blocked => {
     game.inert = blocked;
     if (blocked) app.stage.hold('portrait'); else app.stage.resume('portrait');

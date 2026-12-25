@@ -58,6 +58,7 @@ export class Club {
   pick!: Loadout;
   /** 複製密碼的結果。 */
   copied = '';
+  private copyShown: ReturnType<typeof setTimeout> | undefined;
   /** 最近一場的收穫有沒有真的寫進存檔；還沒打過是 null。 */
   stored: boolean | null = null;
   readonly hud: Hud;
@@ -219,7 +220,15 @@ export class Club {
   private reportCopy() {
     const attempt = this.copying;
     this.copying = undefined;
-    void attempt?.then(ok => { this.copied = ok ? '已複製密碼' : '無法自動複製，請手動記下密碼'; this.tell(); });
+    // 晚一點點再寫，房間畫面出來之後朗讀器才讀得到；成功的留 2 秒，要自己記的留久一點。
+    void attempt?.then(async ok => {
+      clearTimeout(this.copyShown);
+      await new Promise(done => setTimeout(done, 120));
+      if (!this.current) return;
+      this.copied = ok ? '已複製密碼' : '無法自動複製，請手動記下密碼';
+      this.tell();
+      this.copyShown = setTimeout(() => { this.copied = ''; this.tell(); }, ok ? 2000 : 6000);
+    });
   }
   /** 在房間裡主動離開，席位就釋出了，不留憑證。 */
   leaveRoom() {
@@ -505,20 +514,10 @@ export class Club {
     return true;
   }
 
-  /** 回港口。連線打贏留下的劇情、解鎖和夥伴加入，走到港口就接著播。 */
+  /** 回港口。連線打贏留下的劇情、解鎖和夥伴加入，由結算那邊看到走進港口就接著播。 */
   goHome() {
-    const page = document.documentElement, { nav } = this;
     this.cancel();
-    const stop = () => { watch.disconnect(); off(); };
-    const watch = new MutationObserver(() => {
-      if (page.dataset.screen !== 'port') return;
-      stop();
-      void import('../screens/results/resume').then(({ resume }) => resume(nav)).catch(cause => console.warn('補播沒接上', cause));
-    });
-    watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
-    nav.backTo('port');
-    // 還沒走到港口就去了別處，這一次就不接了。
-    const off = nav.onChange(() => { if (nav.path.at(-1) !== 'port') stop(); });
+    this.nav.backTo('port');
   }
 }
 
