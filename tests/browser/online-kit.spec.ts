@@ -62,7 +62,7 @@ test('只有房主能換首領，換了讓大家回到未準備', async ({ playe
   await guest.getByRole('button', { name: '準備開始' }).click();
   // 「未準備」也含有「準備」兩個字，要等房主真的收到才換首領。
   await expect(members(host).nth(1)).not.toContainText('未準備');
-  await hunt(host, 'turtle');
+  await hunt(host, 'stone');
   await expect(guest.locator('#targetText')).toHaveText('玄龜');
   await expect(guest.getByRole('button', { name: '準備開始' })).toBeVisible();
   await expect(members(host).nth(1)).toContainText('未準備');

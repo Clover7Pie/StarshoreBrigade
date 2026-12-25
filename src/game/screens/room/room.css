@@ -45,7 +45,7 @@
 .rm-hall h2 { font-size: 20px; font-weight: 900; }
 .rm-hall header .plate { height: 44px; } .rm-hall header .plate-row { font-size: 15px; padding: 0 14px; } .rm-hall header .ic { font-size: 18px; }
 #rooms { flex: 1; min-height: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 5px; padding: 2px; }
-#rooms:empty { display: none; }
+#rooms:empty { flex: none; padding: 0; }
 .rm-row { flex: none; min-height: 52px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 14px; background: #fffdf4; border: 2px solid #b79a63; }
 .rm-row.back { background: linear-gradient(#ffeeb0, #ffd873); }
 .rm-name { flex: 1; min-width: 0; font-size: 16px; line-height: 19px; font-weight: 900; overflow-wrap: anywhere; }

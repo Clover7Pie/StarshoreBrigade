@@ -55,7 +55,7 @@ test('打完一場後房主帶全員回原房間，只清除準備，戰鬥中�
   // 兩人各自的存檔都記下這份委託出戰過。
   for (const page of [host, guest]) expect((await record(page, boss))?.seen).toBe(true);
   // 房主換一隻首領再戰，所有人進入新的戰鬥。
-  const other = boss === 'crab' ? 'turtle' : 'crab';
+  const other = boss === 'crab' ? 'stone' : 'crab';
   await hunt(host, other);
   await start([host, guest]);
   for (const page of [host, guest]) await expect.poll(() => bossOf(page), { timeout: 40_000 }).toBe(other);
