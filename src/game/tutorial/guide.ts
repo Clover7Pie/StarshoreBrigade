@@ -37,6 +37,8 @@ const scale = 46 / 70;
 /** 切角的框，和手牌同一種造型。 */
 const outline = ({ x, y, w, h }: Box, cut = 7) => `M${x + cut} ${y}H${x + w - cut}L${x + w} ${y + cut}V${y + h - cut}L${x + w - cut} ${y + h}H${x + cut}L${x} ${y + h - cut}V${y + cut}Z`;
 const round = (box: Box): Box => ({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) });
+/** 差超過 3 像素才算移動，框自己一縮一放不算。 */
+const moved = (from: readonly Box[], to: readonly Box[]) => from.length !== to.length || from.some((box, i) => (['x', 'y', 'w', 'h'] as const).some(side => Math.abs(box[side] - to[i]![side]) > 3));
 
 /**
  * 引導元件：一隻手指、一句話，周圍微暗。放在戰鬥畫面的最後面，`show` 換一句，每格呼叫 `step`。
@@ -61,6 +63,8 @@ export class Guide {
   private drawn = '';
   private placed = '';
   private spot: Point | null = null;
+  /** 手和對話是對著哪裡挑的位置：整個畫面、每個目標、每樣不能蓋的。 */
+  private anchor: readonly Box[] = [];
 
   constructor(private readonly options: GuideOptions) { this.skipper.onclick = () => options.skip(); }
 
@@ -105,6 +109,9 @@ export class Guide {
     const targets = cue.targets().flatMap(found => { const box = measure(found), name = measure(found?.querySelector(':scope > .name')); return box ? [name ? join(box, name) : box] : []; });
     this.drawShade(room, targets, dim ? boxes(cue.clear?.()) : null);
     const keeps = (cue.keep?.() ?? []).flatMap(([found, weight]) => { const box = measure(found); return box ? [{ ...box, weight }] : []; });
+    // 轉大小、牌重排時，牌會一張一張滑到位。還在動就一直重挑，全部停下來才算數，不會留著半路上選的方向。
+    const scene = [room, ...targets, ...keeps];
+    if (moved(this.anchor, scene)) { this.anchor = scene; this.side = this.spot = null; }
     const hand = gesture === 'none' || !targets.length ? null : this.drawFinger(room, targets, keeps, calm);
     this.finger.style.visibility = hand ? '' : 'hidden';
     this.drawWords(room, targets, keeps, hand);
