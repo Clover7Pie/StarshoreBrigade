@@ -38,3 +38,6 @@
 .summon.rushed :is(.summon-title, h2 .ol, h2::after, .summon-stars i, .summon-line) { animation-duration: 160ms !important; animation-delay: 0ms !important; }
 
 @media (max-width: 700px) { .summon h2 { font-size: 84px; } .summon-line { font-size: 18px; } .summon-name { left: calc(var(--sl) + 10px); } }
+@media (max-height: 380px) { .summon-name { translate: 0 -59%; } .summon-line { margin-top: 4px !important; } }
+/* 最矮的手機：名字縮小往上，不壓到最下面的「點一下繼續」。 */
+@media (max-height: 340px) { .summon h2 { font-size: 64px; } .summon-line { font-size: 16px; } }

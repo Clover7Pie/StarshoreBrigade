@@ -102,6 +102,8 @@ test('演到一半點一下就跳到看清楚是誰，再點一下才往下；�
     // 名字不蓋到右邊的人，也不壓到底下的提示
     expect(right, `${width}×${height}`).toBeLessThan(.6); expect(bottom, `${width}×${height}`).toBeLessThanOrEqual(go + 1);
   }
+  // 剛跳到最後的那一下（350 毫秒內）故意不算，等過了再點。
+  await page.waitForTimeout(700);
   await page.locator('.summon-tap').click();
   await arrived(page, 'story');
 });
