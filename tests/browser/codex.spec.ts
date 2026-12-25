@@ -41,6 +41,12 @@ test('全新存檔只看得到剪影，回港口走得回去', async ({ page, si
   // 這份存檔看過序章和戰前對話，戰後的還鎖著。
   await expect(page.locator('button[data-tale]')).toHaveCount(2);
   await expect(page.locator('.codex-card.locked')).toHaveCount(1);
+  // 序章在港口演，場景和圖鑑館不同，回來仍停在劇情回顧的同一張卡
+  await page.getByRole('button', { name: '播放序章' }).press('Enter');
+  await arrived(page, 'story');
+  await page.keyboard.press('Escape');
+  await finish(page);
+  await expect(page.getByRole('button', { name: '播放序章', exact: true })).toBeFocused();
   await page.getByRole('button', { name: '回港口' }).click();
   await arrived(page, 'port');
 });
