@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { type BattleWindow, canPick } from './battle-hand';
@@ -161,6 +161,11 @@ test('新版下載好只在標題和港口提示，按了才換；舊分頁照�
   await expect(edition(older)).toHaveCount(0);
   await go(older, 'settings');
   await arrived(older, 'settings');
+  // 這個分頁沒按過更新：新版已經被另一個分頁換上，它按「更新」也要真的重新整理。
+  await older.keyboard.press('Escape');
+  await arrived(older, 'title');
+  await older.locator('.off-update').getByRole('button', { name: '更新' }).click();
+  await expect(edition(older)).toHaveCount(1, { timeout: 15_000 });
 });
 
 test('快取壞掉或少了檔案，重新整理就修好', async ({ page, app }) => {
@@ -260,6 +265,8 @@ test.describe('iPhone', () => {
     await arrived(page, 'port');
     const note = page.locator('.off-backup');
     await expect(note).toBeVisible();
+    const chapter = (await page.getByRole('heading', { level: 1 }).boundingBox())!, box = (await note.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(chapter.x + chapter.width);
     await shot(page, 'backup', info.project.name);
     await note.getByRole('button', { name: '不再提醒' }).click();
     await expect(note).toHaveCount(0);
@@ -296,4 +303,134 @@ test('下載到一半斷掉，按再試一次會接著抓完', async ({ page, ap
   await page.getByRole('button', { name: '再試一次' }).click();
   await downloaded(page);
   await expect(page.locator('.off-state')).toContainText('下載好了');
+});
+
+/** 假裝伺服器換了一版，程式和圖的檔名都變了（內容也變）。回傳新檔裡屬於某個素材的那些。 */
+async function rebuild(dir: string) {
+  const worker = await readFile(join(dir, 'sw.js'), 'utf8'), line = worker.slice(0, worker.indexOf('\n'));
+  const build = JSON.parse(line.slice('const BUILD = '.length, -1)) as { version: string; shell: { url: string; bytes: number; sha: string }[]; files: { url: string; bytes: number; asset?: string }[] };
+  const renamed = build.files.map(file => file.url.slice('assets/'.length)).filter(name => /\.(js|css|webp|png)$/.test(name))
+    .map(name => [name, name.replace(/\.(\w+)$/, '-v2.$1')] as const);
+  const swap = (text: string) => renamed.reduce((out, [from, to]) => out.split(from).join(to), text);
+  for (const file of build.files) {
+    const name = file.url.slice('assets/'.length), to = renamed.find(([from]) => from === name)?.[1];
+    if (!to) continue;
+    const data = await readFile(join(dir, file.url));
+    const next = /\.(js|css)$/.test(name) ? Buffer.from(swap(data.toString('utf8'))) : Buffer.concat([data, Buffer.alloc(1)]);
+    await rm(join(dir, file.url));
+    file.url = 'assets/' + to;
+    file.bytes = next.length;
+    await writeFile(join(dir, file.url), next);
+  }
+  for (const file of build.shell) {
+    let text = swap(await readFile(join(dir, file.url), 'utf8'));
+    if (file.url === 'game.html') text = text.replace('<head>', '<head>\n  <meta name="edition" content="2">');
+    await writeFile(join(dir, file.url), text);
+    Object.assign(file, { bytes: Buffer.byteLength(text), sha: createHash('sha256').update(text).digest('hex') });
+  }
+  build.version += '2';
+  await writeFile(join(dir, 'sw.js'), `const BUILD = ${JSON.stringify(build)};${worker.slice(line.length)}`);
+  return build.files.filter(file => file.asset === 'scenes/harbor-town').map(file => file.url);
+}
+const settledDown = (page: Page) => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration('./game.html'))!.installing);
+async function toBattle(page: Page) {
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'port');
+  // 上一次離開時打到一半，港口會先問要不要接著打。
+  const drop = page.getByRole('button', { name: '不打了' });
+  await page.waitForTimeout(800);
+  if (await drop.isVisible()) await drop.click();
+  await page.getByRole('button', { name: /^出發討伐/ }).click();
+  await arrived(page, 'battle');
+}
+
+test('換版時圖沒抓完就維持舊版；抓完後自己啟用，離線仍能玩到戰鬥', async ({ page, context, app }) => {
+  await settled(page);
+  await open(page, app.url);
+  await downloaded(page);
+  await page.goto('about:blank');
+  const hidden = await rebuild(app.dir);
+  expect(hidden.length).toBeGreaterThan(0);
+  for (const url of hidden) await rename(join(app.dir, url), join(app.dir, url + '.later'));
+
+  // 下載到一半就全部關掉。
+  await open(page, app.url);
+  await check(page).catch(() => {});
+  await page.waitForTimeout(1000);
+  await expect.poll(() => settledDown(page), { timeout: 30_000 }).toBe(true);
+  expect(await waiting(page)).toBe(false);
+  await page.goto('about:blank');
+  await page.waitForTimeout(1500);
+  await context.setOffline(true);
+  await open(page, app.url);
+  await expect(edition(page)).toHaveCount(0);
+  await toBattle(page);
+
+  // 有網路了：接著抓完，全部關掉後新版自己啟用。
+  await page.goto('about:blank');
+  await context.setOffline(false);
+  for (const url of hidden) await rename(join(app.dir, url + '.later'), join(app.dir, url));
+  await open(page, app.url);
+  await check(page);
+  await expect.poll(() => waiting(page), { timeout: 60_000 }).toBe(true);
+  await page.goto('about:blank');
+  await page.waitForTimeout(2000);
+  await app.stop();
+  await context.setOffline(true);
+  await open(page, app.url);
+  await expect(edition(page)).toHaveCount(1);
+  await toBattle(page);
+});
+
+test('沒有外網時按「再試一次」不會把離線資料清掉', async ({ page, app }) => {
+  await page.addInitScript(() => {
+    const real = history.replaceState.bind(history);
+    history.replaceState = (...args) => {
+      if (sessionStorage.getItem('boom')) { sessionStorage.removeItem('boom'); throw Error('開機失敗'); }
+      real(...args);
+    };
+  });
+  await open(page, app.url);
+  await downloaded(page);
+  // 伺服器關掉，但瀏覽器仍以為有網路。
+  await app.stop();
+  await page.evaluate(() => sessionStorage.setItem('boom', '1'));
+  await page.reload();
+  await page.locator('.loading-retry').click();
+  await arrived(page, 'title');
+});
+
+const offlineTab = async (page: Page) => {
+  await go(page, 'settings');
+  await arrived(page, 'settings');
+  await page.getByRole('tab', { name: '離線' }).click();
+};
+
+test('第一次安裝失敗，按「再試一次」會重新安裝', async ({ page, app }) => {
+  await rename(join(app.dir, 'manifest.webmanifest'), join(app.dir, 'later'));
+  await open(page, app.url);
+  await offlineTab(page);
+  await expect(page.locator('.off-state')).toContainText('下載中斷', { timeout: 30_000 });
+  await rename(join(app.dir, 'later'), join(app.dir, 'manifest.webmanifest'));
+  await page.getByRole('button', { name: '再試一次' }).click();
+  await downloaded(page);
+  await expect(page.locator('.off-state')).toContainText('下載好了');
+});
+
+test('安裝時空間不足會說空間不足', async ({ page, app }) => {
+  const worker = await readFile(join(app.dir, 'sw.js'), 'utf8');
+  await writeFile(join(app.dir, 'sw.js'), `${worker}\nCache.prototype.put = () => Promise.reject(new DOMException('滿了', 'QuotaExceededError'));`);
+  await open(page, app.url);
+  await offlineTab(page);
+  await expect(page.locator('.off-state')).toContainText('空間不夠', { timeout: 30_000 });
+  await writeFile(join(app.dir, 'sw.js'), worker);
+  await page.getByRole('button', { name: '再試一次' }).click();
+  await downloaded(page);
+});
+
+test('瀏覽器封鎖儲存時仍能開始冒險', async ({ page, app }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('封鎖', 'SecurityError'); } }));
+  await open(page, app.url);
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await arrived(page, 'story');
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCampaign } from '../../src/game/campaign/save';
 import { backupDue, backupKey, browserKey, hasProgress, needsGuide, writeBackup } from '../../src/game/offline/install';
-import { bossOrder, bossReady, downloadOrder, groups, musicOf, type OfflineFile } from '../../src/game/offline/plan';
+import { bossOrder, bossReady, downloadOrder, groups, musicOf, sizeOf, type OfflineFile, withNext } from '../../src/game/offline/plan';
 
 const file = (url: string, more: Partial<OfflineFile> = {}): OfflineFile => ({ url, bytes: 10, ...more });
 const music = (name: string) => file(name, { asset: 'audio/music-' + name });
@@ -32,6 +32,12 @@ describe('離線清單分組', () => {
     expect(order.slice(0, 4)).toEqual(['app.js', 'reef', 'hit', 'port']);
     expect(order.indexOf('crab.webp')).toBeLessThan(order.indexOf('battle-ch2'));
     expect(new Set(order).size).toBe(files.length);
+  });
+
+  it('等著換上的新版也算進大小，沒變的檔案只算一次', () => {
+    const all = withNext([file('a'), file('b')], [file('b'), file('b-v2')]);
+    expect(names(all)).toEqual(['a', 'b', 'b-v2']);
+    expect(sizeOf(all) - sizeOf(all, new Set(['a', 'b']))).toBe(10);
   });
 
   it('本體和那隻首領的檔案全在才算備妥', () => {
