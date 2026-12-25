@@ -214,6 +214,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const later: ReturnType<typeof cueSounds> = [];
   /** 這一波分出勝負了，等演完要蓋上的結算；過了多久、有沒有點一下催它。 */
   let summary: Summary | null = null, sheet: ReturnType<typeof showResults> | null = null, seen = 0, rushed = false;
+  /** 在哪一波倒下、連續幾次。 */
+  const fell = { wave: 0, times: 0 };
   /** 每格看一次能不能蓋上結算。 */
   const conclude = (gap: number) => {
     // 玩家正在看首領的牌陣，等關掉再說。
@@ -221,7 +223,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
-    sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, retry: () => { send({ kind: 'retry' }); } });
+    if (!summary.won) { fell.times = fell.wave === summary.wave ? fell.times + 1 : 1; fell.wave = summary.wave; }
+    sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
   };
 
   const measure = () => {

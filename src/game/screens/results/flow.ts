@@ -54,9 +54,9 @@ export const goForge: Then = nav => {
   else viaPort(nav, 'forge');
 };
 
-/** 同一隻首領、同一批人，換一副牌再打一場。 */
-export const goAgain = (setup: BattleSetup): Then => nav => {
-  requestBattle({ setup: { ...setup, seed: Math.floor(Math.random() * 2 ** 31) }, practice: requestedBattle().practice });
+/** 同一隻首領、同一批人再打一場。平常換一副牌；教學戰的牌是挑過的，same 就照原本那副。 */
+export const goAgain = (setup: BattleSetup, same = false): Then => nav => {
+  requestBattle({ setup: same ? setup : { ...setup, seed: Math.floor(Math.random() * 2 ** 31) }, practice: requestedBattle().practice });
   const top = nav.path.at(-1);
   if (top === 'port') return nav.open('battle');
   if (top !== 'battle') return nav.replace('battle');

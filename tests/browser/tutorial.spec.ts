@@ -7,7 +7,7 @@ test.describe.configure({ timeout: 90_000 });
 
 /** 每一則指的東西。pick 指開場最好的那一對的第一張。 */
 const targets: Partial<Record<Beat, string>> = {
-  pick: '.hand:not(.rescue) .hc >> nth=5', count: '.hand:not(.rescue) .hc >> nth=6', charge: '.acts .skill', ward: '.acts .ward',
+  pick: '.hand:not(.rescue) .hc >> nth=2', count: '.hand:not(.rescue) .hc >> nth=4', charge: '.acts .skill', ward: '.acts .ward',
   aid: '.mate-card.need', 'aid-other': '.mate-card.need', 'aid-me': '.acts .aid-slot', 'aid-cut': '.rescue .hc.best', evolve: '.foe-next',
 };
 
@@ -54,9 +54,9 @@ test('引導不擋操作：照手指點，一路教到守住；點別的牌也�
   await page.goto(`${base}&lesson=all`);
   await expect(said).toHaveText(lines.pick.say, { timeout: 60_000 });
   // 變暗的地方也點得到：先選一張沒被指的，再放掉。
-  await tap(await middle('.hand:not(.rescue) .hc >> nth=2'));
+  await tap(await middle('.hand:not(.rescue) .hc >> nth=1'));
   await expect.poll(picked).not.toBeNull();
-  await tap(await middle('.hand:not(.rescue) .hc >> nth=2'));
+  await tap(await middle('.hand:not(.rescue) .hc >> nth=1'));
   await expect.poll(picked).toBeNull();
   await expect(said).toHaveText(lines.pick.say);
   // 照手指真的停的位置點。
