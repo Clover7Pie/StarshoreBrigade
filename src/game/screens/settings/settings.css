@@ -3,11 +3,18 @@
 .setting .sheet { height: 322px; }
 .setting .sheet-body, .moving .sheet-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; line-height: 1.35; }
 .settings { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0 18px; }
-.set-tabs { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+/* 左欄：分類，底下是隨時能看的圖解規則。 */
+.set-side { min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.set-side .set-rules { flex: none; min-height: 46px; color: var(--ink); }
+.set-side .set-rules .plate-row { padding: 0 10px; font-size: var(--t-body); --cut: var(--sail); }
+.set-tabs { min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .set-tabs button.plate { min-height: 48px; min-width: 104px; flex: none; }
 .set-tabs .plate-row, .set-more .plate-row { padding: 0 14px; }
-.many .set-tabs button.plate { min-height: 46px; }
-.many .set-tabs { gap: 4px; }
+/* 多一個「離線」分類時，面板加高一點，五個分類和圖解規則才放得下。 */
+.setting .sheet:has(.settings.many) { height: 336px; max-height: calc(100dvh / var(--u, 1) - 24px); padding-bottom: 12px; }
+.many .set-tabs button.plate, .many .set-side .set-rules { min-height: 44px; }
+.many .set-tabs { gap: 3px; }
+.many .set-side { gap: 4px; }
 .off-settings { display: flex; flex-direction: column; gap: 10px; }
 .set-pages { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .set-page { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
@@ -42,7 +49,7 @@
 .set-save { height: 100%; box-sizing: border-box; }
 .set-more { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .set-more button.plate { min-height: 46px; }
-.previewing .set-tabs, .previewing .set-more { display: none; }
+.previewing .set-side, .previewing .set-more { display: none; }
 .previewing .settings { grid-template-columns: minmax(0, 1fr); }
 .move { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .move-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

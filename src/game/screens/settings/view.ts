@@ -47,8 +47,9 @@ export function settingsView(context: ScreenContext): ScreenView {
   const shown = tabs.filter(([id]) => id !== 'offline' || offline);
   if (last === 'offline' && !offline) last = 'sound';
   const body = html(`<div class="settings">
-    <div class="set-tabs" role="tablist" aria-label="設定分類" aria-orientation="vertical">${shown.map(([id, name, symbol]) =>
+    <div class="set-side"><div class="set-tabs" role="tablist" aria-label="設定分類" aria-orientation="vertical">${shown.map(([id, name, symbol]) =>
       `<button class="plate" role="tab" id="set-tab-${id}" aria-controls="set-page-${id}" data-tab="${id}"><span class="plate-row">${symbolOf(symbol)}${name}</span></button>`).join('')}</div>
+    <button class="plate sail set-rules" data-screen="rules"><span class="plate-row">${icon('hint')}圖解規則</span></button></div>
     <div class="set-pages">
       <div class="set-page" role="tabpanel" id="set-page-sound" aria-labelledby="set-tab-sound">
         ${row('sound', '音樂', slider('music', '音樂音量'))}
