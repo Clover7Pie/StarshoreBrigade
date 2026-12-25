@@ -7,12 +7,19 @@ test.use({ reducedMotion: 'reduce' });
 // 3 位玩家進同一場戰鬥：房主、客1、客2。
 const battle = (player: () => Promise<Page>) => fight(player, ['房主', '客1', '客2'], { room: '轉移房' });
 const note = (page: Page) => page.locator('#transferNote');
+/** 這一位手上這一場的場次。同一場的收穫只領一次，靠它認。 */
+const trip = (page: Page): Promise<string> => page.evaluate(() => {
+  const key = Object.keys(localStorage).find(key => key.startsWith('starshore-online-seat:'))!;
+  return JSON.parse(localStorage.getItem(key)!).trip.id;
+});
 const rules = async (page: Page) => (await look(page)).rules;
 
 test('房主關閉頁面：順位第二的玩家接手，戰況回到本波開頭；連續兩位房主斷線仍能轉移，原房主憑證回來是一般成員', async ({ player }) => {
   test.setTimeout(300_000);
   const [host, one, two] = await battle(player);
   const start = (await agree([host, one, two])).rules;
+  const trips = [await trip(one), await trip(two)];
+  expect(trips[0]).toBeTruthy();
   // 這一波先打出一些進度，轉移後這些進度要作廢。
   await pairUp(one);
   await expect.poll(async () => (await rules(one)) !== start, { timeout: 10_000 }).toBe(true);
@@ -28,6 +35,8 @@ test('房主關閉頁面：順位第二的玩家接手，戰況回到本波開�
   }
   await expect.poll(() => rules(one), { timeout: 30_000 }).toBe(start);
   await expect.poll(() => rules(two), { timeout: 30_000 }).toBe(start);
+  // 接手房主或跟著換房主，都還是同一場。
+  expect([await trip(one), await trip(two)]).toEqual(trips);
   // 只有新房主有強制按鈕。
   await expect(one.getByRole('button', { name: /強制/ }).first()).toBeVisible();
   await expect(two.getByRole('button', { name: /強制/ })).toHaveCount(0);
