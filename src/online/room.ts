@@ -1,15 +1,21 @@
 // 連線共鬥的房間狀態機：純資料，不碰網路、畫面與計時器。
 // 房主把玩家指令交給 apply，再把房間狀態廣播給所有人。
 
-import { clampName, clampText, colorNames, fallbackName, maxChatLines } from './identity';
+import { roadOrder } from '../game/campaign/road';
+import { bosses } from '../hunt/roster';
+import { clampName, clampText, colorNames, displayNames, fallbackName, maxChatLines } from './identity';
 
 // 配裝只是玩家自己存檔裡的選擇宣告，房主不核對內容，只確認格式。
-export type Loadout = { hero: string; weapon: string; passive: string | null };
-export type Profile = { name: string; color?: number; loadout?: Loadout };
+// costume 是造型代號；沒帶就照預設造型。
+export type Loadout = { hero: string; weapon: string; passive: string | null; costume?: string };
+// unlocked 是玩家自己存檔裡已開放的首領。舊版離線檔沒有這一項，不列入解鎖檢查。
+export type Profile = { name: string; color?: number; loadout?: Loadout; unlocked?: string[] };
 // away：戰鬥中斷線或退出，席位保留，等原玩家用重連憑證回來。
 // proxy：斷線的席位已由 AI 代理，戰鬥不再等他；原玩家仍可用憑證回來接回。
 // open：席位已開放，新玩家免密碼加入就接手這個席位；開放後不能再投票。
-export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout; away: boolean; proxy: boolean; open: boolean };
+export type Member = { id: number; name: string; color: number; ready: boolean; loadout: Loadout; away: boolean; proxy: boolean; open: boolean;
+  // 可以討伐的首領；null 是沒有回報。
+  unlocked: string[] | null };
 // 斷線席位的投票選項。等待是預設，什麼都不改。
 export type Choice = 'wait' | 'ai' | 'open';
 const choices: Choice[] = ['wait', 'ai', 'open'];
@@ -36,6 +42,8 @@ export type Room = {
   chat: ChatLine[];
   // 這次要討伐的委託，由房主選。
   target: string;
+  // 有人加入後大家打不了原本的首領，自動換了一隻：從哪隻換到哪隻、因為誰。房主再選一次或開打後清掉。
+  swap: { from: string; to: string; who: number } | null;
   // 倒數剩下幾秒；不在倒數時為 0。
   count: number;
   // 開始時由房主抽出的種子，所有人用它重現同一場戰鬥的牌與抽選。開始前為 0。
@@ -63,6 +71,8 @@ export type Command =
   | { type: 'chat'; id: number; text: string }
   | { type: 'loadout'; id: number; loadout: Loadout }
   | { type: 'target'; id: number; boss: string }
+  // 打贏後開放了新的首領。只會增加。
+  | { type: 'unlocked'; id: number; bosses: string[] }
   | { type: 'rename'; id: number; name: string }
   | { type: 'color'; id: number; color: number }
   // 房主在討伐結束後帶大家回到房間；準備狀態清除，成員、顏色、配裝與密碼保留。
@@ -92,10 +102,11 @@ export function createRoom(setup: {
     throw new RangeError('房間人數上限要在 2 到 4 人之間');
   }
   const host: Member = { id: 1, name: clampName(setup.host.name) || fallbackName, color: validColor(setup.host.color) ? setup.host.color : 0, ready: false,
-    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout(), away: false, proxy: false, open: false };
+    loadout: cleanLoadout(setup.host.loadout) ?? emptyLoadout(), away: false, proxy: false, open: false, unlocked: cleanUnlocked(setup.host.unlocked) };
+  const wanted = token.test(setup.target ?? '') ? setup.target! : '';
   return {
     code: setup.code, name: setup.name, version: setup.version, capacity: setup.capacity,
-    host: host.id, members: [host], nextId: 2, resume: 0, credentials: {}, votes: {}, retired: [], closed: false, password, target: token.test(setup.target ?? '') ? setup.target! : '', phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
+    host: host.id, members: [host], nextId: 2, resume: 0, credentials: {}, votes: {}, retired: [], closed: false, password, target: wanted && !openTo(host, wanted) ? firstOpen([host]) : wanted, swap: null, phase: 'room', chat: [], count: 0, seed: 0, attempts: {},
   };
 }
 
@@ -108,7 +119,27 @@ function cleanLoadout(value: unknown): Loadout | null {
   if (typeof item.hero !== 'string' || !token.test(item.hero)) return null;
   if (typeof item.weapon !== 'string' || !token.test(item.weapon)) return null;
   if (passive !== null && (typeof passive !== 'string' || !token.test(passive))) return null;
-  return { hero: item.hero, weapon: item.weapon, passive };
+  const { costume } = item;
+  return { hero: item.hero, weapon: item.weapon, passive, ...typeof costume === 'string' && token.test(costume) ? { costume } : {} };
+}
+
+// ── 解鎖 ──
+const cleanUnlocked = (value: unknown): string[] | null =>
+  Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string' && token.test(id)))].slice(0, 30) : null;
+/** 第一隻首領對所有人都開放，不必回報。 */
+const openTo = (member: Pick<Member, 'unlocked'>, boss: string) => member.unlocked === null || boss === roadOrder[0] || member.unlocked.includes(boss);
+/** 章節最前面、這些人都能打的一隻。 */
+const firstOpen = (members: readonly Pick<Member, 'unlocked'>[]) => roadOrder.find(id => members.every(member => openTo(member, id)))!;
+/** 還沒解鎖這隻首領的成員。空陣列表示大家都能打。 */
+export const lockedFor = (room: Pick<Room, 'members'>, boss: string): Member[] => room.members.filter(member => !openTo(member, boss));
+const bossName = (id: string) => (bosses as Record<string, { short: string } | undefined>)[id]?.short ?? '這隻首領';
+/** 有人加入後，目前的首領不是每個人都能打：換成大家都能打、章節最前面的一隻，準備清掉重來。 */
+function settleTarget(room: Room, who: number) {
+  if (!room.target || !lockedFor(room, room.target).length) return;
+  const from = room.swap?.from ?? room.target;
+  room.target = firstOpen(room.members);
+  room.swap = { from, to: room.target, who };
+  for (const each of room.members) each.ready = false;
 }
 
 const validColor = (color: unknown): color is number =>
@@ -183,8 +214,9 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const wanted = command.profile.color;
   const color = validColor(wanted) && !used.has(wanted) ? wanted : colorNames.findIndex((_, i) => !used.has(i));
   const member: Member = { id: room.nextId++, name: clampName(command.profile.name) || fallbackName, color, ready: false,
-    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout(), away: false, proxy: false, open: false };
+    loadout: cleanLoadout(command.profile.loadout) ?? emptyLoadout(), away: false, proxy: false, open: false, unlocked: cleanUnlocked(command.profile.unlocked) };
   room.members.push(member);
+  settleTarget(room, member.id);
   if (command.credential) room.credentials[member.id] = command.credential;
   return { ok: true, id: member.id };
 }
@@ -194,6 +226,11 @@ function join(room: Room, command: Extract<Command, { type: 'join' }>): Result {
 function takeSeat(room: Room, command: Extract<Command, { type: 'join' }>): Result {
   const seat = room.members.find(m => m.open);
   if (!seat) return { ok: false, reason: 'started', message: '遊戲已經開始。' };
+  const unlocked = cleanUnlocked(command.profile.unlocked);
+  if (!openTo({ unlocked }, room.target)) {
+    return { ok: false, reason: 'target', message: `他們正在打${bossName(room.target)}，你還沒解鎖這隻首領，不能接手席位。` };
+  }
+  seat.unlocked = unlocked;
   seat.name = clampName(command.profile.name) || fallbackName;
   seat.away = false;
   seat.open = false;
@@ -338,11 +375,24 @@ function choose(room: Room, command: Extract<Command, { type: 'loadout' | 'targe
   if (typeof command.boss !== 'string' || !token.test(command.boss)) {
     return { ok: false, reason: 'target', message: '委託不正確。' };
   }
+  const locked = new Set(lockedFor(room, command.boss).map(each => each.id));
+  if (locked.size) {
+    const names = displayNames(room.members).filter(each => locked.has(each.id)).map(each => each.name + each.suffix);
+    return { ok: false, reason: 'target', message: `${names.join('、')}還沒解鎖${bossName(command.boss)}。` };
+  }
+  room.swap = null;
   // 換了首領，大家之前的準備不算數。
   if (command.boss !== room.target) {
     room.target = command.boss;
     for (const each of room.members) each.ready = false;
   }
+  return { ok: true, id: member.id };
+}
+
+function unlock(room: Room, command: Extract<Command, { type: 'unlocked' }>): Result {
+  const member = room.members.find(m => m.id === command.id);
+  if (!member) return { ok: false, reason: 'unknown', message: '不在這個房間裡。' };
+  member.unlocked = cleanUnlocked([...member.unlocked ?? [], ...cleanUnlocked(command.bosses) ?? []]);
   return { ok: true, id: member.id };
 }
 
@@ -381,6 +431,7 @@ function tick(room: Room, seed?: number): Result {
   if (--room.count <= 0) {
     room.count = 0;
     room.phase = 'started';
+    room.swap = null;
     room.seed = Number.isInteger(seed) ? (seed as number) >>> 0 || 1 : 1;
   }
   return { ok: true, id: 0 };
@@ -412,6 +463,7 @@ export function apply(room: Room, command: Command): Result {
   if (command.type === 'ready' || command.type === 'unready') return prepare(room, command);
   if (command.type === 'tick') return tick(room, command.seed);
   if (command.type === 'chat') return chat(room, command);
+  if (command.type === 'unlocked') return unlock(room, command);
   if (command.type === 'finish') return finish(room, command);
   if (command.type === 'vote' || command.type === 'force') return vote(room, command);
   if (command.type === 'loadout' || command.type === 'target') return choose(room, command);

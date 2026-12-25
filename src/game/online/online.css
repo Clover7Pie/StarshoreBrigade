@@ -45,7 +45,7 @@
 .crew-hud { position: absolute; inset: 0; z-index: 60; pointer-events: none; --top: calc(var(--st) + 50px); }
 .crew-hud *, .crew-hud *::before, .crew-hud *::after { box-sizing: border-box; }
 .crew-hud :is(button, input, #chatPanel, #votes) { pointer-events: auto; }
-html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
+html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 
 .crew-hud #chatBar { position: absolute; right: calc(var(--sr) + 98px); top: var(--st); display: flex; gap: 2px; }
 /* 結算的標題和按鈕都在右半邊，聊天讓到左上角。 */
@@ -67,14 +67,14 @@ html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 .crew-hud #chatPanel::before, .crew-hud #chatPanel::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .crew-hud #chatPanel::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
 .crew-hud #chatPanel::after { inset: 2px 3px; background: linear-gradient(var(--sail), var(--sail-lo)); }
-.crew-hud #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
-.crew-hud #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
-.crew-hud #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ink); }
-.crew-hud #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
-.crew-hud #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
-.crew-hud #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
-.crew-hud #chatText:focus { outline: 3px solid var(--brass); outline-offset: 0; }
-.crew-hud #chatForm .plate { width: 62px; height: 44px; font-size: 16px; font-weight: 900; }
+.crew-chat #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
+.crew-chat #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
+.crew-chat #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ink); }
+.crew-chat #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
+.crew-chat #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
+.crew-chat #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
+.crew-chat #chatText:focus { outline: 3px solid var(--brass); outline-offset: 0; }
+.crew-chat #chatForm .plate { width: 62px; height: 44px; font-size: 16px; font-weight: 900; }
 
 /* 斷線：戰場壓暗，說明和投票放在上半部，手牌看得到。好幾位一起斷線時蓋到戰況列為止，再多就往下捲。 */
 .crew-hud #pause { position: absolute; inset: 0; display: grid; justify-items: center; align-content: start; gap: 10px; padding: var(--st) var(--sr) 0 var(--sl); background: linear-gradient(#0a1038a8, #0a103855); }
@@ -102,3 +102,15 @@ html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 /* 暫停時上半部是投票，提示讓到下面。 */
 .crew-hud:has(#pause:not([hidden])) #transferNote { top: auto; bottom: calc(var(--sb) + 48px); }
 .crew-hud:has(#pause:not([hidden])) #proxyNote { top: auto; bottom: var(--sb); }
+
+/* ── 倒數和其他人的游標：蓋在房間和剛換過去的戰場上，不擋手指 ── */
+.crew-over { position: absolute; inset: 0; z-index: 61; pointer-events: none; overflow: hidden; }
+.crew-over #countdown { position: absolute; left: 50%; top: 36%; translate: -50% -50%; margin: 0; font-size: 128px; line-height: 1; font-weight: 900; font-style: italic; white-space: nowrap; color: var(--brass-hi); -webkit-text-stroke: 16px var(--ink); paint-order: stroke fill; }
+.crew-over #countdown.tick { animation: crew-tick .9s var(--snap) both; }
+@keyframes crew-tick { 0% { scale: 1.7; opacity: 0; } 22%, 80% { scale: 1; opacity: 1; } 100% { scale: .92; opacity: .55; } }
+/* 進到戰場就收掉。 */
+#ui:has(.screen.scene[data-id=battle][data-state=shown]) #countdown { display: none; }
+#cursors { position: absolute; inset: 0; }
+.cursor { position: absolute; opacity: .5; display: flex; align-items: flex-start; gap: 2px; }
+.cursor .arrow { display: block; width: 16px; height: 22px; background: var(--c); clip-path: polygon(0 0, 0 100%, 28% 74%, 50% 100%, 66% 90%, 44% 66%, 82% 66%); filter: drop-shadow(0 0 1px #000); }
+.cursor span { margin-top: 14px; padding: 0 6px; background: var(--ink); font-size: 12px; white-space: nowrap; }
