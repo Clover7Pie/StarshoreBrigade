@@ -167,3 +167,8 @@
   .map-chapter { display: none; }
   .map-panel { gap: 3px; }
 }
+
+/* 沒網路又還沒下載完：旗子寫明，出發按鈕變灰。 */
+.map-node.missing .map-figure { filter: grayscale(1) brightness(.8); }
+.map-missing { margin: 0; padding: 4px 10px; font-size: var(--t-body); font-weight: var(--w-heavy); line-height: 20px; text-align: center; color: var(--sail); background: var(--hurt-lo); }
+.map-depart:disabled { filter: grayscale(1); opacity: .6; }

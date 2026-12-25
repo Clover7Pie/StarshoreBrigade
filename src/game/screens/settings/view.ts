@@ -1,4 +1,6 @@
 import { audio } from '../../audio';
+import { offlineWanted } from '../../offline/client';
+import { offlineSettings } from '../../offline/settings';
 import { settings, type Settings } from '../../shell/settings';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
@@ -6,7 +8,7 @@ import { panel } from '../../ui/panel';
 import { moveView } from './move';
 import './settings.css';
 
-const tabs = [['sound', '聲音', 'sound'], ['battle', '戰鬥', 'swords'], ['view', '畫面', 'screen'], ['save', '進度', 'transfer']] as const;
+const tabs = [['sound', '聲音', 'sound'], ['battle', '戰鬥', 'swords'], ['view', '畫面', 'screen'], ['save', '進度', 'transfer'], ['offline', '離線', 'spark']] as const;
 /** 教學和劇情回顧做好之後，各自用這個代號登記畫面，按鈕就會出現。 */
 const replays = [['replay-tutorial', '重看教學', 'hint'], ['replay-story', '重看劇情', 'codex']] as const;
 const levelNames = { high: '高', mid: '中', low: '低' } as const;
@@ -38,9 +40,14 @@ const slider = (kind: 'music' | 'sfx', label: string) =>
 /** 上次看的那一塊，關掉再打開還在那裡。 */
 let last: typeof tabs[number][0] = 'sound';
 
-export function settingsView({ nav, stage }: ScreenContext): ScreenView {
+export function settingsView(context: ScreenContext): ScreenView {
+  const { nav, stage } = context;
+  // 這次開啟沒有離線功能（不支援或檢視網址）就不放這一塊。
+  const offline = offlineWanted() ? offlineSettings(context) : null;
+  const shown = tabs.filter(([id]) => id !== 'offline' || offline);
+  if (last === 'offline' && !offline) last = 'sound';
   const body = html(`<div class="settings">
-    <div class="set-side"><div class="set-tabs" role="tablist" aria-label="設定分類" aria-orientation="vertical">${tabs.map(([id, name, symbol]) =>
+    <div class="set-side"><div class="set-tabs" role="tablist" aria-label="設定分類" aria-orientation="vertical">${shown.map(([id, name, symbol]) =>
       `<button class="plate" role="tab" id="set-tab-${id}" aria-controls="set-page-${id}" data-tab="${id}"><span class="plate-row">${symbolOf(symbol)}${name}</span></button>`).join('')}</div>
     <button class="plate sail set-rules" data-screen="rules"><span class="plate-row">${icon('hint')}圖解規則</span></button></div>
     <div class="set-pages">
@@ -64,6 +71,7 @@ export function settingsView({ nav, stage }: ScreenContext): ScreenView {
             `<button class="plate" data-screen="${id}"><span class="plate-row">${icon(symbol)}${name}</span></button>`).join('')}
         </div>
       </div>
+      <div class="set-page" role="tabpanel" id="set-page-offline" aria-labelledby="set-tab-offline" hidden></div>
     </div>
     <p class="set-problem" role="alert" hidden></p>
   </div>`);
@@ -74,6 +82,8 @@ export function settingsView({ nav, stage }: ScreenContext): ScreenView {
 
   const move = moveView();
   find('.set-save').prepend(move.el);
+  if (offline) find('#set-page-offline').append(offline.el);
+  body.classList.toggle('many', !!offline);
 
   // ── 分類 ──
   const tabButtons = all<HTMLButtonElement>('[role=tab]');
@@ -156,5 +166,5 @@ export function settingsView({ nav, stage }: ScreenContext): ScreenView {
   const unset = settings.on(paint), undone = stage.onDowngrade(paint);
   paint();
 
-  return { el, dispose() { unheard(); unset(); undone(); move.dispose(); } };
+  return { el, dispose() { unheard(); unset(); undone(); move.dispose(); offline?.dispose(); } };
 }

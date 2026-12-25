@@ -1,0 +1,66 @@
+{
+  "id": "install/splash",
+  "use": "蘋果裝置從主畫面打開時的啟動畫面（橫向）",
+  "scene": "install",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "2796x1290.png",
+      "width": 2796,
+      "height": 1290
+    },
+    "s2732x2048": {
+      "file": "2732x2048.png",
+      "width": 2732,
+      "height": 2048
+    },
+    "s2556x1179": {
+      "file": "2556x1179.png",
+      "width": 2556,
+      "height": 1179
+    },
+    "s2532x1170": {
+      "file": "2532x1170.png",
+      "width": 2532,
+      "height": 1170
+    },
+    "s2436x1125": {
+      "file": "2436x1125.png",
+      "width": 2436,
+      "height": 1125
+    },
+    "s2388x1668": {
+      "file": "2388x1668.png",
+      "width": 2388,
+      "height": 1668
+    },
+    "s2360x1640": {
+      "file": "2360x1640.png",
+      "width": 2360,
+      "height": 1640
+    },
+    "s2048x1536": {
+      "file": "2048x1536.png",
+      "width": 2048,
+      "height": 1536
+    },
+    "s1792x828": {
+      "file": "1792x828.png",
+      "width": 1792,
+      "height": 828
+    },
+    "s1334x750": {
+      "file": "1334x750.png",
+      "width": 1334,
+      "height": 750
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "用本專案的千鳥大立繪合成（Playwright 截圖），沒有另外生圖"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

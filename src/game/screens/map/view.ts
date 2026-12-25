@@ -4,6 +4,7 @@ import { audio } from '../../audio';
 import { beast, kindIcon, kinds } from '../../battle/facts';
 import { nextBoss, road, roadOrder } from '../../campaign/road';
 import { openCampaign } from '../../campaign/store';
+import { missingOffline, onOffline } from '../../offline/client';
 import { expedition } from '../../port/depart';
 import { homeButton } from '../../port/home';
 import { assets, assetUrl, bosses as bossModels } from '../../shell/catalog';
@@ -81,10 +82,12 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
       node.dataset.state = state;
       node.classList.toggle('veiled', veiled.has(id));
       node.classList.toggle('next', id === next && state === 'open');
+      const missing = state !== 'locked' && missingOffline(id);
+      node.classList.toggle('missing', missing);
       node.setAttribute('aria-pressed', String(id === picked));
-      const flag = state === 'beaten' ? '✓' : state === 'locked' ? lockIcon : id === next ? '下一站' : '新';
+      const flag = missing ? '未下載' : state === 'beaten' ? '✓' : state === 'locked' ? lockIcon : id === next ? '下一站' : '新';
       node.querySelector('.map-flag')!.innerHTML = flag;
-      node.setAttribute('aria-label', `${bosses[id].name}，${state === 'locked' ? '未開放，' + lockText(save, id) : state === 'beaten' ? '已討伐' : '可以討伐'}${unfinished(id) ? '，畫面製作中' : ''}`);
+      node.setAttribute('aria-label', `${bosses[id].name}，${state === 'locked' ? '未開放，' + lockText(save, id) : state === 'beaten' ? '已討伐' : '可以討伐'}${missing ? '，還沒下載完，現在不能出發' : ''}${unfinished(id) ? '，畫面製作中' : ''}`);
     }
     for (const path of el.querySelectorAll<SVGPathElement>('.map-routes path')) {
       const from = path.dataset.from as BossId, to = path.dataset.to as BossId;
@@ -129,6 +132,10 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
       </div>`;
     const depart = panel.querySelector<HTMLButtonElement>('.map-depart')!, team = panel.querySelector<HTMLButtonElement>('.map-team');
     depart.setAttribute('aria-label', `用上次的隊伍出發：${crew.map(hero => heroes[hero].name).join('、')}`);
+    if (missingOffline(id)) {
+      depart.disabled = true;
+      depart.closest('.map-actions')!.before(html('<p class="map-missing" role="status">還沒下載完，連上網路才能出發。</p>'));
+    }
     depart.onclick = () => {
       // 對話和戰場還在載入時先鎖住，免得連點或換一隻。
       if (el.inert) return;
@@ -212,6 +219,18 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
 
   mark();
   draw();
+  // 斷線、連上或下載完一隻：標示跟著換。其他時候不重畫，免得打斷操作。
+  let missing = roadOrder.filter(id => missingOffline(id)).join();
+  const recheck = () => {
+    const now = roadOrder.filter(id => missingOffline(id)).join();
+    if (now === missing || veiled.size || el.inert) return;
+    missing = now;
+    mark();
+    draw();
+  };
+  const unwatchOffline = onOffline(recheck);
+  addEventListener('online', recheck);
+  addEventListener('offline', recheck);
   return {
     el,
     enter() {
@@ -222,6 +241,9 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
       alive = false;
       clearTimeout(timer);
       resized.disconnect();
+      unwatchOffline();
+      removeEventListener('online', recheck);
+      removeEventListener('offline', recheck);
     },
   };
 }
