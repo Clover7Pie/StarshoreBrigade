@@ -16,6 +16,8 @@ interface Opened { def: ScreenDef; subject: unknown; view: ScreenView; scope: Re
 
 /** 標題之上是港口，其餘都從港口往上疊。 */
 export const rootScreen = 'title', homeScreen = 'port';
+/** 港口裡的建築：放港口的音樂。從劇情或戰鬥回來也會換回來。 */
+const indoors: ReadonlySet<string> = new Set(['codex', 'map', 'forge', 'formation', 'trial']);
 
 /**
  * 外殼：讓畫面上的東西永遠和導覽堆疊一致。
@@ -49,9 +51,9 @@ export class App {
       // 重試走的不一定是會收起遮罩的那條路（同場景換頁、開面板），成功了就統一在這裡收。
       if (this.failed) { this.failed = false; this.loading.hide(); }
       document.documentElement.dataset.screen = this.nav.path.at(-1);
-      // 標題和港口的音樂跟著場景走。戰鬥自己換；劇情沿用原本那首。
+      // 標題、港口和港口裡的各棟建築跟著場景走。戰鬥和劇情自己換。
       const place = this.scene!.def.id;
-      if (place === rootScreen || place === homeScreen) audio.music(place);
+      if (place === rootScreen) audio.music('title'); else if (place === homeScreen || indoors.has(place)) audio.music('port');
       document.title = `${(this.panels.at(-1) ?? this.scene)!.def.name} · 星岸破魔團`;
     } catch (error) {
       console.error(error);

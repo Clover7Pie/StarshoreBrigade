@@ -1,0 +1,114 @@
+/* 圖鑑館：一面木頭牆，開一扇看得到淺灘的大窗；右邊是攤開的書頁，下面是標本架。 */
+.codex { position: absolute; inset: 0; --page: min(330px, 46%); --rack: 66px; --top: calc(var(--st) + 52px); --floor: calc(var(--sb) + var(--rack) + 8px);
+  --l: var(--sl); --t: var(--top); --r: calc(100% - var(--sr) - var(--page) - 10px); --b: calc(100% - var(--floor)); }
+.screen.scene .codex > * { pointer-events: auto; }
+.screen.scene .codex > .codex-wall { pointer-events: none; }
+.screen.scene .codex > .codex-window { pointer-events: none; }
+.codex-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 87px, #1a0d1c66 87px 89px, #ffd9a00f 89px 91px), radial-gradient(90% 80% at 40% 20%, #7a4a3c, #4a2a2e 60%, #24142a);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--l) var(--t), var(--r) var(--t), var(--r) var(--b), var(--l) var(--b), var(--l) var(--t)); }
+.codex[data-page=stories] > .codex-wall { clip-path: none; }
+
+.codex-top { position: absolute; left: var(--sl); right: var(--sr); top: var(--st); height: 44px; display: flex; align-items: center; gap: 10px; }
+.codex-title { margin: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 26px 0 20px; font-size: var(--t-title); --slant: 14px; white-space: nowrap; }
+.codex-title .ic { font-size: 28px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.codex-pages { display: flex; gap: 4px; }
+.codex-pages button { height: 44px; position: relative; }
+.codex-top > .home-button { margin-left: auto; width: 52px; }
+.codex-new { position: absolute; right: -2px; top: -4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: var(--hurt); color: #fff; font: 900 14px/18px var(--font); text-align: center; font-style: normal; pointer-events: none; }
+
+/* 大圖的窗 */
+.codex-window { position: absolute; left: var(--sl); top: var(--top); right: calc(var(--sr) + var(--page) + 10px); bottom: var(--floor); box-sizing: border-box; border: 4px solid var(--brass); box-shadow: 0 0 0 2px var(--brass-lo), inset 0 0 0 2px var(--brass-hi), inset 0 0 22px #0a103866, 0 6px 12px #0008; }
+.codex-picture { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; }
+.codex-window:not(.live) .codex-picture { background: repeating-conic-gradient(from 0deg at 50% 62%, #fff6 0 7deg, #fff0 7deg 18deg), radial-gradient(90% 90% at 50% 62%, #fffdf2, var(--sail-lo) 55%, #c9ab78); }
+.codex-picture > svg, .codex-picture > img { grid-area: 1 / 1; width: 94%; height: calc(100% - 52px); margin-bottom: 40px; object-fit: contain; filter: drop-shadow(0 6px 5px #0a103855); }
+.codex-window[data-access=unknown] .codex-picture > svg { filter: brightness(0) opacity(.55); }
+.codex-picture > b { grid-area: 1 / 1; z-index: 1; font-size: 72px; margin-bottom: 30px; }
+.codex-forms { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+.codex-forms button { pointer-events: auto; flex: 0 1 76px; min-width: var(--hit); height: 46px; display: grid; justify-items: center; align-content: center; gap: 0; font-size: 14px; line-height: 17px; font-weight: 900; white-space: nowrap; color: var(--ink); background: linear-gradient(var(--sail), var(--sail-lo)); border: 2px solid var(--brass-lo); box-shadow: 0 2px 4px #0006; }
+.codex-forms em { font-style: normal; font-size: 16px; line-height: 17px; color: var(--enamel); }
+.codex-forms em .ic { font-size: 15px; color: var(--hurt); }
+.codex-forms button[aria-pressed=true] { background: linear-gradient(#ffe98d, #f7a823); border-color: #fff; translate: 0 -3px; }
+
+/* 右邊的書頁 */
+.codex-book { position: absolute; right: var(--sr); width: var(--page); top: var(--top); bottom: var(--floor); box-sizing: border-box; display: flex; flex-direction: column; padding: 8px 12px 8px 18px; color: var(--ink); background: linear-gradient(90deg, #b9966355, #0000 14px), linear-gradient(var(--sail), var(--sail-lo)); border: 3px solid var(--brass); box-shadow: -6px 0 0 -2px #e7d3a5, -6px 0 0 0 var(--brass-lo), 0 6px 12px #0008; }
+.codex-book header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.codex-book h2 { font-size: 21px; line-height: 26px; font-weight: 900; white-space: nowrap; }
+.codex-stamp { flex: none; font-style: normal; font-size: 14px; line-height: 18px; font-weight: 900; padding: 1px 7px; border: 2.500px double currentColor; rotate: -6deg; color: #7b7590; }
+.codex-stamp.s-basic { color: var(--enamel); }
+.codex-stamp.s-complete { color: var(--go-lo); }
+.codex-tabs { display: flex; gap: 3px; margin: 2px 0 4px; border-bottom: 2px solid var(--brass-lo); }
+.codex-tabs button { flex: 1; height: var(--hit); font-size: 15px; font-weight: 900; color: var(--enamel-lo); background: #e9d6aa; border: 2px solid #c7a86c; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.codex-tabs button[aria-selected=true] { color: var(--sail); background: linear-gradient(var(--enamel), var(--enamel-lo)); border-color: var(--brass); }
+.codex-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; font-size: 14px; line-height: 20px; scrollbar-width: thin; }
+.codex-body h3 { margin: 8px 0 3px; font-size: 14px; color: var(--enamel-lo); border-bottom: 1px dashed var(--brass-lo); }
+.codex-body h3:first-child { margin-top: 0; }
+.codex-body p { margin: 0 0 4px; }
+.codex-body dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+.codex-body dt { font-size: 14px; line-height: 17px; color: #7a5a2e; }
+.codex-body dd { margin: 0; font-weight: 900; line-height: 18px; }
+.codex-body dd small { display: inline-block; margin-left: 5px; font-size: 14px; font-weight: 700; color: var(--enamel); white-space: nowrap; }
+.codex-body .weak { color: var(--go-lo); }
+.codex-passive { margin-top: 5px !important; padding: 3px 7px; background: #fffdf4; border: 2px solid #c7a86c; font-size: 14px; line-height: 17px; }
+.codex-passive small { display: block; color: var(--enamel); font-size: 14px; }
+.codex-blank { text-align: center; padding-top: 14px; font-weight: 900; color: #7a5a2e; }
+.codex-blank .ic { display: inline-block; font-size: 34px; }
+.codex-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.codex-moves button { min-height: var(--hit); display: grid; align-content: center; gap: 1px; padding: 3px 6px; text-align: left; color: var(--ink); background: #fffdf4; border: 2px solid #c7a86c; }
+.codex-moves b { font-size: 14px; line-height: 17px; font-weight: 900; }
+.codex-moves em { display: inline-block; font-style: normal; margin-right: 4px; color: var(--enamel); }
+.codex-moves span { font-size: 14px; line-height: 17px; }
+.codex-moves button[aria-pressed=true] { border-color: var(--go); background: #fff1c4; }
+.codex-hint { display: flex; gap: 6px; margin-top: 6px !important; font-size: 14px; line-height: 18px; }
+.codex-hint .ic { font-size: 22px; color: var(--enamel); --cut: var(--sail); }
+.codex-rewatch { height: var(--hit); margin: 2px 0 6px; }
+
+/* 標本架 */
+.codex-shelf { position: absolute; left: var(--sl); right: var(--sr); bottom: var(--sb); height: var(--rack); box-sizing: border-box; display: flex; gap: 4px; padding: 3px 4px 0; border-bottom: 8px solid #a8693c; box-shadow: 0 5px 0 #5a2f1f, 0 10px 8px #0006; }
+.codex-shelf button { position: relative; flex: 1 1 0; min-width: var(--hit); max-width: 90px; margin: 0 auto; }
+.codex-frame { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; padding: 2px; background: radial-gradient(circle at 50% 40%, #fffdf2, var(--sail-lo)); border: 3px solid var(--brass); border-radius: 18px 18px 2px 2px; box-shadow: inset 0 0 0 1px var(--brass-lo); }
+.codex-frame > img, .codex-frame > svg { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+.codex-shelf .s-unknown .codex-frame { background: radial-gradient(circle at 50% 40%, #b7a9c4, #6d5a7c); }
+.codex-shelf .s-unknown .codex-frame > * { filter: brightness(0) opacity(.6); }
+.codex-shelf .s-unknown::after { content: "？"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: var(--sail); }
+.codex-shelf .s-complete::before { content: "✓"; position: absolute; z-index: 1; right: -1px; bottom: -1px; width: 15px; height: 15px; border-radius: 50%; font-size: 11px; line-height: 15px; font-weight: 900; text-align: center; color: #fff; background: var(--safe-lo); border: 1.500px solid var(--brass-hi); }
+.codex-shelf button[aria-pressed=true] { translate: 0 -5px; }
+.codex-shelf button[aria-pressed=true] .codex-frame { border-color: #fff; box-shadow: 0 0 0 3px var(--go), 0 0 12px #ffd84a; }
+
+/* 劇情回顧 */
+.codex-stories { position: absolute; left: var(--sl); right: var(--sr); top: var(--top); bottom: var(--sb); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-wrap: wrap; align-content: start; gap: 8px 18px; padding: 4px 8px 10px; }
+.codex-stories section { min-width: 0; max-width: 100%; }
+.codex-stories h2 { margin: 0 0 6px; font-size: 16px; }
+.codex-stories h2 span { display: inline-block; padding: 1px 18px; color: var(--ink); background: linear-gradient(var(--brass-hi), var(--brass)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.codex-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+.codex-card { position: relative; width: 196px; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 6px 5px; color: var(--ink); background: var(--sail); box-shadow: 0 4px 8px #0007; rotate: -1.500deg; }
+.codex-card:nth-child(2n) { rotate: 1.200deg; }
+.codex-card::before { content: ""; position: absolute; left: 50%; top: -6px; width: 46px; height: 13px; translate: -50% 0; background: #ffe9a0cc; rotate: -3deg; z-index: 1; }
+.codex-cover { position: relative; width: 100%; height: 124px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(#9fdcf7, #e9fbff 60%, #f3dfae 61%); }
+.codex-cover > img, .codex-cover > svg { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+.codex-face { width: 92px; height: 92px; flex: none; margin: 0 -4px; border-radius: 50%; border: 3px solid var(--brass); background-color: var(--enamel); background-repeat: no-repeat; }
+.codex-play { position: absolute; right: 5px; bottom: 5px; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(#ff9a4d, var(--go-lo)); border: 2px solid #fff; }
+.codex-play::after { content: ""; position: absolute; left: 11px; top: 8px; border: 7px solid #0000; border-left: 11px solid #fff; border-right: 0; }
+.codex-card > b { font-size: 15px; line-height: 20px; font-weight: 900; }
+.codex-card > em { position: absolute; left: -5px; top: 8px; z-index: 1; padding: 0 9px; font-style: normal; font-size: 14px; line-height: 20px; font-weight: 900; color: #fff; background: var(--hurt-lo); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
+.codex-card.s-skipped > em { background: var(--enamel); }
+.codex-card.locked { background: #cbbfd0; }
+.codex-card.locked .codex-cover { background: #5d4b6e; color: #cbbfd0; font-size: 36px; }
+.codex-card.locked small { font-size: 14px; line-height: 15px; text-align: center; }
+button.codex-card:active { scale: .96; }
+
+/* 新被動 */
+.codex-notice { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 62%, transparent); }
+.codex-notice .sheet { min-height: 0; width: min(620px, 100% - var(--sl) - var(--sr)); padding: 32px 30px 14px 34px; max-height: calc(100% - 30px); }
+.codex-notice ul { list-style: none; display: grid; gap: 6px; }
+.codex-notice ul.many { grid-template-columns: 1fr 1fr; }
+.codex-notice ul.many .codex-frame { width: 52px; height: 48px; }
+.codex-notice li { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 19px; }
+.codex-notice li .codex-frame { position: relative; flex: none; width: 74px; height: 64px; }
+.codex-notice li b { display: block; font-size: 20px; line-height: 26px; font-weight: 900; color: var(--go-lo); }
+.codex-notice li small { display: block; font-size: 14px; color: var(--enamel); }
+.codex-where { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 900; font-size: 14px; }
+.codex-where .ic { font-size: 28px; color: var(--enamel); --cut: var(--sail); }
+.codex-answers { display: flex; justify-content: center; gap: 12px; }
+.codex-answers button { height: 48px; }
+.codex-ok { min-width: 160px; }
+.codex-ok b { font-size: 21px; -webkit-text-stroke-width: 4.500px; }

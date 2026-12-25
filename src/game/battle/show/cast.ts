@@ -206,7 +206,8 @@ export class Cast implements Actors {
   private wind() {
     this.strike!.begun = true;
     this.foe.steady();
-    this.foe.strike(this.form, () => {});
+    let loud = false;
+    this.foe.strike(this.form, moment => { if (!loud && (moment === 'launch' || moment === 'hit')) { loud = true; this.troupe.news.noise('attack'); } });
   }
   get starring() { return this.special.playing; }
   /** 登場還沒開始之前就先收起來，揭開畫面時才不會閃一下介面。 */

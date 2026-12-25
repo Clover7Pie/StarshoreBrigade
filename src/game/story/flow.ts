@@ -4,6 +4,7 @@ import { markPlayed } from '../campaign/hunt';
 import { stories } from '../shell/catalog';
 import type { Navigator } from '../shell/navigator';
 import type { ScreenContext } from '../shell/types';
+import { noteEnding } from './skipped';
 import type { Script } from './types';
 import type { Telling, TellOptions } from './view';
 
@@ -60,5 +61,10 @@ export async function openStory(nav: Navigator, id: string, options: StoryOption
  */
 export async function playStory(context: Pick<ScreenContext, 'stage' | 'scope' | 'layer'>, id: string, { campaign, ...options }: TellOptions & { readonly campaign?: Campaign } = {}): Promise<Telling> {
   const [script, { tellStory }] = await Promise.all([findStory(id), import('./view')]);
-  return tellStory(context, script, { ...options, seen: () => { rememberStory(script.event, campaign); options.seen?.(); } });
+  const book = campaign ?? openCampaign(), before = storySeen(script.event, book);
+  const telling = await tellStory(context, script, { ...options, seen: () => { rememberStory(script.event, book); options.seen?.(); } });
+  void telling.done.then(ending => {
+    if (noteEnding(book.save, script.event, ending, before) !== book.save) book.update(save => ({ save: noteEnding(save, script.event, ending, before) }));
+  });
+  return telling;
 }

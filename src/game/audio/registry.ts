@@ -18,6 +18,8 @@ export interface AudioEntry extends AssetEntry {
     /** 循環起訖（秒）。前奏接循環段、或修掉 MP3 頭尾空白時填。 */
     readonly loopStart?: number;
     readonly loopEnd?: number;
+    /** 升調段的起點（秒），第四階從這裡播。 */
+    readonly high?: number;
   };
 }
 
