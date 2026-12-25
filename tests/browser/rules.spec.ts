@@ -110,6 +110,17 @@ test('每一頁的每一步：示意裡的字不互相重疊', async ({ page, si
   expect(bad).toEqual([]);
 });
 
+test('巨鹿示意：種子枯萎的那一步，牌上的芽也消失', async ({ page, site }) => {
+  await everyone(page);
+  await fromPort(page, site);
+  await page.locator('[data-page=boss-forest]').click();
+  const view = current(page).locator('.rules-window'), seeds = view.locator('.hc:not(.burst):not(.rules-fly) .seal');
+  await expect(view).toHaveAttribute('data-frame', '4', { timeout: 30_000 });
+  await expect(seeds).toHaveCount(1);
+  await expect(view).toHaveAttribute('data-frame', '5', { timeout: 30_000 });
+  await expect(seeds).toHaveCount(0);
+});
+
 test('遇過的首領有弱點、招式和示意', async ({ page, site }) => {
   await everyone(page);
   await fromPort(page, site);

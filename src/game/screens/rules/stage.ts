@@ -69,9 +69,7 @@ export function createStage(demo: Demo) {
   };
 
   function drawCard(card: Card) {
-    const node = html(`<span class="hc" data-kind="${kinds[card.color]}"><span class="face">${cardArt(card.color)}</span></span>`);
-    if (card.mark) node.append(html(`<span class="seal">${card.mark}</span>`));
-    return node;
+    return html(`<span class="hc" data-kind="${kinds[card.color]}"><span class="face">${cardArt(card.color)}</span></span>`);
   }
   const foe = part('foe'), hurt = part('hurt');
   /** 消掉的牌飛到首領身上。 */
@@ -106,6 +104,8 @@ export function createStage(demo: Demo) {
       node.style.translate = `${at * (cw + gap)}px 0`;
       node.classList.toggle('pick', !!scene.picked?.includes(card.id));
       node.querySelector('.art')?.remove();
+      node.querySelector('.seal')?.remove();
+      if (card.mark) node.append(html(`<span class="seal">${card.mark}</span>`));
       if (card.by) node.append(html(`<span class="art" data-by="${card.by}">${icon(card.by === 'sword' ? 'sword' : 'thunder')}</span>`));
     });
   }
