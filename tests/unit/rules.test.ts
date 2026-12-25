@@ -166,6 +166,9 @@ describe('圖解規則', () => {
     const forest = bossDemos.forest().frames;
     expect(forest.at(-1)!.boss!.life - forest[2]!.boss!.life).toBe(2);
     expect(forest[2]!.boss!.life).toBeLessThan(forest[0]!.boss!.life);
+    // 說種子枯萎的那一格，前一格要真的還留著種子。
+    const seeds = (frame: Frame) => frame.hands![0]!.cards.filter(card => card.mark).length;
+    expect([seeds(forest[0]!), seeds(forest.at(-2)!), seeds(forest.at(-1)!)]).toEqual([2, 1, 0]);
     expect(bossDemos.thunder().frames.at(-1)!.say).toContain('追加合擊');
     const sand = bossDemos.sand().frames, moved = sand.at(-1)!.hands![0]!.cards.map(card => card.id), kept = sand.at(-2)!.hands![0]!.cards.map(card => card.id);
     expect([...moved].sort()).toEqual([...kept].sort());
@@ -176,6 +179,9 @@ describe('圖解規則', () => {
     expect(silk.at(-1)!.hands![0]!.cards.length).toBeLessThan(silk[0]!.hands![0]!.cards.length);
     expect(stoneRate('first', 0)).toBeLessThan(0);
     expect(stoneRate('second', 1)).toBeGreaterThan(0);
+    // 說第二對更痛，跳出來的數字就要更大：第二對的第一下就贏過第一對。
+    const hits = bossDemos.stone().frames.flatMap(frame => frame.foe?.hurt ?? []);
+    expect(hits[1]).toBeGreaterThan(hits[0]!);
     expect([eclipseBoost(1).colors, eclipseBoost(2).colors]).toEqual([[0, 2], [1, 3]]);
   });
 });

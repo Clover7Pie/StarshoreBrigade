@@ -259,7 +259,7 @@ export const concepts: readonly Page[] = [
   { id: 'pair', name: '配對', icon: 'pair', demo: pairDemo, text: '點兩張一樣顏色的牌，牌就飛出去打首領。每一波可以配兩對。' },
   { id: 'chain', name: '連消', icon: 'swords', demo: chainDemo, text: '消掉後，兩邊一樣的牌靠在一起，會自己接著消。連越多，打越痛。' },
   { id: 'guard', name: '防禦框', icon: 'shield', demo: guardDemo, text: '收招時，框外剩幾張牌就扣幾點血。消到全部進框就不痛。' },
-  { id: 'follow', name: '追擊', icon: 'chase', demo: followDemo, text: '第一對就守住，會自動追擊：剛消掉的牌再打一次。想多配一對，到設定改成「自己選」。' },
+  { id: 'follow', name: '追擊', icon: 'chase', demo: followDemo, text: '第一對就守住，剛消掉的牌會自動再打一次。主動技滿了、開了護盾，或設定改成「自己選」時，由你決定。' },
   { id: 'skill', name: '主動技', icon: 'thunder', demo: skillDemo, text: '消掉自己顏色的牌會充能。滿了就能按主動技，每個人招式不同。' },
   { id: 'ward', name: '護符', icon: 'charm', demo: wardDemo, text: '護符讓框多 3 格，一場只能用一次。打一對差 3 張內，或兩對打完沒守住，就會亮。' },
   { id: 'aid', name: '援護斬', icon: 'rescue', demo: aidDemo, text: '配完還沒守住，可以請守住的隊友幫忙斬一張。全隊一場只有一次。' },
@@ -378,13 +378,16 @@ function frostDemo(): Demo {
 }
 
 function forestDemo(): Demo {
-  const ctx = board(forestBattle, 0, [[fire, ice, thunder, fire, dark, ice, dark]], rolls(0));
-  const life = gate(1, 'forest') + 20;
-  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 0 } }, { a: '牌上的🌱是種子', b: '把種子消掉的話…' }, waveDamage(bosses.forest));
-  const hit = { life: life - one.damage, form: 0 }, healed = { life: life - one.damage + one.heal, form: 0 };
+  const ctx = board(forestBattle, 1, [[fire, ice, thunder, fire, dark, ice, dark]], rolls(0, .99));
+  const life = gate(2, 'forest') + 20;
+  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 1 } }, { a: '牌上的🌱是種子', b: '把種子消掉的話…' }, waveDamage(bosses.forest));
+  const hit = { life: life - one.damage, form: 1 }, healed = { life: life - one.damage + one.heal, form: 1 };
+  // 第二顆沒人碰，收招時由規則自己拿掉。
+  forestBattle.finish!(ctx);
   return { boss: 'forest', frames: [...one.frames.map((frame, i) => i < 2 ? frame : { ...frame, boss: hit }),
     { ms: 3000, say: `巨鹿回 ${one.heal} 血，別急著消它`, hands: [{ cards: one.left }], boss: healed, pop: { text: `回血 ＋${one.heal}`, tone: 'bad' }, still: true },
-    { ms: 2800, say: '留到收招，種子自己枯萎', hands: [{ cards: one.left }], boss: healed, still: true },
+    { ms: 1800, say: '另一顆不去碰它', hands: [{ cards: one.left }], boss: healed },
+    { ms: 2800, say: '留到收招，種子自己枯萎', hands: [{ cards: shown(ctx.rows[0]!) }], boss: healed, pop: { text: '枯萎了', tone: 'good' }, still: true },
   ] };
 }
 
@@ -442,11 +445,11 @@ export function stoneRate(kind: 'first' | 'second', pairs: number) {
   return stoneBattle.bonus!(ctx, 0, kind).percent ?? 0;
 }
 function stoneDemo(): Demo {
-  const ctx = board(stoneBattle, 0, [[fire, ice, thunder, fire, dark, ice, thunder, dark]], rolls());
+  const ctx = board(stoneBattle, 0, [[fire, ice, thunder, thunder, ice, fire, dark, dark]], rolls());
   const wave = waveDamage(bosses.stone);
-  const one = tapBoss(stoneBattle, ctx, 0, 3, { tag: '岩甲完整' }, { a: '第一對打在岩甲上', b: '傷害比較小' }, wave);
+  const one = tapBoss(stoneBattle, ctx, 0, 5, { tag: '岩甲完整' }, { a: '第一對打在岩甲上', b: '傷害比較小' }, wave);
   ctx.pairs[0] = 1;
-  const two = tapBoss(stoneBattle, ctx, 1, 5, { tag: '岩甲已破' }, { a: '破甲後，第二對更痛', b: '大招留到這裡' }, wave);
+  const two = tapBoss(stoneBattle, ctx, 2, 3, { tag: '岩甲已破' }, { a: '破甲後，第二對更痛', b: '大招留到這裡' }, wave);
   return { boss: 'stone', frames: [
     ...one.frames,
     { ms: 1800, say: '第一對的傷害被岩甲擋掉一些', foe: {}, hands: [{ cards: one.left }], tag: '岩甲完整', pop: { text: '被擋住…', tone: 'bad' }, still: true },
