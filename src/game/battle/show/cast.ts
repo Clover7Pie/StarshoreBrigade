@@ -7,6 +7,7 @@ import { loadSword, swordIds } from '../../puppet/load';
 import type { SwordArt } from '../../puppet/types';
 import { bosses, elements, heroes } from '../facts';
 import type { BattleSession, Cue, Move } from '../session';
+import { Blood } from './blood';
 import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
@@ -86,7 +87,9 @@ export async function loadCast({ stage, scope, layer, setup, session, me, news, 
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
   // 冰晶護盾和反擊只有雪乃有，隊伍裡沒有她就不準備。
   const ices = setup.seats.map(({ hero }) => { if (hero !== 'yukino') return null; const ice = new Ice(stage, effects); layer.add(ice.root); return ice; });
-  const cast = scope.own(new Cast(stage, effects, foe, fighters, ices, setup, session, special, me, news));
+  // 血月和血珠只有夜月有。
+  const bloods = setup.seats.map(({ hero }) => { if (hero !== 'yozuki') return null; const blood = new Blood(stage, effects); layer.add(blood.root); return blood; });
+  const cast = scope.own(new Cast(stage, effects, foe, fighters, ices, bloods, setup, session, special, me, news));
   stage.warm();
   return cast;
 }
@@ -119,7 +122,7 @@ export class Cast implements Actors {
   private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
 
-  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], readonly bloods: readonly (Blood | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
     this.crew = fighters.length;
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
@@ -161,6 +164,7 @@ export class Cast implements Actors {
     this.due.length = 0; this.strike = null; this.evolving = null; this.last = null; this.broken = 0; this.session.resume(striking); this.special.stop(); this.titles.leave(true);
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
     for (const ice of this.ices) ice?.clear();
+    for (const blood of this.bloods) blood?.clear();
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down';
@@ -249,6 +253,7 @@ export class Cast implements Actors {
     this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, early ? free : slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
     this.foe.advance(this.pace(rule, slow), free);
     this.ices.forEach((ice, seat) => ice?.update(rule, slow, this.fighters[seat]!.post, this.fighters[seat]!.home.tall, this.fighters[seat]!.far));
+    this.bloods.forEach((blood, seat) => { const { enraged, health } = session.shown.rows[seat]!, { chest, post, home, far } = this.fighters[seat]!; blood?.sync(enraged && health > 0 && this.boss !== 'down'); blood?.update(slow, chest, post, home.tall, far); });
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;
     for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
@@ -287,10 +292,12 @@ export class Cast implements Actors {
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
+    if ('blow' in step && entry.type === 'move') this.bleed(entry.seat, step, contact, entry.act === 'aid');
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
     if (step.kind === 'shield' && this.ices[seat]) { const { post, home } = this.fighters[seat]!; this.fighters[seat]!.pose('guard'); this.ices[seat]!.raise(post, home.tall, step.to - step.from); }
     else if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
-    if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
+    if (step.kind === 'rage' && this.bloods[seat]) { const fighter = this.fighters[seat]!; fighter.pose('guard'); this.bloods[seat]!.pay(fighter.chest, fighter.post, fighter.home.tall, step.cost); this.words.loss(step.cost, fighter.head); }
+    else if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
     if (step.kind === 'counter') for (const { seat, blow } of step.hits) this.volley(seat, blow.points);
     if (step.kind === 'team-hit') this.together(step.points);
     if (step.kind === 'roar') { this.stage.shake(1.2, .7); this.effects.add({ shape: 'ring', at: this.foe.where('face'), life: 600, size: 6, core: '#ffffff', tint: '#ff5f6d' }); }
@@ -355,6 +362,7 @@ export class Cast implements Actors {
   /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */
   private fall(step: Step, seat: number, contact: Contact) {
     for (const ice of this.ices) ice?.settle();
+    for (const blood of this.bloods) blood?.settle();
     this.boss = 'down'; this.strike = null; this.evolving = null; this.session.resume(striking);
     const by = step.kind === 'counter' ? step.hits.at(-1)?.seat ?? -1 : seat, points = step.kind === 'team-hit' ? step.points : step.kind === 'counter' ? step.hits.reduce((sum, { blow }) => sum + blow.points, 0) : 'blow' in step ? step.blow.points : 0;
     this.words.last();
@@ -370,6 +378,14 @@ export class Cast implements Actors {
     this.ices[seat]?.burst();
     for (let i = 0; i < 5; i++) this.effects.add({ shape: 'cut', at: [x - .7 + .38 * i, 1.3 + .25 * (i % 3), z + .2], life: 240 + 26 * i, wait: 12 * i, size: .06, long: 34, angle: 1.15 + .14 * i, core: '#ffffff', tint: '#35a9f2' });
     this.hit(seat, 3, points, contact, false, 0, '反擊');
+  }
+  /** 夜月的暗傷：狂暴時多兩道血月斬；吸到血時血珠飛回來，到了才寫補幾血。seat 是牌的主人，援護斬也算她的。 */
+  private bleed(seat: number, { blow, change }: Extract<Step, { blow: unknown }>, { x, y, z, angle }: Contact, aided: boolean) {
+    const blood = this.bloods[seat], { element } = heroes[this.setup.seats[seat]!.hero];
+    if (!blood || !blow.damage[element]) return;
+    if (this.session.shown.rows[seat]!.enraged) blood.slash(x, y, z, angle, 2, seat === this.me || aided);
+    // 吸了一次就少一次機會。看累積量會漏：滿血時打出剛好整份的暗傷，累積量前後一樣。
+    if (blow.healed || change.seats?.[seat]?.set?.chances !== undefined) blood.drink([x, y, z], blow.healed, () => this.words.heal(blow.healed, this.fighters[seat]!.head));
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
   private together(points: number) {

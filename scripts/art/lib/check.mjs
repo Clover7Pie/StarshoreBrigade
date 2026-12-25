@@ -25,7 +25,7 @@ export function headProblems(file, C, exists = () => true) {
   need(F.neck?.length >= 3 && F.neck.every((p) => numbers(p, 2)), 'face.neck 要有至少 3 個點（脖子和臉的分界）');
   need(F.eyes?.list?.length && F.eyes.list.every((e) => numbers(e, 4)) && Number.isFinite(F.eyes.tilt), 'face.eyes 要有 list（每隻眼睛 [中心x, 中心y, 半寬, 半高]）和 tilt（歪幾度），用來做半閉眼');
   need(C.hair?.length, '沒有 hair（前髮、後髮）');
-  for (const h of C.hair ?? []) { need(slots.has(h.slot), `hair 的 slot「${h.slot}」不是骨架裡的圖層`); need(numbers(h.box, 4) && placed(h.fit), `hair「${h.slot}」要有 box 和 fit 各 4 個數字`); }
+  for (const h of C.hair ?? []) { if (h.sheet) picture(need, exists, `hair「${h.slot}」的 sheet`, '頭髮', h.sheet); need(slots.has(h.slot), `hair 的 slot「${h.slot}」不是骨架裡的圖層`); need(numbers(h.box, 4) && placed(h.fit), `hair「${h.slot}」要有 box 和 fit 各 4 個數字`); }
   for (const s of C.strips ?? []) { need(sharedRig.chains[s.slot] ?? C.rig?.chains?.[s.slot], `strips 的「${s.slot}」沒有同名的擺動鏈`); need(numbers(s.box, 4) && s.along > 0 && s.across > 0, `strips「${s.slot}」要有 box、along、across`); }
   for (const k of ['grip', 'relax', 'claw', 'fist']) need(C.hands?.[k], `hands 缺「${k}」這隻手`);
   for (const [k, h] of Object.entries(C.hands ?? {})) if (h) {

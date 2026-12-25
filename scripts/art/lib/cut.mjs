@@ -251,8 +251,8 @@ export function cutHead(C, sheet) {
     for (let i = 0; i < n; i++) v.d[i * 4 + 3] = 255 * Math.max(nIn[i] * a[i], a[i] * ss(0.3, 0.7, near[i]) * ((i / b0[2] | 0) < 345 - b0[1] ? 1 : 0));
     put('neck', null, v, m, 16);
   }
-  // keep：前後兩片頭髮接起來會看到一圈邊時，只留這個範圍，soft 是邊緣淡出幾像素
-  const lock = (h) => { const im = crop(base, ...h.box); return h.keep ? masked(im, polyMask([im.w, im.h], h.keep.map(([x, y]) => [x - h.box[0], y - h.box[1]]), { feather: h.soft ?? 1 })) : im; };
+  // sheet：這片頭髮畫在別張圖上時填。keep：前後兩片頭髮接起來會看到一圈邊時，只留這個範圍，soft 是邊緣淡出幾像素
+  const lock = (h) => { const im = crop(h.sheet ? sheet(h.sheet) : base, ...h.box); return h.keep ? masked(im, polyMask([im.w, im.h], h.keep.map(([x, y]) => [x - h.box[0], y - h.box[1]]), { feather: h.soft ?? 1 })) : im; };
   for (const h of C.hair) put(h.slot, null, lock(h), toMother(h.fit, h.box[2], h.box[3]), 16);
   // 直直的一條（辮子）：鋪在同名的擺動鏈上
   for (const b of C.strips ?? []) put(b.slot, null, crop(base, ...b.box), null, 14, { strip: { top: 10, middle: b.box[2] / 2, along: b.along, across: b.across } });
@@ -291,14 +291,14 @@ export const toolsOf = (props) => Object.fromEntries(Object.entries(props).map((
 
 /** 頭的自動對位：臉和每片頭髮各找一組位置、角度、縮放，寫回 C。回傳分數。 */
 export function fitHead(C, mother, sheet) {
-  const base = sheet(C.sheet), score = {}, one = (name, box, [x, y, r, s, l = s], mask) => {
-    const q = register(crop(base, ...box), mother, { x, y, r, s, l }, { range: { s: .1, l: .1, r: 4, t: 22 }, iters: [5200, 2600, 1300, 600], mask });
+  const base = sheet(C.sheet), score = {}, one = (name, box, [x, y, r, s, l = s], mask, from = base) => {
+    const q = register(crop(from, ...box), mother, { x, y, r, s, l }, { range: { s: .1, l: .1, r: 4, t: 22 }, iters: [5200, 2600, 1300, 600], mask });
     score[name] = +q.score.toFixed(2);
     return [q.x, q.y, q.r, q.s, q.l].map((v) => +v.toFixed(3));
   };
   // 臉大半被頭髮蓋住，只拿五官來對
   const { only, boxes: { normal: [x0, y0] } } = C.face;
   C.face.fit = one('face', C.face.boxes.normal, C.face.fit, only && ((x, y) => sd(only, x + x0, y + y0) > 0));
-  for (const h of C.hair) h.fit = one(h.slot, h.box, h.fit);
+  for (const h of C.hair) h.fit = one(h.slot, h.box, h.fit, undefined, h.sheet && sheet(h.sheet));
   return score;
 }

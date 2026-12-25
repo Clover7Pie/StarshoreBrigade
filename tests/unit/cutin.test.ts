@@ -96,7 +96,7 @@ describe('素材', () => {
     expect(swords).toHaveLength(11);
     expect([...cutinSwords()].sort()).toEqual([...swords].sort()); expect(Object.keys(sparks).sort()).toEqual([...swords].sort());
   });
-  it('千鳥和焰華都有', () => expect([...performers.keys()].sort()).toEqual(['chidori', 'homura']));
+  it('千鳥、焰華和夜月都有', () => expect([...performers.keys()].sort()).toEqual(['chidori', 'homura', 'yozuki']));
   it.each(cast)('$id 手機新增不超過 0.7 MB', ({ id }) => { expect(kilobytes(id, 'small')).toBeLessThan(700); });
   it.each(swords)('%s 手機不超過 60 KB', id => { expect(kilobytes('sword-' + id, 'small')).toBeLessThan(60); });
   it.each([...cast.map(({ id }) => `art/characters/${id}/cutin/cutin.json`), 'art/characters/chidori/cutin/make.mjs', 'art/characters/chidori/cutin/align.mjs'])('%s 沒有寫死這台電腦的路徑', file => {
@@ -144,7 +144,7 @@ describe('播放', () => {
     cutin.advance(590); await settle(); expect(endings).toEqual([]);
     cutin.advance(20); await settle(); expect(endings).toEqual(['done']);
   });
-  it.each(['yukino', 'yozuki', '沒有這個人'])('%s 沒有特寫，回傳 null', async id => {
+  it.each(['yukino', '沒有這個人'])('%s 沒有特寫，回傳 null', async id => {
     await expect(loadCutin(new ResourceScope(null as never, 'full'), id, { sword: 'basic' })).resolves.toBeNull();
   });
 });

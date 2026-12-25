@@ -191,9 +191,9 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
 
 test('公告卡接著公告卡：沒有劇本的戰後事件在同一張面板上換', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
-  await seed(page, { pending: ['join:yozuki', 'after:stone', 'unlock:forest'] });
+  await seed(page, { pending: ['unlock:stone', 'after:stone', 'unlock:forest'] });
   await enter(page, site);
-  await ok(page, '夥伴加入！');
+  await ok(page, '新的討伐！');
   await ok(page, '討伐紀錄');
   await ok(page, '新的討伐！');
   await expect(page.locator('.results-card')).toHaveCount(0);
@@ -240,9 +240,9 @@ test('結算上劇情沒載到：說一句話，按鈕還能按', async ({ page,
 test('公告卡接劇情沒載到：說一句話，「好！」還能按', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
   await breakStory(page);
-  await seed(page, { pending: ['join:yozuki', 'after:crab'] });
+  await seed(page, { pending: ['unlock:stone', 'after:crab'] });
   await enter(page, site);
-  await ok(page, '夥伴加入！');
+  await ok(page, '新的討伐！');
   const card = page.locator('.results-card');
   await expect(card.getByRole('alert')).toContainText('再按一次');
   await card.getByRole('alert').evaluate(el => el.remove());

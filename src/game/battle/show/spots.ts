@@ -6,7 +6,7 @@ const others: readonly (readonly Station[])[] = [
   [],
   [{ across: .30, z: .1, tall: 2.4 }],
   [{ across: .325, z: -.25, tall: 2.35 }, { across: .225, z: .85, tall: 2.35 }],
-  [{ across: .334, z: -.55, tall: 2.3 }, { across: .257, z: .75, tall: 2.35 }, { across: .184, z: -.35, tall: 2.3 }],
+  [{ across: .336, z: -.55, tall: 2.3 }, { across: .269, z: .75, tall: 2.35 }, { across: .203, z: -.35, tall: 2.3 }],
 ];
 /** 四個席位各站哪裡。me 是玩家操作的席位。 */
 export function stations(crew: number, me: number): Station[] {

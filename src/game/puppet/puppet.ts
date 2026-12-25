@@ -18,7 +18,7 @@ interface Layer {
 /** 握劍的手臂、手和劍，前後關係要一起換。 */
 const holding: readonly Skin[] = ['armN', 'handN', 'sword'];
 /** 圖要裝得下所有動作和最長的劍：公尺，身高 1 時的大小。單元測試會量。 */
-export const roomFor = { width: 1.56, height: 1.34, foot: .06 } as const;
+export const roomFor = { width: 2, height: 1.59, foot: .066 } as const;
 
 /**
  * 會動的小人。原點是兩腳中間的地面，直接交給舞台：

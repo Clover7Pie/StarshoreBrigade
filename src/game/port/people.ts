@@ -9,7 +9,7 @@ export const spots: readonly Spot[] = [
   { x: .45, z: 0, face: 'right' },
   { x: -4.65, z: -5.3, face: 'right' },
   { x: 2.7, z: -5.6, face: 'left' },
-  { x: -1.5, z: -6.8, face: 'right' },
+  { x: -1.95, z: -6.8, face: 'right' },
 ];
 
 /** 每個人輪流說的話。口吻照 `story/voices.ts`，單元測試會檢查。{首領} 換成目前主線的首領。 */

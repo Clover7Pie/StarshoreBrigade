@@ -1,0 +1,50 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/guide-yozuki.png: LAYOUT GUIDE calculated with true measurements: authority for camera, head size and head position, position of the fist, and the exact position, length, width and perspective of the sword. It is a rough block figure: do not copy its flat drawing style, colors or stiff body
+- refs/yozuki-face.png: the approved heroine: authority for face, hair, moon ornament, costume, pendant, gloves, colors, linework and rendering style; do not copy its pose or background
+- refs/yozuki-full.png: the same heroine full body: authority for body proportions and for which accessory is on which side; do not copy its pose
+- refs/sister.png: finished picture of a teammate from the same series: authority for the level of finish, line quality, light and how a full-size longsword is drawn in strong perspective; do not copy her pose, face, hair or clothes
+- refs/sword-basic.png: the sword, flat side view: authority for its decoration and slenderness
+
+PURPOSE: character splash picture shown when the heroine of an original fantasy RPG uses her special move.
+
+TASK: draw the woman of image 2 in the pose described below, landscape picture, low camera, strong dynamic perspective, exactly in the layout of image 1. She is alone in the picture.
+
+LAYOUT GUIDE (image 1, highest priority)
+- Place the head at the same position and the same SMALL size as in the guide. Do not zoom in on the face. Keep the empty space on the left for the sword, and the upper left corner and the lower left corner completely empty.
+- Trace the sword of the guide exactly: same start at the fist, same direction to the left and slightly down, same length, same width along its whole length. It is a real 100 cm longsword next to a 22 cm head. Do not shorten it and do not let the figure grow.
+- Replace the block figure by the living heroine in a calm, elegant pose that fits the marked fist, head and hips.
+
+POSE: SHE PRESENTS HER SWORD, ONE HAND, WITHOUT ANY HURRY
+- She stands upright and relaxed, body turned slightly to the viewer's right, and simply holds the sword out at shoulder height with one straight arm. The tip of the sword is close to the camera. The blade goes from the fist to the LEFT and slightly DOWN. No effort at all; you feel that she has already decided how this ends.
+- Her RIGHT HAND in the black glove holds the grip in a firm closed fist: four fingers and one thumb around the grip, seen from the front. A short piece of the navy grip and the gold pommel are visible behind the fist. The thin glowing violet circuit lines run over the back of the glove. The wide turned-back coat cuff with dark red piping and two silver buttons follows directly behind the hand.
+- Her LEFT ARM (right in the picture) hangs down a little away from the body, the elbow slightly bent, the gloved hand open with loosely spread fingers, violet lines glowing on its back. The whole hand is inside the picture, clear of the coat.
+- Extreme wide-angle foreshortening: the blade starts narrow at the guard and becomes about TWICE AS WIDE toward the left; the taper happens only in the last sixth of the blade. Long straight parallel-looking edges that diverge toward the camera, never leaf-shaped or curved. The near part of the blade is the most detailed and brightest object: crisp steel facets, the glowing cyan line growing wider toward the viewer.
+- The guard is seen almost edge-on, in front of the fist. The whole sword from pommel to tip is inside the picture.
+- Head completely unobstructed, no part of sword, arm or hair in front of the face, three-quarter view turned to the viewer, chin slightly raised.
+- Night wind from the left to the RIGHT: the very long straight black hair streams to the right behind her in a few big smooth sheets with pointed ends, the dark red inner layer clearly visible between them; the long pointed coat tail with its purple lining flies to the right as one big clear shape; the wolf fang pendant swings a little to the right on its cord. The blunt bangs and side locks keep their straight cut. All hair and cloth stay inside the picture with empty space above and beside it.
+
+REAL SIZE OF THE SWORD
+- A full-size steel longsword for an adult: total length about FOUR AND A HALF TIMES THE HEIGHT OF HER HEAD. Slender blade, about as wide as two of her gloved fingers. The guard is about as wide as her glove is long. Real metal with crisp reflections. Never short, never stubby, never wide like a dagger, a toy or a foam prop.
+
+EXPRESSION: cool, dry, unimpressed. Deep violet eyes with a dark red glint, open under slightly lowered upper lids, looking straight at the viewer; one brow slightly raised; mouth closed with the faintest hint of a mocking smile at one corner. No anger, no shouting.
+
+CHARACTER (design is fixed)
+- Adult woman in her mid-twenties. Slim, tall.
+- Glossy black hair with violet highlights, very long and perfectly straight, dark red inner layer; straight blunt bangs and blunt cheek-length side locks; exactly one silver crescent-moon ornament above HER RIGHT ear (left in the picture).
+- Long black coat with a tall stiff collar, closed up to the throat, silver buttons, purple lining, thin dark red piping; strongly asymmetrical hem: one long pointed coat tail on her right side, cut short at the hip on her left side; slim charcoal-violet trousers; wide turned-back cuffs with two silver buttons on both sleeves; black gloves with thin glowing violet circuit lines on the back of BOTH hands.
+- Exactly one ivory wolf fang pendant with a silver cap on a dark cord on the chest over the coat.
+
+SWORD DESIGN: exactly image 5: polished steel, one thin glowing cyan line along the middle, gold guard shaped like a zigzag lightning bolt, dark navy leather grip, small gold pommel.
+
+RENDERING STYLE: identical to image 2 and image 4. Soft and bright anime. Thin, soft, colored outlines, two-step cel shading with smooth gradients, soft key light from the upper LEFT, clean highlights. Hair and coat are clearly BLACK, a soft charcoal black with cool lavender highlights and readable folds; they must not turn purple. Very clean, highly detailed face and hands.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between arms and body and between hair strands. Clean anti-aliased edges, no glow, no colored fringe, no white outline, no shadow, no moon, no speed lines, no effects.
+
+AVOID
+- Short sword, dagger, thick chunky blade, oversized guard, toy look, bent or broken blade, second weapon, scabbard, a hand on the blade, motion blur.
+- Extra or missing fingers, extra hands or limbs, a second moon ornament, a second pendant, a missing glove, symmetrical coat hem, cape, hat, mask.
+- Bust emphasis (the chest is modest, the coat over it flat and plainly cut), bare skin, sexualized pose, childlike look, large head.
+- Text, letters, logos, signature, watermark, border, second figure.

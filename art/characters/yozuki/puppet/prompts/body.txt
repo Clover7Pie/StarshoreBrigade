@@ -1,0 +1,31 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/yozuki-q.png: the finished character that has to be taken apart into layers (authority for the design, shapes, proportions, colors, lines and shading of every part)
+- refs/sister-body.png: finished parts sheet of a teammate (authority ONLY for the way parts are separated, their size, orientation and construction; do not copy its clothes or colors)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) for the 2D skeletal animation of the character in image 1, an adult woman in her mid-twenties, moonlight spellblade in a long black coat, for an original fantasy RPG.
+TASK: take the clothed body of image 1 apart into separate layers, the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts in image 1. Stacked back together, the parts must give exactly the drawing of image 1 again: same three-quarter view facing right, same shapes, same colors, same line thickness, same shading. All parts are drawn at one common scale, the same scale as in image 2.
+SHEET LAYOUT: exactly 9 separate pieces in two rows, with wide empty space between all pieces. No piece touches or overlaps another one, none is repeated, none is missing. No head, no face, no hands, no boots.
+
+TOP ROW, from left to right:
+1. TORSO (same place, size and construction as the torso of image 2), without arms, head and neck: upper body of the black coat with the tall stiff collar (dark red piping, two silver buttons on its near side, purple inside), the dark red piping on the shoulders, the thin seams, the front edge with its dark red piping and the row of silver buttons. Both shoulders are closed, smooth, rounded black cloth: no sleeves, no open armholes, no cut ovals. NO pendant and NO cord on the chest: plain black coat there. It continues below the waist over the hips as plain black coat with its front edge and buttons and ends in a smooth rounded lower edge.
+2. PELVIS: the hip area of the slim charcoal-violet trousers. It ends at the top of the thighs in two short round stumps. No belt, no coat.
+3. FAR COAT PANEL (the short coat hem at the right hip of image 1): the short black panel from the waist down to its straight hem with dark red piping, complete also where the near panel covers it on its left side, and behind it at its right side the small pointed purple lining piece with dark red piping. The top end is smooth and closed.
+4. PENDANT: only the ivory wolf fang with its silver cap and the small ring on top, hanging straight down. No cord.
+5. NEAR ARM (the left arm in image 1) as ONE straight vertical piece, elbow straight, same height as the near arm of image 2: round black shoulder cap at the top, slim black coat sleeve with a few soft folds, and at the lower end the wide turned-back cuff with dark red piping on both rims and two silver buttons. It ends at the lower rim of the cuff. No hand.
+6. FAR ARM (the right arm in image 1) as ONE straight vertical piece, constructed the same way, cuff with two silver buttons. No hand.
+
+BOTTOM ROW, from left to right:
+7. NEAR TROUSER LEG: one straight vertical slim charcoal-violet trouser leg with a few soft folds near the knee, complete from the hip down to the shin. Both ends are closed, smooth, round caps painted in the same cloth; no visible cut surface, no lighter oval. No boot.
+8. FAR TROUSER LEG: same construction as piece 7, for the right leg of image 1.
+9. LONG BACK HAIR: the whole long straight hair behind the head as one smooth compact sheet, flowing from its broad rounded root at the upper right to the pointed strand ends at the lower left, in exactly the same shape, direction and size as in image 1: glossy black upper side with violet highlights, the dark red inner layer visible along its lower edge. Complete also at the root, where head, ear and collar cover it in image 1: there it continues a little further to the right and ends in a smooth, closed, rounded edge. No head, no face, no ear, no bangs, no moon ornament.
+JOINT RULES (very important)
+- Wherever a part will be connected to another one, it continues a little past the joint and ends in a smooth, fully painted, rounded cap in the normal color with the normal outline.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted cut lines, no skeleton, no numbers, no captions.
+- Coat and hair are clearly BLACK, a soft charcoal black with cool lavender highlights along folds and strands, exactly as in image 1. Purple appears only in the lining and the trousers.
+RENDERING STYLE: identical to the finished character. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light from the upper left front, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Any clothes or colors of image 2, belts, epaulettes, assembled body parts, a complete figure, a head, hands, boots, weapons, swapped sides, a second fang, extra pieces, different view angles, different scales, text, labels, numbers, logos, signature, watermark, border.

@@ -1,0 +1,23 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1672 x 941)
+transparent: true
+refs:
+- refs/yozuki-flat.png: the picture to edit; its plain grey background stands for transparency
+- refs/yozuki-face.png: approved design of the same heroine: shows the coat cuff with its two buttons; use it only for that
+
+PURPOSE: layer without the sword for the animation of input image 1. The new picture will be laid exactly on top of input image 1, and a program will put other swords into the hand, so everything must line up to the pixel.
+
+EDIT INPUT IMAGE 1. This is a minimal retouch, not a new drawing. Keep everything exactly as it is: the same canvas size, the same position, size and tilt of head, body, arms and hands, the same face outline, the same hair strands, moon ornament, coat, collar, pendant and gloves, the same line thickness, the same colors and the same light.
+
+CHANGE 1: the sword is completely gone.
+- Remove the long steel blade, the gold guard, the navy grip in front of and behind the fist, and the gold pommel in front of the coat cuff.
+- The GLOVED FIST stays exactly as it is: same curled fingers, same thumb, same violet lines, same outlines, same position and size. It is now closed around nothing, as if it held an invisible stick.
+- Paint what the sword was hiding: at the left end of the fist the closed black glove (thumb and first finger) with its normal outline; behind the fist the black glove going into the opening of the coat cuff, the dark inside of the cuff and its dark red piping.
+- Where the blade and the guard were in front of nothing, there is only transparency.
+
+CHANGE 2: the coat cuff of the sword arm has exactly TWO silver buttons, one above the other, like the cuff in input image 2. Keep the right pair of the four buttons and paint plain black cloth where the left pair was.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, the same cut-out silhouette as in input image 1.
+
+AVOID
+- Any other change of pose, crop, scale, position, hair, face, clothing or color. Any rest of the sword, a stick, a hole through the fist, an open hand, extra fingers, light effects, text, watermark, border, white outline, halo.

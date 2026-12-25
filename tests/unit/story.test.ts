@@ -15,7 +15,7 @@ import { banned, voices } from '../../src/game/story/voices';
 const scripts = Object.entries(import.meta.glob<Script>('../../src/game/story/scripts/*/index.ts', { eager: true, import: 'default' })).map(([path, script]) => ({ folder: path.split('/').at(-2)!, script }));
 const find = (id: string) => scripts.find(({ folder }) => folder === id)!.script;
 /** 每段可以有幾句。 */
-const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4], yukino: [6, 10] };
+const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4], yukino: [6, 10], yozuki: [6, 10] };
 
 describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
   it('代號和資料夾同名，場景存在', () => {
@@ -59,7 +59,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('四段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', yukino: 'join:yukino' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -74,6 +74,14 @@ describe('設定', () => {
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');
     expect(all).toContain('牠不是變壞'); expect(all).toContain('守了一輩子海岸'); expect(all).toContain('醒了');
+  });
+  it('夜月話少、毒舌、有所隱瞞：不驚嘆、不道謝，問起碎片就岔開，前情也沒說破', () => {
+    const { lines, recap } = find('yozuki'), said = lines.filter(({ who }) => who === 'yozuki').map(({ text }) => text).join('');
+    expect(said).not.toMatch(/[！~～]|哈|抱歉|謝謝/);
+    for (const piece of said.split(/[，。！？、…：]+/)) expect([...piece].length, piece).toBeLessThanOrEqual(10);
+    expect(said).toContain('不認得。……別直接用手摸'); expect(recap).toContain('不肯說');
+    // 她從哪裡來、為什麼認得，要到第二章結束才說
+    expect(lines.map(({ text }) => text).join('') + recap).not.toContain('故鄉');
   });
 });
 
