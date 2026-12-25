@@ -110,6 +110,16 @@ test('幫隊友斬牌：選起來之後手指還在同一張，照著點兩下�
   await expect(page.locator('.rescue')).toBeHidden();
 });
 
+test('「牠換招了」照手指點招式牌就收掉，不必乾等', async ({ page, base, hasTouch }) => {
+  await lesson(page, base, 'evolve');
+  const said = page.locator('.coach-say .note').filter({ hasText: lines.evolve.say });
+  await expect(said).toBeVisible();
+  await page.waitForTimeout(600);
+  const { x, y, w, h } = await boxOf(page, '.foe-next'), at = [x + w / 2, y + h / 2] as const;
+  await (hasTouch ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+  await expect(said).toBeHidden({ timeout: 1500 });
+});
+
 test('電腦隊友自己援護不算學會，親手幫才算', async ({ page, base }, { project }) => {
   test.skip(project.name === '桌面滑鼠', '和手機同一套判斷');
   await lesson(page, base, 'aid');

@@ -49,7 +49,10 @@ export class Coach {
     this.guide = new Guide({ ...options, skip: () => { this.tutor.skip(); this.step(0); } });
     field.el.append(this.guide.el, this.guide.voice);
     field.session.on(cue => this.hear(cue));
+    field.el.addEventListener('pointerdown', this.tap, true);
   }
+
+  private readonly tap = () => this.tutor.tap();
 
   private hear(cue: BattleCue) {
     const { field: { session }, tutor } = this, me = this.field.seat;
@@ -150,5 +153,5 @@ export class Coach {
     };
   }
 
-  dispose() { this.field.session.resume(holding); this.guide.show(null); this.guide.el.remove(); this.guide.voice.remove(); }
+  dispose() { this.field.el.removeEventListener('pointerdown', this.tap, true); this.field.session.resume(holding); this.guide.show(null); this.guide.el.remove(); this.guide.voice.remove(); }
 }
