@@ -19,7 +19,7 @@ const said = (page: Page) => page.locator('.coach-say .note');
 const sheet = (page: Page, how: 'win' | 'lose') => page.locator(`.results.${how}[data-armed]`);
 const begin = async (page: Page, site: string) => { await page.goto(site); await arrived(page, 'title'); await page.locator('.title-start').click(); };
 /** 帶著一份存檔開始。重新整理不會蓋回去。 */
-const carry = (page: Page, data: object) => page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'tutorial', story: ['prologue'], ...data })]);
+const carry = (page: Page, data: object) => page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'tutorial', story: ['prologue', 'before:crab'], ...data })]);
 /** 劇情略過，看完前情點掉。 */
 const skipStory = async (page: Page, id: string) => {
   await arrived(page, 'story');
@@ -117,13 +117,14 @@ test('全新存檔照提示打：標題、序章、教學戰、結算、劇情�
   await arrived(page, 'story');
   expect(await saved(page)).toBeNull();
   await skipStory(page, 'prologue');
+  await skipStory(page, 'before-crab');
   await arrived(page, 'battle');
   await shot('0-進場');
   if (folder) { await page.waitForTimeout(1500); await shot('0-首領登場'); }
   // 首領登場時引導收著，教學戰底下是標題。
   await expect(coach(page)).toBeHidden();
   expect(await path(page)).toEqual(['title', 'battle']);
-  expect(await saved(page)).toMatchObject({ scene: 'tutorial', story: ['prologue'], crab: { seen: true, wins: 0 } });
+  expect(await saved(page)).toMatchObject({ scene: 'tutorial', story: ['prologue', 'before:crab'], crab: { seen: true, wins: 0 } });
   await ready(page);
   await speed(page, 2);
   const beats = await follow(page, async ({ x, y }) => hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y), shot);
@@ -239,8 +240,9 @@ test('中途關掉頁面：序章沒看完重看，教學戰打到一半回到�
   await arrived(page, 'story');
   await page.getByRole('button', { name: '略過' }).click();
   await expect(page.locator('.story-recap')).toBeVisible();
-  // 已經看到前情，下次就直接開打。
+  // 已經看到前情，下次從戰前對話接著演，再開打。
   await begin(page, site);
+  await skipStory(page, 'before-crab');
   await ready(page);
   expect(await session(page, ({ battle }) => battle.checkpoint())).toContain(`"seed":${tutorialSeed}`);
   await expect(said(page)).toHaveText(lines.pick.say);
@@ -361,4 +363,51 @@ test('重看時倒下只能重試或離開；正在打別場時不能重看', as
   await page.getByRole('button', { name: '關閉' }).click();
   await arrived(page, 'battle');
   expect(await path(page)).toEqual(['title', 'port', 'battle']);
+});
+
+/** 指定的程式檔慢慢載，放行之前都卡著。 */
+async function slow(page: Page, has: string) {
+  let free = () => {};
+  const gate = new Promise<void>(done => { free = done; });
+  await page.route('**/*.js', async route => { const response = await route.fetch(); if ((await response.text()).includes(has)) await gate; await route.fulfill({ response }); });
+  return () => free();
+}
+
+test('序章還在載入時去開設定：序章不會蓋上來', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  const free = await slow(page, '三天沒船');
+  await begin(page, site);
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
+  free();
+  await page.waitForTimeout(1200);
+  expect(await path(page)).toEqual(['title', 'settings']);
+  await page.keyboard.press('Escape');
+  await arrived(page, 'title');
+  await page.locator('.title-start').click();
+  await arrived(page, 'story');
+});
+
+test('去鍛造的路上返回標題：之後進港口，工坊不會自己跳出來', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, { story: ['prologue', 'before:crab', 'after:crab', 'join:yukino'], partners: ['chidori', 'homura', 'yukino'], maxTeam: 3 });
+  await begin(page, site);
+  await ready(page);
+  await auto(page);
+  await expect(sheet(page, 'win')).toBeVisible({ timeout: 120_000 });
+  // 按下去、走到港口之前就返回標題。
+  await page.evaluate(() => {
+    const { nav } = (window as unknown as { starshore: { nav: { path: string[]; onChange(run: () => void): () => void; back(): void } } }).starshore;
+    const off = nav.onChange(() => { if (nav.path.at(-1) !== 'port') return; off(); setTimeout(() => nav.back(), 0); });
+  });
+  await page.getByRole('button', { name: '去鍛造' }).click();
+  await expect(page.locator('.results-card[data-armed]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: '好！' }).click();
+  await expect.poll(() => path(page)).toEqual(['title']);
+  await arrived(page, 'title');
+  await page.locator('.title-start').click();
+  await arrived(page, 'port');
+  await page.waitForTimeout(1000);
+  expect((await path(page)).at(-1)).toBe('port');
 });

@@ -38,9 +38,12 @@ function viaPort(nav: Navigator, id: string) {
   const page = document.documentElement;
   const watch = new MutationObserver(() => {
     if (page.dataset.screen !== 'port') return;
-    watch.disconnect();
+    stop();
     nav.open(id);
   });
+  // 還沒走到港口玩家就去了別處，後面那一步作廢，不能之後才突然跳出來。
+  const off = nav.onChange(() => { if (nav.path.at(-1) !== 'port') stop(); });
+  const stop = () => { watch.disconnect(); off(); };
   watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
   goHome(nav);
 }
