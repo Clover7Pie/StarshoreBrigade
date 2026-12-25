@@ -21,3 +21,4 @@
   .title-start .ol { font-size: 28px; }
   .title-links .plate-row { padding: 0 12px; gap: 4px; }
 }
+.title-problem { position: absolute; right: var(--sr); bottom: calc(var(--sb) + 90px); margin: 0; }
