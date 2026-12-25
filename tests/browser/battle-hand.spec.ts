@@ -354,3 +354,25 @@ test('拿起牌之後前面的牌被消掉，拖曳的牌仍跟在手指旁邊',
   await expect.poll(async () => { const box = (await page.locator(`.hc[data-id="${id}"] .face`).boundingBox())!; return Math.abs(box.x + box.width / 2 - to.x) / box.width; }, { message: '離手指幾張牌寬' }).toBeLessThan(1.8);
   await finger.cancel();
 });
+
+test('牌上的記號消失時，畫面跟著拿掉：流沙移動完，箭頭不留在牌上', async ({ page, site }) => {
+  await enter(page, site, 7, 'sand');
+  await canPick(page);
+  const seals = () => page.evaluate(() => {
+    const { battle: { session, seat } } = window as unknown as BattleWindow;
+    return { real: session.battle.state().rows[seat]!.hand.filter(card => card.mark).length, drawn: document.querySelectorAll('.hand .hc:not(.burst) .seal').length };
+  });
+  expect(await seals()).toEqual({ real: 4, drawn: 4 });
+  // 挑一對消完後手上還留著至少兩張箭頭牌的，才看得出記號有沒有拿掉。
+  const kept = await page.evaluate(() => {
+    const { battle: { session, seat } } = window as unknown as BattleWindow, { hand } = session.battle.state().rows[seat]!;
+    for (let a = 0; a < hand.length; a++) for (let b = a + 1; b < hand.length; b++) {
+      const left = session.battle.previewPair(seat, a, b)?.hand.map(card => card.id), sand = hand.filter(card => card.mark && left?.includes(card.id)).map(card => card.id);
+      if (sand.length > 1 && session.command({ kind: 'pair', seat, indices: [a, b] })) return sand;
+    }
+    return [];
+  });
+  expect(kept.length).toBeGreaterThan(1);
+  await expect.poll(async () => (await seals()).drawn, { timeout: 30_000 }).toBe(0);
+  for (const id of kept) await expect(page.locator(`.hc[data-id="${id}"]:not(.burst)`)).toHaveCount(1);
+});
