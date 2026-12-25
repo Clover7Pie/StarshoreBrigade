@@ -71,6 +71,8 @@ export type Look = readonly [x: number, y: number, tall: number, roll: number];
 /** 一位角色怎麼演。加角色就加一份 `people/<角色>.ts` 和一份素材。 */
 export interface Performer {
   readonly id: string;
+  /** 另一套衣服飄的地方不同時，只寫會飄的布。鍵是衣服代號。 */
+  readonly outfits?: Readonly<Record<string, { readonly wisps: readonly Wisp[] }>>;
   readonly name: string;
   /** 背景的主題。 */
   readonly element: 'thunder' | 'fire';

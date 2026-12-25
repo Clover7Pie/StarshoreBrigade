@@ -3,7 +3,7 @@ import { Figure, type FigureOptions, frame, type Joint } from './figure';
 import type { Box, Person, PortraitLayout, Spot } from './types';
 
 /** 畫面大小與對話框上緣，CSS 像素。 */
-export interface View { readonly width: number; readonly height: number; readonly unit: number; readonly floor: number }
+export interface View { readonly width: number; readonly height: number; readonly unit: number; readonly floor: number; /** 中心線放在畫面寬度的哪裡，0～1。沒寫就照左右站位。 */ readonly at?: number; /** 頭頂離畫面上緣多遠。 */ readonly top?: number; /** 畫在場景裡的小人後面。 */ readonly behind?: boolean }
 
 /** 可以彎的一片網格：頂點座標就是定稿圖的像素。 */
 class Sheet {
@@ -57,7 +57,7 @@ export class Portrait {
       map: { value: map }, sheet: { value: new Vector2(...sheet) }, view: { value: new Vector2(844, 390) }, stand: { value: new Vector4(0, 0, 1, 1) },
       from: { value: cell(face.moods.normal.open) }, to: { value: cell(face.moods.normal.open) }, fromShut: { value: cell(face.moods.normal.shut) }, toShut: { value: cell(face.moods.normal.shut) },
       face: { value: new Vector4(...face.box) }, lids: { value: face.lids.map(lid => new Vector3(...lid)) }, split: { value: face.split },
-      swap: { value: 0 }, shut: { value: 0 }, light: { value: 0 }, fade: { value: 0 }, dim: { value: new Color('#8e95c2') },
+      swap: { value: 0 }, shut: { value: 0 }, light: { value: 0 }, fade: { value: 0 }, dim: { value: new Color('#8e95c2') }, veil: { value: 0 },
     };
     const add = (part: Sheet, defines: Record<string, string>) => {
       const mesh = new Mesh(part.geometry, new ShaderMaterial({
@@ -81,6 +81,8 @@ export class Portrait {
   /** 進場或退場。instant 是一開始就在。 */
   show(on: boolean, instant = false) { this.wanted = on; if (instant) { this.there = on ? 1 : 0; this.draw(); } }
   get shown() { return this.wanted; }
+  /** 只看得到剪影。 */
+  set veiled(on: boolean) { this.own.veil.value = on ? 1 : 0; }
 
   advance(ms: number) {
     this.figure.advance(ms);
@@ -98,11 +100,12 @@ export class Portrait {
     own.to.value.copy(this.cell(moods[to].open)); own.toShut.value.copy(this.cell(moods[to].shut));
     own.swap.value = mix; own.shut.value = figure.shut; own.light.value = figure.light; own.fade.value = Math.min(1, this.there * 1.6);
     // 說話的人往前站一點：從頭頂往下放大，並往中間靠。
-    const { scale, x, y, flip } = frame(this.person, this.side, view, layout.art), near = 1 + .045 * figure.light, inward = flip * figure.light * 10 * view.unit;
+    const { scale, x, y, flip } = frame(this.person, this.side, view, layout.art), near = 1 + .045 * figure.light, inward = view.at === undefined ? flip * figure.light * 10 * view.unit : 0, center = view.at === undefined ? x : view.at * view.width;
     own.view.value.set(view.width, view.height);
-    own.stand.value.set(x + inward - flip * away * 90 * view.unit - this.person.middle * scale * near * flip, y, scale * near, flip);
-    this.root.renderOrder = 50;
-    for (const mesh of this.root.children) mesh.renderOrder = 50 + (figure.speaking ? 2 : 0) + (mesh === this.root.children[0] ? 0 : 1);
+    own.stand.value.set(center + inward - flip * away * 90 * view.unit - this.person.middle * scale * near * flip, y, scale * near, flip);
+    const order = view.behind ? .2 : 50;
+    this.root.renderOrder = order;
+    for (const mesh of this.root.children) mesh.renderOrder = order + (view.behind ? 0 : figure.speaking ? 2 : 0) + (mesh === this.root.children[0] ? 0 : view.behind ? .1 : 1);
   }
 
   dispose() { for (const mesh of this.root.children as Mesh<BufferGeometry, ShaderMaterial>[]) { mesh.geometry.dispose(); mesh.material.dispose(); } this.root.removeFromParent(); }
@@ -116,7 +119,7 @@ const vertex = `
     gl_Position = vec4(spot.x / view.x * 2. - 1., 1. - spot.y / view.y * 2., 0., 1.);
   }`;
 const fragment = `
-  uniform sampler2D map; uniform vec2 sheet, from, to, fromShut, toShut; uniform vec4 face; uniform vec3 lids[2], dim; uniform float split, swap, shut, light, fade;
+  uniform sampler2D map; uniform vec2 sheet, from, to, fromShut, toShut; uniform vec4 face; uniform vec3 lids[2], dim; uniform float split, swap, shut, light, fade, veil;
   varying vec2 vAt, vHome;
   vec4 look(vec2 at) { return texture2D(map, vec2(at.x / sheet.x, 1. - at.y / sheet.y)); }
 #ifdef FACE
@@ -147,6 +150,7 @@ const fragment = `
     // 在旁邊聽的人壓暗、偏藍、淡一點顏色。
     float gray = dot(c, vec3(.3, .55, .15));
     c = mix(mix(c, vec3(gray), .22) * dim * 1.05, c, light);
+    c = mix(c, vec3(.035, .05, .16) + vec3(.02, .035, .08) * gray, veil);
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>
     gl_FragColor = vec4(gl_FragColor.rgb, 1.) * t.a * fade;

@@ -69,6 +69,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       </div>
     </div>
     <nav class="port-nav" aria-label="港口設施">${places.map(({ id, name }) => `<button class="c-${id}" data-place="${id}">${icon(id)}<b class="ol">${name}</b></button>`).join('')}</nav>
+    <button class="plate port-team" aria-label="編成">${icon('swords')}<b>編成</b></button>
     <button class="go port-depart" autofocus aria-label="出發討伐，${bosses[boss].name}">
       <span class="port-foe">${foe ? `<img src="${assetUrl(foe, 'full')}" alt="" draggable="false">` : ''}</span>
       <b class="ol">出發討伐</b><span class="ol">${bosses[boss].name}</span>
@@ -77,7 +78,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     <section class="port-card" aria-live="polite"></section>
   </div>`);
   const part = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
-  const land = part('.port-land'), folk = part('.port-folk'), bubble = part('.port-say'), card = part('.port-card'), hud = [folk, part('.port-signs'), part('.port-top'), part('.port-nav'), part('.port-depart')];
+  const land = part('.port-land'), folk = part('.port-folk'), bubble = part('.port-say'), card = part('.port-card'), hud = [folk, part('.port-signs'), part('.port-top'), part('.port-nav'), part('.port-team'), part('.port-depart')];
   const signs = places.map(({ id }) => ({ id, button: part<HTMLButtonElement>(`.port-sign.c-${id}`), wide: 0, x: 0 }));
 
   let mode: Mode = 'coming', alive = true, turn = 0, walk = Promise.resolve(), here: PlaceId | null = null;
@@ -112,6 +113,11 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
         button.setAttribute('aria-label', mine.length ? `${name}，有新東西：${digest(mine).join('、')}` : name);
       }
     }
+    // 舊編成有調整時記號放在「編成」上，進去看過說明才會消失。
+    const team = part('.port-team'), changed = campaign.save.notices.length > 0;
+    team.querySelector('.port-new')?.remove();
+    if (changed) team.append(html(fresh));
+    team.setAttribute('aria-label', changed ? '編成，隊伍有調整' : '編成');
     return news;
   }
 
@@ -205,6 +211,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   }
   part('[data-act=back]').onclick = () => nav.back();
   part('[data-act=settings]').onclick = () => nav.open('settings');
+  part('.port-team').onclick = () => void visit(placeOf('guild')!, () => nav.open('formation'));
   part('.port-depart').onclick = () => void visit(placeOf('dock')!, () => {
     // 港口上面疊過設定或公告卡（帶新夥伴出戰）的話，手上的存檔是舊的，出發前先接上最新的。
     campaign.update(save => ({ save }));

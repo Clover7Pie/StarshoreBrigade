@@ -6,11 +6,11 @@
 .port .c-codex { --c: #19a57f; --c2: #08594c; } .port .c-dock { --c: #1a9fc4; --c2: #0a4f7c; }
 
 /* 走進建築時介面往兩邊讓開，走回來再收攏 */
-.port-folk, .port-signs, .port-top, .port-nav, .port-depart { transition: opacity 260ms linear, translate var(--slow) var(--glide); }
-.port:not([data-mode=idle]) :is(.port-folk, .port-signs, .port-top, .port-nav, .port-depart) { opacity: 0; }
+.port-folk, .port-signs, .port-top, .port-nav, .port-team, .port-depart { transition: opacity 260ms linear, translate var(--slow) var(--glide); }
+.port:not([data-mode=idle]) :is(.port-folk, .port-signs, .port-top, .port-nav, .port-team, .port-depart) { opacity: 0; }
 .port:not([data-mode=idle]) .port-top { translate: 0 -30px; }
 .port:not([data-mode=idle]) .port-nav { translate: -60px 0; }
-.port:not([data-mode=idle]) .port-depart { translate: 60px 0; }
+.port:not([data-mode=idle]) :is(.port-team, .port-depart) { translate: 60px 0; }
 
 /* 人：看得到的是 3D 小人，這裡只負責點 */
 .port-person { position: absolute; left: 0; top: 0; border-radius: 40% 40% 20% 20%; }
@@ -66,6 +66,11 @@
 .port-depart > .ol { --stroke: var(--go-ink); }
 .port-depart > span.ol { position: absolute; left: 14px; right: 18px; bottom: 8px; text-align: center; font-size: 15px; line-height: 1.2; -webkit-text-stroke-width: 3.5px; }
 
+/* 出發前最常做的事就在旁邊 */
+.port-team { position: absolute; right: calc(var(--sr) + 240px); bottom: var(--sb); width: 78px; height: 66px; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 16px; --slant: 12px; }
+.port-team .ic { font-size: 28px; color: var(--brass-hi); } .port-team b { font-weight: 900; line-height: 20px; }
+.port-team .port-new { right: 4px; }
+
 /* 說話 */
 .port-say { position: absolute; left: 0; top: 0; z-index: 4; padding: 8px 18px 8px 26px; white-space: nowrap; font-size: 16px; font-weight: 900; animation: port-pop 200ms var(--snap) backwards; transform-origin: 0 60%; pointer-events: none; }
 .port-say::before { clip-path: polygon(14px 0, 100% 0, calc(100% - 8px) 100%, 14px 100%, 14px 74%, 0 60%, 14px 46%); }
@@ -90,10 +95,11 @@
 /* 比 844 窄的手機：按鈕縮一點，還是比 44 大 */
 @media (max-width: 800px) {
   .port-nav button { width: 86px; } .port-nav button::before, .port-nav button::after { clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }
-  .port-depart { width: 208px; height: 78px; } .port-depart > b { font-size: 30px; } .port-foe { width: 140px; height: 94px; bottom: 48px; }
+  .port-team { right: calc(var(--sr) + 211px); width: 64px; } .port-depart { width: 208px; height: 78px; } .port-depart > b { font-size: 30px; } .port-foe { width: 140px; height: 94px; bottom: 48px; }
 }
 @media (max-width: 640px) {
   .port-nav button { width: 70px; height: 58px; } .port-nav .ic { font-size: 38px; } .port-nav b { font-size: 15px; }
+  .port-team { right: calc(var(--sr) + 178px); width: 60px; height: 58px; } .port-team .ic { font-size: 24px; }
   .port-depart { width: 176px; height: 70px; } .port-depart > b { font-size: 25px; bottom: 25px; } .port-foe { width: 112px; height: 76px; bottom: 42px; }
   .port-board { padding: 0 11px 0 34px; font-size: 15px; }
 }

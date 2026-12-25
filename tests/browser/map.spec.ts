@@ -53,8 +53,8 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.getByRole('group', { name: '戰利品' })).toContainText('赤潮劍');
   // 只有巨蟹的新畫面做好了
   await expect(page.locator('.map-wip')).toHaveCount(0);
-  // 編成還沒做好就不放按鈕
-  await expect(page.locator('.map-team')).toHaveCount(0);
+  // 可以先去調整隊伍
+  await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();
   await node(page, 'forest').click();
   await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
