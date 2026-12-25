@@ -9,6 +9,10 @@
 .forge-title .ic { font-size: 28px; color: var(--brass-hi); --cut: var(--enamel-lo); }
 .forge-main > .home-button { position: absolute; right: var(--sr); top: var(--st); width: 52px; pointer-events: auto; }
 
+/* 用現在看的這把劍去試 */
+.forge-try { position: absolute; right: calc(var(--sr) + var(--panel) + 8px); bottom: calc(var(--sb) + var(--rail) + 6px); height: 44px; pointer-events: auto; }
+.forge.showcasing .forge-try { display: none; }
+
 /* 中間：浮在半空的劍 */
 .forge-show { position: absolute; left: calc(var(--sl) + 222px); right: calc(var(--sr) + var(--panel)); top: 52px; bottom: calc(var(--sb) + var(--rail)); display: grid; place-items: center; pointer-events: none; animation: forge-arrive var(--slow) var(--snap) backwards; transition: opacity var(--slow) linear; container-type: size; }
 @keyframes forge-arrive { from { opacity: 0; translate: 40px 0; scale: .9; } }
