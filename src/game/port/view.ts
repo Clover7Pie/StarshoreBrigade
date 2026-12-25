@@ -1,7 +1,6 @@
 import { Vector3 } from 'three';
 import { heroes } from '../../hunt/heroes';
 import { type BossId, bosses } from '../../hunt/roster';
-import { requestBattle } from '../battle/request';
 import { settings } from '../shell/settings';
 import { chapterOf } from '../campaign/road';
 import { openCampaign } from '../campaign/store';
@@ -13,6 +12,7 @@ import type { ScreenContext, ScreenView } from '../shell/types';
 import { buildings, spotOn, tallOf } from '../stage/sets/harbor/layout';
 import { pointed } from '../stage/sets/harbor/live';
 import type { Standee } from '../stage/standee';
+import { openHunt } from '../story/before';
 import { html, icon } from '../ui/dom';
 import { chapterCard, expedition, quarry } from './depart';
 import { interruptedPrompt } from './interrupted';
@@ -207,8 +207,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   part('[data-act=settings]').onclick = () => nav.open('settings');
   part('.port-depart').onclick = () => void visit(placeOf('dock')!, () => {
     // 設定面板開關後，港口手上的存檔還是舊的，偏好以設定為準。
-    requestBattle({ setup: { ...expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } });
-    nav.open('battle');
+    void openHunt(nav, { setup: { ...expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } }, campaign);
   });
   if (!foe) void import('../battle/facts').then(({ beast }) => { if (alive) part('.port-foe').innerHTML = beast(boss, 0); }, cause => console.warn('首領小圖沒載到', cause));
 
