@@ -9,6 +9,7 @@ import { Loading } from '../ui/loading';
 import { watchOrientation } from '../ui/rotate';
 import { watchScale } from '../ui/scale';
 import { showUnsupported } from '../ui/unsupported';
+import { setCurrentNav } from './current';
 import { missing3D, readDevice } from './device';
 import { arrival, gotoAfterReload } from './goto';
 import { settings } from './settings';
@@ -34,6 +35,7 @@ async function boot() {
       game.inert = blocked;
       if (blocked) app.stage.hold('portrait'); else app.stage.resume('portrait');
     });
+    setCurrentNav(app.nav);
     // 測速與測試用：網址加 ?debug 才有。
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { starshore: app, audio });
     // 沒網路時，還沒下載完的首領和連線共鬥不讓進去，說清楚原因。
