@@ -1,20 +1,27 @@
 import type { Page } from '@playwright/test';
 import { type Beat, lines } from '../../src/game/tutorial/lessons';
+import type { BattleWindow } from './battle-hand';
 import { boxOf, distance, expect, layout, lesson, overlaps, press, test, type TutorialWindow } from './tutorial-site';
 
 test.describe.configure({ timeout: 90_000 });
 
 /** 每一則指的東西。pick 指開場最好的那一對的第一張。 */
 const targets: Partial<Record<Beat, string>> = {
-  pick: '.hand:not(.rescue) .hc >> nth=5', count: '.hand:not(.rescue) .hc >> nth=7', guard: '.rail .guard', charge: '.acts .skill', ward: '.acts .ward',
+  pick: '.hand:not(.rescue) .hc >> nth=5', count: '.hand:not(.rescue) .hc >> nth=7', charge: '.acts .skill', ward: '.acts .ward',
   aid: '.mate-card.need', 'aid-other': '.mate-card.need', 'aid-me': '.acts .aid-slot', 'aid-cut': '.rescue .hc.best', evolve: '.foe-next',
 };
+
+/** 守住那一課指現在最好的一對：指著盾牌的話，照著點什麼都不會發生。 */
+const bestCard = (page: Page) => page.evaluate(() => {
+  const { battle } = window as unknown as BattleWindow, [first] = battle.book.best()!;
+  return `.hand:not(.rescue) .hc[data-id="${battle.session.battle.state().rows[battle.seat]!.hand[first]!.id}"]`;
+});
 
 async function clear(page: Page, beat: Beat) {
   const { tip, say, face, skip, hand, links, cards, guard, buttons, screen } = await layout(page), { gesture } = lines[beat];
   if (gesture === 'none') expect(tip).toBeNull();
   else {
-    const away = distance(tip!, await boxOf(page, targets[beat]!));
+    const away = distance(tip!, await boxOf(page, targets[beat] ?? await bestCard(page)));
     if (gesture === 'point') { expect(away).toBeGreaterThan(0); expect(away).toBeLessThan(16); } else expect(away).toBe(0);
   }
   for (const part of [say, face, ...skip ? [skip] : []]) expect(overlaps(part, screen)).toBeCloseTo(part.w * part.h, 0);
@@ -66,6 +73,10 @@ test('引導不擋操作：照手指點，一路教到守住；點別的牌也�
   await expect(said).toHaveText(lines.chain.say, { timeout: 15_000 });
   await expect(page.locator('.coach-skip')).toBeHidden();
   await expect(said).toHaveText(lines.guard.say, { timeout: 15_000 });
+  // 這一課照手指點，也真的選得到牌。
+  await expect.poll(picked).toBeNull();
+  await point();
+  await expect.poll(picked).not.toBeNull();
   await tap(await middle('.coach-skip'));
   await expect(page.locator('.coach')).toBeHidden();
   expect(await page.evaluate(() => { const w = window as unknown as TutorialWindow; return [w.coach.tutor.finished, w.battle.session.holding('lesson')]; })).toEqual([true, false]);

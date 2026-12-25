@@ -120,8 +120,8 @@ export class Coach {
       pick: () => now()?.best?.map(card) ?? [],
       count: () => [card(now()?.partner)],
       chain: () => this.merged.map(card),
-      // 選了第一張之後，改指能配的那張，才知道下一步。
-      guard: () => [card(now()?.partner) ?? find('.rail .guard')],
+      // 盾牌只框起來，手指指著要點的牌：指著盾牌的話，照著點什麼都不會發生。
+      guard: () => { const { best, partner } = now() ?? {}; return partner === null || partner === undefined ? best?.map(card) ?? [] : [card(partner)]; },
       charge: () => [find('.acts .skill')],
       ward: () => [find('.acts .ward')],
       aid: () => [find('.mate-card.need')],
@@ -133,8 +133,7 @@ export class Coach {
     const clear: Partial<Record<Beat, readonly string[]>> = { count: ['.hand:not(.rescue)'], guard: ['.rail .guard', '.hand:not(.rescue)'], 'aid-cut': ['.rescue'] };
     return {
       line: lines[beat], targets: targets[beat], ...['charge', 'ward', 'aid-me'].includes(beat) ? { margin: 2 } : {}, ...['aid', 'aid-other'].includes(beat) ? { depth: .95 } : {},
-      // 守備條很長，從左上角指著盾牌，把上面留給對話。
-      ...beat === 'guard' ? { from: () => now()?.partner === null ? { x: -Math.SQRT1_2, y: -Math.SQRT1_2 } : null } : {}, clear: () => (clear[beat] ?? []).map(find),
+      ...beat === 'guard' ? { also: () => [find('.rail .guard')] } : {}, clear: () => (clear[beat] ?? []).map(find),
       // 數字、守備和正在顯示的提示最不能蓋，再來是牌面，然後是按鈕。
       keep: () => [
         ...all('.hc .link').map(item => [item, 120] as const), ...all('.rail .guard, .rail .life, .peek:not([hidden])').map(item => [item, 14] as const),
