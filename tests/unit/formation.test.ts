@@ -4,6 +4,7 @@ import { heroes } from '../../src/hunt/heroes';
 import { passiveFor } from '../../src/hunt/passives';
 import { type BossId, bossIds } from '../../src/hunt/roster';
 import { type CampaignSave, campaignVersion, restoreCampaign } from '../../src/game/campaign/save';
+import { dressed } from '../../src/game/portrait/worn';
 import { apply, arm, command, edgeOn, enlist, gearAt, joinText, learn, limit, matches, nameLimit, passives, passiveText, rename, resize, rest, store, trade, traitText, wear } from '../../src/game/screens/formation/data';
 
 const won = (ids: readonly BossId[], wins = 1, more: object = {}) => Object.fromEntries(ids.map(id => [id, { seen: true, wins, ...more }]));
@@ -68,6 +69,14 @@ describe('編成', () => {
     expect(save.costumes.worn.chidori).toBe('night');
     expect(again(wear(save, 'chidori', 'default', outfits)).costumes.worn.chidori).toBe('default');
     expect(wear(save, 'chidori', '沒有這套', outfits)).toBe(save);
+  });
+
+  it('立繪和特寫跟著衣服換，沒有圖的衣服用原本那套', () => {
+    for (const kind of ['portraits', 'cutins'] as const) {
+      expect(dressed(kind, 'chidori', 'night')).toBe('chidori-night');
+      expect(dressed(kind, 'chidori', 'default')).toBe('chidori');
+      expect(dressed(kind, 'homura', 'night')).toBe('homura');
+    }
   });
 
   it('五組預設：儲存、命名、套用', () => {

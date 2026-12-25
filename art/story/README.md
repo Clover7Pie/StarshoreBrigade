@@ -15,12 +15,15 @@
 
 參考圖都是專案自己的定稿：角色定裝圖、巨蟹定稿、港口與暴風雨天空、劍。半身立繪和戰後的巨蟹沒有另外生圖，用的是票 05、06 的定稿。原始大圖放在 `.scratch/anime-overhaul/art-src/`，不進版控。
 
+2026-12-25 加千鳥的夜間信使服（`chidori-night`），改圖 1 張，作廢 0 張，提示詞在 `art/characters/chidori/night-bust-prompt.txt`。素材代號是 `<角色>-<衣服>`，衣服代號和存檔的造型相同，程式會自動換上；沒有圖的衣服用原本那套。
+
 ## 重做素材
 
 需要 ImageMagick。
 
 ```
-node art/story/portraits.mjs [chidori homura yukino yozuki]
+node art/characters/chidori/night.mjs          # 千鳥夜間信使服的六種表情，原圖更新時才要跑
+node art/story/portraits.mjs [chidori chidori-night homura yukino yozuki]
 node art/story/pictures.mjs [town rampage team crab-calm]
 ```
 
