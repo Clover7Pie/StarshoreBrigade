@@ -88,6 +88,18 @@ describe('實戰那一手', () => {
     // 焰華的燃燒、被動都算在記下的傷害裡
     expect(held.power).toBeGreaterThanOrEqual(play(plain(held.row), x, y, 'crab').power);
   });
+  test('當時連到一半首領就倒了：每把劍都比完整的連消；紀錄比實際長也不會壞', () => {
+    const row = [2, 1, 0, 0, 1, 2], pair = [2, 3];
+    const full = cascade(row, 2, 3).length, hit = held.hits[0]!;
+    expect(full).toBeGreaterThan(1);
+    for (const count of [1, full + 2]) {
+      const cut = { ...held, row, pair, locked: [], chain: count, hits: Array.from({ length: count }, () => hit) };
+      const both = (['crab', 'basic'] as const).map(sword => play({ cards: row, held: cut, target: held.boss }, 2, 3, sword));
+      expect(both[0]).toEqual(both[1]);
+      expect(both[0]!.chain).toBe(full);
+      expect(both[0]!.steps).toHaveLength(full);
+    }
+  });
   test('冰封的牌不能選', () => {
     const frozen: Trial = { ...trial, held: { ...held, locked: [0] } };
     for (const best of bestOf(frozen).values()) if (best) expect(best.pair).not.toContain(0);

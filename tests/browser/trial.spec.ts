@@ -25,7 +25,7 @@ const sword = (page: Page, id: string) => page.locator(`.trial-sword[data-sword=
 const colors = (page: Page) => page.locator('.trial .hc').evaluateAll(cards => cards.map(card => card.getAttribute('data-kind')));
 const summary = (page: Page) => page.locator('.trial-sum');
 
-for (const [width, height] of [[844, 390], [1280, 720], [667, 375]] as const) test(`試劍在 ${width}×${height} 放得下`, async ({ page, site }) => {
+for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] as const) test(`試劍在 ${width}×${height} 放得下`, async ({ page, site }) => {
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await toForge(page, site);
@@ -34,6 +34,17 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375]] as const) te
   await expect(page.locator('.trial-sword')).toHaveCount(11);
   await expect(page.locator('.trial .hc')).toHaveCount(20);
   await expectTidy(page);
+  // 劍的格子不互相疊，手牌不鑽到兩邊的按鈕底下；打完牌變少、換成一排也一樣
+  const clash = () => page.evaluate(() => {
+    const box = (list: string) => [...document.querySelectorAll(list)].map(node => node.getBoundingClientRect()).filter(area => area.width);
+    const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const swords = box('.trial-sword'), cards = box('.trial .hc'), sides = box('.trial-acts, .trial-mine, .trial-board');
+    return swords.filter((a, i) => swords.some((b, k) => k > i && hit(a, b))).length + cards.filter(card => sides.some(side => hit(card, side))).length;
+  });
+  await expect.poll(clash).toBe(0);
+  await sword(page, 'crab').click();
+  await expect(page.locator('.trial-hint')).toContainText('點別把劍', { timeout: 30_000 });
+  await expect.poll(clash).toBe(0);
 });
 
 test('換劍手牌不變、點劍就演一次、提示與自己出牌、重試、換一手、返回', async ({ page, site }) => {
@@ -116,10 +127,10 @@ test('實戰那一手照當時的手牌和加成', async ({ page, site }) => {
   await expect(page.locator('.trial-hint')).toContainText('追擊 6 點');
 });
 
-/** 戰鬥那邊接上記錄之前，先直接放一筆起手，看結算的入口走不走得通。 */
-test('結算有起手紀錄時可以直接拿去試劍，返回回到港口', async ({ page, site }) => {
+/** 先放一筆舊的四張牌，打完要換成這一場真正的那一手。 */
+test('打完一場，結算可以直接拿連消最多的那一手去試劍，返回回到港口', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(text => localStorage.setItem('starshore.hunt.trial.opening', text), JSON.stringify({
+  await page.addInitScript(text => { if (!localStorage.getItem('starshore.hunt.trial.opening')) localStorage.setItem('starshore.hunt.trial.opening', text); }, JSON.stringify({
     boss: 'crab', wave: 1, weapon: 'basic', hero: 'chidori', enraged: false, passive: null, health: 8, chances: 0, progress: 0, fireRemoved: 0, bossLife: 500,
     damageWave: { rates: [75, 100, 125, 100, 100], carry: [0, 0, 0, 0, 0] }, row: [0, 1, 1, 0], locked: [], pair: [1, 2], chain: 2, power: 9, fixed: 0,
     hits: [{ depth: 1, count: 2, points: 2 }, { depth: 2, count: 2, points: 7 }],
@@ -152,7 +163,10 @@ test('結算有起手紀錄時可以直接拿去試劍，返回回到港口', as
   await page.getByRole('button', { name: '拿這一手試劍' }).click();
   await arrived(page, 'trial');
   await expect(page.locator('.trial-foe')).toContainText('實戰');
-  await expect(page.locator('.trial .hc')).toHaveCount(4);
+  const held = await page.evaluate(() => JSON.parse(localStorage.getItem('starshore.hunt.trial.opening')!) as { boss: string; row: number[] });
+  expect(held.boss).toBe('crab');
+  expect(held.row.length).toBeGreaterThan(4);
+  await expect(page.locator('.trial .hc')).toHaveCount(held.row.length);
   await page.getByRole('button', { name: '返回' }).click();
   await arrived(page, 'forge');
 });

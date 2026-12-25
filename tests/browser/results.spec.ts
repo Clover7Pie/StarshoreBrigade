@@ -52,11 +52,11 @@ for (const kind of ['win', 'record', 'forge', 'lose']) test(`${kind} 在四種�
     // 戰鬥自己給螢幕閱讀器的那一行本來就藏在畫面外
     await expectTidy(page, { ignore: '.battle .sr' });
     // 右邊那一欄的東西不能擠出畫面，也不能互相壓到
-    const overlaps = await page.evaluate(() => {
+    // 電腦忙的時候，改完視窗大小要等下一格畫面樣式才會跟上
+    await expect.poll(() => page.evaluate(() => {
       const rows = [...document.querySelectorAll('.results-side > *')].map(el => el.getBoundingClientRect());
       return rows.filter((box, i) => box.top < -1 || box.bottom > innerHeight + 1 || i > 0 && box.top < rows[i - 1]!.bottom - 1).length;
-    });
-    expect(overlaps, `${width}×${height}`).toBe(0);
+    }), { message: `${width}×${height}`, timeout: 20_000 }).toBe(0);
     // 紀錄章不能蓋住它那一格的字
     expect(await page.evaluate(() => [...document.querySelectorAll('.results-stat:has(> .results-record)')].filter(stat => {
       const stamp = stat.querySelector('.results-record')!.getBoundingClientRect(), label = stat.querySelector('small, p')!.getBoundingClientRect();

@@ -34,9 +34,10 @@
 .trial-sum b { font-size: 15px; line-height: 20px; color: var(--brass-hi); white-space: nowrap; }
 .trial-sum small { font-size: 14px; line-height: 16px; font-weight: 900; }
 
-.trial-hint { position: absolute; left: calc(var(--sl) + var(--side)); right: var(--sr); bottom: calc(var(--hand-top, 150px) + 6px); margin: 0; height: 18px; font-size: 14px; line-height: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); }
+.trial-hint { position: absolute; left: calc(var(--sl) + var(--side)); right: var(--sr); bottom: calc(var(--hand-top, 150px) + 6px); margin: 0; height: 18px; font-size: 14px; line-height: 18px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); z-index: 2; pointer-events: none; }
 
-.trial-count { position: absolute; left: var(--sl); width: var(--side); top: calc(var(--st) + 52px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+/* 放在腿的高度，不蓋住臉和劍。 */
+.trial-count { position: absolute; left: var(--sl); width: calc(var(--side) - 8px); bottom: calc(var(--sb) + 100px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .trial-count b { font-size: 40px; line-height: 44px; }
 .trial-count span { font-size: 24px; line-height: 28px; }
 .trial-count.pop { animation: trial-pop .28s var(--snap); }
@@ -61,6 +62,14 @@
   .trial-sword > img { width: 18px; height: 18px; }
   .trial-score b { font-size: 17px; }
   .trial-score { font-size: 14px; line-height: 20px; }
+}
+/* 最小的手機：劍改成左右滑的一排，手牌用滿寬度，劍名和「看材料」移到左上，千鳥不站進來 */
+@media (max-width: 620px) {
+  .trial-board { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px; margin: -4px; gap: 5px; scroll-padding: 4px 96px 4px 4px; }
+  .trial-sword { flex: 0 0 92px; box-sizing: border-box; }
+  .trial-sum { flex: 0 0 84px; position: sticky; right: -4px; z-index: 2; background: #161c46f2; }
+  .trial-mine { bottom: auto; top: calc(var(--st) + 48px); gap: 2px; }
+  .trial-mine > small, .trial-count { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .trial-count.pop { animation: none; } .trial-bar > i { transition: none; } }
 @media (min-height: 600px) { .trial-sword > img { width: 40px; height: 40px; } .trial-name { font-size: 15px; } }

@@ -27,11 +27,13 @@ export const locked = (trial: Trial, i: number) => !!trial.held?.locked.includes
 export const legal = (trial: Trial, a: number, b: number, weapon: Weapon) =>
   !locked(trial, a) && !locked(trial, b) && validPair(trial.cards, a, b, false, weapon);
 
-/** 打出這一對的結果。實戰手牌用同一把劍、同一對時照當時的紀錄，換劍時帶著當時的加成重算。 */
+/**
+ * 打出這一對的結果。實戰手牌用同一把劍、同一對時照當時的紀錄，換劍時帶著當時的加成重算。
+ * 當時連到一半首領就倒了，紀錄只有前半段：每把劍都算完整的連消，才比得公平。
+ */
 export function play({ cards, held, target }: Trial, a: number, b: number, weapon: Weapon): Played {
-  const all = cascade(cards, a, b);
-  const exact = held && weapon === held.weapon && held.pair.includes(a) && held.pair.includes(b);
-  const steps = exact ? all.slice(0, held.hits.length) : all;
+  const steps = cascade(cards, a, b);
+  const exact = held && weapon === held.weapon && held.pair.includes(a) && held.pair.includes(b) && held.hits.length === steps.length;
   const move = exact ? held
     : held ? replayOpening(held, cards, steps)
     : elementMove(waveDamage(bosses[target]), resolveMove(cards, steps));

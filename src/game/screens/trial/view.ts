@@ -143,7 +143,7 @@ export async function openTrial({ nav, stage, scope }: ScreenContext): Promise<S
   }
   /** 站在左欄中間。 */
   function place() {
-    if (body && el.clientWidth) body.standee.place(stage.across(part('.trial-mine').offsetWidth / 2 / el.clientWidth + part('.trial-mine').offsetLeft / el.clientWidth) + body.puppet.travel, 0).face('right');
+    if (body && el.clientWidth) body.standee.place(slim() ? stage.across(-.4) : stage.across(part('.trial-mine').offsetWidth / 2 / el.clientWidth + part('.trial-mine').offsetLeft / el.clientWidth) + body.puppet.travel, 0).face('right');
   }
 
   // ── 出招 ──
@@ -181,6 +181,7 @@ export async function openTrial({ nav, stage, scope }: ScreenContext): Promise<S
     weapon = id;
     audio.play('button');
     board(); reset(); void arm();
+    tile.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const pair = bestPair();
     // 發牌飛進來之後才出手。
     const mineNow = token;
@@ -201,10 +202,12 @@ export async function openTrial({ nav, stage, scope }: ScreenContext): Promise<S
   // 方向鍵在手牌裡移動；焦點在上面的按鈕時不搶。
   el.addEventListener('keydown', event => { if (!(event.target as Element).closest('.trial-board, .trial-head') && hand.key(event)) event.preventDefault(); });
 
+  /** 和樣式表的最小手機同一個寬度：左欄讓給手牌。 */
+  const slim = () => el.clientWidth <= 620;
   const fit = () => {
     if (!el.isConnected || !el.clientWidth) return;
     const style = getComputedStyle(el);
-    hand.fit({ width: el.clientWidth, height: el.clientHeight, left: mine.offsetLeft + mine.offsetWidth, right: 0, bottom: parseFloat(style.getPropertyValue('--sb')) || 14 });
+    hand.fit({ width: el.clientWidth, height: el.clientHeight, left: slim() ? Math.max(0, mine.offsetLeft - 14) : mine.offsetLeft + mine.offsetWidth, right: 0, bottom: parseFloat(style.getPropertyValue('--sb')) || 14 });
     part('.trial-acts').style.left = `${hand.layout.right}px`;
     el.style.setProperty('--hand-top', `${el.clientHeight - hand.layout.y}px`);
     place();

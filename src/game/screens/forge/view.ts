@@ -15,7 +15,7 @@ import { showcase, smith } from '../../stage/sets/forge/layout';
 import type { Standee } from '../../stage/standee';
 import type { SwordArt } from '../../puppet/types';
 import { openHunt } from '../../story/before';
-import { keepForgePick, requestTrial, takeForgePick } from '../trial/request';
+import { requestTrial, takeForgePick } from '../trial/request';
 import { html, icon } from '../../ui/dom';
 import { craft, equip, firstPick, forgeSwords, huntFor, sample, skillOf, stateOf, stateText, type SwordState, unlockText, weaponOf } from './data';
 import { faceSheet, faceStyle } from './face';
@@ -373,7 +373,7 @@ export async function openForge({ nav, stage, scope, layer, device }: ScreenCont
   };
   skip.onclick = reveal;
 
-  part('.forge-try').onclick = () => { requestTrial({ sword: picked }); keepForgePick(picked); nav.open('trial'); };
+  part('.forge-try').onclick = () => { requestTrial({ sword: picked }); nav.open('trial'); };
   for (const button of rail.querySelectorAll<HTMLButtonElement>('[data-sword]')) button.onclick = () => pick(button.dataset.sword as Weapon);
   rail.addEventListener('keydown', event => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
