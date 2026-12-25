@@ -223,7 +223,7 @@
 .rail .turns .used::before { background: #4b5478; } .rail .turns .used .ic { opacity: .35; }
 .rail .turns .ic { position: relative; font-size: 17px; color: var(--ink); }
 /* 特殊打法：這一對打下去少多少、多多少。寫在菱形下緣，用掉的跟著變暗。 */
-.rail .told-pairs { gap: 9px; }
+.rail .told-pairs { gap: 15px; }
 .rail .omen { position: absolute; left: 50%; bottom: -5px; translate: -50% 0; padding: 0 3px; font-size: 12.500px; line-height: 14px; font-weight: 900; font-style: normal; color: #fff; background: var(--hurt-lo); }
 .rail .omen.good { background: var(--safe-lo); } .rail .used .omen { background: #3b4263; color: #aab2cf; }
 .rail.tight .guard { min-width: 0; padding: 0 14px 0 32px; font-size: 14px; } .rail.tight .guard .ic { font-size: 29px; } .rail.tight .guard em { font-size: 18px; }
