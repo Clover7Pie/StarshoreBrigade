@@ -1,0 +1,35 @@
+aspect: landscape 2:1, same framing as input image 2
+transparent: true
+refs:
+- refs/yukino-head.png: enlarged head of the finished character (authority for face, eyes, brows, ear, hair, colors and linework; ignore its plain white background and the clothing)
+- refs/chidori-base.png: finished head and hands sheet of a teammate (authority ONLY for layout, construction of the bare heads, size, hand poses, line weight and finish; do not copy her face, hair or skin details)
+- refs/yukino-q.png: the whole finished character (authority for proportions and for her white gloves)
+
+PURPOSE: cut-out puppet parts sheet (sprite atlas) with the head and hands of the battle character in image 1 and image 3, for 2D skeletal animation in an original fantasy RPG. She is an adult woman in her mid-twenties, a guard officer of a snowy kingdom, correct, dutiful and far too serious.
+TASK: take the finished head of image 1 apart into separate layers, exactly the way it was done for the teammate in image 2. Redraw every part listed below on its own and COMPLETE, including the areas that are hidden behind other parts. Stacked back together, the parts must give exactly the head of image 1 again: same three-quarter view facing right, same face shape, same eyes, same colors, same line thickness, same shading. All parts at one common scale.
+SHEET LAYOUT: exactly 13 separate pieces in two rows with wide empty space between them. No piece touches or overlaps another one. No piece is missing or repeated.
+
+TOP ROW, five versions of the BARE HEAD side by side, evenly spaced: complete face, near ear, smooth bare skull in plain skin color without any hair, and the neck ending in a round lower end. The five heads are pixel-identical in outline, size, angle, height on the sheet, ear, neck and skin shading. ONLY eyes, brows and mouth differ:
+1. NORMAL: exactly the face of image 1: big clear ice-blue eyes looking to the right, straight thin slate-blue brows slightly drawn together, small firmly closed mouth. Stern and earnest. The parts of eyes and brows that the bangs cover in image 1 are fully drawn.
+2. EYES CLOSED: the same firmly closed mouth, both eyes closed as in a calm blink, one clean dark tapered lash line per eye, gently curved downward.
+3. BATTLE CRY: fierce wide open eyes, brows pulled down, mouth open in a sharp short command shout.
+4. HURT: both eyes squeezed shut in pain, brows raised at the inner ends, teeth clenched.
+5. FOCUSED: absolute concentration, like a fencer measuring the distance. Eyes open, upper lids slightly lowered, looking steadily to the right; brows low, level and straight; mouth a short straight closed line. Cold and composed, NOT angry: no snarl, no teeth.
+
+BOTTOM ROW, from left to right:
+6. FRONT HAIR: one piece with the pale icy blue hair that lies on top of the head, exactly as in image 1: the smooth crown of the skull, the full blunt ruler-straight bangs across the forehead, the hair on the near temple combed back and tucked behind the ear, the one narrow straight strand hanging in front of the ear beside the near cheek, and the short straight lock beside the far cheek. The place of the face and the place of the ear are empty and transparent. It ends behind the ear; the long back of the bob is NOT part of this piece.
+7. BACK HAIR: the complete back part of the same ruler-straight one-length bob, a wide smooth curtain of pale icy blue hair: rounded crown at the top, hanging straight down on both sides, ending in one clean straight horizontal hem just above the shoulders, with only a very slight inward curve at the ends. The left half shows the bright outer side of the hair exactly as in image 1 behind the ear; the middle, where the head and neck will cover it, shows the inner side in a darker, quiet lavender-blue shadow; the right edge is the lock beside the far cheek in the bright color. Complete and closed, no hole.
+8. SWORD HAND (her right hand in the plain white glove, wrist at the bottom): a closed fist holding a short plain round BRIGHT GREEN stick that runs diagonally from the upper left to the lower right, the same pose as the ninth piece of image 2 (the second of the two hands with a stick). All four fingers are wrapped around the stick in front of it, side by side. The stick sticks out a little on both sides.
+9. RELAXED HAND (her left hand in the white glove, wrist at the TOP): exactly the relaxed open hand at the right side of image 3, pointing down and to the right.
+10. TENSE HAND (her left hand in the white glove, wrist at the bottom): fingers spread and bent like claws, the same pose as the tenth piece of image 2.
+11. FIST (her left hand in the white glove, wrist at the bottom): closed to a determined fist.
+12. PEACE HAND (her left hand in the white glove, wrist at the bottom): stiff V sign, index and middle finger up.
+13. OPEN PALM (her left hand in the white glove, wrist at the bottom): flat open palm facing the viewer, all five fingers straight and spread. Exactly four fingers and one thumb.
+RULES (very important)
+- The gloves are plain white cloth with clearly visible lavender-blue shadow shapes and a colored outline, so that they separate from a light background. All gloved hands end at the narrow wrist in a smooth, fully painted round white cap. NO blue cuff and NO silver guard; they belong to another part.
+- Plain finished artwork only: no pins, no joint circles, no holes, no dotted lines, no cut marks, no skeleton, no numbers, no captions.
+RENDERING STYLE: identical to the finished character. Cute, bright anime look, thin colored outlines slightly stronger on the outer contour, two-step cel shading with smooth gradients, light airy colors, clean highlights.
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between hair strands and between fingers. Clean anti-aliased edges, no glow, no colored fringe, no shadow, no panels, no frames, no grid lines.
+AVOID
+- Hair on the bare heads, a face inside the hair piece, clothing, collar, body, bare skin hands, different head angles or sizes, extra or missing fingers, extra pieces, a childlike or toddler look, wavy or messy hair, text, labels, numbers, logos, signature, watermark, border.

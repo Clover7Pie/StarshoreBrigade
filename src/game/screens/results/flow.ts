@@ -3,7 +3,9 @@ import { requestBattle, requestedBattle } from '../../battle/request';
 import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
+import { expedition } from '../../port/depart';
 import { openStory, storyIds } from '../../story/flow';
+import { joiningOf, playJoining } from '../../summon/flow';
 import type { CampaignEvent } from '../../campaign/road';
 import { nextEvent } from './data';
 
@@ -54,9 +56,14 @@ export const goForge: Then = nav => {
   else viaPort(nav, 'forge');
 };
 
-/** 同一隻首領、同一批人再打一場。平常換一副牌；教學戰的牌是挑過的，same 就照原本那副。 */
-export const goAgain = (setup: BattleSetup, same = false): Then => nav => {
-  requestBattle({ setup: same ? setup : { ...setup, seed: Math.floor(Math.random() * 2 ** 31) }, practice: requestedBattle().practice });
+/**
+ * 同一隻首領、同一批人再打一場。平常換一副牌；教學戰的牌是挑過的，same 就照原本那副。
+ * 中間的公告卡可能剛帶了新夥伴出戰，這時整隊改照存檔排。
+ */
+export const goAgain = (setup: BattleSetup, same = false, campaign?: Campaign): Then => nav => {
+  const { practice } = requestedBattle(), seed = Math.floor(Math.random() * 2 ** 31), fresh = campaign && !practice ? expedition(campaign.save, seed).seats : setup.seats;
+  const joined = fresh.some(({ hero }) => !setup.seats.some(seat => seat.hero === hero));
+  requestBattle({ setup: same ? setup : { ...setup, seed, seats: joined ? fresh : setup.seats }, practice });
   const top = nav.path.at(-1);
   if (top === 'port') return nav.open('battle');
   if (top !== 'battle') return nav.replace('battle');
@@ -74,11 +81,16 @@ export function storyOf(event: CampaignEvent): string | null {
   return id && storyIds().includes(id) ? id : null;
 }
 
+/** 加入的夥伴有沒有專屬的召喚演出；沒有就直接用公告卡。 */
+export const summonOf = (event: CampaignEvent) => event.type === 'join' ? joiningOf(event.hero) : null;
+/** 這件事要換到整個畫面演，不是在公告卡的面板上接著換。 */
+export const staged = (event: CampaignEvent) => storyOf(event) !== null || summonOf(event) !== null;
+
 /** 接下一件事失敗時給玩家看的一句話。事件還記著，按鈕可以再按。 */
 export const retryText = '劇情沒載到，再按一次；還是不行就重新整理頁面。';
 
 /**
- * 依序播完待播事件，再做 `then`。有劇本的演劇情，其他的用公告卡。
+ * 依序播完待播事件，再做 `then`。有劇本的演劇情，有召喚演出的夥伴先演召喚和自我介紹，其他的用公告卡。
  * 戰鬥畫面上呼叫時會換掉戰鬥，返回不會回到打完的那一場。
  */
 export async function playEvents(nav: Navigator, then: Then = goHome, campaign: Campaign = openCampaign()): Promise<void> {
@@ -92,8 +104,16 @@ export async function playEvents(nav: Navigator, then: Then = goHome, campaign: 
   if (story) {
     return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: () => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); }) });
   }
-  card = { campaign, then };
+  const summon = summonOf(event);
+  // 按下最後那張卡才記下來。演到一半關掉，下次整段從頭補播。
+  if (summon) return playJoining(nav, summon, { replace: !stack, next: nav => openCard(nav, { campaign, then }) });
+  openCard(nav, { campaign, then });
+}
+function openCard(nav: Navigator, booking: CardBooking) {
+  card = booking;
+  const top = nav.path.at(-1)!;
+  if (top === 'port' || top === 'title') return nav.open('results');
   // 公告卡底下要看到港口。第一戰底下只有標題，先把港口墊進去。
-  if (!stack && !nav.path.includes('port') && nav.has('port')) { nav.replace('port'); return nav.open('results'); }
-  if (stack) nav.open('results'); else nav.replace('results');
+  if (!nav.path.includes('port') && nav.has('port')) { nav.replace('port'); return nav.open('results'); }
+  nav.replace('results');
 }

@@ -24,8 +24,8 @@ const outfitFiles = people.flatMap(who => list(`art/characters/${who}/puppet/out
 const swordFiles = [...list('art/characters/puppet/swords').map(file => ({ id: file.replace('.json', ''), file: `art/characters/puppet/swords/${file}` })),
   ...list('art/swords').map(id => ({ id, file: `art/swords/${id}/sword.json` })).filter(({ file }) => existsSync(file))];
 const template = json('art/characters/puppet/template.json');
-/** 每位角色都跑同一套檢查。loose 是最會飄的那條，hair 是掛在頭上的那條。 */
-const cast = people.map(who => { const head = json<HeadLayout>(`src/assets/characters/${who}/layout.json`), skeleton = new Skeleton(head.grip, head.rig), hung = [...skeleton.chains.values()].filter(({ links }) => links > 4), hair = hung.find(({ on }) => on === 'head')!.name; return { who, head, skeleton, hair, loose: hung.find(({ on }) => on === 'chest')?.name ?? hair }; });
+/** 每位角色都跑同一套檢查。loose 是最會飄的那條，hair 是掛在頭上的那條；短髮沒有綁起來的，兩條都看衣襬。 */
+const cast = people.map(who => { const head = json<HeadLayout>(`src/assets/characters/${who}/layout.json`), skeleton = new Skeleton(head.grip, head.rig), hung = [...skeleton.chains.values()].filter(({ links }) => links > 4), hair = (hung.find(({ on }) => on === 'head') ?? hung[0]!).name; return { who, head, skeleton, hair, loose: hung.find(({ on }) => on === 'chest')?.name ?? hair }; });
 const { skeleton } = cast.find(({ who }) => who === 'chidori')!;
 const swords = list('src/assets/swords').map(id => json<{ sword: SwordArt }>(`src/assets/swords/${id}/asset.json`).sword);
 
@@ -421,6 +421,9 @@ describe.each(cast)('播放：$who', ({ who, head, skeleton, hair, loose }) => {
   });
   it('握劍的手臂不會蓋住臉：會經過臉的時候畫在後面，前後換邊時手臂離臉還有一段距離', () => {
     const near = (p: Spot, a: Spot, b: Spot) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dy * k); };
+    // 臉的中心，照每個人的臉實際貼在哪裡量。
+    const { rect: [fx, fy, fw, fh], map: [a, b, c, d, e, f] } = head.layers.find(({ slot }) => slot === 'face')! as unknown as { rect: [number, number, number, number]; map: [number, number, number, number, number, number] };
+    const mx = fx + fw / 2, my = fy + fh / 2, middle: Spot = [a * mx + c * my + e + 30, b * mx + d * my + f + 19];
     let hidden = 0;
     for (const ids of [...[...actions.keys()].filter(id => id !== 'chop').map(id => [id]), ['slash', 'chop'], ['dash', 'slash', 'back']]) {
       const player = new Player(skeleton), face: Spot = [0, 0];
@@ -430,7 +433,7 @@ describe.each(cast)('播放：$who', ({ who, head, skeleton, hair, loose }) => {
       for (let t = 0; t < total; t += 2) {
         player.to(t);
         const now = player.posture(), { armN: { root, joint, end }, grip, pose: { tuck } } = now, what = `${ids} 第 ${t} 毫秒`;
-        now.head(725, 225, face);
+        now.head(middle[0], middle[1], face);
         const far = Math.min(near(face, root, joint), near(face, joint, end), near(face, end, grip));
         if (tuck < 1) expect(far, what).toBeGreaterThan(tuck > .1 ? 60 : 80); else if (far < 60) hidden++;
         expect(now.pose.behind, what).toBe(false);

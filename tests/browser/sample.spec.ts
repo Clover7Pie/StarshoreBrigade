@@ -65,8 +65,17 @@ async function cards(page: Page, titles: readonly string[]) {
   for (const title of titles) {
     await expect(page.locator('.results-ribbon')).toHaveText(title, { timeout: 30_000 });
     await expect(page.locator('.results-card[data-armed]')).toBeVisible();
-    await button(page, '好！').click();
+    await button(page, title === '夥伴加入！' ? '帶她出戰' : '好！').click();
   }
+}
+/** 雪乃加入：看完召喚，再一句一句看完自我介紹。 */
+async function meet(page: Page) {
+  await arrived(page, 'summon');
+  await expect(page.locator('.summon')).toHaveAttribute('data-step', 'rest', { timeout: 40_000 });
+  await page.waitForTimeout(500);
+  await shot(page, '召喚');
+  await page.locator('.summon-tap').click();
+  await read(page, 'yukino');
 }
 
 test('全新存檔走完整條路：序章、教學戰、港口、再討伐、鍛出第一把劍並裝備', async ({ page, site, hasTouch }) => {
@@ -83,6 +92,7 @@ test('全新存檔走完整條路：序章、教學戰、港口、再討伐、�
   expect((await saved(page)).crab).toMatchObject({ wins: 1, core: 1 });
   await button(page, '回港口').click();
   await read(page, 'after-crab');
+  await meet(page);
   await cards(page, ['夥伴加入！', '新的討伐！']);
   await port(page);
   expect(await path(page)).toEqual(['title', 'port']);
@@ -221,8 +231,8 @@ test('從標題到教學戰可以出牌，累計下載在 15 MB 以內', async (
     ...list.slice(0, 15).map(({ url, size, sent }, i) => `${String(i + 1).padStart(2)}. ${(sent / 1024).toFixed(0).padStart(5)} KB  ${names.get(size) ?? new URL(url).pathname}`)].join('\n');
   console.log(report);
   await info.attach('下載量', { body: report, contentType: 'text/plain' });
-  // 同一個檔案不該真的下載兩次。只問伺服器有沒有更新（304）的不算。
-  const twice = list.filter(({ sent }) => sent > 1024).map(({ url, size, sent }) => `${names.get(size) ?? url} ${sent}`);
+  // 同一個檔案不該真的下載兩次。只問伺服器有沒有更新（304）的不算。短音效常常一樣大，所以認網址，不認大小。
+  const twice = list.filter(({ sent }) => sent > 1024).map(({ url }) => url);
   expect(twice.filter((name, i) => twice.indexOf(name) !== i)).toEqual([]);
   expect(total()).toBeGreaterThan(1024 * 1024);
   expect(total()).toBeLessThanOrEqual(limit);

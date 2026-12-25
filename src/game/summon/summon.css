@@ -1,0 +1,40 @@
+/* 召喚演出。尺寸以 844×390 為準。 */
+.summon { position: absolute; inset: 0; --hue: #3f7dff; --hue-lo: #163a9c; --pale: #dff4ff; }
+.summon[data-tone=thunder] { --hue: #f09a12; --hue-lo: #8a4c00; --pale: #fff3b8; }
+.summon[data-tone=fire] { --hue: #e2452a; --hue-lo: #86180c; --pale: #ffe3c4; }
+.summon[data-tone=dark] { --hue: #8a3fe0; --hue-lo: #3d1480; --pale: #efdcff; }
+.summon-tap { position: absolute; inset: 0; width: 100%; height: 100%; }
+.screen button.summon-tap:focus-visible { outline: 0; }
+.summon-skip { position: absolute !important; right: var(--sr); top: var(--st); height: 44px; --slant: 9px; transition: opacity var(--fast); }
+
+.summon-name { position: absolute; left: calc(var(--sl) + 26px); top: 50%; translate: 0 -54%; width: min(430px, 52%); display: grid; justify-items: start; }
+.summon-name > * { margin: 0; opacity: 0; }
+.summon-title { position: relative; isolation: isolate; margin-left: 8px !important; padding: 3px 26px 4px 20px; font-size: 18px; font-weight: var(--w-heavy); letter-spacing: .14em; color: #fff; }
+.summon-title::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--hue), var(--hue-lo) 82%, transparent); clip-path: polygon(10px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+/* 名字：白到淡色的漸層，粗描邊在後面 */
+.summon h2 { position: relative; display: flex; gap: .06em; font-size: 104px; line-height: 1.12; font-style: normal; letter-spacing: 0; }
+.summon h2 .ol { -webkit-text-stroke-width: 14px; --stroke: var(--hue-lo); color: #fff; text-shadow: 0 5px 0 color-mix(in srgb, var(--hue-lo) 60%, transparent), 0 0 34px var(--hue); }
+/* 名字底下一道往右削尖的光 */
+.summon h2::after { content: ""; position: absolute; left: -26px; right: -70px; bottom: 5px; height: 9px; z-index: -1; background: linear-gradient(90deg, var(--brass-hi), var(--brass) 55%, transparent); clip-path: polygon(0 50%, 4% 0, 100% 48%, 4% 100%); transform-origin: 0 50%; }
+.summon-stars { display: flex; gap: 5px; margin: 2px 0 2px 6px !important; }
+.summon-stars i { width: 28px; height: 28px; background: linear-gradient(var(--brass-hi), var(--brass) 60%, var(--brass-lo)); clip-path: polygon(50% 0, 62% 35%, 100% 37%, 70% 60%, 80% 97%, 50% 76%, 20% 97%, 30% 60%, 0 37%, 38% 35%); }
+.summon-line { margin-top: 10px !important; font-size: 20px; line-height: 1.4; font-weight: var(--w-heavy); color: #fff; text-shadow: 0 0 3px var(--ink), 0 1px 2px var(--ink), 0 0 12px var(--ink); text-wrap: balance; }
+.summon-go { position: absolute; left: calc(var(--sl) + 34px); bottom: calc(var(--sb) + 6px); margin: 0; font-size: 15px; font-weight: var(--w-heavy); opacity: 0; text-shadow: 0 0 4px var(--ink), 0 1px 2px var(--ink); }
+
+.summon:is([data-step=name], [data-step=line], [data-step=rest]) :is(.summon-title, h2, .summon-stars) { opacity: 1; }
+.summon:is([data-step=line], [data-step=rest]) .summon-line { opacity: 1; }
+.summon[data-step=rest] .summon-go { opacity: 1; animation: summon-wait 1.1s ease-in-out infinite alternate; }
+.summon:is([data-step=name], [data-step=line], [data-step=rest]) .summon-title { animation: summon-slide 320ms var(--glide) backwards; }
+.summon:is([data-step=name], [data-step=line], [data-step=rest]) h2 .ol { animation: summon-stamp 380ms var(--snap) calc(90ms + var(--i) * 110ms) backwards; }
+.summon:is([data-step=name], [data-step=line], [data-step=rest]) h2::after { animation: summon-draw 420ms var(--glide) 320ms backwards; }
+.summon:is([data-step=name], [data-step=line], [data-step=rest]) .summon-stars i { animation: summon-stamp 300ms var(--snap) calc(420ms + var(--i, 0) * 90ms) backwards; }
+.summon-stars i:nth-child(2) { --i: 1; } .summon-stars i:nth-child(3) { --i: 2; } .summon-stars i:nth-child(4) { --i: 3; } .summon-stars i:nth-child(5) { --i: 4; }
+.summon:is([data-step=line], [data-step=rest]) .summon-line { animation: summon-rise 260ms var(--glide) backwards; }
+@keyframes summon-slide { from { translate: -60px 0; opacity: 0; } }
+@keyframes summon-stamp { from { scale: 2.6; opacity: 0; } }
+@keyframes summon-draw { from { scale: 0 1; } }
+@keyframes summon-rise { from { translate: 0 14px; opacity: 0; } }
+@keyframes summon-wait { from { opacity: .55; } }
+.summon.rushed :is(.summon-title, h2 .ol, h2::after, .summon-stars i, .summon-line) { animation-duration: 160ms !important; animation-delay: 0ms !important; }
+
+@media (max-width: 700px) { .summon h2 { font-size: 84px; } .summon-line { font-size: 18px; } .summon-name { left: calc(var(--sl) + 10px); } }

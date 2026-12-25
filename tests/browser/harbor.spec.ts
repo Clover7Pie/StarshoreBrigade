@@ -132,9 +132,9 @@ test('在別的畫面換了劍、用掉素材，回到港口就看得到', async
   await page.getByRole('button', { name: '回港口' }).click();
   await mode(page, 'idle');
   await expect(forge).toHaveAccessibleName('工坊');
-  // 多載了一把劍，但場上還是同樣兩個人
+  // 多載了一把劍，但場上還是同樣三個人
   await expect.poll(async () => (await stats(page)).textures).toBe(before + 1);
-  expect(await page.evaluate(() => (window as unknown as { starshore: { stage: { standees: Set<unknown> } } }).starshore.stage.standees.size)).toBe(2);
+  expect(await page.evaluate(() => (window as unknown as { starshore: { stage: { standees: Set<unknown> } } }).starshore.stage.standees.size)).toBe(3);
 });
 
 test('記號看過就消失並存檔，重新整理也不再出現', async ({ page, site }) => {
@@ -160,8 +160,10 @@ test('記號看過就消失並存檔，重新整理也不再出現', async ({ pa
 
 test('點人會做動作、輪流說三句以上，沒有小人的夥伴先不出現', async ({ page, site }) => {
   await enter(page, site, { team: 4, crab: rich, stone: rich });
-  await expect(page.locator('.port-person')).toHaveCount(2);
-  for (const name of ['千鳥', '焰華']) {
+  // 打贏巨蟹和玄龜，雪乃、夜月都加入了；夜月還沒有小人。
+  await expect(page.locator('.port-person')).toHaveCount(3);
+  await expect(page.locator('.port-person[data-who=yozuki]')).toHaveCount(0);
+  for (const name of ['千鳥', '焰華', '雪乃']) {
     const heard = new Set<string>();
     for (let i = 0; i < 4; i++) {
       await page.getByRole('button', { name, exact: true }).click();
