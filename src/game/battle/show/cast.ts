@@ -11,6 +11,7 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { loadBody } from './flat';
 import { type Foe, loadFoe } from './foe';
+import { Ice } from './ice';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
 import { ascend, finish, type News, opening, type Troupe } from './scenes';
@@ -81,7 +82,9 @@ export async function loadCast({ stage, scope, layer, setup, session, me, news }
   const special = new Special(stage, scope, layer, setup, session);
   await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
-  const cast = scope.own(new Cast(stage, effects, foe, fighters, setup, session, special, me, news));
+  // 冰晶護盾和反擊只有雪乃有，隊伍裡沒有她就不準備。
+  const ices = setup.seats.map(({ hero }) => { if (hero !== 'yukino') return null; const ice = new Ice(stage, effects); layer.add(ice.root); return ice; });
+  const cast = scope.own(new Cast(stage, effects, foe, fighters, ices, setup, session, special, me, news));
   stage.warm();
   return cast;
 }
@@ -114,7 +117,7 @@ export class Cast implements Actors {
   private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
 
-  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
+  constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News) {
     this.crew = fighters.length;
     this.words = new Words(stage);
     this.words.lead = () => this.fighters[this.me]!.head;
@@ -155,6 +158,7 @@ export class Cast implements Actors {
     const { evolving } = this, fresh = this.boss === 'new';
     this.due.length = 0; this.strike = null; this.evolving = null; this.last = null; this.broken = 0; this.session.resume(striking); this.special.stop(); this.titles.leave(true);
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (state.rows[seat]!.health) fighter.rise(); });
+    for (const ice of this.ices) ice?.clear();
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down';
@@ -189,6 +193,8 @@ export class Cast implements Actors {
     for (const step of entry.steps) {
       const seats = step.kind === 'counter' ? step.hits.map(({ seat }) => seat) : step.kind === 'team-hit' ? this.fighters.map((_, seat) => seat) : [];
       for (const seat of seats) this.fighters[seat]!.sweep(this.session.battle.time, step.at);
+      // 冰柱從她腳邊竄過去，和揮劍在同一刻打中。
+      if (step.kind === 'counter') for (const seat of seats) { const { chest: [x, , z] } = this.fighters[seat]!, [to, , depth] = this.foe.where('face'); this.ices[seat]?.aim(this.session.battle.time, step.at, [x + .9, 0, z], [to + .2, 0, depth + .3]); }
     }
     if (!loss || life <= 0) return;
     const long = this.foe.reach(this.form);
@@ -239,6 +245,7 @@ export class Cast implements Actors {
     this.tick++;
     this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, early ? free : slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
     this.foe.advance(this.pace(rule, slow), free);
+    this.ices.forEach((ice, seat) => ice?.update(rule, slow, this.fighters[seat]!.post, this.fighters[seat]!.home.tall, this.fighters[seat]!.far));
     if (this.broken > 0) this.broken -= free;
     if (this.reeling > 0) this.reeling -= free;
     for (const { entry, step } of this.due.splice(0)) this.play(entry, step);
@@ -278,7 +285,8 @@ export class Cast implements Actors {
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
-    if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
+    if (step.kind === 'shield' && this.ices[seat]) { const { post, home } = this.fighters[seat]!; this.fighters[seat]!.pose('guard'); this.ices[seat]!.raise(post, home.tall, step.to - step.from); }
+    else if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
     if (step.kind === 'rage') { this.fighters[seat]!.pose('hurt'); this.aura(this.fighters[seat]!.chest, '#ffd0e4', '#8a1fd0', 1.3); this.words.loss(step.cost, this.fighters[seat]!.head); }
     if (step.kind === 'counter') for (const { seat, blow } of step.hits) this.volley(seat, blow.points);
     if (step.kind === 'team-hit') this.together(step.points);
@@ -318,6 +326,7 @@ export class Cast implements Actors {
     this.stage.shake(hurt ? 1.05 : .6, .4);
     losses.forEach((loss, seat) => {
       const fighter = this.fighters[seat]!, [x, y, z] = fighter.chest, at = [x + .45, y, z + .1] as const;
+      this.ices[seat]?.crack(fighter.post, fighter.home.tall, !loss);
       if (loss) {
         fighter.hurt(!shown.rows[seat]!.health);
         this.effects.add({ shape: 'star', at, life: 230, size: 1.05, angle: seat, core: '#7a0a24', tint: '#7a0a24' });
@@ -342,6 +351,7 @@ export class Cast implements Actors {
   }
   /** 首領倒下：誰打的都一樣，隊友、反擊、合力攻擊也演得完。 */
   private fall(step: Step, seat: number, contact: Contact) {
+    for (const ice of this.ices) ice?.clear();
     this.boss = 'down'; this.strike = null; this.evolving = null; this.session.resume(striking);
     const by = step.kind === 'counter' ? step.hits.at(-1)?.seat ?? -1 : seat, points = step.kind === 'team-hit' ? step.points : step.kind === 'counter' ? step.hits.reduce((sum, { blow }) => sum + blow.points, 0) : 'blow' in step ? step.blow.points : 0;
     this.words.last();
@@ -351,10 +361,11 @@ export class Cast implements Actors {
   }
 
   // ── 其他傷害來源 ──
-  /** 雪乃的反擊：冰刺從她那邊射到首領身上。 */
+  /** 雪乃的反擊：冰柱一路竄到首領腳下，在這一刻整叢冒出來。 */
   private volley(seat: number, points: number) {
-    const [x, y, z] = this.foe.where('face'), contact: Contact = { x: x - .3, y: y + .2, z, angle: .15 }, fighter = this.fighters[seat]!, from = fighter.chest;
-    for (let i = 0; i < 5; i++) { const to = [x - .5 + .22 * i, y - .6 + .38 * i] as const, dx = to[0] - from[0], dy = to[1] - from[1], angle = Math.atan2(dy, dx), long = Math.hypot(dx, dy); this.effects.add({ shape: 'cut', at: [from[0] + dx * .6, from[1] + dy * .6, z + .1], life: 260 + 26 * i, size: .055, long: long * .4 / .055, angle, core: '#ffffff', tint: '#35a9f2' }); this.effects.add({ shape: 'shard', at: [to[0], to[1], z + .1], life: 620, size: .15, fly: [1.6 - i * .9, 3.2], fall: 13, spin: 6, angle: i, core: '#e9fbff', tint: '#4bb6ef' }); }
+    const [x, y, z] = this.foe.where('face'), contact: Contact = { x: x - .3, y: y + .2, z, angle: 1.2 };
+    this.ices[seat]?.burst();
+    for (let i = 0; i < 5; i++) this.effects.add({ shape: 'cut', at: [x - .7 + .38 * i, 1.3 + .25 * (i % 3), z + .2], life: 240 + 26 * i, wait: 12 * i, size: .06, long: 34, angle: 1.15 + .14 * i, core: '#ffffff', tint: '#35a9f2' });
     this.hit(seat, 3, points, contact, false, 0, '反擊');
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */

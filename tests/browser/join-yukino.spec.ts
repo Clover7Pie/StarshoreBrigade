@@ -148,3 +148,66 @@ test('演完就釋放，重看不會越用越多', async ({ page, site, isMobile
     expect(await stats()).toEqual(first);
   }
 });
+
+test('從打贏巨蟹到帶她出戰：召喚、自我介紹、港口，下一場真的在場上放出冰晶護盾', async ({ page, site }, info) => {
+  test.setTimeout(360_000);
+  const shot = async (name: string) => { if (process.env.YUKINO_SHOTS) await page.screenshot({ path: `${process.env.YUKINO_SHOTS}/${info.project.use.viewport!.width}-${name}.png` }); };
+  await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', partners: ['chidori', 'homura'], story: ['prologue', 'before:crab'], crab: { seen: true } })]);
+  // 巨蟹剩一點血，剩下的交給電腦。
+  await page.goto(`${site}&battle=crab&seed=242&save`);
+  await arrived(page, 'battle');
+  const rehearse = async (change: object) => { await page.evaluate(async change => { const w = window as unknown as BattleWindow; w.battle.rehearse(change); await w.starshore.rebuild(); }, change); await arrived(page, 'battle'); };
+  const delegate = () => page.evaluate(() => {
+    const { session } = (window as unknown as BattleWindow).battle;
+    session.command({ kind: 'delegate', seat: 0 });
+    session.on(() => queueMicrotask(() => { if (session.battle.refusal({ kind: 'keep-aid' }) === null) session.command({ kind: 'keep-aid' }); }));
+  });
+  await rehearse({ boss: 12 });
+  await page.mouse.click(300, 60);
+  await canPick(page);
+  await delegate();
+  await expect(page.locator('.results.win[data-armed]')).toBeVisible({ timeout: 90_000 });
+  await button(page, '回港口').click();
+  await arrived(page, 'story');
+  await expect(page.locator('.story[data-story=after-crab]')).toBeVisible();
+  await button(page, '略過').click();
+  await page.waitForTimeout(600);
+  await page.locator('.story-recap').click();
+
+  await arrived(page, 'summon');
+  await step(page, 'rest');
+  await shot('1-召喚');
+  await page.waitForTimeout(500);
+  await page.locator('.summon-tap').click();
+  await expect(page.locator('.story[data-story=yukino]')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await shot('2-自我介紹');
+  await skipIntro(page);
+  await ribbon(page, '夥伴加入！');
+  await shot('3-加入');
+  await button(page, '帶她出戰').click();
+  await ribbon(page, '新的討伐！');
+  await button(page, '好！').click();
+  await arrived(page, 'port');
+  await expect(page.locator('.port-person[data-who=yukino]')).toBeVisible({ timeout: 30_000 });
+  await shot('4-港口');
+  expect(await saved(page)).toMatchObject({ party: ['chidori', 'homura', 'yukino', 'yozuki'], team: 3, pending: [], crab: { wins: 1 } });
+
+  // 重開遊戲再出發：港口開著的時候手上還是加入前的隊伍，見票 29 回報。
+  await page.goto(site);
+  await arrived(page, 'title');
+  await button(page, '開始冒險').click();
+  await arrived(page, 'port');
+  // 照平常的路出發，她站在第三席。充能先補滿，看她自己放大招。
+  await page.getByRole('button', { name: /^出發討伐/ }).click();
+  await arrived(page, 'battle');
+  await rehearse({ seats: { 2: { charge: 20 } } });
+  await page.mouse.click(300, 60);
+  await canPick(page);
+  type Show = { battle: { actors: { fighters: unknown[]; ices: ({ shielded: boolean } | null)[] } } };
+  expect(await page.evaluate(() => { const { fighters, ices } = (window as unknown as Show).battle.actors; return [fighters.length, ices.map(Boolean)]; })).toEqual([3, [false, false, true]]);
+  await delegate();
+  await page.waitForFunction(() => (window as unknown as Show).battle.actors.ices[2]!.shielded, null, { timeout: 90_000 });
+  await page.waitForTimeout(450);
+  await shot('5-冰晶護盾');
+});
