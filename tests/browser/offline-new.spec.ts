@@ -37,6 +37,19 @@ test('下載完斷網、伺服器關掉，重新開頁從標題打到巨蟹結�
   await expect(page.locator('.off-parts')).toContainText('第一章首領 3／3');
   await expectTidy(page);
   await shot(page, 'settings-done', info.project.name);
+  // 最小的橫向手機：五個分類和「圖解規則」都完整看得到、按得到。
+  const full = page.viewportSize()!;
+  await page.setViewportSize({ width: 667, height: 375 });
+  const dialog = page.getByRole('dialog', { name: '設定' });
+  for (const button of [...await dialog.getByRole('tab').all(), dialog.getByRole('button', { name: '圖解規則' })]) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await button.click({ trial: true });
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  }
+  await expect(dialog.getByRole('tab')).toHaveCount(5);
+  await expectTidy(page);
+  await shot(page, 'settings-667', info.project.name);
+  await page.setViewportSize(full);
 
   await app.stop();
   await context.setOffline(true);
