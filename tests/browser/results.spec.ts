@@ -166,6 +166,8 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
   await show(page, site, 'lose');
   await expect(button(page, '重試這波')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
+  await expect(button(page, '從頭再打')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await expect(button(page, '回港口')).toBeFocused();
   await page.keyboard.press('Enter');
   await arrived(page, 'port');

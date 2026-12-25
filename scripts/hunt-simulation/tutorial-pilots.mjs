@@ -127,7 +127,7 @@ const ponder = { first: 3500, next: 1800 };
  * 護符引導提到（還差 wardRoom 張以內）才用，差更多時想不想得到不一定；援護常照引導拿去幫焰華。
  * strict 是只做引導教過的事、教過就不再用的人。
  */
-export const casual = (catalog, setup, roll, strict = false) => {
+export const casual = (catalog, setup, roll, strict = false, slip = 0) => {
   let turn = 0, skilled = false, tried = '', due = null;
   const chance = () => mix(setup.seed + 7, roll, turn++), mood = strict ? .4 : chance(), helps = strict || chance() < .6;
   return ({ battle, state, meet }) => {
@@ -136,7 +136,7 @@ export const casual = (catalog, setup, roll, strict = false) => {
     if (state.busySeats.includes(0)) return null;
     // 輪到自己之後要想一下才動手，隊友和首領不會等。
     if (battle.nextIn !== null) {
-      due ??= battle.time + (state.rows[0].pairs === 2 ? 600 + chance() * ponder.first : chance() ** 2 * ponder.next);
+      due ??= battle.time + (state.rows[0].pairs === 2 ? chance() ** 1.5 * ponder.first : chance() ** 2 * ponder.next);
       if (battle.time < due) return { kind: 'think', for: due - battle.time };
     }
     due = null;
@@ -146,7 +146,11 @@ export const casual = (catalog, setup, roll, strict = false) => {
       tried = step;
       if (chance() < (skilled ? strict ? 0 : .4 : strict ? 1 : .6)) { skilled = true; meet('charge'); return { kind: 'active', seat: 0 }; }
     }
-    if (pair === null) return { kind: 'pair', seat: 0, indices: shown(catalog, setup, state) };
+    if (pair === null) {
+      // 點錯或自己想選別對：從能配的裡面隨便挑一對。
+      const others = chance() < slip ? choices(catalog, setup, state) : [];
+      return { kind: 'pair', seat: 0, indices: others.length ? others[Math.floor(chance() * others.length)].indices : shown(catalog, setup, state) };
+    }
     if (ward === null && over > 0 && (over <= wardRoom || mood < .3)) { meet('ward'); return { kind: 'ward', seat: 0 }; }
     if (aid === null && mood > .5) return { kind: 'aid', seat: 0, indices: cutBest(catalog, row.cards) };
     return finish === null ? { kind: 'finish', seat: 0 } : settle === null ? { kind: 'settle', seat: 0 } : null;

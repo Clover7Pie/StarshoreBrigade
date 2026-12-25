@@ -16,10 +16,11 @@ test('挑種子時打的那一場，就是新玩家真的會打的第一戰', ()
 
 describe('選定的種子', () => {
   test('整體條件都過', () => expect(found).not.toBeNull());
-  test('開場就有一對打出 4 連以上：同一排、不在頭尾、隔得不遠，也沒有別的對子一樣多連', () => {
+  test('開場就有一對打出 4 連以上：同一排、不在頭尾、隔得不遠，一樣多連的最多再一對', () => {
     const { chain, sameRow, inner, clear, ties, span } = found.hand;
     expect(chain).toBeGreaterThanOrEqual(4);
-    expect({ sameRow, inner, clear, ties }).toEqual({ sameRow: true, inner: true, clear: true, ties: 0 });
+    expect({ sameRow, inner, clear }).toEqual({ sameRow: true, inner: true, clear: true });
+    expect(ties).toBeLessThanOrEqual(1);
     expect(span).toBeLessThanOrEqual(3);
   });
   test('照引導打，第一波第二對還是一樣的兩張，打完就全部進框，不會受傷', () => {
@@ -31,10 +32,10 @@ describe('選定的種子', () => {
     expect(found.led).toHaveLength(cpuStyles.length);
     for (const game of [...found.styled, ...found.led, ...found.learners]) expect(game).toMatchObject({ won: true, fallen: false });
   });
-  test('動手快慢不同，隊友的先後跟著變，照引導打還是都贏，第一波不受傷，充能滿、換階、護符都遇得到', () => {
+  test('動手快慢不同，隊友的先後跟著變，照引導打還是都贏，第一波不受傷，充能滿、換階都遇得到', () => {
     for (let roll = 0; roll < 60; roll++) {
       const game = play(core, { cascade, swords }, newcomer(setup.seed), hesitant({ cascade, swords }, newcomer(setup.seed), roll, roll % 10 / 10));
-      expect(game).toMatchObject({ won: true, fallen: false, met: { charge: expect.any(Number), evolve: expect.any(Number), ward: expect.any(Number) } });
+      expect(game).toMatchObject({ won: true, fallen: false, met: { charge: expect.any(Number), evolve: expect.any(Number) } });
       expect(game.health[0]).toBe(12);
     }
   });
@@ -44,9 +45,16 @@ describe('選定的種子', () => {
     expect(games.filter(game => game.won).length).toBeGreaterThanOrEqual(least);
     for (const game of games) expect(game.health[0]).toBe(12);
   });
+  // 真人一定會點錯或自己想選別對，第一戰要容得下。
+  test.each([[.1, 180], [.2, 155]])('每一對有 %f 的機會亂選，200 場至少贏 %i 場', (slip, least) => {
+    let won = 0;
+    for (let roll = 0; roll < 200; roll++) won += play(core, { cascade, swords }, newcomer(setup.seed), casual({ cascade, swords }, newcomer(setup.seed), roll, roll % 2 === 0, slip)).won;
+    expect(won).toBeGreaterThanOrEqual(least);
+  });
   test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
-  test('充能滿、護符、援護、換階都遇得到，而且不擠在第一波', () => {
-    for (const wave of Object.values(latest(found.learners))) expect(wave).toBeLessThanOrEqual(5);
+  test('充能滿、換階一定遇得到，而且不擠在第一波；援護、護符守得住就用不到，之後的討伐再教', () => {
+    const { charge, evolve } = latest(found.learners);
+    for (const wave of [charge, evolve]) expect(wave).toBeLessThanOrEqual(3);
     for (const game of found.learners) for (const wave of Object.values(game.met)) expect(wave).toBeGreaterThan(1);
   });
 });

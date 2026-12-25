@@ -6,7 +6,7 @@ import { arrived, expect, settled, test } from './shell-site';
 // 全新存檔的第一次：標題、序章、教學戰、結算、港口。引導擺得準不準在 tutorial.spec.ts。
 test.describe.configure({ timeout: 240_000, mode: 'parallel' });
 /** src/game/tutorial/setup.ts 的 tutorialSeed。 */
-const tutorialSeed = 339132;
+const tutorialSeed = 319983;
 const key = 'starshore.hunt.port.26';
 interface Saved { scene: string; hints: string[]; story: string[]; pending: string[]; partners: string[]; crab: { wins: number; ore: number; core: number; seen: boolean } }
 const raw = (page: Page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
@@ -135,12 +135,12 @@ test('全新存檔照提示打：標題、序章、教學戰、結算、劇情�
   const all = await heard(page);
   expect(all.slice(0, 4)).toEqual([lines.pick.say, lines.count.say, lines.chain.say, lines.guard.say]);
   expect(new Set(all).size).toBe(all.length);
-  for (const beat of ['charge', 'ward', 'evolve'] as const) expect(beats).toContain(beat);
+  for (const beat of ['charge', 'evolve'] as const) expect(beats).toContain(beat);
   // 停在結算時就已經記好了。
   const won = await saved(page);
   expect(won).toMatchObject({ scene: 'port', crab: { wins: 1, core: 1 } });
   expect(won.crab.ore).toBeGreaterThan(0);
-  for (const lesson of ['pick', 'count', 'chain', 'guard', 'charge', 'ward', 'evolve']) expect(won.hints).toContain('teach:' + lesson);
+  for (const lesson of ['pick', 'count', 'chain', 'guard', 'charge', 'evolve']) expect(won.hints).toContain('teach:' + lesson);
   await page.locator('.results [data-act=home]').click();
   await skipStory(page, 'after-crab');
   await expect(page.locator('.results-ribbon')).toHaveText('夥伴加入！', { timeout: 30_000 });
@@ -216,6 +216,22 @@ test('有人倒下：從同一波重打；想先走也回得了港口，下次�
   expect(await saved(page)).toMatchObject({ scene: 'tutorial', crab: { wins: 0 } });
   await begin(page, site);
   await arrived(page, 'battle');
+});
+
+test('第一戰倒下後從頭再打：還是同一副好教的牌', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, {});
+  await begin(page, site);
+  await ready(page);
+  const hand = () => session(page, ({ shown }) => [shown.wave, shown.rows[0]!.health, ...shown.rows[0]!.hand.map(card => card.color)]);
+  const first = await hand();
+  await wild(page, 'worst');
+  await expect(sheet(page, 'lose')).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: '從頭再打' }).click();
+  await canPick(page);
+  expect(await hand()).toEqual(first);
+  expect(await saved(page)).toMatchObject({ scene: 'tutorial', crab: { wins: 0 } });
 });
 
 test('略過教學只收掉引導，戰鬥照打，之後不再出現', async ({ page, site }) => {

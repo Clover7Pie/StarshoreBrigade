@@ -1,6 +1,7 @@
 // 勝利和失敗的結算，疊在戰場上。左邊留給歡呼的小人，內容排在右邊，右下角是現在最該按的那一顆。
 import { bosses } from '../../../hunt/roster';
 import { audio } from '../../audio';
+import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { html, icon } from '../../ui/dom';
@@ -18,6 +19,8 @@ export interface ResultsOptions {
   readonly campaign?: Campaign;
   /** 素材圖用哪一張。 */
   readonly textures?: 'full' | 'small';
+  /** 這一波已經倒下幾次，含這一次。殘血重試可能怎麼打都贏不了，第二次起改推「從頭再打」。 */
+  readonly falls?: number;
   /** 練習：不發素材、不比紀錄、不接劇情，離開就回到原本的畫面。 */
   readonly practice?: boolean;
 }
@@ -51,8 +54,9 @@ function victory(s: Victory, textures: 'full' | 'small', practice: boolean) {
     </div>`;
 }
 
-function defeat(s: Defeat, practice: boolean) {
-  const boss = bosses[s.boss];
+function defeat(s: Defeat, practice: boolean, falls: number) {
+  const boss = bosses[s.boss], anew = !practice && falls > 1;
+  const button = (act: string, text: string, main: boolean) => main ? `<button class="go results-main" data-act="${act}" autofocus><b class="ol">${text}</b></button>` : `<button class="plate" data-act="${act}"><span class="plate-row">${text}</span></button>`;
   return `
     <h1 class="results-shout ol">重整旗鼓！</h1>
     <p class="results-boss results-in" style="--d:.2s"><span class="ol">第 ${s.wave} 波　${boss.name}還剩 ${s.left} 血</span></p>
@@ -61,8 +65,9 @@ function defeat(s: Defeat, practice: boolean) {
     <p class="note results-advice results-in" style="--d:.7s">${icon('hint')}<span>${s.advice}</span></p>
     ${s.ore && !practice ? `<p class="results-kept results-in ol" style="--d:.9s">這場拿到的${boss.ore} ×${s.ore} 已經收好</p>` : ''}
     <div class="results-actions results-in" style="--d:1.1s">
-      <button class="plate" data-act="${practice ? 'back' : 'home'}"><span class="plate-row">${practice ? '離開' : '回港口'}</span></button>
-      <button class="go results-main" data-act="retry" autofocus><b class="ol">重試這波</b></button>
+      ${practice ? button('back', '離開', false) : button('home', '回港口', false)}
+      ${practice ? '' : anew ? button('retry', '重試這波', false) : button('again', '從頭再打', false)}
+      ${anew ? button('again', '從頭再打', true) : button('retry', '重試這波', true)}
     </div>`;
 }
 
@@ -71,9 +76,9 @@ function defeat(s: Defeat, practice: boolean) {
  * 傳回的 `dispose` 收掉畫面（離開畫面時外殼拆掉整個元素，不必另外呼叫）。
  */
 export function showResults(host: HTMLElement, summary: Summary, options: ResultsOptions) {
-  const { nav, setup, textures = 'full', practice = false } = options;
+  const { nav, setup, textures = 'full', practice = false, falls = 1 } = options;
   const el = html(`<div class="results ${summary.won ? 'win' : 'lose'}" role="dialog" aria-label="${summary.won ? '討伐成功' : '有人倒下了'}">
-    <div class="results-side">${summary.won ? victory(summary, textures, practice) : defeat(summary, practice)}</div></div>`);
+    <div class="results-side">${summary.won ? victory(summary, textures, practice) : defeat(summary, practice, falls)}</div></div>`);
   let armed = false, left = false, timer = 0;
   const arm = () => { armed = true; el.dataset.armed = ''; };
   timer = window.setTimeout(arm, matchMedia('(prefers-reduced-motion: reduce)').matches ? settle : whole);
@@ -106,7 +111,7 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     audio.play('button');
     if (act === 'retry') { dispose(); options.retry(); }
     else if (act === 'back') { if (!left) { left = true; nav.back(); } }
-    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup) : goHome);
+    else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial') : goHome);
   }, { capture: true });
   host.append(el);
   el.querySelector<HTMLElement>('[autofocus]')!.focus({ preventScroll: true });

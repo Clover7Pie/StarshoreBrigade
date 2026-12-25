@@ -78,6 +78,13 @@ test('倒下：重試沿用同一場，打贏只領一次；鍵盤也按得到',
   const again = (await saved(page))!;
   expect(again.claims).toHaveLength(1);
   expect(again.crab.ore).toBe(first.crab.ore);
+  // 同一波倒下第二次：殘血再重試可能怎麼打都贏不了，主按鈕改成從頭再打，血量回滿、從第一波開始。
+  await expect(page.locator('.results-actions button')).toHaveText(['回港口', '重試這波', '從頭再打']);
+  await expect(page.locator('.results-main')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.results')).toHaveCount(0);
+  await canPick(page);
+  expect(await page.evaluate(() => { const { shown } = (window as unknown as BattleWindow).battle.session; return [shown.wave, shown.rows[0]!.health]; })).toEqual([1, 12]);
 });
 
 test('停在結算時按返回：回到上一頁，存檔已經記好；練習場完全不動存檔', async ({ page, site, isMobile }) => {
