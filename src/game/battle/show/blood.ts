@@ -43,7 +43,7 @@ const moonShader = `
     float flame = r - 1. - .52 * lick, ember = r - 1. - .32 * lick;
     vec3 c = vec3(.10, .01, .09); float alpha = soft(flame, r) * .92;
     c = mix(c, vec3(.72, .03, .15), soft(ember, r)); 
-    // 圓的裡面：半透明的暗色，襯出前面的人；人不在就淡一點
+    // 圓的裡面：半透明的暗色，襯出前面的人；人不在就幾乎透明，才不會像少了什麼
     float inside = edge(disc); c = mix(c, vec3(.17, .02, .12), inside); alpha = mix(alpha, dim, inside);
     // 彎月本體：深色描邊、紅色、內側一道亮邊
     float on = edge(moon), body = edge(moon + .035), lit = body * edge(bite - .095);
@@ -186,7 +186,7 @@ export class Blood {
     this.fire.visible = this.moon.visible && !away;
     if (this.moon.visible) {
       const t = clamp((this.past - 110) / rising), fade = this.on ? 1 : 1 - this.gone / setting, beat = Math.floor(this.time / 85), { grow, beat: step, fade: left, dim } = this.moon.material.uniforms, [x, y, z] = this.disc;
-      grow!.value = 1 - (1 - t) ** 3; step!.value = beat; left!.value = fade * clamp(t * 4); dim!.value += ((away ? .2 : .4) - dim!.value) * Math.min(1, ms / 120);
+      grow!.value = 1 - (1 - t) ** 3; step!.value = beat; left!.value = fade * clamp(t * 4); dim!.value += ((away ? .04 : .4) - dim!.value) * Math.min(1, ms / 120);
       this.moon.position.set(x, y, z); this.moon.rotation.z = (1 - t) * -.9;
       this.moon.scale.setScalar(tall * wide * 1.6 * (.5 + .5 * spring(t)) * (1 + .12 * (1 - fade)));
       this.fire.material.uniforms.beat!.value = beat; this.fire.material.uniforms.fade!.value = fade * t;

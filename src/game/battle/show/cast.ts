@@ -292,7 +292,7 @@ export class Cast implements Actors {
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
-    if ('blow' in step && entry.type === 'move') this.bleed(entry.seat, step, contact);
+    if ('blow' in step && entry.type === 'move') this.bleed(entry.seat, step, contact, entry.act === 'aid');
     if (step.kind === 'boss-heal') { this.words.heal(step.points, this.foe.where('core')); this.aura(this.foe.where('core'), '#7dffb0', '#1b9a5a', 1.6); }
     if (step.kind === 'shield' && this.ices[seat]) { const { post, home } = this.fighters[seat]!; this.fighters[seat]!.pose('guard'); this.ices[seat]!.raise(post, home.tall, step.to - step.from); }
     else if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
@@ -380,11 +380,12 @@ export class Cast implements Actors {
     this.hit(seat, 3, points, contact, false, 0, '反擊');
   }
   /** 夜月的暗傷：狂暴時多兩道血月斬；吸到血時血珠飛回來，到了才寫補幾血。seat 是牌的主人，援護斬也算她的。 */
-  private bleed(seat: number, { blow, change }: Extract<Step, { blow: unknown }>, { x, y, z, angle }: Contact) {
+  private bleed(seat: number, { blow, change }: Extract<Step, { blow: unknown }>, { x, y, z, angle }: Contact, aided: boolean) {
     const blood = this.bloods[seat], { element } = heroes[this.setup.seats[seat]!.hero];
     if (!blood || !blow.damage[element]) return;
-    if (this.session.shown.rows[seat]!.enraged) blood.slash(x, y, z, angle, 2, seat === this.me);
-    if (blow.healed || change.seats?.[seat]?.set?.progress !== undefined) blood.drink([x, y, z], blow.healed, () => this.words.heal(blow.healed, this.fighters[seat]!.head));
+    if (this.session.shown.rows[seat]!.enraged) blood.slash(x, y, z, angle, 2, seat === this.me || aided);
+    // 吸了一次就少一次機會。看累積量會漏：滿血時打出剛好整份的暗傷，累積量前後一樣。
+    if (blow.healed || change.seats?.[seat]?.set?.chances !== undefined) blood.drink([x, y, z], blow.healed, () => this.words.heal(blow.healed, this.fighters[seat]!.head));
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
   private together(points: number) {
