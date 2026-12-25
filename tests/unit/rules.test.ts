@@ -1,7 +1,10 @@
 // 規則書的示意要和實際規則一致：數字拿真正的結算和戰鬥核心對。
 import { describe, expect, it } from 'vitest';
 import { createBattle } from '../../src/game/core';
-import { aidCards, bossDemos, chainCards, collapse, concepts, deckFull, demoCrew, dragonRoar, eclipseBoost, frostBoard, gate, sandBoard, silkBoard, stoneRate, wardCells, type Demo, type Frame } from '../../src/game/screens/rules/data';
+import { aidCards, blows, bossDemos, chainCards, collapse, crabTally, deal, concepts, deckFull, demoCrew, dragonRoar, eclipseBoost, frostBoard, gate, sandBoard, silkBoard, stoneRate, wardCells, type Demo, type Frame } from '../../src/game/screens/rules/data';
+import { waveDamage } from '../../src/hunt/damage';
+import { chargeAfter } from '../../src/hunt/heroes';
+import { maxCharge } from '../../src/hunt/balance';
 import { formAt, settleEncounter, spellAt, canPair, type BossBattle } from '../../src/hunt/encounter';
 import { bossIds, bosses } from '../../src/hunt/roster';
 import { cascade } from '../../src/hunt/rules';
@@ -102,17 +105,67 @@ describe('圖解規則', () => {
     expect(frames[2]!.boss!.deck! - frames[0]!.boss!.deck!).toBe(frames[0]!.boss!.life - frames[2]!.boss!.life);
   });
 
+  /** 找一局第一席一開始就能打出 `chain` 連以上的戰鬥，傳回戰鬥和那一對。 */
+  function opening(boss: 'crab', chain: number, fits: (colors: number[], a: number, b: number) => boolean = () => true) {
+    for (let seed = 1; seed < 3000; seed++) {
+      const battle = createBattle({ boss, seed, seats: [{ hero: 'chidori', cpu: false }, { hero: 'homura', cpu: false }] });
+      const colors = battle.state().rows[0]!.hand.map(card => card.color);
+      for (let a = 0; a < colors.length; a++) for (let b = a + 1; b < colors.length; b++)
+        if (colors[a] === colors[b] && cascade(colors, a, b).length >= chain && fits(colors, a, b)) return { battle, colors, a, b };
+    }
+    throw Error('找不到合適的牌局');
+  }
+
+  it('牌陣張數照戰鬥核心：打掉的點數先加進去，4 連再震碎', () => {
+    const { battle, colors, a, b } = opening('crab', 4);
+    const before = battle.state().rival, life = battle.state().boss;
+    expect(battle.command({ kind: 'pair', seat: 0, indices: [a, b] }).accepted).toBe(true);
+    const end = crabTally(colors, a, b, before).at(-1)!;
+    expect(battle.state().rival).toBe(end.deck);
+    expect(life - battle.state().boss).toBe(end.damage);
+    // 有加也有震掉：不震的話牌陣更多。
+    const shown = crabTally([...colors], a, b, before);
+    expect(shown.reduce((n, step) => n + step.scattered, 0)).toBeGreaterThan(0);
+    expect(shown.at(-1)!.damage).toBe(blows(waveDamage(bosses.crab), deal(colors), a, b).reduce((x, y) => x + y));
+  });
+
+  it('迅雷斬：先扣整條充能，斬掉和連消的雷牌再充回去（和戰鬥核心一致）', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 2000 && checked < 5; seed++) {
+      // 雷光紋章開場就有 16 點，本波兩對雷牌就能充滿。
+      const battle = createBattle({ boss: 'crab', seed, seats: [{ hero: 'chidori', cpu: false, passive: 'thunder' }, { hero: 'homura', cpu: false }] });
+      for (let turn = 0; turn < 2; turn++) {
+        const colors = battle.state().rows[0]!.hand.map(card => card.color);
+        const at = colors.flatMap((color, i) => color === 2 ? [i] : []);
+        if (at.length > 1) battle.command({ kind: 'pair', seat: 0, indices: [at[0]!, at[1]!] });
+        battle.advance(60_000);
+      }
+      if (battle.refusal({ kind: 'active', seat: 0 })) continue;
+      const { charge, hand } = battle.state().rows[0]!, removed = hand.map(card => card.color);
+      expect(battle.command({ kind: 'active', seat: 0 }).accepted).toBe(true);
+      const after = battle.state().rows[0]!;
+      for (const card of after.hand) removed.splice(removed.indexOf(card.color), 1);
+      expect(after.charge).toBe(chargeAfter(charge - maxCharge, removed, 'chidori'));
+      expect(after.charge).toBeGreaterThan(0);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+    const frames = demoOf('skill').frames;
+    expect(frames.at(-1)!.charge).toBeGreaterThan(0);
+  });
+
   it('首領頁的話取自首領資料，示意照各自的機制', () => {
     for (const id of bossIds) expect(bossDemos[id]().boss).toBe(id);
     expect(bosses.crab.hint).toContain('4 連');
-    expect(bossDemos.crab().frames.at(-1)!.say).toContain('10 張');
+    expect(bossDemos.crab().frames.at(-1)!.say).toContain('震碎 10 張');
     expect([dragonRoar(0), dragonRoar(1), dragonRoar(2)]).toEqual([3, 3, 0]);
     expect(bossDemos.lava().frames.at(-1)!.hp!.lose).toBe(1);
     const frost = frostBoard(), locked = frost.rows[0]!.findIndex(card => card.mark?.locked);
     expect(canPair(frost, 0, locked, 3)).toBe(false);
     expect(bossDemos.frost().frames.at(-1)!.hands![0]!.cards.some(card => card.mark)).toBe(false);
     const forest = bossDemos.forest().frames;
-    expect(forest.at(-1)!.boss!.life - forest[0]!.boss!.life).toBe(2);
+    expect(forest.at(-1)!.boss!.life - forest[2]!.boss!.life).toBe(2);
+    expect(forest[2]!.boss!.life).toBeLessThan(forest[0]!.boss!.life);
     expect(bossDemos.thunder().frames.at(-1)!.say).toContain('追加合擊');
     const sand = bossDemos.sand().frames, moved = sand.at(-1)!.hands![0]!.cards.map(card => card.id), kept = sand.at(-2)!.hands![0]!.cards.map(card => card.id);
     expect([...moved].sort()).toEqual([...kept].sort());

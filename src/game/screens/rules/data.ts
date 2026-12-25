@@ -10,10 +10,11 @@ import { sandBattle } from '../../../hunt/bosses/sand/battle';
 import { stoneBattle } from '../../../hunt/bosses/stone/battle';
 import { thunderBattle } from '../../../hunt/bosses/thunder/battle';
 import { maxCharge } from '../../../hunt/balance';
-import { applyHit, type BossBattle, type Encounter, formHP, spellAt } from '../../../hunt/encounter';
-import { followUp, type Hero, outside, outsideDamage } from '../../../hunt/heroes';
+import { type AttackKind, applyHit, attackDamage, type BossBattle, type Encounter, formHP, spellAt } from '../../../hunt/encounter';
+import { elementHit, waveDamage, type WaveDamage } from '../../../hunt/damage';
+import { chargeAfter, followUp, type Hero, outside, outsideDamage, thunderTargets } from '../../../hunt/heroes';
 import { bosses, type BossId } from '../../../hunt/roster';
-import { cascade, resolveMove, validPair, type Weapon } from '../../../hunt/rules';
+import { cascade, partition, resolveMove, validPair, type Weapon } from '../../../hunt/rules';
 import { baseDefense } from '../../../hunt/wave';
 import { bindWeb, queueWebTargets } from '../../../hunt/web-links';
 
@@ -26,6 +27,8 @@ export interface Card { readonly id: number; readonly color: number; readonly ma
 export interface HandScene { readonly cards: readonly Card[]; readonly defense?: number; readonly picked?: readonly number[]; readonly owner?: string }
 export interface Scene {
   readonly hands?: readonly HandScene[];
+  /** 首領小圖站在牌下面挨打；`hurt` 是這一步打掉的血。 */
+  readonly foe?: { readonly hurt?: number };
   /** 首領資訊列。`next` 要顯示下一招，`deck` 要顯示牌陣鈕。 */
   readonly boss?: { readonly life: number; readonly form: number; readonly deck?: number; readonly next?: boolean };
   /** 血量。`lose` 是照現在的牌面收招會扣的。 */
@@ -79,17 +82,25 @@ export function collapse(cards: readonly Card[], first: number, second?: number)
   });
 }
 
+/** 一招每一連打掉的血：和戰鬥一樣照弱點抗性換算，零頭留到同一波的下一擊（`wave` 會記住）。 */
+export function blows(wave: WaveDamage, cards: readonly Card[], first: number, second?: number, { skill = false, previous = 0 } = {}) {
+  const at = (id: number) => cards.findIndex(card => card.id === id);
+  const colors = colorsOf(cards), steps = cascade(colors, at(first), second === undefined ? undefined : at(second));
+  return resolveMove(colors, steps, skill, previous).hits.map(hit => elementHit(wave, hit).points);
+}
+
 type Base = Omit<Scene, 'hands' | 'finger' | 'pop'> & { readonly hand: Omit<HandScene, 'cards' | 'picked'> };
 /** 手指點一張、再點一張，牌飛走、合攏、連下去。傳回每一步和剩下的牌。 */
 function tapPair(cards: readonly Card[], a: number, b: number, base: Base, says: { a: string; b: string },
-    { pop = (chain: number) => chain > 1 ? chain + ' 連！' : '打中！', live = () => ({}) }: { pop?: (chain: number) => string; live?: (cards: readonly Card[]) => Omit<Scene, 'hands'> } = {}) {
+    { pop = (chain: number) => chain > 1 ? chain + ' 連！' : '打中！', live = () => ({}), hurt }:
+    { pop?: (chain: number) => string; live?: (cards: readonly Card[]) => Omit<Scene, 'hands'>; hurt?: readonly number[] } = {}) {
   const { hand, ...rest } = base;
   const rows = (list: readonly Card[], picked: readonly number[] = []) => [{ ...hand, cards: list, picked }];
   const after = collapse(cards, a, b);
   const frames: Frame[] = [
     { ...rest, ms: 1100, say: says.a, hands: rows(cards), finger: { hand: 0, card: a } },
     { ...rest, ms: 1100, say: says.b, hands: rows(cards, [a]), finger: { hand: 0, card: b }, still: true },
-    ...after.map((left, i): Frame => ({ ...rest, ms: 800, say: pop(i + 1), hands: rows(left), pop: { text: pop(i + 1) } })),
+    ...after.map((left, i): Frame => ({ ...rest, ms: 800, say: pop(i + 1), hands: rows(left), pop: { text: pop(i + 1) }, ...hurt ? { foe: { hurt: hurt[i]! } } : {} })),
   ];
   return { frames: frames.map(frame => ({ ...frame, ...live(frame.hands![0]!.cards) })), left: after.at(-1)! };
 }
@@ -97,27 +108,27 @@ function tapPair(cards: readonly Card[], a: number, b: number, base: Base, says:
 // ── 十個概念 ──
 
 function pairDemo(): Demo {
-  const cards = deal([fire, ice, thunder, fire, dark, ice, thunder, dark]);
-  const one = tapPair(cards, 0, 3, { hand: {} }, { a: '點一張火牌', b: '再點另一張火牌' });
+  const cards = deal([ice, fire, thunder, ice, dark, fire, thunder, dark]), wave = waveDamage(bosses.crab), foe = {};
+  const one = tapPair(cards, 0, 3, { hand: {}, foe }, { a: '點一張冰牌', b: '再點另一張冰牌' }, { hurt: blows(wave, cards, 0, 3) });
   // 千鳥每波第二對：雷牌配任何牌。
   const bolt = one.left.find(card => card.color === thunder)!, other = one.left.find(card => card.color === dark)!;
   const at = (card: Card) => one.left.indexOf(card);
   if (!validPair(colorsOf(one.left), at(bolt), at(other), true)) throw Error('引雷示意配不起來');
-  const two = tapPair(one.left.map(card => card === bolt ? { ...card, by: 'surge' as const } : card), bolt.id, other.id,
-    { hand: {} }, { a: '千鳥的第二對：雷牌', b: '可以配任何顏色' });
+  const surge = one.left.map(card => card === bolt ? { ...card, by: 'surge' as const } : card);
+  const two = tapPair(surge, bolt.id, other.id, { hand: {}, foe }, { a: '千鳥的第二對：雷牌', b: '可以配任何顏色' }, { hurt: blows(wave, surge, bolt.id, other.id) });
   // 換了劍，第一對能配不同色。
   const blade: Weapon = 'crab';
   const next = deal([fire, ice, dark, thunder, fire, dark]).map((card, i) => i < 2 ? { ...card, by: 'sword' as const } : card);
   if (!validPair(colorsOf(next), 0, 1, false, blade)) throw Error('劍技示意配不起來');
-  const three = tapPair(next, 0, 1, { hand: {} }, { a: '有些劍，第一對能配異色', b: `例如${bosses.crab.blade}配相鄰兩張` });
+  const three = tapPair(next, 0, 1, { hand: {}, foe }, { a: '有些劍，第一對能配異色', b: `例如${bosses.crab.blade}配相鄰兩張` }, { hurt: blows(waveDamage(bosses.crab), next, 0, 1) });
   return { boss: 'crab', frames: [...one.frames, ...two.frames, ...three.frames] };
 }
 
 /** 連消示意：消掉中間一對雷牌，兩邊接上的牌自己再消。 */
-export const chainCards = deal([fire, ice, thunder, thunder, ice, fire, dark, ice]);
+export const chainCards = deal([ice, fire, thunder, thunder, fire, ice, dark, fire]);
 function chainDemo(): Demo {
-  const { frames } = tapPair(chainCards, 2, 3, { hand: {} }, { a: '點中間這對雷牌', b: '消掉它們' },
-    { pop: chain => chain === 1 ? '消掉一對' : chain + ' 連！自己接著消' });
+  const { frames } = tapPair(chainCards, 2, 3, { hand: {}, foe: {} }, { a: '點中間這對雷牌', b: '消掉它們' },
+    { pop: chain => chain === 1 ? '消掉一對' : chain + ' 連！自己接著消', hurt: blows(waveDamage(bosses.crab), chainCards, 2, 3) });
   return { boss: 'crab', frames: frames.map((frame, i) => i === frames.length - 1 ? { ...frame, ms: 2000, still: true } : frame) };
 }
 
@@ -130,47 +141,53 @@ export const stand = (cards: readonly Card[], defense: number = baseDefense) =>
 
 function guardDemo(): Demo {
   const cards = deal([fire, ice, thunder, fire, dark, ice, thunder, dark, fire, ice]);
-  const hand = { defense: baseDefense };
-  const one = tapPair(cards, 0, 3, { hand }, { a: '藍框裡有 6 格', b: '先配一對' }, { live: stand });
+  const hand = { defense: baseDefense }, foe = {};
+  const one = tapPair(cards, 0, 3, { hand, foe }, { a: '藍框裡有 6 格', b: '先配一對' }, { live: stand });
   const mid = stand(one.left);
-  const two = tapPair(one.left, 1, 5, { hand }, { a: `框外 ${mid.guard} 張，收招會扣 ${mid.hp.lose} 血`, b: '再配一對，消進框裡' }, { live: stand });
+  const two = tapPair(one.left, 1, 5, { hand, foe }, { a: `框外 ${mid.guard} 張，收招會扣 ${mid.hp.lose} 血`, b: '再配一對，消進框裡' }, { live: stand });
   const end = stand(two.left);
   return { boss: 'crab', frames: [
     ...one.frames.map(frame => ({ ...frame, still: false })),
     ...two.frames.map((frame, i) => i ? frame : { ...frame, ms: 2200, still: true }),
-    { ms: 2400, still: true, say: '全部進框，一滴血都不扣', hands: [{ ...hand, cards: two.left }], ...end, pop: { text: '守住了！', tone: 'good' } },
+    { ms: 2400, still: true, say: '全部進框，一滴血都不扣', foe, hands: [{ ...hand, cards: two.left }], ...end, pop: { text: '守住了！', tone: 'good' } },
   ] };
 }
 
 function followDemo(): Demo {
-  const cards = deal([fire, ice, thunder, fire, dark, ice, thunder, dark]);
+  const cards = deal([ice, fire, thunder, ice, dark, fire, thunder, dark]), wave = waveDamage(bosses.crab);
   const hand = { defense: baseDefense };
-  const one = tapPair(cards, 0, 3, { hand }, { a: '第一對就守得住', b: '配下去' }, { live: list => ({ guard: stand(list).guard }) });
+  const one = tapPair(cards, 0, 3, { hand, foe: {} }, { a: '第一對就守得住', b: '配下去' }, { live: list => ({ guard: stand(list).guard }), hurt: blows(wave, cards, 0, 3) });
   const removed = colorsOf(cards).filter((_, i) => i === 0 || i === 3);
-  const hit = followUp('chidori', removed, false).points;
+  const hit = elementHit(wave, followUp('chidori', removed, false)).points;
   const rest = { hands: [{ ...hand, cards: one.left }], guard: stand(one.left).guard };
   return { boss: 'crab', frames: [
     ...one.frames,
-    { ...rest, ms: 1500, say: '守住了，自動追擊', button: { kind: 'chase', lit: true }, finger: 'button', still: true },
-    { ...rest, ms: 1800, say: `剛消掉的 ${removed.length} 張再打一次`, button: { kind: 'chase' }, pop: { text: `追擊 ＋${hit}`, tone: 'good' }, still: true },
-    { ...rest, ms: 2400, say: '兩對都配掉就不能追擊', button: { kind: 'chase' } },
+    { ...rest, ms: 1500, say: '守住了，自動追擊', foe: {}, button: { kind: 'chase', lit: true }, finger: 'button', still: true },
+    { ...rest, ms: 1800, say: `剛消掉的 ${removed.length} 張再打一次`, foe: { hurt: hit }, button: { kind: 'chase' }, pop: { text: '追擊！', tone: 'good' }, still: true },
+    { ...rest, ms: 2400, say: '兩對都配掉就不能追擊', foe: {}, button: { kind: 'chase' } },
   ] };
 }
 
 /** 每個人的充能顏色就是自己的屬性。 */
 function skillDemo(): Demo {
-  const cards = deal([thunder, ice, thunder, fire, thunder, fire, dark, ice]);
+  const cards = deal([thunder, ice, thunder, fire, thunder, fire, dark, ice]), wave = waveDamage(bosses.crab);
   const meter = maxCharge - 2;
-  const one = tapPair(cards, 0, 2, { hand: {}, charge: meter }, { a: '千鳥消掉雷牌會充能', b: '消兩張雷牌' });
-  const full = Math.min(maxCharge, meter + 2);
-  // 迅雷斬：斬掉剩下那張雷牌，兩邊的火牌接上。
-  const bolt = one.left.find(card => card.color === thunder)!;
-  const after = collapse(one.left, bolt.id);
+  const one = tapPair(cards, 0, 2, { hand: {}, charge: meter, foe: {} }, { a: '千鳥消掉雷牌會充能', b: '消兩張雷牌' }, { hurt: blows(wave, cards, 0, 2) });
+  const full = chargeAfter(meter, [thunder, thunder], 'chidori');
+  // 迅雷斬：斬掉一張雷牌（能接連消的優先），兩邊的火牌接上。
+  const at = thunderTargets(colorsOf(one.left)).indices[0]!, bolt = one.left[at]!;
+  const after = collapse(one.left, bolt.id), hurt = blows(wave, one.left, bolt.id, undefined, { skill: true, previous: 1 });
+  // 戰鬥先扣掉整條充能，之後每一連消掉的雷牌照樣充回去。
+  let charge = full - maxCharge, seen: readonly Card[] = one.left;
   return { boss: 'crab', frames: [
     ...one.frames.map((frame, i) => i < 2 ? frame : { ...frame, charge: full }),
-    { ms: 1600, say: '充能滿了，按主動技', hands: [{ cards: one.left }], charge: full, button: { kind: 'skill', lit: true }, finger: 'button', still: true },
-    ...after.map((left, i): Frame => ({ ms: 900, say: i ? `${i + 1} 連！` : '迅雷斬：斬掉一張雷牌', hands: [{ cards: left }], charge: 0,
-      button: { kind: 'skill' }, pop: { text: i ? `${i + 1} 連！` : '迅雷斬！', tone: 'good' }, still: i === after.length - 1 })),
+    { ms: 1600, say: '充能滿了，按主動技', hands: [{ cards: one.left }], charge: full, foe: {}, button: { kind: 'skill', lit: true }, finger: 'button', still: true },
+    ...after.map((left, i): Frame => {
+      charge = chargeAfter(charge, colorsOf(seen.filter(card => !left.includes(card))), 'chidori');
+      seen = left;
+      return { ms: i === after.length - 1 ? 2400 : 900, say: i === after.length - 1 ? '斬掉的雷牌又充回能量' : i ? `${i + 1} 連！` : '迅雷斬：斬掉一張雷牌', hands: [{ cards: left }], charge,
+        foe: { hurt: hurt[i]! }, button: { kind: 'skill' }, pop: { text: i ? `${i + 1} 連！` : '迅雷斬！', tone: 'good' }, still: i === after.length - 1 };
+    }),
   ] };
 }
 
@@ -203,11 +220,11 @@ export const gate = (form: number, id: BossId = 'crab') => formHP(form, demoCrew
 function evolveDemo(): Demo {
   const ore = bosses.crab.ore, names = bosses.crab.forms;
   return { boss: 'crab', frames: [
-    { ms: 1600, say: '血條上的刻線是下一階', boss: { life: gate(1) + 40, form: 0 } },
-    { ms: 2200, say: `打過刻線，這波結束換成「${names[1]}」`, boss: { life: gate(1) - 20, form: 1 }, pop: { text: '換招！', tone: 'bad' } },
-    { ms: 2400, say: `拿到${ore} ×1，中途離開也保留`, boss: { life: gate(1) - 20, form: 1 }, pop: { text: `${ore} ×1`, tone: 'good' }, still: true },
-    { ms: 1600, say: '第三階，快沒血了', boss: { life: gate(2) - 40, form: 2 } },
-    { ms: 2800, say: '一口氣打倒：第四階跳過，少打一波', boss: { life: 0, form: 2 }, pop: { text: '打倒！', tone: 'good' }, still: true },
+    { ms: 1600, say: '血條上的刻線是下一階', foe: {}, boss: { life: gate(1) + 40, form: 0 } },
+    { ms: 2200, say: `打過刻線，這波結束換成「${names[1]}」`, foe: {}, boss: { life: gate(1) - 20, form: 1 }, pop: { text: '換招！', tone: 'bad' } },
+    { ms: 2400, say: `拿到${ore} ×1，中途離開也保留`, foe: {}, boss: { life: gate(1) - 20, form: 1 }, pop: { text: `${ore} ×1`, tone: 'good' }, still: true },
+    { ms: 1600, say: '第三階，血剩不多了', foe: {}, boss: { life: gate(3) + 20, form: 2 } },
+    { ms: 2800, say: '一口氣打倒：第四階跳過，少打一波', foe: {}, boss: { life: 0, form: 2 }, pop: { text: '打倒！', tone: 'good' }, still: true },
   ] };
 }
 
@@ -228,12 +245,13 @@ function deckDemo(): Demo {
 
 function retryDemo(): Demo {
   const start = 5, lost = 3;
+  const me = (hp: number, tone: 'good' | 'bad' = 'good') => [{ hero: 'chidori' as const, note: `${hp} 血`, tone }];
   return { boss: 'crab', frames: [
-    { ms: 1800, say: `這波開始時有 ${start} 血`, hp: { now: start }, button: { kind: 'retry' }, still: true },
-    { ms: 1600, say: `打壞了，扣 ${lost} 血`, hp: { now: start - lost }, button: { kind: 'retry' }, pop: { text: `−${lost}`, tone: 'bad' } },
-    { ms: 1500, say: '按「重試這波」', hp: { now: start - lost }, button: { kind: 'retry', lit: true }, finger: 'button' },
-    { ms: 2600, say: `回到 ${start} 血，不是全滿`, hp: { now: start }, button: { kind: 'retry' }, pop: { text: '回到這波開頭' }, still: true },
-    { ms: 2400, say: '倒下時可選「從頭再打」補滿', hp: { now: hearts }, pop: { text: '從頭再打', tone: 'good' }, still: true },
+    { ms: 1800, say: `這波開始時有 ${start} 血`, hp: { now: start }, faces: me(start), button: { kind: 'retry' }, still: true },
+    { ms: 1600, say: `打壞了，扣 ${lost} 血`, hp: { now: start - lost }, faces: me(start - lost, 'bad'), button: { kind: 'retry' }, pop: { text: `−${lost}`, tone: 'bad' } },
+    { ms: 1500, say: '按「重試這波」', hp: { now: start - lost }, faces: me(start - lost, 'bad'), button: { kind: 'retry', lit: true }, finger: 'button' },
+    { ms: 2600, say: `回到 ${start} 血，不是全滿`, hp: { now: start }, faces: me(start), button: { kind: 'retry' }, pop: { text: '回到這波開頭' }, still: true },
+    { ms: 2400, say: '倒下時可選「從頭再打」補滿', hp: { now: hearts }, faces: me(hearts), pop: { text: '從頭再打', tone: 'good' }, still: true },
   ] };
 }
 
@@ -261,38 +279,61 @@ const board = (battle: BossBattle, form: number, hands: readonly (readonly numbe
   return ctx;
 };
 const shown = (row: Encounter['rows'][number]): Card[] => row.map(({ id, color, mark }) => mark ? { id, color, mark: mark.icon } : { id, color });
-/** 在首領的牌面上消一對（或一張），走完整串連消和首領的反應。 */
-function hitOn(battle: BossBattle, ctx: Encounter, seat: number, a: number, b?: number) {
+/** 在首領的牌面上消一對（或一張），走完整串連消、傷害換算和首領的反應。 */
+function hitOn(battle: BossBattle, ctx: Encounter, seat: number, a: number, b: number | undefined, wave: WaveDamage) {
   const row = ctx.rows[seat]!, at = (id: number) => row.findIndex(card => card.id === id);
-  const ids = row.map(card => card.id);
-  const steps = cascade(row.map(card => card.color), at(a), b === undefined ? undefined : at(b));
+  const ids = row.map(card => card.id), colors = row.map(card => card.color), kind: AttackKind = b === undefined ? 'skill' : ctx.pairs[seat] ? 'second' : 'first';
+  const steps = cascade(colors, at(a), b === undefined ? undefined : at(b));
+  const damage = attackDamage(battle, ctx, seat, kind, wave);
   let heal = 0;
-  const lists = steps.map((step, i) => {
-    heal += applyHit(battle, ctx, { seat, kind: b === undefined ? 'skill' : 'first', depth: i + 1, ids: step.map(n => ids[n]!) }, 1).heal;
-    return shown(ctx.rows[seat]!);
+  const results = steps.map((step, i) => {
+    const points = elementHit(damage, { damage: partition(step.map(n => colors[n]!), i + 1) }).points;
+    const effect = applyHit(battle, ctx, { seat, kind, depth: i + 1, ids: step.map(n => ids[n]!) }, 1);
+    heal += effect.heal;
+    return { cards: shown(ctx.rows[seat]!), points, scatter: effect.scatter };
   });
-  return { lists, heal };
+  return { results, heal };
 }
-/** 首領示意裡的消一對。 */
-function tapBoss(battle: BossBattle, ctx: Encounter, a: number, b: number, base: Omit<Scene, 'hands' | 'finger' | 'pop'>, says: { a: string; b: string }, owner: Omit<HandScene, 'cards' | 'picked'> = {}) {
+/** 首領示意裡的消一對。沒有血條的頁面，傷害跳在下面的首領身上。 */
+function tapBoss(battle: BossBattle, ctx: Encounter, a: number, b: number, base: Omit<Scene, 'hands' | 'finger' | 'pop'>, says: { a: string; b: string }, wave: WaveDamage) {
   const cards = shown(ctx.rows[0]!);
-  const { lists, heal } = hitOn(battle, ctx, 0, a, b);
-  const rows = (list: readonly Card[], picked: readonly number[] = []) => [{ ...owner, cards: list, picked }];
+  const { results, heal } = hitOn(battle, ctx, 0, a, b, wave);
+  const foe = base.boss ? {} : { foe: {} };
+  const rows = (list: readonly Card[], picked: readonly number[] = []) => [{ cards: list, picked }];
   const frames: Frame[] = [
-    { ...base, ms: 1200, say: says.a, hands: rows(cards), finger: { hand: 0, card: a }, still: true },
-    { ...base, ms: 1000, say: says.b, hands: rows(cards, [a]), finger: { hand: 0, card: b } },
-    ...lists.map((list, i): Frame => ({ ...base, ms: 800, say: i ? `${i + 1} 連！` : '消掉了', hands: rows(list), pop: { text: i ? `${i + 1} 連！` : '打中！' } })),
+    { ...base, ...foe, ms: 1200, say: says.a, hands: rows(cards), finger: { hand: 0, card: a }, still: true },
+    { ...base, ...foe, ms: 1000, say: says.b, hands: rows(cards, [a]), finger: { hand: 0, card: b } },
+    ...results.map(({ cards: list, points }, i): Frame => ({ ...base, ...base.boss ? {} : { foe: { hurt: points } }, ms: 800, say: i ? `${i + 1} 連！` : '消掉了', hands: rows(list), pop: { text: i ? `${i + 1} 連！` : '打中！' } })),
   ];
-  return { frames, left: lists.at(-1)!, heal, chain: lists.length };
+  return { frames, left: results.at(-1)!.cards, heal, results, damage: results.reduce((sum, step) => sum + step.points, 0) };
 }
 
+/** 巨蟹示意的牌面。 */
+export const crabCards = [dark, fire, ice, thunder, thunder, ice, fire, dark, ice, fire];
+/** 照戰鬥的順序算牌陣：每一連先把打掉的點數加進去，再扣這一連震碎的張數。 */
+export function crabTally(colors: readonly number[], a: number, b: number, deck: number) {
+  const ctx = board(crabBattle, 0, [colors], rolls());
+  const { results } = hitOn(crabBattle, ctx, 0, a, b, waveDamage(bosses.crab));
+  let damage = 0;
+  return results.map(step => {
+    const added = deck + step.points, scattered = Math.min(step.scatter, added);
+    damage += step.points;
+    deck = added - scattered;
+    return { cards: step.cards, deck, scattered, damage };
+  });
+}
 function crabDemo(): Demo {
-  const ctx = board(crabBattle, 0, [[dark, fire, ice, thunder, thunder, ice, fire, dark, ice, fire]], rolls());
-  const life = gate(0, 'crab'), deck = 40;
-  const one = tapBoss(crabBattle, ctx, 3, 4, { boss: { life, form: 0, deck, next: true } }, { a: '一招打到 4 連', b: '消這對雷牌' });
-  const scatter = crabBattle.hit!(ctx, { seat: 0, kind: 'first', depth: one.chain, ids: [], cards: [], follow: false })?.scatter ?? 0;
-  return { boss: 'crab', frames: [...one.frames,
-    { ms: 3000, say: `震碎首領牌陣 ${scatter} 張`, hands: [{ cards: one.left }], boss: { life: life - 20, form: 0, deck: deck - scatter, next: true }, pop: { text: `震碎 ${scatter} 張！`, tone: 'good' }, still: true },
+  const cards = deal(crabCards), life = gate(0, 'crab'), deck = 40;
+  const steps = crabTally(crabCards, 3, 4, deck), end = steps.at(-1)!, scattered = steps.reduce((n, step) => n + step.scattered, 0);
+  const boss = { life, form: 0, deck, next: true }, rows = (list: readonly Card[], picked: readonly number[] = []) => [{ cards: list, picked }];
+  const after = { life: life - end.damage, form: 0, deck: end.deck, next: true };
+  return { boss: 'crab', frames: [
+    { ms: 1200, say: '一招打到 4 連', boss, hands: rows(cards), finger: { hand: 0, card: 3 }, still: true },
+    { ms: 1000, say: '消這對雷牌', boss, hands: rows(cards, [3]), finger: { hand: 0, card: 4 } },
+    ...steps.map((step, i): Frame => ({ ms: step.scattered ? 1800 : 900, say: step.scattered ? `震碎 ${step.scattered} 張，不然會更多` : '打出的傷害先進牌陣',
+      boss: { life: life - step.damage, form: 0, deck: step.deck, next: true }, hands: rows(step.cards),
+      pop: step.scattered ? { text: `震碎 ${step.scattered} 張！`, tone: 'good' } : { text: i ? `${i + 1} 連！` : '打中！' }, still: !!step.scattered })),
+    { ms: 2600, say: `震碎 ${scattered} 張，不然會更多`, boss: after, hands: rows(end.cards), finger: 'deck' },
   ] };
 }
 
@@ -318,31 +359,32 @@ function lavaDemo(): Demo {
   const bomb = board(lavaBattle, 1, [[fire, ice, thunder, fire, dark, ice, thunder, dark]], rolls(0, .99));
   const cards = shown(bomb.rows[0]!), bombs = cards.filter(card => card.mark).map(card => card.id);
   const mate = cards.find(card => card.id !== bombs[0] && card.color === cards[bombs[0]!]!.color)!;
-  const one = tapBoss(lavaBattle, bomb, bombs[0]!, mate.id, {}, { a: '牌上的💣是炸彈', b: '連炸彈一起消掉' });
+  const one = tapBoss(lavaBattle, bomb, bombs[0]!, mate.id, {}, { a: '牌上的💣是炸彈', b: '連炸彈一起消掉' }, waveDamage(bosses.lava));
   const loss = lavaBattle.finish!(bomb).losses![0]!;
   return { boss: 'lava', frames: [...one.frames,
-    { ms: 3000, say: `收招時還剩的炸彈，扣 ${loss} 血`, hands: [{ cards: one.left }], hp: { now: hearts, lose: loss }, pop: { text: `💣 −${loss}`, tone: 'bad' }, still: true },
+    { ms: 3000, say: `收招時還剩的炸彈，扣 ${loss} 血`, foe: {}, hands: [{ cards: one.left }], hp: { now: hearts, lose: loss }, pop: { text: `💣 −${loss}`, tone: 'bad' }, still: true },
   ] };
 }
 
 export function frostBoard() { return board(frostBattle, 0, [[fire, ice, ice, fire, dark, thunder, dark]], rolls(0)); }
 function frostDemo(): Demo {
   const ctx = frostBoard(), cards = shown(ctx.rows[0]!);
-  const one = tapBoss(frostBattle, ctx, 1, 2, {}, { a: '上鎖的牌點不動', b: '改消旁邊的冰牌' });
+  const one = tapBoss(frostBattle, ctx, 1, 2, {}, { a: '上鎖的牌點不動', b: '改消旁邊的冰牌' }, waveDamage(bosses.frost));
   return { boss: 'frost', frames: [
-    { ms: 1800, say: '冰封牌不能直接配', hands: [{ cards }], finger: { hand: 0, card: 0 }, pop: { text: '冰封中', tone: 'bad' }, still: true },
+    { ms: 1800, say: '冰封牌不能直接配', foe: {}, hands: [{ cards }], finger: { hand: 0, card: 0 }, pop: { text: '冰封中', tone: 'bad' }, still: true },
     ...one.frames.map(frame => ({ ...frame, still: false })),
-    { ms: 3000, say: '連消接上，冰就破了', hands: [{ cards: one.left }], pop: { text: '破冰！', tone: 'good' }, still: true },
+    { ms: 3000, say: '連消接上，冰就破了', foe: {}, hands: [{ cards: one.left }], pop: { text: '破冰！', tone: 'good' }, still: true },
   ] };
 }
 
 function forestDemo(): Demo {
   const ctx = board(forestBattle, 0, [[fire, ice, thunder, fire, dark, ice, dark]], rolls(0));
   const life = gate(1, 'forest') + 20;
-  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 0 } }, { a: '牌上的🌱是種子', b: '把種子消掉的話…' });
-  return { boss: 'forest', frames: [...one.frames,
-    { ms: 3000, say: `巨鹿回 ${one.heal} 血，別急著消它`, hands: [{ cards: one.left }], boss: { life: life + one.heal, form: 0 }, pop: { text: `回血 ＋${one.heal}`, tone: 'bad' }, still: true },
-    { ms: 2800, say: '留到收招，種子自己枯萎', hands: [{ cards: one.left }], boss: { life: life + one.heal, form: 0 }, still: true },
+  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 0 } }, { a: '牌上的🌱是種子', b: '把種子消掉的話…' }, waveDamage(bosses.forest));
+  const hit = { life: life - one.damage, form: 0 }, healed = { life: life - one.damage + one.heal, form: 0 };
+  return { boss: 'forest', frames: [...one.frames.map((frame, i) => i < 2 ? frame : { ...frame, boss: hit }),
+    { ms: 3000, say: `巨鹿回 ${one.heal} 血，別急著消它`, hands: [{ cards: one.left }], boss: healed, pop: { text: `回血 ＋${one.heal}`, tone: 'bad' }, still: true },
+    { ms: 2800, say: '留到收招，種子自己枯萎', hands: [{ cards: one.left }], boss: healed, still: true },
   ] };
 }
 
@@ -350,22 +392,23 @@ export function thunderBoard() { return board(thunderBattle, 0, [[fire, ice, thu
 export function thunderGoal(ctx: Encounter) { return thunderBattle.hint!(ctx).replace(/^.*?　/, ''); }
 function thunderDemo(): Demo {
   const ctx = thunderBoard(), goal = () => '目標　' + thunderGoal(ctx);
-  const one = tapBoss(thunderBattle, ctx, 0, 3, { tag: goal() }, { a: '天鵬指定幾種顏色', b: '先消指定的火牌' });
+  const wave = waveDamage(bosses.thunder);
+  const one = tapBoss(thunderBattle, ctx, 0, 3, { tag: goal() }, { a: '天鵬指定幾種顏色', b: '先消指定的火牌' }, wave);
   const half = goal();
-  const two = tapBoss(thunderBattle, ctx, 1, 5, { tag: half }, { a: '全隊一起湊', b: '再消指定的冰牌' });
+  const two = tapBoss(thunderBattle, ctx, 1, 5, { tag: half }, { a: '全隊一起湊', b: '再消指定的冰牌' }, wave);
   const strike = thunderBattle.finish!(ctx).teamHit ?? 0;
   return { boss: 'thunder', frames: [...one.frames, ...two.frames.map(frame => ({ ...frame, still: false })),
-    { ms: 3000, say: '湊齊了：天鵬墜落，收招追加合擊', hands: [{ cards: two.left }], tag: goal(), pop: { text: `合擊 ＋${strike}`, tone: 'good' as const }, still: true },
+    { ms: 3000, say: '湊齊了：天鵬墜落，收招追加合擊', hands: [{ cards: two.left }], tag: goal(), foe: { hurt: strike }, pop: { text: `合擊 ＋${strike}`, tone: 'good' as const }, still: true },
   ] };
 }
 
 export function sandBoard() { return board(sandBattle, 0, [[fire, ice, thunder, dark, fire, ice, dark, thunder]], rolls(.6, 0)); }
 function sandDemo(): Demo {
   const ctx = sandBoard();
-  const one = tapBoss(sandBattle, ctx, 0, 4, {}, { a: '箭頭牌踩在流沙上', b: '第一對消下去' });
+  const one = tapBoss(sandBattle, ctx, 0, 4, {}, { a: '箭頭牌踩在流沙上', b: '第一對消下去' }, waveDamage(bosses.sand));
   sandBattle.afterPair!(Object.assign(ctx, { pairs: [1] }), 0);
   return { boss: 'sand', frames: [...one.frames,
-    { ms: 3200, say: '消完後，流沙上的牌換位置', hands: [{ cards: shown(ctx.rows[0]!) }], pop: { text: '流沙移動！' }, still: true },
+    { ms: 3200, say: '消完後，流沙上的牌換位置', foe: {}, hands: [{ cards: shown(ctx.rows[0]!) }], pop: { text: '流沙移動！' }, still: true },
   ] };
 }
 
@@ -400,13 +443,15 @@ export function stoneRate(kind: 'first' | 'second', pairs: number) {
 }
 function stoneDemo(): Demo {
   const ctx = board(stoneBattle, 0, [[fire, ice, thunder, fire, dark, ice, thunder, dark]], rolls());
-  const one = tapBoss(stoneBattle, ctx, 0, 3, { tag: '岩甲完整' }, { a: '第一對打在岩甲上', b: '傷害比較小' });
-  const two = tapBoss(stoneBattle, ctx, 1, 5, { tag: '岩甲已破' }, { a: '破甲後，第二對更痛', b: '大招留到這裡' });
+  const wave = waveDamage(bosses.stone);
+  const one = tapBoss(stoneBattle, ctx, 0, 3, { tag: '岩甲完整' }, { a: '第一對打在岩甲上', b: '傷害比較小' }, wave);
+  ctx.pairs[0] = 1;
+  const two = tapBoss(stoneBattle, ctx, 1, 5, { tag: '岩甲已破' }, { a: '破甲後，第二對更痛', b: '大招留到這裡' }, wave);
   return { boss: 'stone', frames: [
     ...one.frames,
-    { ms: 1800, say: '第一對的傷害被岩甲擋掉一些', hands: [{ cards: one.left }], tag: '岩甲完整', pop: { text: '被擋住…', tone: 'bad' }, still: true },
+    { ms: 1800, say: '第一對的傷害被岩甲擋掉一些', foe: {}, hands: [{ cards: one.left }], tag: '岩甲完整', pop: { text: '被擋住…', tone: 'bad' }, still: true },
     ...two.frames.map(frame => ({ ...frame, still: false })),
-    { ms: 2600, say: '破甲後，下一擊傷害更高', hands: [{ cards: two.left }], tag: '岩甲已破', pop: { text: '重擊！', tone: 'good' }, still: true },
+    { ms: 2600, say: '破甲後，下一擊傷害更高', foe: {}, hands: [{ cards: two.left }], tag: '岩甲已破', pop: { text: '重擊！', tone: 'good' }, still: true },
   ] };
 }
 
@@ -418,7 +463,7 @@ export function eclipseBoost(wave: number) {
 function eclipseDemo(): Demo {
   const step = (wave: number): Frame => {
     const { name, colors } = eclipseBoost(wave), label = colors.map(color => colorName[color]).join('、');
-    return { ms: 2800, say: `第 ${wave} 波${name}：${label}牌打更痛`, tag: `${name}　${label}變強`,
+    return { ms: 2800, say: `第 ${wave} 波${name}：${label}牌打更痛`, foe: {}, tag: `${name}　${label}變強`,
       hands: [{ cards: deal([fire, ice, thunder, dark, fire, ice, thunder, dark]), picked: deal([fire, ice, thunder, dark, fire, ice, thunder, dark]).filter(card => colors.includes(card.color)).map(card => card.id) }],
       pop: { text: name + '！' }, still: true };
   };

@@ -3,18 +3,16 @@ import { huntAccess } from '../../../hunt/records';
 import { heroes, type Hero } from '../../../hunt/heroes';
 import { maxCharge } from '../../../hunt/balance';
 import { bosses, type BossId, elements } from '../../../hunt/roster';
-import { commissions } from '../../../hunt/commissions';
 import { requestedBattle } from '../../battle/request';
 import { kindIcon, kinds } from '../../battle/facts';
 import { skillText } from '../../battle/skills';
 import { roadOrder } from '../../campaign/road';
 import { openCampaign } from '../../campaign/store';
-import { assets, assetUrl } from '../../shell/catalog';
 import { settings } from '../../shell/settings';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
 import { bossDemos, concepts, type Demo } from './data';
-import { createStage, height, width } from './stage';
+import { createStage, height, portrait, width } from './stage';
 import './rules.css';
 
 interface Entry {
@@ -26,12 +24,6 @@ interface Entry {
   readonly known: boolean;
 }
 
-/** 首領小圖：有新版的圖就用，沒有就用舊版立繪。舊版是 SVG，每一份的內部編號要分開。 */
-function portrait(id: BossId, key: string): string {
-  const art = assets.get('scenes/harbor-foe-' + id);
-  return art ? `<img src="${assetUrl(art, 'full')}" alt="" draggable="false">`
-    : commissions.bossPortrait(id, 0).replaceAll(`${id}-0-`, `${key}-${id}-0-`);
-}
 /** 主動技那一頁接著介紹四個人各自的招式，話和戰鬥裡按鈕的說明同一份。 */
 const withHeroes = (demo: Demo): Demo => ({ ...demo, frames: [...demo.frames, ...(Object.keys(heroes) as Hero[]).map(hero => (
   { ms: 3000, still: true, say: `${heroes[hero].name}：${skillText[hero]}`, faces: [{ hero, note: heroes[hero].active, tone: 'good' as const }], charge: maxCharge }))] });
@@ -42,7 +34,7 @@ let last = '';
 
 export function openRules({ nav }: ScreenContext): ScreenView {
   const save = openCampaign().save;
-  // 戰鬥中打開：正在打的那一隻排在目錄最上面，直接翻到牠。
+  // 戰鬥中打開：正在打的那一隻排在首領第一個並做記號，直接翻到牠。
   const fighting = nav.path.includes('battle') ? requestedBattle().setup.boss : null;
   const pageOfBoss = (id: BossId): Entry => {
     const known = id === fighting || huntAccess(save[id]).codex !== 'unknown';
@@ -50,16 +42,15 @@ export function openRules({ nav }: ScreenContext): ScreenView {
   };
   const ideas: Entry[] = concepts.map(page => ({ key: page.id, name: page.name, title: page.name, art: icon(page.icon), known: true }));
   const groups: [string, Entry[]][] = [
-    ...fighting ? [['正在打', [pageOfBoss(fighting)]] as [string, Entry[]]] : [],
     ['基本', ideas],
-    ['首領', roadOrder.filter(id => id !== fighting).map(pageOfBoss)],
+    ['首領', [...fighting ? [fighting] : [], ...roadOrder.filter(id => id !== fighting)].map(pageOfBoss)],
   ];
   const entries = groups.flatMap(([, list]) => list);
 
   const el = html(`<div class="rules"><div class="rules-book">
     <header class="rules-top"><h2 class="plate">${icon('hint')}<b>圖解規則</b></h2><button class="plate plate-icon rules-close" aria-label="關閉" autofocus>${icon('close')}</button></header>
     <div class="rules-nav" role="tablist" aria-label="目錄" aria-orientation="vertical">${groups.map(([name, list]) => `<h3 aria-hidden="true">${name}</h3>${list.map(entry =>
-      `<button role="tab" id="rules-tab-${entry.key}" data-page="${entry.key}" aria-controls="rules-page" class="${entry.boss ? 'is-boss' : ''}${entry.known ? '' : ' unknown'}" aria-label="${entry.title}"><span class="rules-art" aria-hidden="true">${entry.art}</span><b>${entry.name}</b></button>`).join('')}`).join('')}</div>
+      `<button role="tab" id="rules-tab-${entry.key}" data-page="${entry.key}" aria-controls="rules-page" class="${entry.boss ? 'is-boss' : ''}${entry.known ? '' : ' unknown'}${entry.boss && entry.boss === fighting ? ' now' : ''}" aria-label="${entry.title}${entry.boss && entry.boss === fighting ? '（正在打）' : ''}"><span class="rules-art" aria-hidden="true">${entry.art}</span><b>${entry.name}</b></button>`).join('')}`).join('')}</div>
     <article class="rules-page" id="rules-page" role="tabpanel" aria-live="polite">
       <div class="rules-head"><h3></h3><p class="rules-facts"></p></div>
       <div class="rules-window"></div>
@@ -94,7 +85,8 @@ export function openRules({ nav }: ScreenContext): ScreenView {
     pane.classList.toggle('still', calm);
     pane.dataset.mode = calm ? 'still' : 'moving';
     if (calm) {
-      demo.frames.filter(frame => frame.still).forEach((frame, i) => {
+      // 版面檢查要一次看到每一步（`data-rules-all`）。
+      demo.frames.filter(frame => frame.still || document.documentElement.dataset.rulesAll).forEach((frame, i) => {
         const box = frameBox(), stage = createStage(demo);
         stage.show(frame);
         box.append(stage.el, html(`<b class="rules-no">${i + 1}</b>`));
@@ -145,7 +137,7 @@ export function openRules({ nav }: ScreenContext): ScreenView {
       facts.innerHTML = chip('弱點', data.weak) + chip('抗性', data.resist);
       text.textContent = data.hint;
       demo = bossDemos[boss]();
-      chips.innerHTML = data.moves.map((move, i) => `<li><em>${i + 1}</em>${move.short}</li>`).join('');
+      chips.innerHTML = '<li class="label">四階招式</li>' + data.moves.map((move, i) => `<li><em>${i + 1}</em>${move.short}</li>`).join('');
       chips.hidden = false;
     } else text.textContent = unknownText;
     // 螢幕閱讀器讀這一份：示意的每一步，首領頁再加四招的全名和說明。

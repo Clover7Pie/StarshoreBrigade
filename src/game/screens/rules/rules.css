@@ -50,16 +50,18 @@
 .rules-read { line-height: 20px; position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
 /* ── 小舞台：400×216 ── */
-.rules-stage { position: absolute; left: 0; top: 0; width: 400px; height: 216px; transform-origin: 0 0; color: var(--sail); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.rules-stage { position: absolute; left: 0; top: 0; width: 480px; height: 200px; transform-origin: 0 0; color: var(--sail); pointer-events: none; -webkit-user-select: none; user-select: none; }
 .rules-stage .hand { position: absolute; }
 .rules-stage .hc { transition: translate .25s var(--glide); }
 .rules-stage .seal { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; font-weight: 900; }
 .rules-owner { position: absolute; left: -2px; bottom: calc(100% + 3px); font-size: 14px; line-height: 16px; color: var(--brass-hi); white-space: nowrap; }
 .rules-owner:empty { display: none; }
+/* 兩排牌時名字寫在那一排左邊。 */
+.rules-stage.two .rules-owner { left: auto; right: calc(100% + 8px); bottom: 35%; }
 .rules-stage .foe > * { position: absolute; }
 .rules-stage .foe-bar { left: 4px; right: 4px; top: 8px; }
 .rules-stage .foe-next { right: 66px; top: 52px; }
-.rules-stage .foe-deck { right: 4px; top: 46px; }
+.rules-stage .foe-deck { right: 4px; top: 44px; }
 .rules-stage .foe.no-next :is(.foe-next, .foe-deck) { display: none; }
 .rules-tag { position: absolute; left: 50%; top: 4px; translate: -50% 0; padding: 1px 16px; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--ink); background: linear-gradient(var(--brass-hi), var(--brass)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .rules-faces { position: absolute; left: 8px; top: 2px; display: flex; gap: 10px; }
@@ -71,7 +73,7 @@
 .rules-face b { font-size: 14px; }
 .rules-face em { justify-self: start; font-style: normal; font-size: 14px; font-weight: 900; line-height: 18px; padding: 0 8px; background: var(--enamel); }
 .rules-face[data-tone=good] em { background: var(--safe-lo); } .rules-face[data-tone=bad] em { background: var(--hurt-lo); }
-.rules-stage .rules-status { position: absolute; left: 4px; top: 146px; width: 318px; height: 30px; display: flex; justify-content: center; gap: 14px; }
+.rules-stage .rules-status { position: absolute; left: 4px; top: 120px; width: 364px; height: 30px; display: flex; justify-content: center; gap: 14px; }
 .rules-stage .rules-status > * { position: relative; left: auto; top: auto; display: flex; align-items: center; }
 .rules-stage .rules-status .guard { min-width: 140px; }
 .rules-stage .rules-status .life { left: auto; gap: 6px; }
@@ -80,7 +82,7 @@
 .rules-charge i { position: relative; width: 120px; height: 14px; background: var(--ink); border: 2px solid var(--brass); }
 .rules-charge i::after { content: ""; position: absolute; inset: 0; background: #ffce1f; scale: var(--full) 1; transform-origin: 0 50%; }
 .rules-charge b { font-size: 14px; }
-.rules-stage .rules-act { left: auto; top: auto; right: 4px; bottom: 10px; }
+.rules-stage .rules-act { left: auto; top: auto; right: 4px; bottom: 6px; }
 .rules-act .medal { --size: 66px; }
 .rules-act .medal > .ic { font-size: 28px; }
 .rules-act .medal .pic { position: relative; font-size: 24px; margin-top: -8px; }
@@ -94,3 +96,23 @@
 .rules-finger { position: absolute; z-index: 30; left: 0; top: 0; transition: translate .35s var(--glide); filter: drop-shadow(0 3px 3px #0006); }
 .rules-finger svg { display: block; animation: rules-tap .55s var(--glide) infinite alternate; transform-origin: 38% 4%; }
 @keyframes rules-tap { to { scale: .9; } }
+
+.rules-nav button.now { position: relative; border-color: var(--hurt-lo); box-shadow: inset 0 0 0 2px var(--hurt-lo); }
+.rules-nav button.now::after { content: ""; position: absolute; right: -2px; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--hurt-lo); border: 2px solid var(--sail); }
+.rules-chips li.label { flex: none; background: none; border: 0; color: var(--enamel); }
+
+/* 挨打的首領：牌飛過去、身子一震、跳出扣掉的血。 */
+.rules-foe { position: absolute; display: grid; place-items: center; }
+.rules-foe[hidden] { display: none; }
+.rules-foe > img, .rules-foe > svg { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 4px 4px #0008); }
+.rules-hurt { position: relative; z-index: 2; font-size: 34px; line-height: 36px; font-style: italic; --stroke: var(--hurt-lo); -webkit-text-stroke-width: 7px; }
+.rules-hurt:empty { display: none; }
+.rules-foe.hit { animation: rules-shake .36s .22s; }
+.rules-foe.hit .rules-hurt { animation: rules-pop .3s .28s var(--snap) backwards; }
+@keyframes rules-shake { 20% { transform: translateX(7px); } 45% { transform: translateX(-6px); } 70% { transform: translateX(3px); } }
+.rules-fly { position: absolute; z-index: 10; }
+
+/* 這一步沒有牌：頭像和血量放大擺中間。 */
+.rules-stage.solo .rules-faces { left: 50%; top: 40px; translate: -50% 0; scale: 1.4; }
+.rules-stage.solo.has-bar .rules-faces { top: 108px; }
+.rules-stage.solo .rules-status { scale: 1.8; transform-origin: 50% 50%; }
