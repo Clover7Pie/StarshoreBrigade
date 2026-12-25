@@ -20,10 +20,10 @@
 .rm-inside .rm-title { flex: 1; font-size: 16px; padding: 0 16px; }
 
 /* ── 名牌：ID 和 12 種顏色 ── */
-.rm-badge { display: grid; gap: 6px; }
+.rm-badge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .rm-badge label { display: flex; align-items: center; gap: 8px; }
 .rm-badge label span { flex: none; font-size: 14px; font-weight: 900; }
-.rm-badge label input { flex: 1; }
+.rm-badge label input { flex: 1; width: 100%; }
 #colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
 .swatch { position: relative; height: 44px; min-width: 0; display: grid; place-items: center; }
 .swatch i { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); transition: scale var(--fast) var(--snap); }
@@ -64,11 +64,12 @@
 .rm-info { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 #count { font-size: 15px; font-weight: 900; white-space: nowrap; color: var(--enamel-lo); }
 #passwordBox { display: flex; align-items: center; }
-#password { height: 44px; min-width: 62px; font-size: 16px; font-weight: 900; letter-spacing: .06em; text-decoration: underline dotted 2px; text-underline-offset: 4px; -webkit-user-select: text; user-select: text; }
+#password { white-space: nowrap; height: 44px; min-width: 62px; font-size: 16px; font-weight: 900; letter-spacing: .06em; text-decoration: underline dotted 2px; text-underline-offset: 4px; -webkit-user-select: text; user-select: text; }
 #eye { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; color: var(--enamel); --cut: var(--sail); }
 #copied { flex: none; font-size: 12px; line-height: 16px; color: var(--safe-lo); } #copied:empty { display: none; }
 .rm-chat { flex: 1; min-height: 0; display: flex; }
 .rm-chat .crew-chat { flex: 1; min-width: 0; display: flex; }
+.rm-chat #chatBar { display: none; }
 .rm-chat #chatPanel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .rm-chat #chatLog { padding: 2px 6px; background: #fffdf4; border: 2px solid #d8c391; box-sizing: border-box; font-size: 13px; line-height: 18px; }
 .rm-chat #chatForm .plate { width: 54px; font-size: 14px; }
@@ -83,7 +84,7 @@
 .rm-odds { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
 #target em { padding: 0 9px; font-size: 14px; line-height: 26px; font-style: normal; font-weight: 900; white-space: nowrap; color: #fff; background: linear-gradient(var(--enamel), var(--enamel-lo)); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 #target:disabled:not(.still) { filter: grayscale(.5); }
-#swap { padding: 4px 16px; font-size: 13px; line-height: 17px; text-align: center; font-weight: 900; } #swap::before { background: linear-gradient(#ffeeb0, #ffd873); }
+#swap { text-wrap: balance; padding: 4px 14px; font-size: 13px; line-height: 17px; text-align: center; font-weight: 900; } #swap::before { background: linear-gradient(#ffeeb0, #ffd873); }
 #saveState { font-size: 12px; line-height: 16px; -webkit-text-stroke-width: 3px; } #saveState.error { color: #ffb3ba; }
 
 /* ── 站在甲板上的人：腳下是名字、裝備和準備 ── */
@@ -97,7 +98,7 @@
 .rm-tag .twin { margin: 0 0 0 3px; background: var(--sail); color: var(--ink); }
 .rm-host { position: absolute; left: 50%; top: -20px; translate: -50% 0; padding: 0 8px; font-size: 12px; line-height: 17px; font-weight: 900; color: var(--ink); background: linear-gradient(#ffe98d, #f7a823); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); white-space: nowrap; }
 .rm-tag .gear { position: relative; display: flex; height: 25px; align-items: center; } .rm-tag .gear img { width: 25px; height: 25px; filter: drop-shadow(0 0 1px #000); } .rm-tag .gear .fm-core { width: 21px; height: 21px; }
-.rm-tag .state { font-size: 13px; line-height: 16px; font-weight: 900; color: #c4cdf5; } .rm-tag .state.on { color: #fff2b8; }
+.rm-tag .state { white-space: nowrap; font-size: 13px; line-height: 16px; font-weight: 900; color: #c4cdf5; } .rm-tag .state.on { color: #fff2b8; }
 .rm-blank { position: absolute; top: 14px; translate: -50% 0; text-align: center; font-size: 13px; opacity: .85; -webkit-text-stroke-width: 3px; }
 
 /* ── 右邊：配裝 ── */
@@ -136,7 +137,10 @@
 
 /* 比 844 窄的手機 */
 @media (max-width: 800px) {
-  .rm { --panel: 246px; --side: 166px; --me: 250px; }
+  .rm { --panel: 232px; --side: 152px; --me: 250px; }
+  .rm-tag { border-width: 4px 1px 1px; padding: 2px 0 3px; } .rm-tag .state { font-size: 12px; }
+  .rm #kit .fm-tabs button { font-size: 13px; } #swap { padding-inline: 9px; font-size: 12px; line-height: 16px; }
+  #password { min-width: 0; font-size: 14px; letter-spacing: 0; } #eye { width: 44px; font-size: 21px; margin-left: -4px; }
   .rm-side { padding-inline: 11px 8px; } .rm #kit.fm-panel { padding-inline: 11px 9px; }
   .rm-odds { display: none; } #target { gap: 4px; padding-inline: 4px 9px; } .rm-foe b { font-size: 15px; } #target em { padding: 0 6px; }
   .rm-who { font-size: 12px; line-height: 14px; } .rm-chat #chatForm .plate { width: 46px; min-width: 44px; } .rm-chat #chatText { padding: 0 6px; font-size: 16px; }

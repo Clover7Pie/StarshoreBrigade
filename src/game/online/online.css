@@ -20,6 +20,31 @@
 .crewmates .away .pic, .crewmates .down .pic { filter: grayscale(1) brightness(.6); }
 .crewmates .away .doing, .crewmates .down .doing { color: #ff9da7; }
 .crewmates .ai { position: absolute; left: 25px; bottom: 2px; padding: 0 3px; font-style: normal; font-size: 12px; line-height: 14px; font-weight: 900; color: var(--ink); background: #ffce1f; }
+/* 四個人時站得最左邊的隊友就在牌子旁邊，牌子收窄，不遮到他。 */
+.crewmates:has(.mate-card ~ .mate-card ~ .mate-card) {
+  .mate-card { width: 134px; }
+  .dot { left: 9px; width: 12px; height: 12px; }
+  .mate-card .who { left: 23px; right: 3px; }
+  .mate-card .who.long { letter-spacing: -.5px; }
+  .mate-card .vital { left: 42px; }
+  .doing { left: 74px; }
+  .mate-card .guarded { right: -14px; }
+}
+/* 更窄的手機：長名字折成兩行，選牌中不另外寫字。 */
+@media (max-width: 720px) {
+  .crewmates:has(.mate-card ~ .mate-card ~ .mate-card) {
+    .mate-card { width: 98px; --mid: calc(27px + (var(--mh, 57px) - 27px) / 2); }
+    .mate-card .pic::after { height: 27px; }
+    .mate-card .face-art { top: 25px; height: calc(var(--mh, 57px) - 28px); width: 34px; }
+    .charge { top: 16px; }
+    .dot { top: 8px; }
+    .mate-card .who { height: 27px; display: grid; align-content: center; line-height: 13px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    .mate-card .who.long { font-size: 12px; }
+    .mate-card .vital { left: 36px; top: calc(var(--mid) - 11px); }
+    .doing { display: none; left: 62px; letter-spacing: -.5px; }
+    .mate-card:is(.busy, .down, .away) .doing { display: block; }
+  }
+}
 /* 隊友牌比單人寬，右邊的東西讓開。 */
 .battle.online:not(.alone) .foe-bar { left: calc(var(--sl) + 164px); }
 .battle.online:not(.alone) .banner { left: calc(var(--sl) + 168px); }
@@ -69,7 +94,7 @@ html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 .crew-hud #chatPanel::after { inset: 2px 3px; background: linear-gradient(var(--sail), var(--sail-lo)); }
 .crew-chat #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
 .crew-chat #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
-.crew-chat #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ink); }
+.crew-chat #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 50%; background: var(--c); }
 .crew-chat #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
 .crew-chat #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
 .crew-chat #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }

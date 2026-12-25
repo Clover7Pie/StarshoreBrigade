@@ -163,8 +163,8 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
     }
     button.disabled = !club.hosting || !club.idle;
     const note = part('#swap');
-    note.hidden = !who;
-    if (who) note.textContent = `${who.name}${who.suffix}還沒解鎖${bosses[swap!.from as BossId].short}，先換成大家都能打的${bosses[swap!.to as BossId].short}。${room.members.length > 1 ? '請大家再準備一次。' : ''}`;
+    note.hidden = !who || !club.idle;
+    if (who) note.textContent = `${who.name}${who.suffix}還沒解鎖${bosses[swap!.from as BossId].short}，換成大家都能打的${bosses[swap!.to as BossId].short}了。${room.members.length > 1 ? '請再準備一次。' : ''}`;
   }
   const cell = (key: string, inner: string, on: boolean, name: string) => `<button class="fm-cell" data-pick="${key}" aria-pressed="${on}" aria-label="${name}">${inner}</button>`;
   const told = (name: string, extra: string, line: string) => `<div class="fm-told"><p><b>${name}${extra ? `<em>${extra}</em>` : ''}</b><span>${line}</span></p></div>`;
@@ -238,7 +238,7 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
     const { current } = club, seats = current ? current.room.capacity : 1, step = area.offsetWidth / seats, at = (seat: number) => (area.offsetLeft + (seat + .5) * step) / wide;
     const tags = current ? list : part('.rm-me'), foot = tags.offsetTop - 6;
     const stands: Stand[] = current ? current.room.members.map((member, seat) => ({ key: member.id, at: at(seat), loadout: member.loadout, ready: member.ready })) : [{ key: 0, at: at(0), loadout: club.pick, ready: false }];
-    standing.place(stands, Array.from({ length: seats - stands.length }, (_, i) => at(stands.length + i)), { foot: foot / high, step: step / high, room: (foot - 96) / high });
+    standing.place(stands, Array.from({ length: seats - stands.length }, (_, i) => at(stands.length + i)), { foot: foot / high, step: step / high, room: (foot - (current ? 96 : 60)) / high });
     [...list.children].forEach((item, seat) => { (item as HTMLElement).style.cssText += `;left:${(at(seat) * wide - list.offsetLeft).toFixed(1)}px;width:${(step - 4).toFixed(1)}px`; });
     [...blanks.children].forEach((item, i) => { (item as HTMLElement).style.cssText = `left:${(at(stands.length + i) * wide - blanks.offsetLeft).toFixed(1)}px;width:${(step - 4).toFixed(1)}px`; });
   }
