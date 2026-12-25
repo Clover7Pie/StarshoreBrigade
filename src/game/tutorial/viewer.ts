@@ -60,7 +60,7 @@ function asks(battle: Battle, setup: BattleSetup, seat: number, moves: readonly 
 /** 打到看得到這一則為止要配的對子，需要時先把戰況擺好。 */
 function script(beat: Beat): { moves: Pair[]; tap?: boolean; open?: boolean; next?: boolean } {
   const setup = tutorialSetup(), start = (change: Parameters<typeof rehearse>[2]) => { rehearse(setup, createBattle({ ...setup, freeControl: true }), change); return resumeBattle(requestedBattle().resume).battle!; };
-  requestBattle({ setup });
+  requestBattle({ setup, practice: true });
   const best = (battle: Battle) => { const [top] = pairsOf(battle).map(({ pair }) => ({ pair, plan: battle.previewPair(0, ...pair)! })).sort((a, b) => b.plan.chain * 100 - b.plan.outside - a.plan.chain * 100 + a.plan.outside); return top!.pair; };
   const fresh = () => createBattle({ ...setup, freeControl: true }), stuck = (battle: Battle, want: (outside: number) => boolean) => plan(battle, want) ?? [];
   switch (beat) {
@@ -80,7 +80,7 @@ function script(beat: Beat): { moves: Pair[]; tap?: boolean; open?: boolean; nex
 /** 用真正的戰鬥畫面當底，接上教學。`lesson=all` 是完整的教學戰，其他只教那一則，前面自動打過去。 */
 export async function openViewer(context: ScreenContext): Promise<ScreenView> {
   const asked = new URLSearchParams(location.search).get('lesson') ?? '', beat = Object.hasOwn(lines, asked) ? asked as Beat : null;
-  let todo = beat ? script(beat) : (requestBattle({ setup: tutorialSetup() }), null);
+  let todo = beat ? script(beat) : (requestBattle({ setup: tutorialSetup(), practice: true }), null);
   const { setup } = requestedBattle(), view = await openBattle(context);
   view.el.classList.add('lesson-view');
   let coach: Coach | null = null, unhook = () => {};

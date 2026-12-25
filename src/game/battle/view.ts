@@ -16,6 +16,11 @@ import { Mates } from './mates';
 import { PairBook } from './pairs';
 import { Rail } from './rail';
 import { rehearse } from './rehearsal';
+import { openCampaign } from '../campaign/store';
+import type { Summary } from '../screens/results/data';
+import { practiceCampaign } from '../screens/results/flow';
+import { trackHunt } from '../screens/results/track';
+import { showResults } from '../screens/results/view';
 import { requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue } from './session';
@@ -34,9 +39,13 @@ const askTime = 8000;
 const quietTime = 450;
 /** 大招特寫結束後多久才收操作（毫秒）。這段時間又點了，就從最後一下重新等，和按鈕的連點防護一樣久。 */
 const deafTime = 300, tapTime = 600, startTime = 200;
+/** 分出勝負後，讓人看清楚多久才蓋上結算（毫秒）。勝利從大字演完起算，倒下從扣血起算；後面是點一下催它時最少多久。 */
+const savor = { won: [700, 150], lost: [1700, 500] } as const;
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const { setup, resume } = requestedBattle(), { boss } = setup, crew = setup.seats.length;
+  const { setup, resume, practice } = requestedBattle(), { boss } = setup, crew = setup.seats.length, { textures } = device;
+  // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
+  const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures });
   // 1P 也能交給電腦，才接手得了任何一席。
   const battle = (resume && resumeBattle(resume).battle) || createBattle({ ...setup, freeControl: true });
   // 同一時間只操作一席：續打時以存下的操作者為準，多出來的手動席位交給電腦。
@@ -159,7 +168,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const aidFirst = () => { if (rescue.seat === null) return false; notice('先斬一張，或按返回'); return true; };
   const mates = new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
-  const actions = new Actions(battle, setup, { send: command => { if (send(command)) render(); }, leave: () => nav.back(), aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
+  const actions = new Actions(battle, setup, { send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, actions.el);
   toast.after(explain.el);
@@ -171,6 +180,16 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   // 援護：剩多久要決定、這次已經問過、離開選牌後的空檔、已經提醒過求援的席位。
   let askLeft = askTime, asked = false, quiet = 0, coming = 0, before = '', aided = -1, aimed: number | null = null, called = new Set<number>(), introduced = false, keyboard = false, deaf = 0;
   const later: ReturnType<typeof cueSounds> = [];
+  /** 這一波分出勝負了，等演完要蓋上的結算；過了多久、有沒有點一下催它。 */
+  let summary: Summary | null = null, sheet: ReturnType<typeof showResults> | null = null, seen = 0, rushed = false;
+  /** 每格看一次能不能蓋上結算。 */
+  const conclude = (gap: number) => {
+    if (!summary || sheet || actors.bare || actors.starring || summary.won && !actors.won) return;
+    const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
+    if ((seen += gap) < (rushed ? hurried : calmly)) return;
+    explain.hide(); toast.hidden = true; actors.yield();
+    sheet = showResults(el, summary, { nav, setup, campaign, textures, retry: () => { send({ kind: 'retry' }); } });
+  };
 
   const measure = () => {
     if (!el.isConnected || !el.clientWidth) return;
@@ -196,6 +215,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
     say(`第 ${cue.entry.report.wave} 波結束，${text}。首領剩 ${shown.boss} 血`);
     if (!shown.boss) session.hold('won');
+    summary = ledger.end(cue.entry.report, session.battle.state(), seat); seen = 0; rushed = false;
   };
 
   session.on(cue => {
@@ -209,6 +229,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     actors.cue(cue);
     if (cue.kind === 'wave') {
       const { state } = cue.entry;
+      summary = null; sheet?.dispose(); sheet = null;
       form = state.attack.form; ended = false; wantHint = false; cast = actors.opening ? Infinity : device.calm ? 200 : castTime;
       say(`第 ${state.wave} 波，${bosses[boss].name}${state.attack.title}，你有 ${state.rows[seat]!.hand.length} 張牌`);
     } else if (cue.kind === 'end') results(cue);
@@ -350,6 +371,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const now = [actors.bare, actors.changing, actors.won].join();
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
     if (coming > 0) coming -= gap;
+    conclude(gap);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);
     el.classList.toggle('starring', actors.starring); el.classList.toggle('deaf', deaf > 0);
     timing.push(performance.now() - begun);
@@ -358,7 +380,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   // Esc 先收掉眼前的東西，不直接離開戰鬥。方向鍵選牌，Enter 或空白鍵確認。
   const keydown = (event: KeyboardEvent) => {
-    if (el.closest('[inert]')) return;
+    // 結算蓋上之後，按鍵都交給結算和外殼。
+    if (sheet || el.closest('[inert]')) return;
     keyboard = true;
     // 按著不放會連續送出，確認鍵只認第一下。
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault();
@@ -379,7 +402,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (rescue.seat !== null ? rescue.key(event) : hand.key(event)) event.preventDefault();
   };
   /** 跳過正在演的。登場跳過就直接可以打，不等發牌，只擋住同一下手指按到剛回來的按鈕。 */
-  const hurry = () => { const { opening } = actors; actors.hurry(); if (opening) deaf = startTime; skipCast(); };
+  const hurry = () => { const { opening, bare } = actors; if (summary && !bare) rushed = true; actors.hurry(); if (opening) deaf = startTime; skipCast(); };
   const press = () => { idle = 0; keyboard = false; if (deaf > 0) deaf = tapTime; hurry(); };
   const background = () => { if (document.hidden) hand.abort(); };
 
@@ -401,6 +424,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     dispose() {
       cancelAnimationFrame(request); unhook();
       actors.dispose();
+      sheet?.dispose();
       clearTimeout(toastTimer);
       explain.hide();
       sizes.disconnect();

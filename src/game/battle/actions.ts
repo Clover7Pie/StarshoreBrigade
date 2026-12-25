@@ -19,7 +19,6 @@ export interface AidView {
 }
 export interface ActionsHost {
   send(command: Command): void;
-  leave(): void;
   /** 援護斬鈕：開啟選牌，選牌時按下是返回。 */
   aid(): void;
   cut(): void;
@@ -196,12 +195,8 @@ export class Actions {
   /** 播完、可以操作才出現，出招途中點不到。 */
   private choose(state: BattleState, seat: number, now: Standing, ended: boolean, aid: AidView): Pick | null {
     const { host } = this, { send } = host;
-    if (ended) {
-      if (!state.boss) return { tone: 'go', icon: '', name: '回港口', label: '打贏了，回港口', run: () => host.leave() };
-      const onward = !this.battle.refusal({ kind: 'next' });
-      return onward ? { tone: 'go', icon: '', name: '下一波', label: '下一波', run: () => send({ kind: 'next' }) }
-        : { tone: 'go', icon: '', name: '再試一次', label: '有人倒下了，這一波再試一次', run: () => send({ kind: 'retry' }) };
-    }
+    // 打贏或有人倒下時沒有下一波，接下來的選擇都在結算畫面。
+    if (ended) return this.battle.refusal({ kind: 'next' }) ? null : { tone: 'go', icon: '', name: '下一波', label: '下一波', run: () => send({ kind: 'next' }) };
     if (aid.open) return aid.picked ? { tone: 'aid', icon: 'rescue', name: '斬！', label: '斬這一張', look: 'cut-now', run: () => host.cut() } : null;
     const { finish, settle, follow } = this.options!;
     if (finish && settle) return aid.keep

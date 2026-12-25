@@ -6,9 +6,7 @@ import type { Trip } from '../../campaign/save';
 import type { BattleSetup, BattleState, HuntReport } from '../../core';
 import { settleHunt, type Summary } from './data';
 import { preload } from './art';
-import { markReplay } from './flow';
-
-type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'>;
+import { type Campaign, markReplay } from './flow';
 
 /**
  * 一場討伐一本。「重試這波」沿用同一本；「再打一次」是新的一場，重新開一本。

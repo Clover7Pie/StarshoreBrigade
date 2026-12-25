@@ -101,7 +101,7 @@ export async function spot(page: Page, id: number) {
 /** 等到能選牌、能收招或這一波結束。 */
 export const turn = (page: Page) => page.waitForFunction(() => {
   const state = (document.querySelector('.battle') as HTMLElement | null)?.dataset.state;
-  if (state === 'end') return document.querySelector('.next-go') ? 'end' : false;
+  if (state === 'end') return document.querySelector('.next-go, .results[data-armed]') ? 'end' : false;
   if (document.querySelector('.end-turn')) return 'finish';
   return state === 'pick' ? 'pick' : false;
 }, null, { timeout: 90_000 }).then(handle => handle.jsonValue() as Promise<'end' | 'finish' | 'pick'>);

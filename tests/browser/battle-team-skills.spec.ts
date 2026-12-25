@@ -268,10 +268,10 @@ test('收招會倒下：警告比一般扣血重，不只差在顏色', async ({
   await page.locator('.end-turn').click();
   await clock(page, true);
   await page.evaluate(() => { (window as unknown as TeamWindow).battle.session.speed = 4; });
-  const keep = page.locator('.keep-aid'), next = page.locator('.next-go');
+  const keep = page.locator('.keep-aid'), next = page.locator('.next-go, .results');
   await expect(keep.or(next)).toBeVisible({ timeout: 30_000 });
   if (await keep.count()) await keep.dispatchEvent('click');
-  await expect(page.getByRole('button', { name: '有人倒下了，這一波再試一次' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.results.lose').getByRole('button', { name: '重試這波' })).toBeVisible({ timeout: 30_000 });
   expect((await state(page)).rows[0]!.health).toBe(0);
 });
 

@@ -7,19 +7,12 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleState, HuntReport } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { settleHunt } from './data';
-import { type Campaign, markReplay, playEvents } from './flow';
+import { type Campaign, markReplay, playEvents, practiceCampaign } from './flow';
 import { showResults } from './view';
 
 interface Exposed {
   session: BattleSession;
   actors: { fighters: { cheer(): void; hurt(dead: boolean): void }[]; foe: { play(id: 'defeat'): void }; el: HTMLElement };
-}
-
-function campaignFor(query: URLSearchParams): Campaign {
-  if (query.has('save')) return openCampaign();
-  const disk = new Map<string, string>();
-  const memory = openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
-  return Object.assign(memory, { detached: true });
 }
 
 /** 依要看的情況預先改存檔。 */
@@ -55,7 +48,7 @@ function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
 
 export function watchDebugEntry(query: URLSearchParams) {
   const kind = query.get('results')!, page = document.documentElement;
-  const campaign = campaignFor(query);
+  const campaign: Campaign = query.has('save') ? openCampaign() : practiceCampaign();
   prepare(campaign, kind);
   let opened = false;
   const watch = new MutationObserver(() => {
@@ -65,7 +58,8 @@ export function watchDebugEntry(query: URLSearchParams) {
     if (screen === 'title' && !opened) {
       opened = true;
       if (kind === 'join' || kind === 'unlock') { app.nav.open('port'); return; }
-      requestBattle({ setup: defaultSetup });
+      // 底下那場只是佈景，不另外記帳。
+      requestBattle({ setup: defaultSetup, practice: true });
       app.nav.open('battle');
     } else if (screen === 'port') {
       watch.disconnect();

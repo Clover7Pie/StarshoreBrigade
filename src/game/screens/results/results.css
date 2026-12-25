@@ -10,6 +10,9 @@
 .results-side > * { margin: 0; flex: none; }
 
 .results-shout { font-size: 52px; line-height: 1.1; letter-spacing: .08em; white-space: nowrap; color: var(--brass-hi); -webkit-text-stroke-width: 10px; --stroke: var(--go-ink); animation: results-shout 420ms var(--snap) backwards; }
+/* 場中央的「討伐成功！」縮小滑過來，變成這裡的標題。 */
+.win .results-shout { color: #ffe04a; --stroke: #a3340a; animation: results-slide 340ms var(--glide) backwards; }
+@keyframes results-slide { from { translate: -190px 48px; scale: 1.7; rotate: -3deg; } }
 .lose .results-shout { font-size: 44px; color: var(--sail); --stroke: var(--enamel-lo); }
 @keyframes results-shout { from { scale: 2.6; opacity: 0; } }
 

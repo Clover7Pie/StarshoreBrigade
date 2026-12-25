@@ -130,9 +130,9 @@ test('首領的攻擊落下、扣血、有人被擊退或守住在同一格；�
   expect([before.crab, now.crab]).toEqual(['claws', 'claws']);
   expect(now.action).toEqual(['fall', 'guard', 'guard', 'guard']);
   expect(await view(page, w => w.battle.actors.fighters.map(({ down }) => down))).toEqual([true, false, false, false]);
-  await expect.poll(async () => { await walk(page, 200); return page.locator('.next-go').count(); }).toBe(1);
+  await expect.poll(async () => { await walk(page, 200); return page.locator('.results[data-armed]').count(); }).toBe(1);
   expect((await view(page, w => w.frames)).at(-1)!.action[0]).toBe('fall');
-  await page.locator('.next-go').dispatchEvent('click');
+  await page.locator('.results [data-act=retry]').dispatchEvent('click');
   await walk(page, 700);
   expect(await view(page, w => w.battle.actors.fighters.map(({ down, body }) => [down, body.player.action]))).toEqual([0, 1, 2, 3].map(() => [false, 'idle']));
 });

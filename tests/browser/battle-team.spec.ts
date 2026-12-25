@@ -118,7 +118,7 @@ test('接手之後沒守住：收招寫的扣血和實際扣的都是那一席',
   // 援護要等到這一波結束都沒用掉，扣血才會和按鈕寫的一樣。
   await button.click();
   expect((await log(page)).filter(item => item.kind === 'finish')).toEqual([{ kind: 'finish', seat: 2 }]);
-  const keep = page.locator('.keep-aid'), next = page.locator('.next-go');
+  const keep = page.locator('.keep-aid'), next = page.locator('.next-go, .results');
   await expect(keep.or(next)).toBeVisible({ timeout: 30_000 });
   if (await keep.count()) await keep.dispatchEvent('click');
   await expect(next).toBeVisible({ timeout: 30_000 });
@@ -163,7 +163,7 @@ test('援護選到一半首領倒下：關掉選牌，放開手指也不出招',
   await expect(page.locator('.rescue')).toBeHidden();
   await page.mouse.up();
   await clock(page, true);
-  await expect(page.getByRole('button', { name: '打贏了，回港口' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.results.win')).toBeVisible({ timeout: 30_000 });
   expect(await kinds(page)).toEqual(['aim', 'pair']);
 });
 

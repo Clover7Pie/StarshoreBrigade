@@ -123,8 +123,8 @@ test('登場點一下就能出牌；下一波、重試都不重播', async ({ pa
     });
   });
   await until(page, '玩家倒下', w => !w.battle.session.shown.rows[0]!.health, undefined, 60_000, 96);
-  await until(page, '重試鈕', () => !!document.querySelector('.next-go'), undefined, 10_000, 96);
-  await page.locator('.next-go').dispatchEvent('click');
+  await until(page, '重試鈕', () => !!document.querySelector('.results[data-armed]'), undefined, 10_000, 96);
+  await page.locator('.results [data-act=retry]').dispatchEvent('click');
   await walk(page, 1500);
   expect(await view(page, w => [w.battle.actors.bare, w.battle.session.holding('cast'), w.battle.session.shown.rows[0]!.health > 0])).toEqual([false, false, true]);
   expect((await view(page, w => w.scenes)).map(({ name }) => name)).toEqual(['opening']);
@@ -174,18 +174,21 @@ for (const { who, query, boss, last } of killers) test(`${who}打出最後一刀
     if (way === 'skip') { await until(page, '可以跳過', w => w.battle.actors.drama.past > 560); await press(page); await walk(page, 32); expect(await view(page, w => w.battle.actors.drama.playing)).toBe(null); }
     await until(page, '演完', w => !w.battle.actors.drama.playing && w.battle.actors.won, undefined, 8000);
     const ms = (await view(page, w => w.scenes)).at(-1)!.ms;
+    // 大字先留一下，再換成結算。
+    const titles = await kinds(page), covered = await page.locator('.results').count();
     await walk(page, 6000);
-    return { ms, killer: await view(page, w => w.killer), end: { titles: await kinds(page), held: await held(page), ...await view(page, w => ({ won: w.battle.actors.won, bare: w.battle.actors.bare, boss: w.battle.session.shown.boss, action: w.battle.actors.fighters.map(({ body }) => body.player.action), look: document.querySelector('.battle')!.classList.contains('won'), next: document.querySelectorAll('.next-go').length })) } };
+    return { ms, covered, titles, killer: await view(page, w => w.killer), end: { left: await kinds(page), sheet: await page.locator('.results.win[data-armed]').count(), held: await held(page), ...await view(page, w => ({ won: w.battle.actors.won, bare: w.battle.actors.bare, boss: w.battle.session.shown.boss, action: w.battle.actors.fighters.map(({ body }) => body.player.action), look: document.querySelector('.battle')!.classList.contains('won'), next: document.querySelectorAll('.next-go').length })) } };
   };
   await open(page, site, query, { boss });
   const full = await run('play');
   await again(page);
   const cut = await run('skip');
   expect(full.killer).toMatch(new RegExp('^' + last)); expect(cut.killer).toBe(full.killer);
-  expect(full.end).toMatchObject({ titles: ['win：討伐成功！'], held: ['won'], won: true, bare: false, boss: 0, look: true });
+  for (const { titles, covered } of [full, cut]) expect([titles, covered]).toEqual([['win：討伐成功！'], 0]);
+  expect(full.end).toMatchObject({ left: [], sheet: 1, next: 0, held: ['won'], won: true, bare: false, boss: 0, look: true });
   expect(full.end.action.every(action => action === 'win')).toBe(true);
-  // 看不見的按鈕也不能按、不能用 Tab 選到，只剩「回港口」。
-  expect(await view(page, () => [...document.querySelectorAll<HTMLElement>('.battle button')].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.textContent!.trim()))).toEqual(['回港口']);
+  // 看不見的按鈕也不能按、不能用 Tab 選到，只剩結算的。
+  expect(await view(page, () => [...document.querySelectorAll<HTMLElement>('.battle button')].filter(el => el.checkVisibility({ visibilityProperty: true })).filter(el => !el.closest('.results')).length)).toBe(0);
   expect(cut.end).toEqual(full.end);
   expect(full.ms).toBeGreaterThan(2500); expect(full.ms).toBeLessThan(5500); expect(cut.ms).toBeLessThan(700);
 });

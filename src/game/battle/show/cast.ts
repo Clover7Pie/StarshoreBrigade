@@ -42,6 +42,8 @@ export interface Actors {
   readonly changing: boolean;
   /** 首領已經倒下，不會再有戰鬥了。 */
   readonly won: boolean;
+  /** 要蓋上結算了，場上的大字讓開。 */
+  yield(): void;
   /** 場地中央的大字。 */
   shout(text: string, tone: 'good' | 'bad' | 'boss'): void;
   dispose(): void;
@@ -207,6 +209,7 @@ export class Cast implements Actors {
   get opening() { return this.drama.playing === 'opening'; }
   get changing() { return this.evolving !== null || this.drama.playing === 'evolve'; }
   get won() { return this.boss === 'down'; }
+  yield() { this.titles.leave(true); }
   hurry() {
     if (this.starring) return this.special.skip();
     const { playing } = this.drama;
