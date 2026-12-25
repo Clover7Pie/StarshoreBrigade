@@ -1,0 +1,13 @@
+{
+  "id": "scenes/stone-sky-storm",
+  "use": "浮空岩島的雷雲天空",
+  "scene": "stone",
+  "boss": "stone",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 1672, "height": 560 },
+    "small": { "file": "small.webp", "width": 1152, "height": 386 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，拆圖、去背、重組後壓縮", "record": "art/scenes/stone/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}

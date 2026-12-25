@@ -1,0 +1,13 @@
+{
+  "id": "scenes/stone-rocks",
+  "use": "浮空岩島的浮島、石燈籠、矮石和草叢",
+  "scene": "stone",
+  "boss": "stone",
+  "kind": "image",
+  "files": {
+    "full": { "file": "full.webp", "width": 1600, "height": 1024 },
+    "small": { "file": "small.webp", "width": 1024, "height": 655 }
+  },
+  "source": { "kind": "original", "method": "本機 Codex 內建生圖，拆圖、去背、重組後壓縮", "record": "art/scenes/stone/record.json" },
+  "license": { "name": "專案自製", "terms": "專案自行生成與加工，供本遊戲使用與散布" }
+}
