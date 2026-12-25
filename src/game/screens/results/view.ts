@@ -94,6 +94,8 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     });
   };
   el.addEventListener('pointerdown', rush);
+  // 戰鬥中按住確認鍵沒放，不能一路按掉還沒看到的結算。
+  el.addEventListener('keydown', event => { if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault(); });
   // 按鈕出現完之前，點擊只用來讓東西全部出現。
   el.addEventListener('click', event => {
     if (!armed) { event.stopPropagation(); return rush(); }

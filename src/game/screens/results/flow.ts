@@ -1,5 +1,5 @@
 // 結算之後接什麼：戰後對話、夥伴加入、解鎖，再回到玩家選的地方。每播完一件就記下，關掉頁面也接得回來。
-import { requestBattle } from '../../battle/request';
+import { requestBattle, requestedBattle } from '../../battle/request';
 import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
@@ -11,6 +11,12 @@ export type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'> 
   /** 不是玩家的存檔（檢視入口用）：不碰本機的補播記號。 */
   readonly detached?: boolean;
 };
+/** 練習和檢視用的存檔：只放在記憶體，不讀也不寫玩家的進度。 */
+export function practiceCampaign(): Campaign {
+  const disk = new Map<string, string>();
+  const memory = openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
+  return Object.assign(memory, { detached: true });
+}
 export type Then = (nav: Navigator) => void;
 
 /** 這一頁已經自動接過的事件。中途按返回離開就不再自己跳出來，下次開遊戲才補播。 */
@@ -31,7 +37,7 @@ export const goForge: Then = nav => { if (nav.path.at(-1) === 'port') nav.open('
 
 /** 同一隻首領、同一批人，換一副牌再打一場。 */
 export const goAgain = (setup: BattleSetup): Then => nav => {
-  requestBattle({ setup: { ...setup, seed: Math.floor(Math.random() * 2 ** 31) } });
+  requestBattle({ setup: { ...setup, seed: Math.floor(Math.random() * 2 ** 31) }, practice: requestedBattle().practice });
   const top = nav.path.at(-1);
   if (top === 'port') return nav.open('battle');
   if (top !== 'battle') return nav.replace('battle');

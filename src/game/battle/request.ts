@@ -18,8 +18,11 @@ export interface BattleRequest {
   readonly setup: BattleSetup;
   /** 從這份續打文字接著打（核心的 `checkpoint()`）。文字不能用時從頭開始。 */
   readonly resume?: string;
+  /** 練習和檢視：結算照演，但不動玩家的存檔。 */
+  readonly practice?: boolean;
 }
-let wanted: BattleRequest = { setup: defaultSetup };
+// 沒人說要打哪一場就進場（測速、檢視），不算玩家的紀錄。
+let wanted: BattleRequest = { setup: defaultSetup, practice: true };
 /** 開戰前先說要打哪一場，再用 `nav.open('battle')` 或 `nav.replace('battle')` 進場。 */
 export function requestBattle(request: BattleRequest) { wanted = structuredClone(request) as BattleRequest; }
 /** 離開再進場會是同一場，所以讀了不清掉。 */

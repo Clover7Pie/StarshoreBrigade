@@ -297,7 +297,7 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
   await expect.poll(time).toBeGreaterThan(stopped);
 });
 
-test('打贏後收掉下一招和守備提示，按回港口離開', async ({ page, site }) => {
+test('打贏後收掉下一招和守備提示，蓋上結算', async ({ page, site }) => {
   await enter(page, site, 11);
   await rehearse(page, { boss: 2, rival: 290 });
   // 首領只剩 2 血，隊友隨時會打倒牠：輪到玩家的那一刻就停住時間，由玩家打最後一下。
@@ -315,8 +315,9 @@ test('打贏後收掉下一招和守備提示，按回港口離開', async ({ pa
   expect(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.boss)).toBe(0);
   await expect(page.locator('.foe-next')).toBeHidden();
   await expect(page.locator('.rail .guard')).toBeHidden();
+  await expect(page.locator('.next-go')).toHaveCount(0);
   await tidy(page);
-  await page.getByRole('button', { name: '打贏了，回港口' }).click();
+  await page.locator('.results').getByRole('button', { name: '回港口' }).click();
   await expect(page.locator('.battle')).toHaveCount(0);
 });
 

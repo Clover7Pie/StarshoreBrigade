@@ -7,19 +7,12 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleState, HuntReport } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { settleHunt } from './data';
-import { type Campaign, markReplay, playEvents } from './flow';
+import { type Campaign, markReplay, playEvents, practiceCampaign } from './flow';
 import { showResults } from './view';
 
 interface Exposed {
   session: BattleSession;
-  actors: { fighters: { cheer(): void; hurt(dead: boolean): void }[]; foe: { play(id: 'defeat'): void }; el: HTMLElement };
-}
-
-function campaignFor(query: URLSearchParams): Campaign {
-  if (query.has('save')) return openCampaign();
-  const disk = new Map<string, string>();
-  const memory = openCampaign(() => ({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => void disk.set(key, value) }));
-  return Object.assign(memory, { detached: true });
+  actors: { fighters: { cheer(): void; hurt(dead: boolean): void }[]; foe: { defeat(): void }; hurry(): void; readonly opening: boolean; readonly bare: boolean };
 }
 
 /** 依要看的情況預先改存檔。 */
@@ -48,14 +41,14 @@ function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
   const trip = { id: 'debug-' + kind, boss: setup.boss, paid: 0, won: false, skip: false };
   const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
   markReplay(campaign);
-  if (won) { actors.foe.play('defeat'); for (const fighter of actors.fighters) fighter.cheer(); }
+  if (won) { actors.foe.defeat(); for (const fighter of actors.fighters) fighter.cheer(); }
   else actors.fighters[0]!.hurt(true);
   showResults(root, result.summary!, { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });
 }
 
 export function watchDebugEntry(query: URLSearchParams) {
   const kind = query.get('results')!, page = document.documentElement;
-  const campaign = campaignFor(query);
+  const campaign: Campaign = query.has('save') ? openCampaign() : practiceCampaign();
   prepare(campaign, kind);
   let opened = false;
   const watch = new MutationObserver(() => {
@@ -65,15 +58,22 @@ export function watchDebugEntry(query: URLSearchParams) {
     if (screen === 'title' && !opened) {
       opened = true;
       if (kind === 'join' || kind === 'unlock') { app.nav.open('port'); return; }
-      requestBattle({ setup: defaultSetup });
+      // 底下那場只是佈景，不另外記帳。
+      requestBattle({ setup: defaultSetup, practice: true });
       app.nav.open('battle');
     } else if (screen === 'port') {
       watch.disconnect();
       void playEvents(app.nav, undefined, campaign);
     } else if (screen === 'battle') {
       watch.disconnect();
-      // 等首領登場演完再擺結果。
-      setTimeout(() => stage(app.nav, query, campaign), 900);
+      // 首領登場不用看完，跳過之後再擺結果。
+      const timer = setInterval(() => {
+        const { actors } = (window as unknown as { battle: Exposed }).battle;
+        actors.hurry();
+        if (actors.opening || actors.bare) return;
+        clearInterval(timer);
+        setTimeout(() => stage(app.nav, query, campaign), 600);
+      }, 50);
     }
   });
   watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
