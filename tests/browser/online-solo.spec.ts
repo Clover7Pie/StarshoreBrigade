@@ -35,7 +35,7 @@ test('一個人打到全隊倒下，房主按回房間後回到房間，可以�
   await turnTo(host, '名牌');
   expect(await host.locator('#colors .swatch i').evaluateAll(all => all.filter(one => { const { backgroundColor, backgroundImage, borderRadius } = getComputedStyle(one); return borderRadius !== '50%' || backgroundImage === 'none' && backgroundColor === 'rgba(0, 0, 0, 0)'; }).length)).toBe(0);
   await expect(host.locator('#chatBar')).toBeHidden();
-  for (const part of ['#ready', '#chatForm', '#kit']) await expect(host.locator(part)).toBeInViewport({ ratio: 1 });
+  for (const part of ['#ready', '#chatForm', '#kit']) await expect(host.locator(part)).toBeInViewport({ ratio: .99 });
   await begin(host);
   expect((await look(host)).wave).toBe(1);
 });

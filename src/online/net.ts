@@ -504,8 +504,9 @@ export class RoomLink {
   private publish() {
     this.runCountdown();
     const room = view(this.room!);
-    this.ui.update(room, this.me);
+    // 先讓大家知道開戰了，再動自己的畫面：房主一進場就會送出波初狀態，不能比開戰的消息早到。
     for (const conn of this.guests.values()) send(conn, { type: 'state', room });
+    this.ui.update(room, this.me);
     this.syncHeirs();
     this.syncLobby();
   }

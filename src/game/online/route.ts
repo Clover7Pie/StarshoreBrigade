@@ -7,16 +7,17 @@ export const roomScreen = 'room';
 export class Route {
   /** 正在等瀏覽器走完的那一步。 */
   private moving: Promise<void> | null = null;
-  /** 這一次換頁是程式自己要的，不用攔。 */
-  private expected = false;
   /** 攔下來、正在走回去。 */
   private returning = false;
   private turn = 0;
 
   /** held 是現在不能離開哪一層；null 是可以自由走。ask 是攔下來之後要問的事。 */
   constructor(private readonly nav: Navigator, private readonly held: () => 'battle' | 'room' | null, private readonly ask: (where: 'battle' | 'room') => void) {
-    // 要比 Navigator 先看到，才攔得住。
-    addEventListener('popstate', this.pop, { capture: true });
+    // 要比 Navigator 先看到才攔得住。popstate 直接發在 window 上，瀏覽器只照登記的先後叫，capture 不會提前，所以把它的那一個重新排到後面。
+    const theirs = nav['pop'];
+    removeEventListener('popstate', theirs);
+    addEventListener('popstate', this.pop);
+    addEventListener('popstate', theirs);
   }
 
   private get floor() { return this.nav.path.lastIndexOf(roomScreen) + 1; }
@@ -24,25 +25,25 @@ export class Route {
   get ground(): string | undefined { return this.nav.path[this.floor]; }
 
   private readonly pop = (event: PopStateEvent) => {
-    if (this.expected) { this.expected = false; return; }
-    const where = this.held(), { path } = this.nav;
-    if (this.returning) {
+    const where = this.held(), { path } = this.nav, state = event.state as { depth?: number; stack?: string[] } | null;
+    if (!where) { this.returning = false; return; }
+    const keep = where === 'battle' && this.ground || roomScreen;
+    if (state?.stack && state.depth !== -1 && state.stack.includes(keep)) {
+      // 還在該待的那一層，或已經走回來了：交給 Navigator 收掉疊在上面的面板，之後再問。
+      if (this.returning) setTimeout(() => this.ask(where));
       this.returning = false;
-      if (where) this.ask(where);
       return;
     }
-    if (!where) return;
-    const state = event.state as { depth?: number; stack?: string[] } | null, keep = where === 'battle' && this.ground || roomScreen;
-    if (state?.stack && state.depth !== -1 && state.stack.includes(keep)) return;
+    // 退過頭了（連按好幾下、或剛好和程式自己的換頁撞在一起也一樣）：走回那一層。
     event.stopImmediatePropagation();
     this.returning = true;
-    history.go(path.length - 1 - (state?.depth ?? path.length - 2));
+    const steps = path.lastIndexOf(keep) - (state?.depth ?? 0);
+    if (steps > 0) history.go(steps); else history.forward();
   };
 
   private retreat(id: string): Promise<void> {
     const at = this.nav.path.lastIndexOf(id);
     if (at === this.nav.path.length - 1) return Promise.resolve();
-    this.expected = at >= 0;
     const settled = new Promise<void>(done => { const off = this.nav.onChange(() => { off(); done(); }); });
     this.nav.backTo(id);
     return this.moving = settled.then(() => { this.moving = null; });
