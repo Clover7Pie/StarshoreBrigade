@@ -1,0 +1,63 @@
+diff --git a/art/story/portraits.mjs b/art/story/portraits.mjs
+index 2ba23c3..d174913 100644
+--- a/art/story/portraits.mjs
++++ b/art/story/portraits.mjs
+@@ -56,6 +56,17 @@ export function cutout(im, { holes = true } = {}) {
+ /** 零件挪開後會露出的一圈：用周圍的顏色往內補。零件正下方保留原圖，不會破洞。 */
+ function fillRing(im, m, steps) { const cut = clone(im); for (let i = 0; i < m.length; i++) if (m[i] > .5) cut.d[i * 4 + 3] = 0; bleedColor(cut, 205, steps); for (let i = 0; i < m.length; i++) cut.d[i * 4 + 3] = im.d[i * 4 + 3]; return cut; }
+ 
++/** 擦掉直直的瀏海上的眉毛：每一直行拿上下兩端的顏色接起來，髮絲才不會糊掉。 */
++function fillDown(im, m) {
++  const { w, h, d } = im, from = clone(im).d;
++  for (let x = 0; x < w; x++) for (let y = 1; y < h - 1; y++) {
++    if (!m[y * w + x]) continue;
++    let end = y; while (end < h - 1 && m[end * w + x]) end++;
++    for (let k = y; k < end; k++) for (let c = 0, t = (k - y + 1) / (end - y + 1); c < 3; c++) d[(k * w + x) * 4 + c] = from[((y - 1) * w + x) * 4 + c] * (1 - t) + from[(end * w + x) * 4 + c] * t;
++    y = end;
++  }
++}
++
+ function build(id) {
+   const spec = JSON.parse(readFileSync(at(`portraits/${id}.json`), 'utf8')), { face } = spec, [bx, by, bw, bh] = face.box;
+   console.log(spec.name);
+@@ -65,7 +76,8 @@ function build(id) {
+   for (const mood of moods) faces[mood] = mood === 'normal' ? small(base) : blend(small(base), small(art[mood]), zone);
+   // 閉眼的來源要先擦掉它自己的眉毛，免得和別的表情的眉毛疊成兩道。
+   const calm = clone(faces.closed), brow = mask(bw, bh, face.tidy, 0, face.box, 1.6);
+-  if (face.tidy.length) { for (let i = 0; i < brow.length; i++) if (brow[i]) calm.d[i * 4 + 3] = 0; bleedColor(calm, 205, 16); for (let i = 0; i < brow.length; i++) calm.d[i * 4 + 3] = 255; }
++  if (face.straight) fillDown(calm, brow);
++  else if (face.tidy.length) { for (let i = 0; i < brow.length; i++) if (brow[i]) calm.d[i * 4 + 3] = 0; bleedColor(calm, 205, 16); for (let i = 0; i < brow.length; i++) calm.d[i * 4 + 3] = 255; }
+   const eyes = mask(bw, bh, face.eyes.map(({ area }) => area), 1.6, face.box);
+   for (const mood of moods) {
+     cells.push({ id: mood, im: faces[mood] });
+diff --git a/art/story/portraits/yukino.json b/art/story/portraits/yukino.json
+index a47f719..50debad 100644
+--- a/art/story/portraits/yukino.json
++++ b/art/story/portraits/yukino.json
+@@ -14,11 +14,11 @@
+   "eyes": [
+    {
+     "lid": [[485,265],[520,283],[567,290]],
+-    "area": [[470,232],[500,224],[550,226],[578,245],[586,270],[575,292],[520,298],[490,288],[476,262]]
++    "area": [[470,228],[500,217],[550,219],[588,244],[592,272],[575,292],[520,298],[490,288],[476,262]]
+    },
+    {
+     "lid": [[625,298],[650,303],[677,305]],
+-    "area": [[614,290],[622,270],[645,262],[672,262],[694,272],[706,288],[694,304],[660,316],[628,314]]
++    "area": [[614,290],[620,268],[645,252],[672,252],[694,266],[706,288],[694,304],[660,316],[628,314]]
+    }
+   ],
+   "brows": {
+@@ -35,7 +35,11 @@
+     [[624,216],[640,228],[662,245],[692,264],[688,271],[658,256],[636,238],[624,224]]
+    ]
+   },
+-  "tidy": []
++  "straight": true,
++  "tidy": [
++   [[492,205],[515,205],[545,215],[575,232],[599,247],[600,252],[588,249],[565,242],[535,228],[510,216],[492,211]],
++   [[637,261],[645,256],[655,252],[672,250],[693,251],[693,257],[672,256],[655,260],[645,262],[637,264]]
++  ]
+  },
+  "parts": []
+ }
