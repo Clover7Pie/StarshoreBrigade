@@ -11,7 +11,7 @@ import type { ScreenContext, ScreenView } from '../../shell/types';
 import { findStory, openStory, storyIds } from '../../story/flow';
 import { html, icon } from '../../ui/dom';
 import { faceStyle } from '../forge/face';
-import { accessOf, accessText, chapterNames, firstBoss, freshPassives, memories, type Memory, noteEnding, passivesTold, shelf, type Tale } from './data';
+import { accessOf, accessText, chapterNames, firstBoss, freshPassives, memories, type Memory, passivesTold, shelf, type Tale } from './data';
 import './codex.css';
 
 /** 首領站的前後位置，和戰前對話相同。 */
@@ -20,9 +20,9 @@ const depth = -3.4;
 const actions: Readonly<Record<string, string>> = { pincer: 'claws' };
 const tabs = [['data', '資料'], ['moves', '招式'], ['story', '故事']] as const;
 type Tab = typeof tabs[number][0];
-/** 看完劇情回來要停在原地，所以記在畫面外面。 */
-const at: { page: 'beasts' | 'stories'; boss: BossId | null; form: number; calm: boolean; tab: Tab; scroll: number; played: string } =
-  { page: 'beasts', boss: null, form: 0, calm: false, tab: 'data', scroll: 0, played: '' };
+/** 看完劇情回來要停在原地，所以記在畫面外面。`back` 是「等一下會從劇情回來」，其他時候進來都重新翻到最新的一隻。 */
+const at: { page: 'beasts' | 'stories'; boss: BossId | null; form: number; calm: boolean; tab: Tab; scroll: number; played: string; back: boolean } =
+  { page: 'beasts', boss: null, form: 0, calm: false, tab: 'data', scroll: 0, played: '', back: false };
 
 const count = (value: number | null | undefined, unit: string) => value == null ? '—' : `${value} ${unit}`;
 const facts = (rows: readonly (readonly [string, string])[]) => `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
@@ -42,6 +42,8 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   const calmArt = (id: BossId) => assets.get(`story/${id}-calm`);
   const calmText = (id: BossId) => tales.find(tale => tale.event === 'after:' + id)?.recap ?? '';
 
+  if (!at.back) Object.assign(at, { page: 'beasts', boss: null, form: 0, calm: false, tab: 'data', scroll: 0, played: '' });
+  at.back = false;
   at.boss ??= firstBoss(campaign.save);
   const el = html(`<div class="codex">
     <div class="codex-wall" aria-hidden="true"></div>
@@ -226,22 +228,18 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   async function replay(id: string) {
     const tale = tales.find(item => item.id === id);
     if (!tale || el.inert) return;
-    const seenBefore = campaign.save.story.includes(tale.event);
     at.scroll = stories.scrollTop;
     at.played = id;
     el.inert = true;
+    at.back = true;
     try {
       await openStory(nav, id, { campaign, next: nav => {
-        // 略過的話畫面上會留著前情卡。
-        const ending = document.querySelector('.screen[data-id=story] .story-recap') ? 'skipped' : 'read';
         // 在這裡看的，港口就不用再提醒「有新的劇情可以重看」。
-        campaign.update(save => {
-          const noted = noteEnding(save, tale.event, ending, seenBefore);
-          return { save: { ...noted, hints: [...new Set([...noted.hints, 'port:story:' + tale.event])] } };
-        });
+        campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, 'port:story:' + tale.event])] } }));
         nav.back();
       } });
     } catch (cause) {
+      at.back = false;
       console.warn('劇情沒載到', id, cause);
     } finally { if (alive) el.inert = false; }
   }

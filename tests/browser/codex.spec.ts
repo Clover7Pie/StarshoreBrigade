@@ -89,6 +89,12 @@ test('打贏一次：四階段、招式、故事、平靜；看劇情回到原�
   await expect(page.getByRole('button', { name: '播放巨蟹戰後', exact: true })).toBeVisible();
   await page.goBack();
   await arrived(page, 'port');
+  // 重新進來不停在上次那一頁，直接翻到最新遇到的那隻
+  await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 20_000 });
+  await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /圖鑑館/ }).click();
+  await arrived(page, 'codex');
+  await expect(page.getByRole('button', { name: '巨獸', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: '潮甲巨蟹' })).toBeVisible();
 });
 
 test('全部打完：通知新被動，返回手勢先收通知，之後不再跳', async ({ page, site }) => {

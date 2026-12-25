@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCampaign, type CampaignSave } from '../../src/game/campaign/save';
-import { accessOf, firstBoss, freshPassives, memories, noteEnding, passivesTold, type Tale } from '../../src/game/screens/codex/data';
+import { accessOf, firstBoss, freshPassives, memories, passivesTold, type Tale } from '../../src/game/screens/codex/data';
+import { noteEnding } from '../../src/game/story/skipped';
 
 const tales: Tale[] = ['after:crab', 'before:crab', 'prologue', 'join:yukino', 'ending']
   .map(event => ({ id: event.replace(':', '-'), title: event, event, recap: '' }));

@@ -4,6 +4,7 @@ import { huntAccess } from '../../../hunt/records';
 import { bosses, type BossId } from '../../../hunt/roster';
 import { chapterOf, events, road, roadOrder } from '../../campaign/road';
 import type { CampaignSave } from '../../campaign/save';
+import { wasSkipped } from '../../story/skipped';
 
 export type Access = ReturnType<typeof huntAccess>['codex'];
 export const accessOf = (save: CampaignSave, id: BossId): Access => huntAccess(save[id]).codex;
@@ -20,19 +21,6 @@ export const passivesTold = (save: CampaignSave, ids: readonly BossId[]): Campai
   ({ ...save, hints: [...new Set([...save.hints, ...ids.map(toldPassive)])] });
 
 // ── 劇情回顧 ──
-const skippedHint = (event: string) => 'story:skipped:' + event;
-export type Ending = 'read' | 'skipped' | 'left';
-/**
- * 一段劇情演完時記下結果。`seenBefore` 是演之前有沒有看過：看過的段落重播時按略過，不算沒看。
- * 中途離開不記。看完會拿掉「略過」的記號。
- */
-export function noteEnding(save: CampaignSave, event: string, ending: Ending, seenBefore: boolean): CampaignSave {
-  const hint = skippedHint(event), marked = save.hints.includes(hint);
-  if (ending === 'read' && marked) return { ...save, hints: save.hints.filter(id => id !== hint) };
-  if (ending === 'skipped' && !seenBefore && !marked) return { ...save, hints: [...save.hints, hint] };
-  return save;
-}
-
 /** 劇本裡圖鑑館用得到的部分。 */
 export interface Tale { readonly id: string; readonly title: string; readonly event: string; readonly recap: string }
 export interface Memory extends Tale {
@@ -70,7 +58,7 @@ function place(save: CampaignSave, event: string) {
 export function memories(save: CampaignSave, tales: readonly Tale[]): Memory[] {
   return tales.map(tale => ({ tale, at: place(save, tale.event) })).sort((a, b) => a.at.order - b.at.order).map(({ tale, at: { order: _, ...at } }) => ({
     ...tale, ...at,
-    state: save.hints.includes(skippedHint(tale.event)) ? 'skipped' : save.story.includes(tale.event) ? 'seen' : 'unseen',
+    state: wasSkipped(save, tale.event) ? 'skipped' : save.story.includes(tale.event) ? 'seen' : 'unseen',
   }));
 }
 export const chapterNames = ['序章', '第一章', '第二章', '第三章'] as const;
