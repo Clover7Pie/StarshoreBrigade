@@ -152,8 +152,8 @@ export class Figure {
 }
 
 /** 立繪擺在畫面上：頭頂和對話框上緣固定，人就一定露出同樣多、下緣一定藏在框後面。 */
-export function frame(person: Person, side: 'left' | 'right', view: { readonly width: number; readonly height: number; readonly unit: number; /** 對話框上緣。 */ readonly floor: number }, art: Spot) {
-  const { unit, floor, width } = view, top = 6 * unit;
+export function frame(person: Person, side: 'left' | 'right', view: { readonly width: number; readonly height: number; readonly unit: number; /** 對話框上緣。 */ readonly floor: number; /** 頭頂離畫面上緣多遠。 */ readonly top?: number }, art: Spot) {
+  const { unit, floor, width } = view, top = view.top ?? 6 * unit;
   const scale = Math.min(.5 * unit, (floor - top) / (person.show - person.top)), clip = .235;
   // 太小會讓立繪下緣露出來。
   const safe = Math.max(scale, (floor + 30 * unit - top) / (art[1] - person.top - 40));

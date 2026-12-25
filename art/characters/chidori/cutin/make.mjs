@@ -1,5 +1,6 @@
 // 大招特寫的素材：所有角色和十一把劍共用這支。需要 ImageMagick，在專案根目錄執行。
 //   node art/characters/chidori/cutin/make.mjs homura        做這位角色的底圖、閉眼貼片、手指遮罩
+//   node art/characters/chidori/cutin/make.mjs chidori-night 做她的另一套衣服（<角色>-<衣服>），資料在 art/characters/<角色>/cutin/<衣服>.json
 //   node art/characters/chidori/cutin/make.mjs swords [代號]  做正常長度的平面劍，全部或只做一把
 // 角色資料在 art/characters/<角色>/cutin/cutin.json，劍的資料在 art/swords/<代號>/cutin.json，欄位說明在同資料夾 notes.md。
 // 原始大圖不進版控，預設從主專案的 .scratch/anime-overhaul/ 讀，可用 --source 指定；--check 資料夾 會另存底圖和配準結果供人眼檢查。
@@ -81,7 +82,7 @@ function publish(id, use, im, small, layout, record) {
 
 // ── 角色 ──
 function person(id) {
-  const D = read(`art/characters/${id}/cutin/cutin.json`), [w, h] = D.canvas, base = tidy(crop(art(D.base), 0, 0, w, h));
+  const [who, outfit = 'cutin'] = id.split('-'), folder = `art/characters/${who}/cutin/`, D = read(`${folder}${outfit}.json`), [w, h] = D.canvas, base = tidy(crop(art(D.base), 0, 0, w, h));
   const inside = (list) => { const m = mask(D.canvas, list); return (x, y) => m[Math.floor(y) * w + Math.floor(x)] > 0; };
   const face = mask(D.canvas, D.face.shapes, D.face.soft), blind = inside([...D.blind, ...D.face.shapes]);
   const place = (file, what) => { const { im, before, after } = align(base, art(file), blind); console.log(`  ${what}配準 ${after.blocks} 塊，中位 ${before.middle} → ${after.middle} 像素，95% ${after.most}`); peek(`${id}-${what}`, im); return im; };
@@ -118,7 +119,7 @@ function person(id) {
     throw Error('拼圖裡沒有空位放貼片');
   };
   const at = { hold: put(gray(M, D.fingers.box, w)), shut: put(closed) };
-  publish(id, `${D.name}的大招特寫`, sheet, { scale: .86, quality: 90 }, { canvas: D.canvas, sheet: [sheet.w, sheet.h], box, face: { box: D.face.box, at: at.shut }, fingers: { box: D.fingers.box, at: at.hold }, grip: D.grip }, `art/characters/${id}/cutin/record.json`);
+  publish(id, `${D.name}的大招特寫`, sheet, { scale: .86, quality: 90 }, { canvas: D.canvas, sheet: [sheet.w, sheet.h], box, face: { box: D.face.box, at: at.shut }, fingers: { box: D.fingers.box, at: at.hold }, grip: D.grip }, `${folder}record.json`);
 }
 
 // ── 劍 ──

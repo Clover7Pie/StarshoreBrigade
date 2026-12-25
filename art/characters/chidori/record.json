@@ -86,5 +86,14 @@
       "半身的圍巾尾改成垂在背後，才放得進直幅畫面。",
       "五官範圍包含蓋住眉眼的瀏海，範圍內的髮絲是重繪的，和底圖有細微差異。"
     ]
+  },
+  "第二套衣服（票 32）": {
+    "成品": ".scratch/anime-overhaul/art-src/characters/final/chidori-night-bust-<normal|happy|angry|surprised|sad|closed>.png",
+    "用圖": 1,
+    "作廢": 0,
+    "提示詞": "night-bust-prompt.txt",
+    "秒": 114,
+    "做法": "拿第一套半身圖改圖，只換衣服；六種表情用 night.mjs 把第一套的五官對位、校色、羽化貼上，兩套是同一張臉。",
+    "對位": "86 塊，中位 0.53 → 0.19 像素，95% 0.46"
   }
 }

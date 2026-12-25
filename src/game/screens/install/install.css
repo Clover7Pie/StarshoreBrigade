@@ -1,0 +1,15 @@
+/* 加到主畫面。帆布面板沿用設定頁的尺寸。 */
+.installing .sheet { width: min(640px, 100% - var(--sl) - var(--sr)); max-height: calc(100dvh / var(--u, 1) - 24px); padding: 36px 26px 14px 28px; }
+.installing .sheet-body { display: flex; flex-direction: column; overflow: hidden; }
+.install { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; line-height: 20px; }
+.install b { font-weight: var(--w-heavy); }
+.install-why { padding: 6px 12px; color: var(--sail); background: var(--enamel-lo); }
+.install-why b { color: var(--brass-hi); }
+.install-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 6px; }
+.install-steps li { counter-increment: step; display: flex; align-items: center; gap: 10px; }
+.install-steps li::before { content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--brass); border: 2px solid var(--ink); font-weight: var(--w-heavy); }
+.install-share { width: 20px; height: 20px; vertical-align: -4px; color: var(--enamel); }
+.install-hint { color: #6b5a3a; font-size: var(--t-body); }
+.install-foot { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; }
+.install-foot .plate { min-height: 50px; }
+.install-foot .go { min-width: 170px; min-height: 50px; }

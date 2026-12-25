@@ -21,6 +21,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
       <button class="go pause-resume" data-do="resume" autofocus><b class="ol">繼續</b></button>
       <div class="pause-row">
         <button class="plate" data-do="retry"><span class="plate-row">${icon('back')}重試這波</span></button>
+        <button class="plate" data-do="rules"><span class="plate-row">${icon('hint')}圖解規則</span></button>
         <button class="plate" data-do="settings"><span class="plate-row">${icon('gear')}設定</span></button>
       </div>
       <button class="plate sail pause-leave" data-do="leave"><span class="plate-row">${online ? '退出房間' : '離開戰鬥'}</span></button>
@@ -56,7 +57,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
   el.addEventListener('click', event => {
     const what = (event.target as Element).closest<HTMLButtonElement>('[data-do]')?.dataset.do;
     if (what === 'resume') nav.back();
-    else if (what === 'settings') nav.open('settings');
+    else if (what === 'settings' || what === 'rules') nav.open(what);
     else if (what === 'retry' || what === 'leave') ask(what);
     else if (what === 'no') { if (asking === 'leave') nav.back(); else back(); }
     else if (what === 'yes' && asking) { if (asking === 'retry') host?.retry(); else host?.leave(); }

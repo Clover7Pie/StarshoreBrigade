@@ -2,6 +2,7 @@
 import { NoColorSpace, type Texture } from 'three';
 import { assets } from '../../shell/catalog';
 import { CodeMissing } from '../../shell/collect';
+import { dressed, wornBy } from '../../portrait/worn';
 import type { ResourceScope } from '../../stage/resources';
 import { Cutin } from './cutin';
 import type { BladeLayout, FigureLayout, Performer } from './types';
@@ -17,6 +18,8 @@ export const cutinSwords = () => [...assets.keys()].filter(id => id.startsWith('
 export interface CutinOptions {
   /** 裝備的劍。沒有平面圖就拿基本劍。 */
   readonly sword: string;
+  /** 穿哪一套。沒寫就照單機玩家選的那一套，連線時要寫隊友自己的。 */
+  readonly costume?: string;
   /** 減少動態：改成靜態定格約 0.6 秒，沒有閃光和晃動。 */
   readonly calm?: boolean;
   /** 先知道技能名稱就一起準備好。 */
@@ -35,10 +38,10 @@ async function load<T extends FigureLayout | BladeLayout>(scope: ResourceScope, 
 }
 
 /** 載入一位角色拿著某把劍的特寫。沒有圖的角色回傳 null，呼叫端照原本的方式演。scope 釋放時一起收掉。 */
-export async function loadCutin(scope: ResourceScope, id: string, { sword, calm, title }: CutinOptions): Promise<Cutin | null> {
-  const who = performers.get(id), held = assets.has('cutins/sword-' + sword) ? sword : 'basic';
+export async function loadCutin(scope: ResourceScope, id: string, { sword, costume, calm, title }: CutinOptions): Promise<Cutin | null> {
+  const worn = costume ?? wornBy(id), art = dressed('cutins', id, worn), base = performers.get(id), who = base && art !== id ? { ...base, ...base.outfits?.[worn] } : base, held = assets.has('cutins/sword-' + sword) ? sword : 'basic';
   if (!who || !assets.has('cutins/' + id)) return null;
-  const [[figure, map], [layout, blade]] = await Promise.all([load<FigureLayout>(scope, id), load<BladeLayout>(scope, 'sword-' + held)]);
+  const [[figure, map], [layout, blade]] = await Promise.all([load<FigureLayout>(scope, art), load<BladeLayout>(scope, 'sword-' + held)]);
   const { glow } = (assets.get('swords/' + held) as unknown as { sword: { glow: string } }).sword;
   const cutin = scope.own(new Cutin(who, figure, map, { id: held, layout, map: blade, glow }, calm));
   if (title) cutin.write(title);

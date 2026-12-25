@@ -1,0 +1,8 @@
+.changes { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.changes ul { list-style: none; max-height: 150px; overflow-y: auto; border-block: 2px solid #c9b183; }
+.changes li { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; padding: 6px 2px; font-size: 15px; }
+.changes li + li { border-top: 1px solid #dcc9a0; }
+.changes li b { color: var(--enamel-lo); overflow-wrap: anywhere; }
+.changes-ok { align-self: center; width: 190px; height: 50px; flex: none; }
+.changes-ok b { font-size: 21px; -webkit-text-stroke-width: 5px; }
+@media (max-height: 350px) { .changes ul { max-height: 84px; } .changes { gap: 5px; } }

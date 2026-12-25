@@ -1,6 +1,7 @@
 // 還沒有會動小人的角色（雪乃、夜月）暫代用：一張定稿圖加上能轉的握劍手臂，跟著共用骨架的姿勢壓低、前傾、揮劍。
 // 對外的用法和 `Puppet` 相同，動作和命中的時刻也是同一份資料。小人做好後 `loadBody` 會自動改用小人，這個檔案就能刪掉。
 import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, DynamicDrawUsage, Group, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture } from 'three';
+import { outfitFor } from '../../port/people';
 import { Player, type PlayOptions } from '../../puppet/player';
 import { loadPuppet, loadSword, outfitsOf } from '../../puppet/load';
 import { type Dressed, type Puppet, roomFor } from '../../puppet/puppet';
@@ -20,9 +21,10 @@ const joints: Readonly<Record<string, { readonly shoulder: Point; readonly fist:
 const grip = { at: [51.218, 1.006], turn: -53.4 } as const;
 const columns = 8, rows = 20;
 
-/** 有小人（畫了衣服）就用小人，沒有就用平面圖。 */
-export async function loadBody(scope: ResourceScope, who: string, sword: string): Promise<Body> {
-  if (outfitsOf(who).length) return loadPuppet(scope, who, { sword });
+/** 有小人（畫了衣服）就用小人，穿 costume 那一套；沒有就用平面圖。 */
+export async function loadBody(scope: ResourceScope, who: string, sword: string, costume: string): Promise<Body> {
+  const known = outfitsOf(who);
+  if (known.length) return loadPuppet(scope, who, { sword, outfit: outfitFor(costume, known) });
   const [map, blade] = await Promise.all([scope.texture('characters/' + who), loadSword(scope, sword)]);
   return scope.own(new Flat(who, map, blade));
 }

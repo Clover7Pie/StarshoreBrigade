@@ -1,0 +1,35 @@
+aspect: landscape 16:9, exactly the same canvas size as image 1 (1672 x 941)
+transparent: true
+refs:
+- refs/plate-flat.png: the picture to edit; its plain grey background stands for transparency
+- refs/outfit.png: the same woman wearing the new outfit, small-figure drawing: authority for garments, colors and trims only
+
+PURPOSE: layer for a short animation in an original fantasy RPG: the heroine thrusts her fist at the viewer. A program later puts a sword into the closed fist, so there is NO sword in this picture. The same scene is needed with her second outfit, the night courier uniform.
+
+TASK: edit image 1. Change ONLY her clothing to the outfit described below. This is a costume change on the same picture, not a new drawing.
+
+THE NEW OUTFIT (image 2 shows it on a small-figure drawing of the same woman: authority for garments, colors and trims only, NOT for proportions, face, pose or drawing style)
+- A long-sleeved, high-collared courier COAT in deep indigo blue, one single garment, closed down the front with small round SILVER buttons. Two thin SILVER-GREY piping lines run down the front, one on each side of the button row. The standing collar has a silver-grey edge. Practical, thick, plainly cut wool cloth. It replaces BOTH the white cropped jacket and the navy vest: no white jacket, no open jacket fronts and no gold piping are left.
+- Sleeves of the same indigo cloth, each with a narrow SILVER-GREY band at the cuff.
+- Below the belt the coat continues as two long front panels and a back panel in the same indigo with a silver-grey edge; it is open in the middle in front.
+- The scarf is the same scarf in the same place with the same folds and the same zigzag ends, now SILVER GREY wool.
+- Strap, belt and satchel are the same objects in the same places, now BLACK leather with SILVER buckles. The round communicator on the belt keeps its cyan light and now has a silver rim.
+- Trousers are CHARCOAL BLACK.
+- The steel forearm guard with GOLD rims on her left forearm (right side of the picture) stays exactly as it is.
+
+- In this action pose the wide sleeve opening around the outstretched wrist keeps exactly the same shape, size and position; its edge is now silver grey and its lining dark indigo.
+- The two coat panels below the belt swing back to the RIGHT with the wind, close to the hips, and stay behind the satchel. They do not cover the satchel, the belt or the hands.
+
+KEEP EXACTLY AS IN IMAGE 1 (very important, both pictures will be laid over each other)
+- Canvas size, framing, position, size and tilt of the head, the whole face, eyes, brows, mouth, ear, skin; every hair strand and its outline and its golden color; the gold lightning hair clip; the braid fading into teal with its gold ring; both hands and all fingers; pose, shoulders, arms, hips; line thickness, two-step cel shading, colors of light, light from the upper left.
+- The figure does not get bigger, smaller, slimmer or wider. Only the clothing changes.
+
+- The fist on the left stays closed around nothing, with the same thumb, fingers, nails and outline.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in the gaps between arm and body, between hair strands and between the scarf tails. Clean anti-aliased edges, no glow, no white outline, no shadow, no effects.
+
+AVOID
+- Moving or redrawing the head or the hands, changed expression, different hair, second scarf, extra belts, extra fingers, a weapon, a hat or hood, a cape.
+- Any leftover of white cloth, yellow cloth or brown leather.
+- Skin-tight or shiny latex look, bust emphasis (the chest is modest, the cloth over it flat and plainly cut), bare skin except face and hands, sexualized look, childlike look.
+- Text, letters, logos, signature, watermark, border, second figure.

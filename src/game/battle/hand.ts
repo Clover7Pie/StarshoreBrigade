@@ -163,6 +163,13 @@ export class Hand {
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
       put(el, 'class', look.join(' '));
+      // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
+      const seal = card.mark?.icon ?? '';
+      if ((el.dataset.seal ?? '') !== seal) {
+        el.dataset.seal = seal;
+        el.querySelector('.seal')?.remove();
+        if (seal) el.append(html(`<span class="seal" aria-hidden="true">${seal}</span>`));
+      }
       const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}` : '';
       if (el.dataset.mark !== mark) {
         el.dataset.mark = mark;
@@ -185,7 +192,6 @@ export class Hand {
 
   private make(card: Shown) {
     const el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face">${face(card.color)}</span></button>`);
-    if (card.mark) el.append(html(`<span class="seal" aria-hidden="true">${card.mark.icon}</span>`));
     this.cards.set(card.id, el);
     // 網頁順序也照牌序，螢幕閱讀器才會依序唸。
     const next = [...this.cards.keys()].find(id => id > card.id);

@@ -10,7 +10,7 @@ export const dist = resolve(game ? '.preview/game' : 'dist');
 const read = file => readFileSync(resolve(dist, file), 'utf8');
 // 設定了大廳網址的建置才有連線共鬥頁面（正式發布一定要設定，見 ci.yml）。
 const lobby = process.env.VITE_LOBBY_URL ?? '';
-const rootFiles = game ? ['game.html', 'licenses.txt', '.nojekyll'] : ['index.html', 'hunt.html', 'classic.html', 'demo.html', 'licenses.txt', '.nojekyll', ...(lobby ? ['room.html'] : [])];
+const rootFiles = game ? ['game.html', 'sw.js', 'manifest.webmanifest', 'licenses.txt', '.nojekyll'] : ['index.html', 'hunt.html', 'classic.html', 'demo.html', 'licenses.txt', '.nojekyll', ...(lobby ? ['room.html'] : [])];
 for (const item of readdirSync(dist, { withFileTypes: true })) {
   assert(item.isDirectory() ? item.name === 'assets' : item.isFile() && rootFiles.includes(item.name),
     '停止發布，發現額外的檔案或目錄 ' + item.name);
@@ -62,6 +62,9 @@ if (game) {
   const art = folders.filter(item => item.entry.scene === 'title').flatMap(item => item.files.filter(file => file.name === item.entry.files.full.file));
   const bytes = art.reduce((sum, file) => sum + file.bytes, code);
   stop(titleProblems(bytes));
+  // 離線清單要和實際輸出的檔案完全一致，對不上的話玩家永遠下載不完。
+  const listed = JSON.parse(read('sw.js').match(/^const BUILD = (.*);$/m)[1]);
+  for (const file of [...listed.shell, ...listed.files]) assert(stamp(resolve(dist, file.url)).bytes === file.bytes, '離線清單對不上 ' + file.url);
   console.log('到標題畫面最多', (bytes / 1024 / 1024).toFixed(2), 'MB（未壓縮）');
 } else {
   const html = read('index.html');

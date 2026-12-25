@@ -1,6 +1,6 @@
 /* 暫停選單：壓暗戰場，中間一張帆布牌。高度 320 也要放得下。 */
 .pause { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 66%, transparent); }
-.pause-sheet { position: relative; isolation: isolate; box-sizing: border-box; width: 360px; max-width: calc(100% - var(--sl) - var(--sr)); padding: 34px 30px 20px; color: var(--ink); text-align: center; filter: drop-shadow(0 8px 14px #0a1038aa); transition: translate var(--slow) var(--snap), scale var(--slow) var(--snap); }
+.pause-sheet { position: relative; isolation: isolate; box-sizing: border-box; width: 420px; max-width: calc(100% - var(--sl) - var(--sr)); padding: 34px 30px 20px; color: var(--ink); text-align: center; filter: drop-shadow(0 8px 14px #0a1038aa); transition: translate var(--slow) var(--snap), scale var(--slow) var(--snap); }
 .pause-sheet::before, .pause-sheet::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
 .pause-sheet::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
 .pause-sheet::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
@@ -11,12 +11,14 @@
 .pause-title::after { inset: 3px 5px; background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); }
 .pause-title span { padding-left: .3em; }
 .pause-main, .pause-confirm { display: grid; gap: 10px; }
-.pause-where { font-size: var(--t-body); font-weight: 900; color: var(--enamel); }
+.pause-where { line-height: 20px; font-size: var(--t-body); font-weight: 900; color: var(--enamel); }
 .pause .go { height: 56px; font-size: 24px; min-width: 120px; }
 .pause .plate { height: 48px; min-width: 0; }
 .pause .plate.sail { color: var(--ink); }
 .pause .plate:disabled { filter: grayscale(1); opacity: .5; }
 .pause-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 暫停那一排是三顆：重試、圖解規則、設定。確認那一排仍是兩顆。 */
+.pause-main .pause-row { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .pause .plate-row { justify-content: center; padding: 0 8px; }
 .pause .plate-row .ic { font-size: 20px; }
 .pause-leave { justify-self: center; width: 190px; }

@@ -1,8 +1,11 @@
+import { openCampaign } from '../../campaign/store';
+import { disk, hasProgress, needsGuide, standalone } from '../../offline/install';
 import { assets, assetUrl } from '../../shell/catalog';
 import { goLandscape } from '../../shell/device';
 import type { ScreenDef } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
 import { setOut } from '../../tutorial/first';
+import { requestGuide } from '../install/request';
 import { portrait } from './portrait';
 import './title.css';
 
@@ -21,11 +24,18 @@ export default {
         `<button class="plate" data-open="${id}"><span class="plate-row">${icon(symbol)}${name}</span></button>`).join('')}</nav>
       <button class="go title-start" autofocus><span class="ol">開始冒險</span></button>
     </div>`);
+    // 蘋果手機和平板：還在瀏覽器裡就放一個入口；剛裝好、還沒有進度的人提醒把舊進度搬過來。
+    if (device.apple && !standalone()) {
+      const add = html('<button class="plate title-install"><span class="plate-row">加到主畫面</span></button>');
+      add.onclick = () => { requestGuide(null); nav.open('install'); };
+      el.append(add);
+    } else if (device.apple && !hasProgress(openCampaign().save)) {
+      el.append(html('<p class="note title-problem title-moved">在瀏覽器玩過？到「進度轉移」匯入。</p>'));
+    }
     await el.querySelector('img')!.decode().catch(() => {});
     for (const button of el.querySelectorAll<HTMLElement>('[data-open]')) button.onclick = () => nav.open(button.dataset.open!);
     let going = false;
-    el.querySelector<HTMLElement>('.title-start')!.onclick = () => {
-      void goLandscape(device);
+    const start = () => {
       if (going) return;
       going = true;
       el.querySelector('.title-problem')?.remove();
@@ -33,6 +43,12 @@ export default {
         console.warn('劇情沒接上', cause);
         el.append(html('<p class="note title-problem" role="alert">劇情沒載到，請再按一次。</p>'));
       }).finally(() => { going = false; });
+    };
+    el.querySelector<HTMLElement>('.title-start')!.onclick = () => {
+      void goLandscape(device);
+      // 第一次在瀏覽器裡開始之前，先說明要不要加到主畫面。
+      if (needsGuide(device.apple, standalone(), disk())) { requestGuide(start); return nav.open('install'); }
+      start();
     };
     return { el };
   },
