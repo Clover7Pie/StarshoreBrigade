@@ -18,7 +18,7 @@ import { passiveFor, passiveName } from '../../hunt/passives';
 import type { BossId } from '../../hunt/roster';
 import { cascade, partition, swords, type Weapon } from '../../hunt/rules';
 import { baseDefense, startHuntWave } from '../../hunt/wave';
-import { readCheckpoint, writeCheckpoint, type Checkpoint, type ResumeFailure } from './checkpoint';
+import { readCheckpoint, readWave, writeCheckpoint, type Checkpoint, type ResumeFailure } from './checkpoint';
 import { createDice, type DiceCount } from './dice';
 import type { Refusal } from './refusal';
 import type { ActKind, Blow, DetailOf, Entry, HuntReport, MoonHit, Show, Step, StepKind } from './show';
@@ -38,6 +38,10 @@ export type BattleSetup = {
    * 預設關閉，維持舊版規則：1P 固定手動，選援護目標時不能換手。
    */
   freeControl?: boolean;
+  /**
+   * 連線共鬥：每一波從種子和波數另起一組亂數，只要有波初狀態就能從那一波接上（`joinBattle`），所有人算出來的都一樣。
+   */
+  online?: boolean;
 };
 
 export type Command =
@@ -58,6 +62,8 @@ export type Command =
   | { kind: 'next' | 'retry' }
   | { kind: 'auto-follow'; on: boolean };
 export type TimedCommand = Command & { at: number };
+/** 一席出手的指令，連線時房主排順序的就是這些。 */
+export type SeatMove = Extract<Command, { kind: 'pair' | 'aid' | 'active' | 'ward' | 'finish' | 'continue' | 'settle' }>;
 
 /** 測試用。act 在每次出招改變戰況之前呼叫，step 在每一步算完之後呼叫。 */
 export type Watch = {
@@ -131,6 +137,8 @@ export type WaveStart = {
   progress: { boss: number; aid: boolean; best: number; bestOpening: Opening | null; flawless: boolean };
   seats: WaveSeat[];
 };
+/** 連線時房主廣播的波初狀態。亂數由種子和波數決定，不必附上。 */
+export type WaveSnapshot = Omit<WaveStart, 'dice'>;
 type TeamStatus = {
   wave: number; phase: BattleState['phase']; boss: number; total: number; aid: boolean; best: number;
   bestOpening: Opening | null; flawless: boolean; paid: number; settled: boolean; teamHit: number; roarLoss: number;
@@ -185,13 +193,16 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   });
 
   // 還原時從波初的位置開始，openWave 會照原樣再抽一次。
-  const dice = createDice(setup.seed, supply ? undefined : (saved ?? resume)?.start.dice);
+  let dice = createDice(setup.seed, supply ? undefined : (saved ?? resume)?.start.dice, setup.online ? (saved ?? resume)?.start.wave ?? 0 : undefined);
   let start: WaveStart, huntWave: HuntWave, deck: readonly number[], action: ReturnType<typeof spellAt>, encounter: Encounter;
   let rolls = 0, rolled = 0;
   let wave: number, phase: BattleState['phase'], boss: number, total: number, aid: boolean, best: number, bestOpening: Opening | null;
   let flawless: boolean, paid: number, settled: boolean, teamHit: number, roarLoss: number, brokenBy: string;
   let landed: Map<number, string>, dragonCards: number[], scattered: number, burnt: number, oldCount: number;
   let autoFollow = saved?.autoFollow ?? setup.autoFollow ?? true;
+
+  /** 連線：自己的預演還沒被房主確認，先不收招結算。 */
+  let waiting = false;
 
   // ── 規則時間 ──
   let time = (saved ?? resume)?.time ?? 0, lastTask = saved?.lastTask ?? 0;
@@ -607,7 +618,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   // ── 收招結算 ──
   // 全員收招後一次算完反擊、合擊、咆哮、扣血與換階，再依規則時間走到這一波結束。
   function settle() {
-    if (phase !== 'play') return;
+    if (phase !== 'play' || waiting) return;
     if (boss > 0 && encounter.pending.length) resolvePending();
     if (boss > 0 && (encounter.pending.length || !players.every(p => p.state === 'ready'))) return;
     if (acting()) return;
@@ -693,25 +704,35 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (p.timer) cancel(p.timer);
     p.timer = 0;
   }
-  function think(p: Seat) {
-    p.timer = 0;
-    if (!canThink(p)) return;
-    if (wantsActive(p)) return execute(p, 'active');
-    if (wardOK(p) && (p.cpuStyle === 'guard' || p.left === 1 || outside(p) >= 2 || outside(p) >= p.health)) return void lockIn(p, true);
+  /**
+   * 電腦的下一步，null 是先等隊友。alike 是同樣由電腦判斷的席位：連線時被代理的人規則上仍是手動，
+   * 但其他代理不必等她。
+   */
+  function plan(p: Seat, alike: (q: Seat) => boolean): SeatMove | null {
+    const { id: seat } = p;
+    if (wantsActive(p)) return { kind: 'active', seat };
+    if (wardOK(p) && (p.cpuStyle === 'guard' || p.left === 1 || outside(p) >= 2 || outside(p) >= p.health)) return { kind: 'ward', seat };
     if (p.state === 'offer') {
-      if (requestAid(p)) return;
+      const target = aidTarget(p, alike);
+      if (target >= 0) return { kind: 'aid', seat, indices: [target] };
       // 隊員全都擋不住時不能互相等待。電腦只等仍有機會守住的隊員。
       const possible = players.some(q => q !== p && (
         q.state === 'free' || safe(q) ||
-        q.state === 'offer' && !q.auto && (canCast(q) || wardOK(q) && outside(q) <= wardBonus)
+        q.state === 'offer' && !alike(q) && (canCast(q) || wardOK(q) && outside(q) <= wardBonus)
       ));
-      if (outsideDamage(p) > 0 && aid && possible) return;
-      return void lockIn(p);
+      return outsideDamage(p) > 0 && aid && possible ? null : { kind: 'finish', seat };
     }
     const choice = chooseMove(p);
-    if (choice?.type === 'follow') return void lockIn(p);
-    if (choice?.type === 'pair') return execute(p, 'pair', choice.steps[0][0], choice.steps[0][1]);
-    finishAction(p);
+    if (choice?.type === 'follow') return { kind: 'finish', seat };
+    return choice?.type === 'pair' ? { kind: 'pair', seat, indices: choice.steps[0] } : { kind: 'settle', seat };
+  }
+  function think(p: Seat) {
+    p.timer = 0;
+    if (!canThink(p)) return;
+    const move = plan(p, q => q.auto);
+    // 電腦直接斬，不經過玩家的「準備選牌」，其他電腦才不會提早重想。
+    if (move?.kind === 'aid') p.aim = 'aid';
+    if (move) act(p, move);
   }
   function wantsActive(p: Seat) {
     if (!canCast(p)) return false;
@@ -723,18 +744,16 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (p.cpuStyle === 'guard' && p.health - rageCost <= outsideDamage(p)) return false;
     return wantsRage(p);
   }
-  function requestAid(p: Seat) {
-    if (!canAid(p) || outsideDamage(p) === 0) return false;
-    if (p.cpuStyle !== 'support' && !players.every(q => q.state === 'ready' || q.state === 'offer' && q.auto)) return false;
+  /** 請隊友斬哪一張，-1 是現在不求援。 */
+  function aidTarget(p: Seat, alike: (q: Seat) => boolean) {
+    if (!canAid(p) || outsideDamage(p) === 0) return -1;
+    if (p.cpuStyle !== 'support' && !players.every(q => q.state === 'ready' || q.state === 'offer' && alike(q))) return -1;
     let target = -1, most = 0;
     for (let i = 0; i < p.row.length; i++) {
       const count = cascade(p.row, i).reduce((sum, step) => sum + step.length, 0);
       if (count > most) { target = i; most = count; }
     }
-    if (target < 0) return false;
-    p.aim = 'aid';
-    execute(p, 'aid', target);
-    return true;
+    return target;
   }
   function chooseMove(p: Seat) {
     const pursuit = canPursue(p) ? {
@@ -758,6 +777,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   function prepare(retry = false) {
     for (const p of players) stopThinking(p);
     if (!retry) {
+      if (setup.online) dice = createDice(setup.seed, undefined, wave);
       start = structuredClone({ wave, rivalCards: dragonCards, dice: dice.used(),
         progress: { boss, aid, best, bestOpening, flawless }, seats: players.map(waveSeat) });
       openWave();
@@ -792,11 +812,11 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     return waiting.length && players.every(p => p.state === 'ready' || waiting.includes(p)) ? null : 'nobody-waiting';
   }
   const closed = (): Refusal => phase === 'busy' ? 'settling' : 'wave-over';
-  function whyNotIdle(p: Seat): Refusal | null {
+  function whyNotIdle(p: Seat, ordered: boolean): Refusal | null {
     if (phase !== 'play') return closed();
     if (!boss) return 'boss-down';
     if (!unlocked(p)) return 'stopped';
-    return idle(p) ? null : 'busy';
+    return ordered || idle(p) ? null : 'busy';
   }
   function whyNoActive(p: Seat): Refusal | null {
     if (canCast(p)) return null;
@@ -814,7 +834,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (extra.length || a === b || !hasCard(p, a) || !hasCard(p, b)) return 'pick-two';
     return mayPair(p, a, b) ? null : 'no-match';
   }
-  function refusal(command: Command): Refusal | null {
+  /** ordered 是連線時排好順序的指令：只看規則，不管這一席上一招播完了沒。 */
+  function whyNot(command: Command, ordered: boolean): Refusal | null {
     switch (command.kind) {
       case 'next': return phase !== 'end' ? 'wave-running' : !boss ? 'hunt-won' : fallen() ? 'fallen' : null;
       case 'retry': return phase === 'busy' ? 'settling' : acting() ? 'busy' : settled ? 'hunt-won' : null;
@@ -823,8 +844,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       case 'takeover': return whyNoControl(players[command.seat], false);
       case 'delegate': return whyNoControl(players[command.seat], true);
     }
-    const p = players[command.seat], waiting = p ? whyNotIdle(p) : 'no-seat';
-    if (waiting) return waiting;
+    const p = players[command.seat], stopped = p ? whyNotIdle(p, ordered) : 'no-seat';
+    if (stopped) return stopped;
     // 電腦隊友也能由玩家代為求援。
     if (command.kind === 'aim') return whyNoAid(p);
     if (command.kind === 'aid') return whyNoAid(p) ?? (command.indices.length === 1 && hasCard(p, command.indices[0]) ? null : 'pick-one');
@@ -838,6 +859,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     if (command.kind === 'settle') return hasPair(p) ? 'pairs-left' : null;
     return whyNoPursuit(p);
   }
+  const refusal = (command: Command) => whyNot(command, false);
   function options(seat: number): SeatOptions {
     const p = players[seat], ask = (kind: 'active' | 'ward' | 'finish' | 'continue' | 'settle' | 'aim') => refusal({ kind, seat });
     const settle = ask('settle'), finish = ask('finish');
@@ -858,8 +880,8 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     p.aim = p.aim ? '' : 'aid';
     refresh();
   }
-  function perform(command: Command): boolean {
-    if (refusal(command)) return false;
+  function perform(command: Command, ordered = false): boolean {
+    if (whyNot(command, ordered)) return false;
     switch (command.kind) {
       case 'next': wave++; prepare(); return true;
       case 'retry': prepare(true); return true;
@@ -871,6 +893,12 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       case 'takeover': setDriver(p, false); return true;
       case 'delegate': setDriver(p, true); return true;
       case 'aim': toggleAim(p); return true;
+      default: return act(p, command);
+    }
+  }
+  /** 一席真的出手。能不能用由呼叫的人先確認。 */
+  function act(p: Seat, command: SeatMove): boolean {
+    switch (command.kind) {
       case 'aid':
         if (!p.aim) toggleAim(p);
         execute(p, 'aid', command.indices[0]);
@@ -888,6 +916,11 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     record(p, played, { act: 'continue', indices: [], name: '繼續配對' });
     refresh();
     return true;
+  }
+  /** 連線：替被代理的席位想下一步。proxied 是所有被代理的席位，現在不能動或要等隊友是 null。 */
+  function advise(seat: number, proxied: ReadonlySet<number>): SeatMove | null {
+    const p = players[seat];
+    return p && idle(p) ? plan(p, q => q.auto || proxied.has(q.id)) : null;
   }
 
   // ── 預覽 ──
@@ -1009,6 +1042,26 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       return { accepted, show: flush() };
     },
     /**
+     * 連線：照房主排好的順序套用一道指令。只看規則，這一席上一招還在播也會成立，演出接在後面。
+     * 每個人的演出快慢不同，結果才會一樣。
+     */
+    order(command: SeatMove): { accepted: boolean; show: Show } {
+      const accepted = perform(command, true);
+      return { accepted, show: flush() };
+    },
+    /** 連線：還有預演沒被房主確認時先不收招結算，免得被推翻時已經收尾。放行時該結算就馬上結算。 */
+    holdSettle(on: boolean): Show {
+      waiting = on;
+      if (!on) settle();
+      return flush();
+    },
+    advise,
+    /** 這一波的波初狀態，交給 `joinBattle` 就能從這一波接上。 */
+    waveStart(): WaveSnapshot {
+      const { dice: _, ...rest } = start;
+      return structuredClone(rest);
+    },
+    /**
      * 推進規則時間，傳回這段期間發生的事。不給長度就推進到下一件排定的事。
      * 同一時刻到期的一次做完，指令才一定排在它們之後，只憑時刻就能重播。
      */
@@ -1068,4 +1121,10 @@ export function resumeBattle(text: unknown, watch: Watch = {}): { battle: Battle
   try {
     return { battle: openBattle(point.setup, null, watch, { resume: point }), failure: null };
   } catch { return { battle: null, failure: 'damaged' }; }
+}
+
+/** 連線：從房主給的波初狀態接上，開始那一波。資料不對時傳回 null。paid 是這一場已經領到第幾階。 */
+export function joinBattle(setup: BattleSetup, wave: unknown, paid = 0, watch: Watch = {}): Battle | null {
+  const point = readWave(setup, wave, paid);
+  return point && openBattle(structuredClone(setup) as BattleSetup, null, watch, { resume: point });
 }

@@ -1,5 +1,5 @@
 import './battle.css';
-import { type Command, createBattle, describeRefusal, resumeBattle } from '../core';
+import { type Battle, type Command, createBattle, describeRefusal, resumeBattle, type SeatMove } from '../core';
 import { html, icon } from '../ui/dom';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { Actions } from './actions';
@@ -27,11 +27,14 @@ import { admit, dropHunt, enteredWith, keepHunt } from './keeper';
 import { Pause } from './pause';
 import { startCoach } from '../tutorial/start';
 import { Tempo } from './tempo';
-import { requestedBattle } from './request';
+import { type BattleRequest, requestedBattle } from './request';
 import { Rescue } from './rescue';
-import { BattleSession, type Cue } from './session';
+import { BattleSession, type Cue, type End } from './session';
 import { loadCast } from './show/cast';
 import type { News } from './show/scenes';
+import { Crewmates } from '../online/mates';
+import { showCrewResults } from '../online/results';
+import { defaultCostume } from '../campaign/save';
 
 /** 每格花在預先試算配對的時間（毫秒）。留大半格給畫面。 */
 const thinking = 5;
@@ -47,27 +50,43 @@ const quietTime = 450;
 const deafTime = 300, tapTime = 600, startTime = 200;
 /** 分出勝負後，讓人看清楚多久才蓋上結算（毫秒）。勝利從大字演完起算，倒下從扣血起算；後面是點一下催它時最少多久。 */
 const savor = { won: [700, 150], lost: [1700, 500] } as const;
+/** 連線時一席能出的招。 */
+const moves: ReadonlySet<Command['kind']> = new Set<SeatMove['kind']>(['pair', 'aid', 'active', 'ward', 'finish', 'settle', 'continue']);
 
-export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const booked = requestedBattle(), match = admit(booked, booked.practice ? null : openCampaign());
-  // 這一場已經打完或放棄了，瀏覽器的下一頁又走進來：回港口，不從頭開一場新的。
-  if (!match) { nav.backTo('port'); return { el: document.createElement('div') }; }
-  const { setup, resume, practice, tutorial, trip, pinFollow } = match, { boss } = setup, crew = setup.seats.length, { textures } = device;
-  // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
-  const campaign = practice ? practiceCampaign() : openCampaign(), ledger = trackHunt(setup, { campaign, textures, resume: trip });
-  /** 這一場有教學，原本的第一次提示就不出現。 */
-  const coached = !practice || !!tutorial;
-  // 1P 也能交給電腦，才接手得了任何一席。
+/** 每次寫入都回報有沒有真的存下來。 */
+function watchSaves(campaign: ReturnType<typeof openCampaign>, tell: (lasting: boolean) => void): Pick<ReturnType<typeof openCampaign>, 'save' | 'update'> {
+  return { get save() { return campaign.save; }, update: change => { const done = campaign.update(change); tell(!done.problem); return done; } };
+}
+
+/** 單人的戰況：續打或從頭開始。1P 也能交給電腦，才接手得了任何一席。 */
+function soloBattle({ setup, resume, pinFollow }: Pick<BattleRequest, 'setup' | 'resume' | 'pinFollow'>): Battle {
   const follow = pinFollow ? setup.autoFollow : settings.autoFollow, resumed = resume ? resumeBattle(resume).battle : null;
   const battle = resumed ?? createBattle({ ...setup, autoFollow: follow, freeControl: true });
   if (resumed && !pinFollow) resumed.command({ kind: 'auto-follow', on: settings.autoFollow });
   // 同一時間只操作一席：續打時以存下的操作者為準，多出來的手動席位交給電腦。
-  const [driven = 0, ...extra] = battle.state().manualSeats;
-  for (const other of extra) battle.command({ kind: 'delegate', seat: other });
-  let seat = driven;
-  const session = new BattleSession(battle), book = new PairBook(session, seat), aidBook = new AidBook(session, setup);
-  const nameOf = (id: number) => heroes[setup.seats[id]!.hero].name;
-  const el = html(`<div class="battle"><div class="tray"></div>
+  for (const other of battle.state().manualSeats.slice(1)) battle.command({ kind: 'delegate', seat: other });
+  return battle;
+}
+
+export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
+  const booked = requestedBattle(), online = booked.online ?? null;
+  const match = online ? { ...booked, setup: online.match.setup, trip: online.trip } : admit(booked, booked.practice ? null : openCampaign());
+  // 這一場已經打完或放棄了，瀏覽器的下一頁又走進來：回港口，不從頭開一場新的。
+  if (!match) { nav.backTo('port'); return { el: document.createElement('div') }; }
+  /** 這一場的收穫有沒有真的寫進存檔。 */
+  let stored = true;
+  const { setup, resume, practice, tutorial, trip, pinFollow } = match, { boss } = setup, crew = setup.seats.length, { textures } = device;
+  // 出發就開一本帳，每一波結束記一次，重試沿用同一本。
+  const campaign = practice ? practiceCampaign() : online ? watchSaves(openCampaign(), lasting => { stored = lasting; }) : openCampaign(), ledger = trackHunt(setup, { campaign, textures, resume: trip });
+  /** 這一場有教學，原本的第一次提示就不出現。連線時不教，也不提示。 */
+  const lessons = !online && (!practice || !!tutorial), coached = lessons || !!online;
+  // 連線時戰況會整份換掉，一律從 core() 拿現在的。
+  const session = online?.match.session ?? new BattleSession(soloBattle({ setup, resume, pinFollow })), core = () => session.battle;
+  let seat = online?.match.me ?? core().state().manualSeats[0] ?? 0;
+  const book = new PairBook(session, seat), aidBook = new AidBook(session, setup);
+  /** 連線時叫玩家的名字，同隊可能有兩個同樣的角色。 */
+  const nameOf = (id: number) => online ? online.crew.name(id) : heroes[setup.seats[id]!.hero].name;
+  const el = html(`<div class="battle${online ? ' online' : ''}"><div class="tray"></div>
     <div class="tools aux"><button class="plate" data-act="hint" aria-label="提示一組好配對">${icon('hint')}</button></div>
     <p class="note ask" hidden></p><p class="note toast" hidden></p><p class="sr" role="status"></p><i class="probe"></i></div>`);
   const find = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
@@ -82,7 +101,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     toastTimer = window.setTimeout(() => { toast.hidden = true; hand.dirty = true; }, 1800);
   };
 
-  const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; } });
+  /** 真的下指令。連線時由同步的那一層排進房主的順序。 */
+  const perform = (command: Command): boolean => {
+    if (!online) return session.command(command);
+    const { match } = online;
+    return command.kind === 'next' ? match.next() : command.kind === 'retry' ? match.retry() : moves.has(command.kind) && match.play(command as SeatMove);
+  };
+  const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; }, send: perform });
   // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
   const news: News = {
     noise: what => { if (what === 'core') audio.play('phase'); else for (const note of bossSounds(boss, what === 'attack' ? form : what)) audio.play(note.name, note); },
@@ -91,29 +116,36 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     beaten: () => audio.music(null),
     won: () => audio.music('victory'),
   };
-  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news }), rail = new Rail(setup), banner = new Banner(setup);
+  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
-  const foe = new BossBar(boss, crew, open => { if (open) session.hold('deck'); else session.resume('deck'); });
+  const foe = new BossBar(boss, crew, open => { if (online) return; if (open) session.hold('deck'); else session.resume('deck'); });
   const send = (command: Command) => {
-    const refused = battle.refusal(command);
-    if (session.command(command)) { hand.dirty = true; return true; }
-    notice(describeRefusal(refused ?? 'busy'));
+    const refused = core().refusal(command);
+    if (perform(command)) { hand.dirty = true; return true; }
+    notice(online?.match.paused ? '等大家回來再繼續' : describeRefusal(refused ?? 'busy'));
     return false;
   };
 
   // ── 援護 ──
   const rescue = new Rescue(session, aidBook, { boss, cut: id => cut(id), changed: () => { hand.dirty = true; idle = 0; } });
   /** 這一席在等援護。已經在幫別人選牌時，其他人仍算在求援。 */
-  const needy = (id: number) => aidBook.needs(id);
+  const needy = (id: number) => (!online || id === seat) && aidBook.needs(id);
   /** 只剩電腦隊友在等援護，由玩家決定要斬還是保留。 */
-  const deciding = () => battle.refusal({ kind: 'keep-aid' }) === null && setup.seats.some((_, id) => needy(id));
+  const deciding = () => core().refusal({ kind: 'keep-aid' }) === null && setup.seats.some((_, id) => needy(id));
   /** 核心正停下來等玩家選援護的牌。 */
-  const aiming = () => battle.refusal({ kind: 'keep-aid' }) === 'aid-busy';
+  const aiming = () => online ? aimed !== null : core().refusal({ kind: 'keep-aid' }) === 'aid-busy';
   /**
    * 讓核心停下來等 target 選牌，null 是不等了。核心的 aim 是開關，同一席再下一次會關掉，
    * 所以一律從這裡下，先確定現在是開著還是關著。
    */
   const aimAt = (target: number | null): boolean => {
+    // 連線時選牌只是自己這邊的事，隊友不用停下來等。
+    if (online) {
+      const refused = target === null ? null : core().refusal({ kind: 'aim', seat: target });
+      aimed = refused ? null : target;
+      if (refused) notice(describeRefusal(refused));
+      return !refused;
+    }
     if (!aiming()) aimed = null;
     if (aimed === target) return true;
     if (aimed !== null) session.command({ kind: 'aim', seat: aimed });
@@ -162,8 +194,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (rescue.seat !== null) return cancelRescue();
     const target = neediest();
     if (target !== undefined) return openRescue(target);
-    const why = setup.seats.map((_, id) => battle.refusal({ kind: 'aim', seat: id }));
-    notice(why.includes('aid-used') || !battle.state().aid ? '這場的援護已經用掉了' : why.includes('no-helper') ? '還沒有人守住，不能援護' : '現在沒有人需要援護');
+    const why = setup.seats.map((_, id) => core().refusal({ kind: 'aim', seat: id }));
+    notice(why.includes('aid-used') || !core().state().aid ? '這場的援護已經用掉了' : why.includes('no-helper') ? '還沒有人守住，不能援護' : '現在沒有人需要援護');
   };
 
   // ── 接手 ──
@@ -182,27 +214,28 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     hand.dirty = true;
   };
   const aidFirst = () => { if (rescue.seat === null) return false; notice('先斬一張，或按返回'); return true; };
-  const mates = new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
+  const mates = online ? new Crewmates(setup, seat, online.crew, told => { explain.peek(told); }) : new Mates(setup, seat, { aid: openRescue, take: next => { if (!aidFirst()) operate(next); }, notice });
 
-  const actions = new Actions(battle, setup, { send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
+  const actions = new Actions(session, setup, { follower: online ? !online.match.host : false, send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
   // ── 節奏：倍速、自動、暫停 ──
   const clearHands = () => { hand.abort(); hand.picker.clear(); cancelRescue(); explain.hide(); toast.hidden = true; wantHint = false; };
   const tempo: Tempo = new Tempo(session, {
     seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
     pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
-  }, { auto: !(practice && tutorial), unlocked: campaign.save[boss].wins > 0 });
+  }, { auto: !online && !(practice && tutorial), online: !!online, unlocked: campaign.save[boss].wins > 0 });
   /** 分出勝負時，連消最多的那一手留給工坊試劍；每波的回報不帶這一手，要另外跟核心要。練習場不算。 */
-  const hold = () => { if (!practice) keepOpening(session.battle.report('finish')); };
+  const hold = () => { if (!practice && !online) keepOpening(session.battle.report('finish')); };
   const pause = new Pause(nav, session, {
     title: () => `${bosses[boss].name}　第 ${session.shown.wave} 波`,
     clear: () => { tempo.stop(); clearHands(); },
     practice: !!practice,
-    missed: entry => { if (ledger.end(entry.report, battle.state(), seat)) hold(); },
+    online: online && { host: online.match.host, retry: () => { if (!online.match.retry()) notice('現在不能重試'); }, leave: () => online.leave() },
+    missed: entry => { if (ledger.end(entry.report, core().state(), seat)) hold(); },
     // 自己說不打了，或倒下之後沒有重試，這一場就結束。打到一半按上一頁走掉的留著，港口會問。
-    gone: quit => { if (quit || summary && !summary.won) dropHunt(campaign, ledger.trip); },
+    gone: quit => { if (!online && (quit || summary && !summary.won)) dropHunt(campaign, ledger.trip); },
     closed: byKeyboard => { hand.dirty = true; if (byKeyboard) tempo.el.querySelector<HTMLElement>('[data-act=pause]')!.focus({ preventScroll: true }); },
   });
-  const keep = () => keepHunt(campaign, ledger.trip, session.shown.wave, session.battle.checkpoint(), seat);
+  const keep = () => { if (!online) keepHunt(campaign, ledger.trip, session.shown.wave, session.battle.checkpoint(), seat); };
 
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, tempo.veil, actions.el, tempo.el);
@@ -227,7 +260,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
     explain.hide(); toast.hidden = true; actors.yield();
     if (!summary.won) { fell.times = fell.wave === summary.wave ? fell.times + 1 : 1; fell.wave = summary.wave; }
-    sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
+    if (online) sheet = showCrewResults(el, summary, { crew: online.crew, setup, host: online.match.host, stored, textures, retry: () => send({ kind: 'retry' }), finish: () => online.match.finish() });
+    else sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
   };
 
   const measure = () => {
@@ -241,6 +275,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     stage.footing((hand.layout.rail - footGap) / el.clientHeight);
     actors.place();
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
+    // 聊天和投票的牌子要留在戰況列上面，不蓋到手牌。
+    if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
   };
@@ -258,9 +294,31 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (!shown.boss) session.hold('won');
     // 分出勝負就停下自動，結算上的「重試這波」回到手動。
     if (!shown.boss || fallen) tempo.stop();
-    summary = ledger.end(cue.entry.report, session.battle.state(), seat); seen = 0; rushed = false;
+    settle(cue.entry);
+  };
+  /** 記帳。有人贏了或倒下，summary 就是要蓋上的結算。 */
+  const settle = ({ report }: End) => {
+    summary = ledger.end(report, core().state(), seat); seen = 0; rushed = false;
+    online?.saved(ledger.trip, stored);
     if (summary) hold();
   };
+  if (online) {
+    online.match.missed = entry => settle(entry);
+    // 戰況整份換掉：場上、手牌和按鈕都照現在的重擺，做到一半的操作收掉。
+    session.onSync(() => {
+      const { shown } = session;
+      if (rescue.seat !== null) closeRescue();
+      aimed = null; quiet = cast = 0; wantHint = false; explain.hide();
+      ended = shown.phase === 'end'; later.length = 0;
+      if (!ended) { summary = null; sheet?.dispose(); sheet = null; session.resume('won'); }
+      else if (!shown.boss) session.hold('won');
+      form = ended && core().refusal({ kind: 'next' }) === null ? shown.next.form : shown.attack.form;
+      actors.sync(); hand.sync();
+      if (shown.boss) audio.music(battleMusic(form, boss));
+      hand.dirty = true;
+    });
+    online.crew.on(() => { hand.dirty = true; });
+  }
 
   session.on(cue => {
     // 特寫蓋住戰場時，同一刻打中的聲音等畫面回來再放。
@@ -289,7 +347,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   });
 
   // 要在 session.start() 之前接上，才聽得到第一波。
-  const coach = coached ? startCoach({ el, setup, session, book, hand, rescue, aidBook, get seat() { return seat; }, get auto() { return tempo.running; } }, campaign, { device }) : null;
+  const coach = lessons ? startCoach({ el, setup, session, book, hand, rescue, aidBook, get seat() { return seat; }, get auto() { return tempo.running; } }, campaign, { device }) : null;
 
   const giveHint = () => {
     const best = book.best();
@@ -340,7 +398,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   };
 
   /** 第一對就守住了，等玩家選追擊或繼續配對。 */
-  const choosing = () => { const { follow, continue: more } = battle.options(seat); return follow === null && more === null; };
+  const choosing = () => { const { follow, continue: more } = core().options(seat); return follow === null && more === null; };
   /** 有隊友開始求援：每次都唸出來，第一次另外教怎麼幫。 */
   const announce = (needs: Set<number>) => {
     for (const id of needs) if (id !== seat && !called.has(id) && rescue.seat === null) {
@@ -352,7 +410,14 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   /** 每格看一次援護的情況。gap 是過了幾毫秒。 */
   const watchAid = (gap: number) => {
     if (quiet > 0 && (quiet -= gap) <= 0) hand.dirty = true;
-    const why = battle.refusal({ kind: 'keep-aid' }), { seat: target } = rescue;
+    const { seat: target } = rescue;
+    if (online) {
+      if (target === null) return;
+      const refused = core().options(target).aid;
+      if (refused) { aimed = null; closeRescue(); notice(describeRefusal(refused)); } else if (rescue.work(thinking)) hand.dirty = true;
+      return;
+    }
+    const battle = core(), why = battle.refusal({ kind: 'keep-aid' });
     if (target !== null) {
       const refused = battle.options(target).aid;
       // 這一波結束、首領倒下、別人先救了：關掉選牌，什麼都不出。
@@ -403,7 +468,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 暫停中：倒數、演出和結算都停在原地。
     if (pause.paused) { actors.step(gap); if (hand.dirty) render(); return; }
     if (cast > 0 && (cast -= gap) <= 0) skipCast();
-    session.tick(gap);
+    if (online) online.match.tick(gap); else session.tick(gap);
     if (!actors.starring) watchAid(gap);
     idle += gap;
     if (book.turned()) { hand.picker.sync(); hand.dirty = true; }
@@ -469,12 +534,12 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       document.addEventListener('visibilitychange', background);
       addEventListener('blur', background);
       measure();
-      enteredWith(booked, ledger.trip);
+      if (!online) enteredWith(booked, ledger.trip);
       session.start();
       pause.sync();
       unhook = stage.onFrame(frame);
       request = requestAnimationFrame(watch);
-      if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
+      if (debugging()) Object.assign(window, { battle: { session, actors, book, hand, rescue, timing, match: online?.match, crew: online?.crew, get seat() { return seat; }, rehearse: (change: Parameters<typeof rehearse>[2]) => rehearse(setup, session.battle, change) } });
     },
     leave() { cancelAnimationFrame(request); unhook(); hand.abort(); },
     dispose() {

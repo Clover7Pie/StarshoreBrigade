@@ -1,0 +1,104 @@
+/* 連線共鬥：隊友牌、聊天、斷線投票、提示。牌子和帆布取自 components.css，位置照 battle.css 的版面。 */
+@import '../../online/colors.css';
+
+/* ── 隊友牌：上面一行是玩家的顏色和名字，下面是頭像、劍、血量和現在在做什麼 ── */
+.crewmates .mate-card { width: 148px; text-align: left; --mid: calc(19px + (var(--mh, 57px) - 19px) / 2); }
+.crewmates .mate-card .pic { background: linear-gradient(100deg, var(--tint) 20%, color-mix(in srgb, var(--tint) 35%, var(--ink)) 34%, var(--ink)); }
+.crewmates .mate-card .pic::after { inset: 0 0 auto; height: 18px; }
+.crewmates .mate-card .face-art { left: 5px; top: 17px; width: 40px; height: calc(var(--mh, 57px) - 21px); }
+.crewmates .blade { position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.crewmates .dot { position: absolute; left: 11px; top: 4px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 1.500px solid #fff; }
+.crewmates .mate-card .who { left: 28px; right: 6px; top: 0; font-size: 14px; line-height: 20px; letter-spacing: 0; -webkit-text-stroke-width: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crewmates .mate-card .who.long { font-size: 12px; -webkit-text-stroke-width: 2px; }
+.crewmates .mate-card .vital { left: 48px; bottom: auto; top: calc(var(--mid) - 10px); font-size: 15px; }
+.crewmates .mate-card .vital em { min-width: 16px; }
+.crewmates .charge { position: absolute; left: 1px; top: 18px; width: 30px; height: 4px; padding: 0; }
+.crewmates .doing { position: absolute; left: 86px; top: calc(var(--mid) - 9px); font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; color: var(--brass-hi); }
+.crewmates .mate-card .guarded { top: auto; bottom: -3px; right: -11px; }
+.crewmates .busy .doing { color: #fff; }
+.crewmates .away { --edge: var(--hurt); }
+.crewmates .away .pic, .crewmates .down .pic { filter: grayscale(1) brightness(.6); }
+.crewmates .away .doing, .crewmates .down .doing { color: #ff9da7; }
+.crewmates .ai { position: absolute; left: 25px; bottom: 2px; padding: 0 3px; font-style: normal; font-size: 12px; line-height: 14px; font-weight: 900; color: var(--ink); background: #ffce1f; }
+/* 隊友牌比單人寬，右邊的東西讓開。 */
+.battle.online:not(.alone) .foe-bar { left: calc(var(--sl) + 164px); }
+.battle.online:not(.alone) .banner { left: calc(var(--sl) + 168px); }
+.battle.online:not(.alone) :is(.toast, .ask, .told) { left: calc(var(--sl) + 164px); }
+
+/* 訪客等房主進下一波。 */
+.battle.online .next-go:disabled { filter: grayscale(.8); opacity: .85; cursor: default; }
+.battle.online .next-go:disabled .ol { font-size: 18px; }
+
+/* ── 結算：每個人的名字 ── */
+.crew-results .results-crew { gap: 2px; }
+.crew-results .results-crew > span { width: 104px; display: grid; justify-items: center; }
+.crew-results .results-crew small { position: static; translate: none; max-width: 100%; margin-top: -9px; font-size: 12px; letter-spacing: -.5px; line-height: 15px; text-align: center; white-space: normal; overflow-wrap: anywhere; --stroke: var(--ink); -webkit-text-stroke-width: 3px; }
+.crew-results .results-main:disabled { filter: grayscale(.8); opacity: .8; cursor: default; }
+.crew-results .plate { height: 50px; }
+.crew-results.fresh button { pointer-events: none; }
+
+/* ── 兩場之間 ── */
+.between { position: absolute; inset: 0; display: grid; place-items: center; }
+#ui:has(.crew-wait:not([hidden])) .between { visibility: hidden; }
+
+/* ── 疊在戰鬥上的一層。只有牌子本身擋手指，其他地方照樣點得到戰鬥 ── */
+.crew-hud { position: absolute; inset: 0; z-index: 60; pointer-events: none; --top: calc(var(--st) + 50px); }
+.crew-hud *, .crew-hud *::before, .crew-hud *::after { box-sizing: border-box; }
+.crew-hud :is(button, input, #chatPanel, #votes) { pointer-events: auto; }
+html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
+
+.crew-hud #chatBar { position: absolute; right: calc(var(--sr) + 98px); top: var(--st); display: flex; gap: 2px; }
+/* 結算的標題和按鈕都在右半邊，聊天讓到左上角。 */
+#ui:has(.crew-results) .crew-hud :is(#chatBar, #chatPanel) { left: var(--sl); right: auto; }
+.crew-hud #chatBar .plate { width: 46px; height: 44px; --slant: 8px; }
+.crew-hud #chatBar .ic { font-size: 22px; --cut: var(--enamel-lo); }
+.crew-hud #chatToggle[aria-expanded=true] { color: var(--ink); }
+.crew-hud #chatToggle[aria-expanded=true]::after { background: linear-gradient(175deg, #ffe98d, #f7a823); }
+/* 有新訊息：閃幾下，之後留著紅點，直到打開。 */
+.crew-hud #chatToggle.flash { animation: chat-new .5s ease-in-out 6; }
+.crew-hud #chatToggle.flash .ic { color: var(--brass-hi); }
+.crew-hud #chatBar .flash .ic { filter: drop-shadow(0 0 4px #ffd23c); }
+.crew-hud #chatToggle i { display: none; position: absolute; right: 5px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--hurt); border: 2px solid #fff; }
+.crew-hud #chatToggle.flash i { display: block; }
+@keyframes chat-new { 50% { scale: 1.2; } }
+
+/* 聊天牌掛在按鈕下面，下緣停在戰況列上面，不蓋手牌和右下角的按鈕。 */
+.crew-hud #chatPanel { position: absolute; right: calc(var(--sr) + 66px); top: var(--top); width: 318px; height: min(230px, var(--rail, 60%) - var(--top) - 6px); min-height: 132px; display: flex; flex-direction: column; gap: 6px; padding: 9px 16px 9px 18px; color: var(--ink); isolation: isolate; filter: drop-shadow(0 4px 6px #0a103888); animation: toast .2s var(--snap); }
+.crew-hud #chatPanel::before, .crew-hud #chatPanel::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.crew-hud #chatPanel::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.crew-hud #chatPanel::after { inset: 2px 3px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.crew-hud #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
+.crew-hud #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
+.crew-hud #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ink); }
+.crew-hud #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
+.crew-hud #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
+.crew-hud #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
+.crew-hud #chatText:focus { outline: 3px solid var(--brass); outline-offset: 0; }
+.crew-hud #chatForm .plate { width: 62px; height: 44px; font-size: 16px; font-weight: 900; }
+
+/* 斷線：戰場壓暗，說明和投票放在上半部，手牌看得到。好幾位一起斷線時蓋到戰況列為止，再多就往下捲。 */
+.crew-hud #pause { position: absolute; inset: 0; display: grid; justify-items: center; align-content: start; gap: 10px; padding: var(--st) var(--sr) 0 var(--sl); background: linear-gradient(#0a1038a8, #0a103855); }
+.crew-hud[data-moving] #pause { pointer-events: auto; align-content: center; padding-top: 0; background: #0a1038c8; }
+.crew-hud #pauseText, .crew-wait, .crew-hud #transferNote, .crew-hud #proxyNote { position: relative; isolation: isolate; margin: 0; padding: 7px 20px; color: var(--ink); font-weight: 900; font-size: 16px; line-height: 1.35; text-align: center; filter: drop-shadow(0 2px 3px #0a103855); }
+.crew-hud :is(#pauseText, #transferNote, #proxyNote)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.crew-hud #pauseCount { margin: 0; font-size: 84px; line-height: 1; font-weight: 900; font-style: italic; color: var(--brass-hi); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; }
+.crew-hud #pauseCount:empty { display: none; }
+.crew-hud #votes { width: min(600px, 100%); max-height: calc(var(--rail, 60%) - var(--st) - 18px); margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.crew-hud #votes:empty { display: none; }
+.crew-hud #votes li { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; padding: 3px 12px 4px; background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); border: 2px solid var(--brass); }
+.crew-hud #votes .who { font-size: 15px; line-height: 18px; font-weight: 900; white-space: nowrap; }
+.crew-hud #votes .tally { font-size: 12px; line-height: 16px; color: #dbe4ff; }
+.crew-hud #votes .choices { grid-column: 1 / -1; display: flex; gap: 4px; }
+.crew-hud #votes .plate { flex: 1 1 auto; height: 44px; padding: 0 8px; font-size: 14px; font-weight: 900; white-space: nowrap; }
+.crew-hud #votes .plate[aria-pressed=true] { color: var(--ink); }
+.crew-hud #votes .plate[aria-pressed=true]::after { background: linear-gradient(175deg, #ffe98d, #f7a823); }
+.crew-hud #votes .force::after { background: linear-gradient(175deg, #b1334d, #6d0f28); }
+
+.crew-hud .crew-wait { position: absolute; left: 50%; top: 42%; translate: -50% 0; white-space: nowrap; }
+.crew-hud #transferNote { position: absolute; left: 50%; top: var(--top); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); animation: toast .25s var(--snap); }
+/* 代理的提示出現幾秒就收起來，之後看隊友牌上的 AI 標記。 */
+.crew-hud #proxyNote { position: absolute; left: 50%; top: calc(var(--top) + 44px); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); font-size: 14px; animation: proxy-note 7s linear both; }
+@keyframes proxy-note { 0% { opacity: 0; } 4%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+/* 暫停時上半部是投票，提示讓到下面。 */
+.crew-hud:has(#pause:not([hidden])) #transferNote { top: auto; bottom: calc(var(--sb) + 48px); }
+.crew-hud:has(#pause:not([hidden])) #proxyNote { top: auto; bottom: var(--sb); }

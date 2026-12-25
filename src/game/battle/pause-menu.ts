@@ -9,10 +9,13 @@ const confirms = {
   leave: { title: '離開戰鬥？', text: '拿到的素材會保留。\n這場討伐到此結束，下次從頭打起。', yes: '離開', no: '繼續戰鬥' },
 } as const;
 
+/** 連線時房主的說明：會影響到全隊。 */
+const hostTexts = { retry: '全隊都回到這一波開頭。', leave: '房主會交給下一位玩家。\n之後可以從大廳回來接著打。' } as const;
+
 export function openPauseMenu({ nav }: ScreenContext): ScreenView {
-  const host = bookedPause();
+  const host = bookedPause(), online = host?.online ?? null;
   const el = html(`<div class="pause"><div class="pause-sheet">
-    <h2 class="pause-title"><span class="ol">暫停</span></h2>
+    <h2 class="pause-title"><span class="ol">${online ? '選單' : '暫停'}</span></h2>
     <div class="pause-main">
       <p class="pause-where"></p>
       <button class="go pause-resume" data-do="resume" autofocus><b class="ol">繼續</b></button>
@@ -21,7 +24,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
         <button class="plate" data-do="rules"><span class="plate-row">${icon('hint')}圖解規則</span></button>
         <button class="plate" data-do="settings"><span class="plate-row">${icon('gear')}設定</span></button>
       </div>
-      <button class="plate sail pause-leave" data-do="leave"><span class="plate-row">離開戰鬥</span></button>
+      <button class="plate sail pause-leave" data-do="leave"><span class="plate-row">${online ? '退出房間' : '離開戰鬥'}</span></button>
     </div>
     <div class="pause-confirm" hidden role="alertdialog" aria-labelledby="pause-ask" aria-describedby="pause-why">
       <h3 id="pause-ask"></h3><p id="pause-why"></p>
@@ -32,6 +35,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
   find('.pause-where').textContent = host?.title ?? '';
   find<HTMLButtonElement>('[data-do=retry]').disabled = !host?.canRetry();
   find('[data-do=leave]').hidden = !host;
+  if (online) { find('[data-do=retry]').hidden = !online.host; find('.pause-where').textContent += '　戰鬥還在進行'; }
 
   let asking: keyof typeof confirms | null = null;
   const back = () => {
@@ -40,7 +44,7 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
     if (from) find(`[data-do=${from}]`).focus({ preventScroll: true });
   };
   const ask = (kind: keyof typeof confirms) => {
-    const { title, yes, no } = confirms[kind], text = kind === 'leave' && host?.practice ? '練習到這裡結束。\n進度和素材都不受影響。' : confirms[kind].text;
+    const { title, yes, no } = online && kind === 'leave' ? { title: '退出房間？', yes: '退出', no: '繼續戰鬥' } : confirms[kind], text = online ? online.host ? hostTexts[kind] : '席位會幫你留著。\n之後可以從大廳回來接著打。' : kind === 'leave' && host?.practice ? '練習到這裡結束。\n進度和素材都不受影響。' : confirms[kind].text;
     asking = kind; main.hidden = true; confirm.hidden = false;
     find('#pause-ask').textContent = title; find('#pause-why').textContent = text;
     // 橘色大按鈕給重試的「重試」和離開的「繼續戰鬥」：手快按到也不會虧。
