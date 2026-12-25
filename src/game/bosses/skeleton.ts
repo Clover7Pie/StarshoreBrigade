@@ -52,7 +52,7 @@ export class BossSkeleton {
         side: Math.sign((tip[0] - hip[0]) * (knee[1] - hip[1]) - (tip[1] - hip[1]) * (knee[0] - hip[0])) || 1, upperTurn: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), lowerTurn: Math.atan2(tip[1] - knee[1], tip[0] - knee[0]) };
     });
     this.tall = new Map(this.limbs.flatMap(({ top, low }) => [[top, true], [low, true]] as const));
-    for (const id of [...Object.keys(rig.depth), ...Object.keys(rig.lags), ...rig.eyes, ...rig.casts.flatMap(({ parts }) => parts), ...Object.values(rig.marks).map(({ on }) => on)]) need(id, 'depth、lags、eyes、casts 或 marks');
+    for (const id of [...Object.keys(rig.depth), ...Object.keys(rig.lags), ...rig.eyes, ...rig.casts.flatMap(({ parts }) => parts), ...rig.plates ?? [], ...Object.values(rig.marks).map(({ on }) => on)]) need(id, 'depth、lags、eyes、casts、plates 或 marks');
     this.channels = channels;
     this.rest = Float64Array.from(rest);
   }

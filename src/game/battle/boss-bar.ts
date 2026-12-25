@@ -1,10 +1,10 @@
 import type { BattleState } from '../core';
-import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
+import { battleOf } from '../bosses/battle';
+import { cardImage } from './faces';
 import { bosses, bossHealth, cardName, kindIcon, kinds, nextMove } from './facts';
 
 type Boss = keyof typeof bosses;
-const moveIcons = new Set(['pincer', 'surf', 'eddy', 'breaker']);
 
 /** 上方的首領資訊：血條與四階門檻、下一招、牌陣。 */
 export class BossBar {
@@ -46,7 +46,7 @@ export class BossBar {
     this.el.querySelectorAll('.gate').forEach((gate, i) => gate.classList.toggle('past', form > i));
     const flag = this.find('.foe-next');
     flag.ariaLabel = `${name}下一招：${next.title}，每人 ${next.size} 張牌${next.bonus ? `，含追加 ${next.bonus} 張` : ''}`;
-    this.find('.big').innerHTML = icon(moveIcons.has(next.id) ? next.id : 'swords');
+    this.find('.big').innerHTML = icon(battleOf(this.boss).strikes[next.id]?.icon ?? 'swords');
     this.find('.move-name').textContent = next.title;
     this.find('.deal-size').innerHTML = `<i></i>${next.size}${next.bonus ? `<span class="more">${icon('chase')}追加</span>` : ''}`;
     this.find('.foe-deck b').textContent = String(state.rivalCards.length);
@@ -55,7 +55,7 @@ export class BossBar {
 
   get showing() { return !this.find('.deck-view').hidden; }
   open() {
-    const cards = this.state.rivalCards, image = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="">`;
+    const cards = this.state.rivalCards, image = (color: number) => `<img src="${cardImage(this.boss, color)}" alt="">`;
     this.find('h2').textContent = `${bosses[this.boss].short}存了 ${cards.length} 張`;
     this.find('.deck-count').innerHTML = kinds.map((_, color) => [color, cards.filter(card => card === color).length] as const).filter(([color, n]) => n || color < 4)
       .map(([color, n]) => `<span role="img" aria-label="${cardName(this.boss, color)} ${n} 張">${image(color)}<b>${n}</b></span>`).join('');

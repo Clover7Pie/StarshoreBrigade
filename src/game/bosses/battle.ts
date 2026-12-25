@@ -1,0 +1,74 @@
+// 首領在戰鬥畫面裡的一切：戰場、出招、身上會變的零件、標記和夥伴的說明。
+// 每隻首領自己寫在 `src/game/bosses/<代號>/battle.ts`，戰鬥畫面只從這裡讀，不認識任何一隻首領。
+// 開遊戲時就會載入，所以只放資料和幾行判斷，不要引用動作、素材或畫面的程式。欄位說明也寫在 art/bosses/README.md。
+import type { Hero } from '../../hunt/heroes';
+import type { BossId } from '../../hunt/roster';
+import type { BattleState } from '../core/state';
+
+/** 一招在戰場上怎麼演。 */
+export interface StrikeSpec {
+  /** 播哪個動作（`actions/` 裡的檔名）。 */
+  readonly action: string;
+  /** 蓄力、揮下去各幾毫秒。動作檔照單獨觀賞的速度做，放進戰鬥要快得多，超過 1 秒玩家會覺得在等。 */
+  readonly wind: number; readonly swing: number;
+  /** 上方「下一招」的圖示，`ui/icons.svg` 裡的名稱。沒寫就用交叉的劍。 */
+  readonly icon?: string;
+}
+/** 要全隊一起看的進度，畫在血條下面。 */
+export type Part = { readonly kind: 'seat'; readonly seat: number; readonly done: boolean } | { readonly kind: 'card'; readonly color: number; readonly have: number; readonly goal: number };
+export interface Teamwork {
+  /** ui 圖示的名稱。 */
+  readonly icon: string;
+  /** 還差什麼；完成後是結果。一句話，10 字左右。 */
+  readonly text: string;
+  readonly done: boolean;
+  readonly parts: readonly Part[];
+}
+/** 夥伴說的一句話。每個存檔只說一次。 */
+export interface Tip {
+  /** 存檔裡的代號，同一隻首領裡不重複。 */
+  readonly id: string;
+  /** 什麼時候說。seat 是玩家操作的那一席。前面的先說，一次一句。 */
+  when(state: BattleState, seat: number): boolean;
+  /** 四個人各自的說法。由在場、還站著的夥伴說；一個人出戰時自己說。一句 16 字內。 */
+  readonly say: Readonly<Record<Hero, string>>;
+}
+/** 特殊機制在畫面上的樣子。全部選填，只看傳進來的戰況，演出途中的戰況也適用。 */
+export interface Mechanic {
+  /** 一席一席打掉的零件：掉了就摔到地上，不再成立時長回來。零件要寫進骨架的 `plates`。 */
+  readonly plates?: {
+    /** 這一席對應哪幾片。me 是玩家操作的席位，crew 是幾個人出戰。 */
+    own(seat: number, me: number, crew: number): readonly string[];
+    /** 這一席的打掉了沒。打中的那一刻才會問。 */
+    off(state: BattleState, seat: number): boolean;
+  };
+  /** 整隻換一種待機（例如墜落在地）：回傳動作的檔名，平常回傳 `idle`。 */
+  stance?(state: BattleState): string;
+  /** 血條下面的一條：誰做到了、還差什麼。 */
+  progress?(state: BattleState, seat: number): Teamwork | null;
+  /** 手牌上緣兩次配對的記號：這一對打下去會怎樣，例如 `['−10%', '＋10%']`。say 是唸給螢幕閱讀器的。 */
+  pairs?(state: BattleState, seat: number): { readonly tags: readonly [first: string, second: string]; readonly say: string } | null;
+  readonly tips?: readonly Tip[];
+}
+export interface BossBattleDef {
+  /** 戰場：`src/game/stage/sets/<代號>`，要有 `battle` 鏡位。 */
+  readonly set: string;
+  /** 站在戰場上時，腳底到最高點幾公尺。角色 2.4；頭不能碰到血條，也不能擋住玩家。 */
+  readonly tall: number;
+  /** 規則裡的招式代號 → 怎麼演。四招都要寫。 */
+  readonly strikes: Readonly<Record<string, StrikeSpec>>;
+  /** 打中時飛出的碎片是什麼顏色：[亮, 暗]。 */
+  readonly shell: readonly [string, string];
+  /** 被打倒時離開身體的核心：[亮面, 主色, 暗面]。沒寫是藍色。 */
+  readonly core?: readonly [light: string, main: string, deep: string];
+  /** 第五種牌的牌面，素材代號。沒寫就用共用的那一張。 */
+  readonly card?: string;
+  readonly mechanic?: Mechanic;
+}
+
+const found = import.meta.glob<BossBattleDef>('./*/battle.ts', { eager: true, import: 'default' });
+const defs = new Map(Object.entries(found).map(([path, def]) => [path.split('/')[1]!, def]));
+/** 還沒做的首領先借第一個戰場，用舊版的圖上場。 */
+const plain: BossBattleDef = { set: 'reef', tall: 4.3, strikes: {}, shell: ['#ff8a6a', '#a3132a'] };
+export const battleOf = (boss: BossId): BossBattleDef => defs.get(boss) ?? plain;
+export const battleIds = () => [...defs.keys()];

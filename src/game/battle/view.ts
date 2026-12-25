@@ -31,6 +31,8 @@ import { type BattleRequest, requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue, type End } from './session';
 import { loadCast } from './show/cast';
+import { battleOf } from '../bosses/battle';
+import { Whisper } from './whisper';
 import type { News } from './show/scenes';
 import { Crewmates } from '../online/mates';
 import { showCrewResults } from '../online/results';
@@ -95,11 +97,19 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   let toastTimer = 0;
   const say = (text: string) => { if (status.textContent !== text) status.textContent = text; };
   const notice = (text: string, spoken = text) => {
+    whisper.hide();
     toast.textContent = text; toast.hidden = false;
     say(spoken);
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => { toast.hidden = true; hand.dirty = true; }, 1800);
   };
+
+  // 首領的特殊打法，第一次遇到時由夥伴說一句。說過的記在存檔。
+  const told = (id: string) => `boss:${boss}:${id}`;
+  const whisper = new Whisper(battleOf(boss).mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
+    knows: id => campaign.save.hints.includes(told(id)),
+    learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
+  }, say);
 
   /** 真的下指令。連線時由同步的那一層排進房主的順序。 */
   const perform = (command: Command): boolean => {
@@ -218,7 +228,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   const actions = new Actions(session, setup, { follower: online ? !online.match.host : false, send: command => { if (send(command)) render(); }, aid: () => { explain.hide(); pressAid(); }, cut: () => { if (rescue.pick !== null) cut(rescue.pick); } }, explain);
   // ── 節奏：倍速、自動、暫停 ──
-  const clearHands = () => { hand.abort(); hand.picker.clear(); cancelRescue(); explain.hide(); toast.hidden = true; wantHint = false; };
+  const clearHands = () => { hand.abort(); hand.picker.clear(); cancelRescue(); explain.hide(); whisper.hide(); toast.hidden = true; wantHint = false; };
   const tempo: Tempo = new Tempo(session, {
     seat: () => seat, clear: clearHands, notice: text => notice(text), changed: () => { hand.dirty = true; },
     pause: byKeyboard => { hand.abort(); explain.hide(); pause.open(byKeyboard); },
@@ -239,7 +249,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, tempo.veil, actions.el, tempo.el);
-  toast.after(explain.el);
+  toast.after(explain.el, whisper.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
@@ -258,7 +268,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (!summary || sheet || foe.showing || actors.bare || actors.starring || summary.won && !actors.won) return;
     const [calmly, hurried] = savor[summary.won ? 'won' : 'lost'];
     if ((seen += gap) < (rushed ? hurried : calmly)) return;
-    explain.hide(); toast.hidden = true; actors.yield();
+    explain.hide(); whisper.hide(); toast.hidden = true; actors.yield();
     if (!summary.won) { fell.times = fell.wave === summary.wave ? fell.times + 1 : 1; fell.wave = summary.wave; }
     if (online) sheet = showCrewResults(el, summary, { crew: online.crew, setup, host: online.match.host, stored, textures, retry: () => send({ kind: 'retry' }), finish: () => online.match.finish() });
     else sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
@@ -279,6 +289,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
+    whisper.el.style.top = hand.layout.rail - 54 + 'px';
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(el);
@@ -372,7 +383,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan)); }
     foe.render(shown, form);
-    banner.render(shown);
+    banner.render(shown, seat);
     actors.render(shown, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
@@ -385,7 +396,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
     // 同一個位置一次只放一句：玩家正在查的說明最優先。
     if (explain.showing) toast.hidden = true;
-    ask.hidden = !line || !toast.hidden || explain.showing;
+    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask'))) whisper.hide();
+    ask.hidden = !line || !toast.hidden || explain.showing || whisper.showing;
     if (ask.textContent !== line) ask.textContent = line;
     hand.el.hidden = helping !== null;
     hand.el.inert = ended || quiet > 0 || tempo.running;
@@ -488,6 +500,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (now !== before) { if (before.startsWith('true') && !actors.bare) coming = backTime; before = now; hand.dirty = true; }
     if (coming > 0) coming -= gap;
     conclude(gap);
+    const lesson = !!coach?.guide.showing;
+    if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
+    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
     coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || tempo.running || !!sheet);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);

@@ -1,8 +1,8 @@
+import { battleOf } from '../bosses/battle';
 import type { BattleSetup, BattleState } from '../core';
-import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
-import { cardName, heroes, kinds } from './facts';
-import { face, tint } from './faces';
+import { cardName, heroes } from './facts';
+import { cardImage, face, tint } from './faces';
 import { canSkipFinal, type Part, teamwork } from './teamwork';
 
 /**
@@ -15,8 +15,8 @@ export class Banner {
 
   constructor(private readonly setup: BattleSetup) {}
 
-  render(state: BattleState) {
-    const skip = canSkipFinal(this.setup, state), team = skip || state.phase !== 'play' ? null : teamwork(this.setup.boss, state);
+  render(state: BattleState, seat = 0) {
+    const skip = canSkipFinal(this.setup, state), team = skip || state.phase !== 'play' ? null : (battleOf(this.setup.boss).mechanic?.progress?.(state, seat) ?? teamwork(this.setup.boss, state));
     const key = skip ? 'skip' : JSON.stringify(team);
     if (key === this.key) return;
     this.key = key;
@@ -33,6 +33,6 @@ export class Banner {
     }
     const { color, goal } = part, have = Math.min(part.have, goal), ok = have >= goal, name = cardName(this.setup.boss, color);
     return `<i class="part suit ${ok ? 'ok' : ''}" role="img" aria-label="${name}${ok ? '消齊了' : `還差 ${goal - have} 張`}">${Array.from({ length: goal }, (_, n) =>
-      `<span class="${n < have ? 'got' : ''}"><img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt=""></span>`).join('')}${ok ? icon('end') : ''}</i>`;
+      `<span class="${n < have ? 'got' : ''}"><img src="${cardImage(this.setup.boss, color)}" alt=""></span>`).join('')}${ok ? icon('end') : ''}</i>`;
   }
 }

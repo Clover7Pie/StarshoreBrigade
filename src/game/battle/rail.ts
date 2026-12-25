@@ -1,14 +1,14 @@
 import type { BattleSetup, BattleState } from '../core';
 import { maxCharge } from '../../hunt/balance';
-import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
 import type { AidPreview } from './aid';
-import { cardName, heroes, kinds, type Standing } from './facts';
-import { face, tint } from './faces';
+import { battleOf } from '../bosses/battle';
+import { cardName, heroes, type Standing } from './facts';
+import { cardImage, face, tint } from './faces';
 import type { HandLayout } from './layout';
 
 type Boss = Parameters<typeof cardName>[0];
-const mini = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="">`;
+const mini = (boss: Boss, color: number) => `<img src="${cardImage(boss, color)}" alt="">`;
 
 /** 手牌上緣的一條：現在是誰的牌、還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
 export class Rail {
@@ -23,7 +23,7 @@ export class Rail {
 
   render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: AidPreview | null, aiding: boolean) {
     const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
-    const key = JSON.stringify([seat, row.charge, aiding, row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
+    const key = JSON.stringify([state.attack.form, seat, row.charge, aiding, row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
     if (key === this.key) return;
     this.key = key;
     this.el.style.cssText = `top:${layout.rail}px;width:${layout.right - 6}px`;
@@ -51,8 +51,11 @@ export class Rail {
     life.classList.toggle('doomed', doomed);
     life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${doomed ? `${icon('fall')}<b>會倒下</b>` : playing && loss ? `<b>−${loss}</b>` : ''}`;
     life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}${doomed ? '，會倒下' : ''}` : ''}`;
-    turns.innerHTML = [2, 1].map(n => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}</i>`).join('');
-    turns.ariaLabel = `還能配 ${row.pairs} 對`;
+    // 有特殊打法的首領，把這一對打下去會怎樣直接寫在上面。
+    const omen = battleOf(this.setup.boss).mechanic?.pairs?.(state, seat);
+    turns.innerHTML = [2, 1].map((n, i) => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}${omen ? `<b class="omen ${omen.tags[i]!.startsWith('−') ? 'bad' : 'good'}">${omen.tags[i]}</b>` : ''}</i>`).join('');
+    turns.classList.toggle('told-pairs', !!omen);
+    turns.ariaLabel = `還能配 ${row.pairs} 對${omen ? '，' + omen.say : ''}`;
     turns.classList.toggle('off', aiding);
     mine.style.visibility = plan ? 'hidden' : '';
     mine.ariaHidden = guard.ariaHidden = life.ariaHidden = turns.ariaHidden = plan ? 'true' : null;
@@ -63,7 +66,7 @@ export class Rail {
     peek.classList.toggle('bad', !safe);
     peek.style.setProperty('--mw', width.toFixed(2) + 'px');
     peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
-      `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(hand[i]!.color) : ''}</i>`).join('')}</span><span class="fate">${
+      `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}</span><span class="fate">${
       plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `<em>−${lost}</em>` : ''}</span>`;
   }
 

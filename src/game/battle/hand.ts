@@ -1,7 +1,7 @@
 import { audio } from '../audio';
 import type { SeatState, Command } from '../core';
-import { assets, assetUrl } from '../shell/catalog';
 import { html, icon } from '../ui/dom';
+import { cardImage } from './faces';
 import { cardName, kinds } from './facts';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
@@ -9,7 +9,7 @@ import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
 
-const face = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="" draggable="false">`;
+const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
 type Shown = SeatState['hand'][number];
 const byPower = { same: '', sword: '劍技', surge: '引雷' } as const;
 /** 記下寫過的值，沒變就不碰網頁元素。28 張牌每次更新才夠快。 */
@@ -191,7 +191,7 @@ export class Hand {
   }
 
   private make(card: Shown) {
-    const el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face">${face(card.color)}</span></button>`);
+    const el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face">${face(this.host.boss, card.color)}</span></button>`);
     this.cards.set(card.id, el);
     // 網頁順序也照牌序，螢幕閱讀器才會依序唸。
     const next = [...this.cards.keys()].find(id => id > card.id);

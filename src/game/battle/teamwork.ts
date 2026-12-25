@@ -1,20 +1,11 @@
 import { type BattleSetup, type BattleState, describeMechanic } from '../core';
+import type { Part, Teamwork } from '../bosses/battle';
 import { bossHealth, elements } from './facts';
 
-/** 合力機制的一格：某一席完成了沒，或某一色消了幾張。 */
-export type Part = { readonly kind: 'seat'; readonly seat: number; readonly done: boolean } | { readonly kind: 'card'; readonly color: number; readonly have: number; readonly goal: number };
-/** 要全隊一起完成的事，橫條照這個畫，不管是哪一隻首領。 */
-export interface Teamwork {
-  /** ui 圖示的名稱。 */
-  readonly icon: string;
-  /** 還差什麼；完成後是結果。一句話，10 字左右。 */
-  readonly text: string;
-  readonly done: boolean;
-  readonly parts: readonly Part[];
-}
+export type { Part, Teamwork };
 
 /**
- * 每一隻有合力機制的首領怎麼整理成橫條。沒列的首領沒有橫條，要加就在這裡加一條，畫面不用改。
+ * 白龍和天鵬的橫條。其他首領要橫條，寫在自己資料夾 `battle.ts` 的 `mechanic.progress`；兩邊都有時用資料夾的。
  * `describeMechanic` 說得出來的一律用它；白龍的 `stage`、`lanes` 都是空的，誰打中月亮只有戰況的 `moonHits` 知道。
  */
 const readers: Partial<Record<BattleSetup['boss'], (state: BattleState) => Teamwork | null>> = {

@@ -12,6 +12,8 @@ export interface Troupe {
   /** 玩家操作的那位。 */
   lead(): Fighter;
   readonly name: string; readonly forms: readonly string[];
+  /** 離開身體的核心是什麼顏色。 */
+  readonly gem: Gem;
   /** 聲音和音樂由介面放。 */
   readonly news: News;
 }
@@ -25,6 +27,10 @@ export interface News {
   /** 大字出來的那一刻。 */
   won(): void;
 }
+/** 核心各處的顏色。原本是藍的；首領在自己的 `battle.ts` 寫了 `core` 就照牠的三個顏色配。 */
+const blue = { main: '#58d8ff', face: '#8fe8ff', deep: '#1f7fe0', shade: '#2a8fe8', pale: '#9befff', rays: '#8fe4ff', haze: '#bff0ff', flash: '#d8f6ff' };
+export type Gem = typeof blue;
+export const gemOf = (core?: readonly [light: string, main: string, deep: string]): Gem => core ? { main: core[1], face: core[0], deep: core[2], shade: core[2], pale: core[0], rays: core[0], haze: core[0], flash: core[0] } : blue;
 type Spot = readonly [x: number, y: number, z: number];
 /** 平均分布又看不出規律的 -1～1。 */
 const spread = (n: number) => ((n * .618034) % 1) * 2 - 1;
@@ -134,7 +140,7 @@ function together({ stage, foe, lead }: Troupe, seconds: number) { stage.focus({
 
 /** 最後一擊：定格 → 慢動作 → 核心衝出來 → 巨獸平靜 → 核心飛向隊伍 → 歡呼、大字。簡化演出時不定格、不放慢。 */
 export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, points, by }: LastBlow): Scene {
-  const { stage, effects, foe, fighters, titles, news, name } = troupe, { calm } = stage, { light } = sword, delay = calm ? 60 : late, on = (at: number) => delay + at;
+  const { stage, effects, foe, fighters, titles, news, name, gem } = troupe, { calm } = stage, { light } = sword, delay = calm ? 60 : late, on = (at: number) => delay + at;
   const { core, land, calm: soothe, fly, home, over } = beats.defeat, cheered = new Set<Fighter>();
   // 玩家先歡呼，其他人一個接一個。
   const order = [troupe.lead(), ...fighters.filter(fighter => fighter !== troupe.lead())], cheer = (fighter: Fighter) => { if (!cheered.has(fighter)) { cheered.add(fighter); fighter.cheer(); } };
@@ -165,8 +171,8 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
       [calm ? 400 : crawl - 40, () => { titles.leave(); stage.focus({ to: [foe.x - .6, 2.1, foe.z], frame: [.55, .47], by: .22, seconds: .55, soft: true }); }],
       [on(core), () => {
         news.noise('core');
-        blast(troupe, foe.where('core'), '#ffffff', '#58d8ff', 1.3);
-        stage.flash(.2, .16, '#d8f6ff'); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), '#bff0ff');
+        blast(troupe, foe.where('core'), '#ffffff', gem.main, 1.3);
+        stage.flash(.2, .16, gem.flash); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), gem.haze);
         if (!foe.gem) hover(troupe, fly - core);
       }],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
@@ -175,9 +181,9 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
       [on(fly), () => gift(troupe, home - fly)],
       [on(home), () => {
         const [cx, cy, cz] = troupe.lead().chest;
-        effects.add({ shape: 'ring', at: [cx, cy, cz + .1], life: 520, size: 1.9, angle: 1, core: '#ffffff', tint: '#58d8ff' });
-        effects.under({ shape: 'rays', at: [cx, cy, cz], life: 520, size: 2.1, angle: .2, core: '#ffffff', tint: '#8fe4ff' });
-        for (let i = 0; i < 22; i++) { const a = i * 2.4, fast = 2 + 2.4 * Math.abs(spread(i * 1.3)); effects.add({ shape: 'spark', at: [cx, cy, cz + .1], life: 520 + 60 * (i % 4), size: .05, long: 6, fly: [Math.cos(a) * fast, Math.sin(a) * fast + 1.6], fall: 4, drag: 2, core: '#ffffff', tint: i % 2 ? '#58d8ff' : '#ffd84a' }); }
+        effects.add({ shape: 'ring', at: [cx, cy, cz + .1], life: 520, size: 1.9, angle: 1, core: '#ffffff', tint: gem.main });
+        effects.under({ shape: 'rays', at: [cx, cy, cz], life: 520, size: 2.1, angle: .2, core: '#ffffff', tint: gem.rays });
+        for (let i = 0; i < 22; i++) { const a = i * 2.4, fast = 2 + 2.4 * Math.abs(spread(i * 1.3)); effects.add({ shape: 'spark', at: [cx, cy, cz + .1], life: 520 + 60 * (i % 4), size: .05, long: 6, fly: [Math.cos(a) * fast, Math.sin(a) * fast + 1.6], fall: 4, drag: 2, core: '#ffffff', tint: i % 2 ? gem.main : '#ffd84a' }); }
       }],
       ...order.map((fighter, i) => [on(home) + 60 + i * 130, () => cheer(fighter)] as const),
       [on(home) + 260, () => win(false)],
@@ -190,22 +196,22 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
   };
 }
 /** 動作裡沒畫核心的首領：補一顆，從胸口彈出來停在半空。 */
-function hover({ effects, foe }: Troupe, ms: number) {
+function hover({ effects, foe, gem }: Troupe, ms: number) {
   const [x, y, z] = foe.where('core'), at = [x + 1.5, y - .9, z + .1] as const, t = .32, life = t * 1000;
-  for (const [shape, size, core, tint, angle] of [['star', .95, '#58d8ff', '#2a8fe8', .4], ['star', .6, '#ffffff', '#9befff', 0], ['shard', .3, '#8fe8ff', '#1f7fe0', .8]] as const) {
+  for (const [shape, size, core, tint, angle] of [['star', .95, gem.main, gem.shade, .4], ['star', .6, '#ffffff', gem.pale, 0], ['shard', .3, gem.face, gem.deep, .8]] as const) {
     effects.add({ shape, at, life, size, angle, fly: [-1.5 / t, .9 / t], core, tint });
     effects.add({ shape, at: [x, y, z + .1], wait: life * .8, life: (ms - life * .8) * 1.15, size, angle, spin: shape === 'star' ? .5 : 0, core, tint });
   }
 }
 /** 核心從巨獸那邊飛到玩家手上，畫一道弧線，後面拖著光。 */
-function gift({ stage, effects, foe, lead }: Troupe, ms: number) {
+function gift({ stage, effects, foe, lead, gem }: Troupe, ms: number) {
   const [cx, cy, cz] = lead().chest, z = cz + .15, [u, v] = stage.screen(...foe.where('core'));
   // 和玩家站在同一個深度飛，才會剛好落在手上：找出看起來在同一個位置的那一點。
   const x = stage.across(u, z), low = stage.screen(x, 0, z)[1], y = (v - low) / (stage.screen(x, 1, z)[1] - low), t = ms / 1000, fall = 9, fly = [(cx - x) / t, (cy - y) / t + fall * t / 2] as const, life = ms / .8;
-  effects.under({ shape: 'star', at: [x, y, z], life, size: 1, fly, fall, angle: .4, spin: -4, core: '#58d8ff', tint: '#2a8fe8' });
-  effects.add({ shape: 'star', at: [x, y, z], life, size: .66, fly, fall, angle: 0, spin: 2, core: '#ffffff', tint: '#9befff' });
-  effects.add({ shape: 'shard', at: [x, y, z + .01], life, size: .3, fly, fall, angle: .8, spin: 2, core: '#8fe8ff', tint: '#1f7fe0' });
-  for (let i = 0; i < 22; i++) { const s = i / 22; effects.add({ shape: 'spark', at: [x, y, z], life: life * .9, wait: 9 * i, size: .11 * (1 - s * .7), long: 6, fly: [fly[0], fly[1] + spread(i) * .6], fall, core: '#ffffff', tint: i % 3 ? '#58d8ff' : '#ffe98a' }); }
+  effects.under({ shape: 'star', at: [x, y, z], life, size: 1, fly, fall, angle: .4, spin: -4, core: gem.main, tint: gem.shade });
+  effects.add({ shape: 'star', at: [x, y, z], life, size: .66, fly, fall, angle: 0, spin: 2, core: '#ffffff', tint: gem.pale });
+  effects.add({ shape: 'shard', at: [x, y, z + .01], life, size: .3, fly, fall, angle: .8, spin: 2, core: gem.face, tint: gem.deep });
+  for (let i = 0; i < 22; i++) { const s = i / 22; effects.add({ shape: 'spark', at: [x, y, z], life: life * .9, wait: 9 * i, size: .11 * (1 - s * .7), long: 6, fly: [fly[0], fly[1] + spread(i) * .6], fall, core: '#ffffff', tint: i % 3 ? gem.main : '#ffe98a' }); }
 }
 /** 大字出來時，兩邊噴出彩色的紙片。 */
 function confetti({ effects, lead }: Troupe) {

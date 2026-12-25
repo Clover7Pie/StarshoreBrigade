@@ -73,6 +73,8 @@ export interface BossRig {
   readonly eyes: readonly string[];
   /** 特效要用的點：跟著哪個零件、在哪裡。 */
   readonly marks: Readonly<Record<string, { readonly on: string; readonly at: Point }>>;
+  /** 可以一片一片打掉的零件，由 `boss.plates()` 決定掉了沒：掉下來會摔到地上，之後再從關節長回來。 */
+  readonly plates?: readonly string[];
   /** 平靜的樣子怎麼呼吸：哪一塊跟著哪個零件的 `x` `y` 動，離中心多遠就不動。有平靜圖才要寫。 */
   readonly calm?: readonly { readonly on: string; readonly at: Point; readonly radius: Point }[];
 }
@@ -152,6 +154,8 @@ export interface BossDef {
   readonly name: string;
   /** 腳底到最高點，公尺。角色約 2.4。 */
   readonly height: number;
+  /** 眼睛和裂縫是什麼光：暈開的顏色，warm 是圖上黃到橘的地方會發光。沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
+  readonly shine?: { readonly tint: string; readonly warm: true };
   readonly rig: BossRig;
   readonly actions: Readonly<Record<string, BossAction>>;
 }

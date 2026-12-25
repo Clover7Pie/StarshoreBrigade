@@ -6,13 +6,9 @@ import type { Stage } from '../../stage/stage';
 import type { Standee } from '../../stage/standee';
 import type { BossId } from '../../../hunt/roster';
 import { beast, bosses } from '../facts';
+import { battleOf } from '../../bosses/battle';
 import { foeSpot } from './spots';
 
-/** 規則裡的招式代號對應到動作檔。沒列的用同名動作，再沒有就用第一個有命中的動作。 */
-const moves: Readonly<Record<string, string>> = { pincer: 'claws', breaker: 'breaker', surf: 'surf', eddy: 'eddy' };
-
-/** 出招在戰場上的節奏：蓄力、揮下去各幾毫秒。動作檔是照單獨觀賞做的，放進戰鬥要快得多。 */
-const tempos: Readonly<Record<string, readonly [wind: number, swing: number]>> = { claws: [500, 130], surf: [560, 260], eddy: [480, 400], breaker: [780, 250] };
 /** 命中後先停一下看清楚，再加快收招。 */
 const linger = 150, recovery = 1.9;
 /** 被打中的那一格直接從受擊動作的第幾毫秒開始，反應不用等。 */
@@ -73,6 +69,10 @@ export abstract class Foe {
   abstract form(to: number): void;
   /** 演換階，外觀在 `beats.evolve.burst` 換好。 */
   abstract evolve(to: number): void;
+  /** 身上該掉的零件，沒列的長回來。now 是不演過程，直接擺好。 */
+  plates(_off: ReadonlySet<string>, _now = false) { /* 沒有可以打掉的零件 */ }
+  /** 平常用哪個待機動作。 */
+  stance(_id: string) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
   abstract where(mark: 'core' | 'face'): readonly [x: number, y: number, z: number];
   protected abstract step(ms: number): void;
@@ -106,7 +106,7 @@ class Beast extends Foe {
   private readonly standee: Standee;
   constructor(private readonly boss: Boss, private readonly id: BossId, stage: Stage, x: number) {
     super(x, foeSpot.z, stage);
-    this.standee = boss.join(stage, { x, z: foeSpot.z, height: foeSpot.height });
+    this.standee = boss.join(stage, { x, z: foeSpot.z, height: battleOf(id).tall });
   }
   /** 正在照時間對照表播的動作：過了幾毫秒、動作時間走到哪裡。 */
   private swing: { readonly id: string; past: number; at: number; readonly marks: Marks; readonly tail: number } | null = null;
@@ -123,7 +123,15 @@ class Beast extends Foe {
     this.boss.play('enter');
     this.pace('enter', [[land, down], [land + 130, down + 130], [roar, shout], [roar + 200, shout + 160], [done, after], [over, end]], 1);
   }
-  rest() { this.swing = null; this.boss.reset(); }
+  rest() { this.swing = null; this.boss.reset(); if (this.idle !== 'idle') this.boss.play(this.idle); }
+  private idle = 'idle';
+  plates(off: ReadonlySet<string>, now = false) { this.boss.plates(off, now); }
+  stance(id: string) {
+    if (id === this.idle || !this.motion(id)) return;
+    // 正在做別的動作就等它做完，回到待機時再換。
+    const before = this.idle; this.idle = id;
+    if (this.boss.player.action === before) { this.swing = null; this.boss.play(id); }
+  }
   shatter() { this.swing = null; if (this.motion('broken')) this.boss.play('broken', { ms: this.motion('broken')!.seconds * 620 }); }
   defeat() {
     if (!this.motion('defeat')) return;
@@ -143,8 +151,9 @@ class Beast extends Foe {
     this.pace(name, [wind, hit, [hit[0] + linger, hit[1] + linger]], recovery);
   }
   private pick(form: number) {
-    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, name = [moves[id], id].find(name => name && motions.has(name)) ?? [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
-    const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), [wind, swing] = tempos[name] ?? [520, 150];
+    // 沒寫的招用第一個有命中的動作，還在做的首領也能先進戰鬥看。
+    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, spec = battleOf(this.id).strikes[id], name = spec && motions.has(spec.action) ? spec.action : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
+    const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), { wind, swing } = spec ?? { wind: 520, swing: 150 };
     return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }
   form(to: number) { this.boss.form(to); }
@@ -161,14 +170,17 @@ class Beast extends Foe {
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
   protected step(ms: number) {
     const { swing } = this;
-    if (!swing) { this.boss.advance(ms); return; }
+    if (!swing) { this.boss.advance(ms); this.settle(); return; }
     const { marks, tail } = swing, now = swing.past += ms, n = marks.findIndex(([wall]) => wall > now), [wall, start] = marks.at(n < 0 ? -1 : n - 1)!, next = marks[n];
     const at = next ? start + (next[1] - start) * (now - wall) / (next[0] - wall) : start + (now - wall) * tail;
     const own = at - swing.at;
     swing.at = at;
     this.boss.advance(own);
     if (this.boss.player.action !== swing.id) this.swing = null;
+    this.settle();
   }
+  /** 動作播完一律接 `idle`，這隻現在站法不同就換過去。 */
+  private settle() { if (this.idle !== 'idle' && this.boss.player.action === 'idle') this.boss.play(this.idle); }
   // 首領本體登記在畫面的 scope，會一起收掉。
   dispose() { this.boss.leave(); }
   private at = NaN;
@@ -280,5 +292,5 @@ export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): P
     canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas;
   }));
-  return () => new Sketch(forms.map(art => stage.stand({ art, height: foeSpot.height * .92, foot: .06 })), stage, x);
+  return () => new Sketch(forms.map(art => stage.stand({ art, height: battleOf(id).tall * .92, foot: .06 })), stage, x);
 }

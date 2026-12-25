@@ -22,5 +22,5 @@ export function perches(crew: number, me: number): Perch[] {
   let next = 0;
   return Array.from({ length: crew }, (_, seat) => seat === me ? front : around[next++]!);
 }
-/** 首領站哪裡，以及腳底到最高點幾公尺。 */
-export const foeSpot = { across: .697, z: -1.1, height: 4.3 } as const;
+/** 首領站哪裡。多高寫在牠自己的 `battle.ts`。 */
+export const foeSpot = { across: .697, z: -1.1 } as const;

@@ -1,6 +1,6 @@
-import { assets, assetUrl } from '../shell/catalog';
 import { html } from '../ui/dom';
 import type { AidBook, AidPreview } from './aid';
+import { cardImage } from './faces';
 import { cardName, kinds } from './facts';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
@@ -92,7 +92,7 @@ export class Rescue {
     hand.forEach((card, index) => {
       let el = this.cards.get(card.id);
       if (!el) {
-        el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face"><img src="${assetUrl(assets.get('cards/' + kinds[card.color])!, 'full')}" alt="" draggable="false"></span>${
+        el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face"><img src="${cardImage(this.host.boss, card.color)}" alt="" draggable="false"></span>${
           card.mark ? `<span class="seal" aria-hidden="true">${card.mark.icon}</span>` : ''}<span class="link"></span></button>`);
         this.cards.set(card.id, el);
         this.el.append(el);
