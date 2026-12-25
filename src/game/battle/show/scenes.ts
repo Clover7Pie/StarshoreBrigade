@@ -16,8 +16,8 @@ export interface Troupe {
   readonly news: News;
 }
 export interface News {
-  /** 首領落地、咆哮，核心衝出來。 */
-  noise(what: 'land' | 'roar' | 'core'): void;
+  /** 首領落地、咆哮、出招打下來，核心衝出來。 */
+  noise(what: 'land' | 'roar' | 'attack' | 'core'): void;
   /** 換到第幾階的樣子，和天色同一刻。 */
   evolved(to: number): void;
   /** 打倒了，音樂先停。 */

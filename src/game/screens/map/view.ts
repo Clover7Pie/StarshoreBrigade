@@ -205,7 +205,7 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
     }
     for (const path of el.querySelectorAll<SVGPathElement>('.map-routes path')) if (veiled.has(path.dataset.to as BossId)) path.classList.add('open', 'drawing');
     skip.focus({ preventScroll: true });
-    audio.play('skill');
+    audio.play('map-light');
     timer = window.setTimeout(reveal, lighting);
   }
   skip.onclick = reveal;

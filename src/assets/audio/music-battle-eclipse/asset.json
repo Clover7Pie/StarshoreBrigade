@@ -1,0 +1,31 @@
+{
+  "id": "audio/music-battle-eclipse",
+  "use": "蝕日魔狼戰音樂",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔",
+    "record": "art/audio/record.json",
+    "author": "nene",
+    "url": "https://opengameart.org/content/boss-battle-6-metal"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "Boss Battle 6 Metal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Boss Battle 6 Metal — nene，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/boss-battle-6-metal，經剪輯、轉檔",
+    "gainDb": -1.7,
+    "loop": true,
+    "loopStart": 0.25,
+    "loopEnd": 209.890295
+  }
+}

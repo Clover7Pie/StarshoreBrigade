@@ -1,0 +1,32 @@
+{
+  "id": "audio/music-battle-dragon",
+  "use": "白龍戰音樂",
+  "scene": "audio",
+  "kind": "audio",
+  "files": {
+    "full": {
+      "file": "full.mp3"
+    }
+  },
+  "source": {
+    "kind": "external",
+    "method": "從 OpenGameArt 下載後剪輯、轉檔；循環段後面接一遍升兩個半音的版本",
+    "record": "art/audio/record.json",
+    "author": "nene",
+    "url": "https://opengameart.org/content/boss-battle-9-metal"
+  },
+  "license": {
+    "name": "CC0 1.0",
+    "terms": "公眾領域貢獻：“You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.”"
+  },
+  "sound": {
+    "title": "Boss Battle 9 Metal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Boss Battle 9 Metal — nene，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），https://opengameart.org/content/boss-battle-9-metal，經剪輯、轉檔",
+    "gainDb": -5.7,
+    "loop": true,
+    "loopStart": 17.241156,
+    "loopEnd": 102.196667,
+    "high": 59.718912
+  }
+}
