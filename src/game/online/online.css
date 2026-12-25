@@ -107,7 +107,7 @@ html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 /* 斷線：戰場壓暗，說明和投票放在上半部，手牌看得到。好幾位一起斷線時蓋到戰況列為止，再多就往下捲。 */
 .crew-hud #pause { position: absolute; inset: 0; display: grid; justify-items: center; align-content: start; gap: 10px; padding: var(--st) var(--sr) 0 var(--sl); background: linear-gradient(#0a1038a8, #0a103855); }
 .crew-hud[data-moving] #pause { pointer-events: auto; align-content: center; padding-top: 0; background: #0a1038c8; }
-.crew-hud #pauseText, .crew-wait, .crew-hud #transferNote, .crew-hud #proxyNote { position: relative; isolation: isolate; margin: 0; padding: 7px 20px; color: var(--ink); font-weight: 900; font-size: 16px; line-height: 1.35; text-align: center; filter: drop-shadow(0 2px 3px #0a103855); }
+.crew-hud #pauseText, .crew-wait, .crew-hud #transferNote, .crew-hud #proxyNote { position: relative; isolation: isolate; margin: 0; padding: 7px 20px; color: var(--ink); font-weight: 900; font-size: 16px; line-height: 1.35; text-align: center; text-wrap: balance; filter: drop-shadow(0 2px 3px #0a103855); }
 .crew-hud :is(#pauseText, #transferNote, #proxyNote)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .crew-hud #pauseCount { margin: 0; font-size: 84px; line-height: 1; font-weight: 900; font-style: italic; color: var(--brass-hi); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; }
 .crew-hud #pauseCount:empty { display: none; }
@@ -123,10 +123,11 @@ html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 .crew-hud #votes .force::after { background: linear-gradient(175deg, #b1334d, #6d0f28); }
 
 .crew-hud .crew-wait { position: absolute; left: 50%; top: 42%; translate: -50% 0; white-space: nowrap; }
-.crew-hud #transferNote { position: absolute; left: 50%; top: var(--top); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); animation: toast .25s var(--snap); }
+.crew-hud #transferNote { position: absolute; word-break: keep-all; overflow-wrap: anywhere; left: 50%; top: var(--top); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); animation: toast .25s var(--snap); }
 /* 代理的提示出現幾秒就收起來，之後看隊友牌上的 AI 標記。 */
 .crew-hud #proxyNote { position: absolute; left: 50%; top: calc(var(--top) + 44px); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); font-size: 14px; animation: proxy-note 7s linear both; }
 @keyframes proxy-note { 0% { opacity: 0; } 4%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+.crew-hud:has(#transferNote:not([hidden])) #proxyNote { top: calc(var(--top) + 64px); }
 /* 暫停時上半部是投票，提示讓到下面。 */
 .crew-hud:has(#pause:not([hidden])) #transferNote { top: auto; bottom: calc(var(--sb) + 48px); }
 .crew-hud:has(#pause:not([hidden])) #proxyNote { top: auto; bottom: var(--sb); }

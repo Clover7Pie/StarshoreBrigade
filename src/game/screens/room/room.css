@@ -151,6 +151,6 @@
   #count i { display: none; }
   .rm-odds { display: none; } #target { gap: 4px; padding-inline: 4px 9px; } .rm-foe b { font-size: 15px; } #target em { padding: 0 6px; }
   .rm-who { font-size: 12px; line-height: 14px; } .rm-chat #chatForm .plate { width: 46px; min-width: 44px; } .rm-chat #chatText { padding: 0 6px; font-size: 16px; }
-  .rm-row { gap: 6px; padding-left: 9px; } .rm-row input { width: 74px; } .rm-join { min-width: 66px !important; padding: 0 10px; }
+  .rm-row { gap: 6px; padding-left: 9px; } .rm-row input { width: 74px; } .rm-join { min-width: 66px !important; padding: 0 13px; font-size: 15px; }
   .rm-inside .rm-title { font-size: 14px; padding: 0 12px; } #passwordBox { margin-right: -6px; } #count { font-size: 13px; }
 }

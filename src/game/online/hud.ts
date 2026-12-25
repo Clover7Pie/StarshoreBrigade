@@ -148,7 +148,7 @@ export class Hud {
     this.find('pauseCount').textContent = count > 0 ? String(count) : '';
   }
   proxy(names: readonly string[]) {
-    const el = this.find('proxyNote'), words = names.length ? names.join('、') + ' 由 AI 代理中，可隨時用憑證回來接手' : '';
+    const el = this.find('proxyNote'), words = names.length ? names.join('、') + ' 由 AI 代理中，隨時可以回來接手' : '';
     if (el.textContent !== words) el.textContent = words;
     el.hidden = !words;
   }

@@ -340,9 +340,11 @@ export class Club {
 
   /** 倒數的數字與「嘟」聲；每格推進、開始時各響一次。 */
   private countdown(room: Room, before?: Room) {
-    this.hud.count(room.phase === 'countdown' ? String(room.count) : room.phase === 'started' ? '開始！' : '');
+    // 「開始！」只給一路倒數過來的人；重連和接手的人直接進場。
+    const begins = room.phase === 'started' && before?.phase === 'countdown';
+    if (begins || before?.phase !== 'started' || room.phase !== 'started') this.hud.count(room.phase === 'countdown' ? String(room.count) : begins ? '開始！' : '');
     if (room.phase === 'countdown' && (before?.phase !== 'countdown' || before.count !== room.count)) beep(660);
-    else if (room.phase === 'started' && before?.phase !== 'started') beep(990, 450);
+    else if (begins) beep(990, 450);
   }
 
   // ── 戰鬥：戰場自己算規則、自己演，這裡只負責在它與房間之間傳指令（arena.ts） ──
