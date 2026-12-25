@@ -27,6 +27,7 @@ export function openPresets({ nav }: ScreenContext): ScreenView {
   function save(edit: Parameters<typeof campaign.update>[0] extends (save: infer S) => unknown ? (save: S) => S : never, told: string) {
     const { problem } = campaign.update(now => ({ save: edit(now) }));
     said.textContent = problem ? problem.message : told;
+    return !problem;
   }
   function draw() {
     row.innerHTML = campaign.save.presets.map((preset, slot) => {
@@ -46,11 +47,20 @@ export function openPresets({ nav }: ScreenContext): ScreenView {
         input.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing) input.blur(); if (event.key !== 'Escape') event.stopPropagation(); };
       }
       const use = box.querySelector<HTMLButtonElement>('[data-apply]'), keep = box.querySelector<HTMLButtonElement>('[data-store]')!;
-      if (use) use.onclick = () => { if (left) return; left = true; save(now => apply(now, slot), ''); audio.play('match'); nav.back(); };
+      if (use) use.onclick = () => {
+        // 沒存進去就留在這裡，讓人看到原因。
+        if (left || !save(now => apply(now, slot), '')) return;
+        left = true; audio.play('match'); nav.back();
+      };
       keep.onclick = () => {
         clearTimeout(timer);
         if (campaign.save.presets[slot] && sure !== slot) {
-          sure = slot; timer = window.setTimeout(() => { sure = -1; draw(); }, doubt);
+          sure = slot; timer = window.setTimeout(() => {
+            // 只把字改回來，不整排重畫：旁邊可能正在打名字。
+            sure = -1;
+            const again = row.querySelector<HTMLElement>(`[data-store="${slot}"]`)!;
+            again.classList.remove('sure'); again.firstElementChild!.textContent = '存到這組';
+          }, doubt);
         } else { sure = -1; save(now => store(now, slot), `存到「${presetName(campaign.save.presets[slot] ?? null, slot)}」了`); audio.play('ward'); }
         draw();
         row.querySelector<HTMLElement>(`[data-store="${slot}"]:not(:disabled)`)?.focus({ preventScroll: true });

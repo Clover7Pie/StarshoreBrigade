@@ -88,7 +88,7 @@ export { passiveFor, passiveName };
 
 /** 天生的能力，一句話。算法以 `hunt/heroes.ts` 為準。 */
 export const traitText: Readonly<Record<Hero, string>> = {
-  homura: '每消一張火牌，多打 1 點', yukino: '防禦有空格時，會打回去', chidori: '每波第二對，雷牌什麼都能配', yozuki: '扣的血會打回去，還能補血',
+  homura: '每消一張火牌，多打 1 點', yukino: '防禦有空格時，會打回去', chidori: '每波第二對，雷牌什麼都能配', yozuki: '扣過血，暗傷就能補血',
 };
 
 // ── 作戰風格 ──

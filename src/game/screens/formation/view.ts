@@ -186,12 +186,16 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
   /** 換成現在這個人。mood 是換好裝之後的表情。 */
   async function portray(mood: 'normal' | 'happy' = 'normal') {
     const who = hero(), key = keyOf(who), sword = swordOf(who);
-    const [one, blade] = await Promise.all([portraitOf(who), ready() ? scope.texture('swords/' + sword) : null]).catch(cause => { console.warn('立繪沒載到', key, cause); return [null, null] as const; });
+    const [one, blade] = await Promise.all([
+      portraitOf(who).catch(cause => { console.warn('立繪沒載到', key, cause); return null; }),
+      ready() ? scope.texture('swords/' + sword).catch(cause => { console.warn('劍圖沒載到', sword, cause); return null; }) : null]);
     if (!alive || who !== hero() || key !== keyOf(who) || sword !== swordOf(who)) return;
+    // 沒載到就空著，不能留著上一位的臉。
+    if (!one) { facing?.show(false, stage.calm); facing = null; }
     if (one && one !== facing) { facing?.show(false, stage.calm); facing = one; pose(); one.show(true, stage.calm); }
     if (one) { one.veiled = !ready(); one.figure.feel(ready() ? mood : 'normal'); }
     const id = ready() ? sword : '';
-    if (id !== posted) { posted = id; if (blade) poster.show(blade, (assets.get('swords/' + sword) as unknown as { sword: SwordArt }).sword.glow); else poster.hide(); }
+    if (id !== posted) { posted = blade ? id : ''; if (blade) poster.show(blade, (assets.get('swords/' + sword) as unknown as { sword: SwordArt }).sword.glow); else poster.hide(); }
   }
 
   /* ── 介面 ── */
@@ -203,7 +207,7 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
     card.dataset.edge = edge ?? '';
   }
   function drawSpots() {
-    const { save } = campaign;
+    const { save } = campaign, held = spots.findIndex(spot => spot.contains(document.activeElement));
     save.party.forEach((who, seat) => {
       const spec = heroes[who], here = joined(save, who), gear = gearAt(save, seat), fights = seat < save.team, mine = seat === at, edge = edgeOn(who, boss), role = seat ? fights ? `${seat + 1}` : '待命' : '隊長';
       const body = bodies[seat]!, spot = spots[seat]!, moved = ready() && here && !mine;
@@ -219,6 +223,8 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
       const button = spot.querySelector<HTMLButtonElement>('button');
       if (button) button.onclick = () => { const kind = button.dataset.act; if (kind === 'trade') change(now => trade(now, at, seat), hero()); else change(now => kind === 'enlist' ? enlist(now, seat) : rest(now, seat), who); };
     });
+    // 按鈕換掉了，鍵盤焦點留在同一個位置。
+    if (held >= 0) (spots[held]!.querySelector('button') ?? bodies[held]!).focus({ preventScroll: true });
     for (const button of el.querySelectorAll<HTMLButtonElement>('[data-size]')) {
       const n = Number(button.dataset.size), open = n <= limit(save);
       button.classList.toggle('on', n === save.team);

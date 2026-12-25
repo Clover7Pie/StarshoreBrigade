@@ -179,3 +179,33 @@ test('換了衣服，戰鬥裡的小人和大招特寫都跟著穿', async ({ pa
   await expect.poll(() => [...seen].sort(), { timeout: 30_000 }).toEqual(['characters/chidori-night', 'cutins/chidori-night']);
   if (process.env.SHOT) { await page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 }); await page.screenshot({ path: process.env.SHOT }); }
 });
+
+test('預設：存不進去就留在面板說原因；取消蓋掉時不打斷別組改名', async ({ page, site }) => {
+  await enter(page, site);
+  await page.getByRole('button', { name: '預設', exact: true }).click();
+  await arrived(page, 'presets');
+  await page.locator('[data-store="1"]').click();
+  await page.keyboard.press('Escape');
+  await arrived(page, 'formation');
+  // 鍵盤換位後，焦點留在原本那一格
+  await body(page, 0).click();
+  await spot(page, 1).getByRole('button', { name: /換位置/ }).press('Enter');
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-spot="1"], [data-body="1"]'))).toBe(true);
+  await page.getByRole('button', { name: '預設', exact: true }).click();
+  await arrived(page, 'presets');
+  const keep = page.locator('[data-store="0"]'), name = page.getByRole('textbox', { name: '第 2 組的名稱' });
+  await keep.click();
+  await expect(keep).toHaveText('確定蓋掉');
+  await name.fill('打到一');
+  await expect(keep).toHaveText('存到這組', { timeout: 10_000 });
+  await expect(name).toBeFocused();
+  await page.keyboard.type('半');
+  await expect(name).toHaveValue('打到一半');
+  await name.press('Enter');
+  const before = (await save(page)).party;
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('滿了', 'QuotaExceededError'); }; });
+  await page.locator('[data-apply="0"]').click();
+  await expect(page.locator('.presets-said')).toHaveText(/\S/);
+  await expect(page.locator('.presets')).toBeVisible();
+  expect((await save(page)).party).toEqual(before);
+});
