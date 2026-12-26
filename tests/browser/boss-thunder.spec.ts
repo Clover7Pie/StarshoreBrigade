@@ -12,7 +12,7 @@ interface Seen { jumps: number; mine: number; faces: number; acts: string[]; ste
 interface Bird {
   battle: {
     seat: number; rehearse(change: object): void;
-    session: { battle: { state(): State; refusal(c: object): string | null }; shown: State; command(c: object): boolean; hold(reason: string): void; on(run: (cue: { kind: string; step?: { kind: string; points?: number } }) => void): void };
+    session: { battle: { state(): State; refusal(c: object): string | null }; shown: State; command(c: object): boolean; hold(reason: string): void; resume(reason: string): void; on(run: (cue: { kind: string; step?: { kind: string; points?: number } }) => void): void };
     actors: { foe: { boss: { player: { action: string } } } };
     book: { partners(first: number): readonly number[]; read(a: number, b: number): Plan | null };
     hand: { dirty: boolean; picker: { tap(id: number): void; clear(): void; hover(id: number | null): void } };
@@ -29,10 +29,12 @@ test.afterEach(() => expect(noise, '主控台不能有錯誤').toEqual([]));
 const plain = (site: string) => site.replace('&puppet=chidori', '');
 const shot = async (page: Page, name: string) => { if (process.env.THUNDER_SHOTS) await page.screenshot({ path: `${process.env.THUNDER_SHOTS}/${page.viewportSize()!.width}x${page.viewportSize()!.height}-${name}.png` }); };
 const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
-async function fight(page: Page, site: string, change?: object, seed = 7) {
+async function fight(page: Page, site: string, change?: object, still = false, seed = 7) {
   await page.goto(`${plain(site)}&battle=thunder&seed=${seed}`);
   await arrived(page, 'battle');
   if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+  // 隊友也在搶著補，要逐項比對時先停住時間
+  if (still) await view(page, w => w.battle.session.hold('test'));
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);
   await page.waitForSelector('.battle:not(.deaf)');
@@ -68,9 +70,7 @@ const choose = (page: Page, first: number, over: number | null = null) => view(p
 const down = (page: Page) => view(page, w => !!w.battle.session.shown.encounter.flags.grounded);
 
 test('選第一張：牌角標出補幾張，會墜落的才用金色；預覽和唸出來的字都一樣，標記不超出那張牌', async ({ page, site }) => {
-  await fight(page, site);
-  // 隊友也在搶著補，先停住時間才能逐項比對
-  await view(page, w => w.battle.session.hold('test'));
+  await fight(page, site, undefined, true);
   const all = await pairs(page), best = all[0]!, mates = all.filter(({ at }) => at[0] === best.at[0]);
   expect(best.cards).toBeGreaterThan(0);
   await choose(page, best.ids[0]);
@@ -87,10 +87,11 @@ test('選第一張：牌角標出補幾張，會墜落的才用金色；預覽�
 });
 
 test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，收招全隊合擊，下一波再飛起來', async ({ page, site }) => {
-  await fight(page, site);
+  await fight(page, site, undefined, true);
   await spy(page);
   expect(await clash(page)).toBeLessThanOrEqual(0);
   await send(page, (await pairs(page))[0]!.at);
+  await view(page, w => w.battle.session.resume('test'));
   await expect.poll(() => view(page, w => w.seen.faces), { timeout: 30_000 }).toBeGreaterThan(0);
   await expect.poll(() => down(page), { timeout: 60_000 }).toBe(true);
   await expect(page.locator('.banner.gathers[data-kind=done]')).toContainText('合擊＋28');
@@ -98,7 +99,12 @@ test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，�
   await expect.poll(() => view(page, w => w.seen.acts.includes('fallen-in'))).toBe(true);
   await shot(page, '墜落');
   const wave = await view(page, w => w.battle.session.shown.wave);
-  await expect.poll(() => view(page, w => { const { session, seat } = w.battle; session.command({ kind: 'settle', seat }); return w.seen.steps.includes('team-hit'); }), { timeout: 60_000, intervals: [300] }).toBe(true);
+  // 還有牌能配、又沒守住時不能收招，就再配一對
+  await expect.poll(() => view(page, w => {
+    const { session, seat, book } = w.battle, hand = session.battle.state().rows[seat]!.hand, turn = (kind: string) => session.command({ kind, seat });
+    if (!turn('finish') && !turn('settle')) for (let i = 0; i < hand.length; i++) if (book.partners(i).some(j => session.command({ kind: 'pair', seat, indices: [i, j] }))) break;
+    return w.seen.steps.includes('team-hit');
+  }), { timeout: 60_000, intervals: [300] }).toBe(true);
   await page.getByRole('button', { name: '下一波', exact: true }).click({ timeout: 60_000 });
   await expect.poll(() => view(page, w => w.battle.session.shown.wave), { timeout: 60_000 }).toBeGreaterThan(wave);
   await expect.poll(() => view(page, w => w.seen.acts.some(act => act === 'fallen-out' || act.startsWith('fallen-evolve'))), { timeout: 30_000 }).toBe(true);
