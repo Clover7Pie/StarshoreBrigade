@@ -1,7 +1,7 @@
 import type { BossBattleDef } from '../battle';
 
 export default {
-  set: 'reef', tall: 4.2,
+  set: 'thunder', tall: 3.9, crown: { idle: .67, fallen: .42, calm: .42 },
   strikes: {
     thunder1: { action: 'feather', wind: 460, swing: 180 },
     thunder2: { action: 'storm', wind: 580, swing: 200 },

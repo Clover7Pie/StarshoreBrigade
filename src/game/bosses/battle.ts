@@ -112,6 +112,8 @@ export interface BossBattleDef {
   readonly set: string;
   /** 站在戰場上時，腳底到最高點幾公尺。角色 2.4；頭不能碰到血條，也不能擋住玩家。 */
   readonly tall: number;
+  /** 飛著的首領：各種站法的頭頂在整隻的幾成高（0～1，站法的名字同 `mechanic.stance`，打贏後是 `calm`）。矮畫面會把整隻往下挪，頭剛好露在血條下面。沒寫就站在地上不動。 */
+  readonly crown?: Readonly<Record<string, number>>;
   /** 規則裡的招式代號 → 怎麼演。四招都要寫。 */
   readonly strikes: Readonly<Record<string, StrikeSpec>>;
   /** 打中時飛出的碎片是什麼顏色：[亮, 暗]。 */

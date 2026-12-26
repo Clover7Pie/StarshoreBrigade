@@ -13,7 +13,7 @@ export default {
   shine: { tint: '#5fdcff', ice: true },
   rig: {
     ground: 984, middle: 760, tall: 939,
-    room: { side: 1180, up: 1960, down: 215 },
+    room: { side: 1290, up: 1960, down: 215 },
     body: { part: 'body', center: [560, 560], radius: [210, 210], shift: [18, 10] },
     // 正數靠近鏡頭。遠側的翅膀和腳在身體後面，轉身時往反方向移
     depth: { head: .7, 'wing-arm': .8, 'near-thigh': .8, 'far-c': -.6, 'far-shank': -.4, 'tail-a': -.2, 'tail-b': -.15, 'float-cloud': 0, 'float-bolt': 0, 'float-ball': 0 },

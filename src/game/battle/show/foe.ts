@@ -73,6 +73,8 @@ export abstract class Foe {
   plates(_off: ReadonlySet<string>, _now = false) { /* 沒有可以打掉的零件 */ }
   /** 身上的光亮起來，再慢慢退掉。回血時用。 */
   bloom() { /* 沒有會發光的地方 */ }
+  /** 地面到血條下緣之間有幾公尺高。飛著的首領照這個決定飛多低。 */
+  fit(_room: number) { /* 站在地上的不用動 */ }
   /** 平常用哪個待機動作。 */
   stance(_id: string) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
@@ -125,7 +127,7 @@ class Beast extends Foe {
     this.boss.play('enter');
     this.pace('enter', [[land, down], [land + 130, down + 130], [roar, shout], [roar + 200, shout + 160], [done, after], [over, end]], 1);
   }
-  rest() { this.swing = null; this.boss.reset(); if (this.idle !== 'idle') { this.boss.play(this.idle); this.boss.advance(300); } }
+  rest() { this.swing = null; this.over = false; this.boss.reset(); if (this.idle !== 'idle') { this.boss.play(this.idle); this.boss.advance(300); } }
   /** 現在的站法，也是這時候的待機動作。 */
   private idle = 'idle';
   /** 換階時已經提早離開的站法：戰況還沒說結束之前，不要又換回去。 */
@@ -137,6 +139,12 @@ class Beast extends Foe {
   plates(off: ReadonlySet<string>, now = false) { this.boss.plates(off, now); }
   bloom() { this.lush = 1; }
   private lush = 0;
+  private room = Infinity;
+  /** 已經被打倒了。 */
+  private over = false;
+  fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) this.boss.sink = this.depth(); }
+  /** 現在的站法要往下挪多少，頭頂才在血條下面。 */
+  private depth() { const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
   stance(id: string) {
     if (id === this.spent) return;
     this.spent = null;
@@ -156,6 +164,7 @@ class Beast extends Foe {
   }
   defeat() {
     if (!this.motion('defeat')) return;
+    this.over = true;
     const { core, land, calm, fly, home, over } = beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
     this.boss.play(id);
     // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
@@ -163,7 +172,7 @@ class Beast extends Foe {
   }
   readonly gem = true;
   readonly raise = 0;
-  calm() { this.swing = null; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
+  calm() { this.swing = null; this.over = true; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
   flinch(ms: number) { if (this.shifting) return; this.swing = null; if (this.motion('hurt')) { this.boss.play(this.pose('hurt'), { ms }); this.boss.advance(jump); } }
   reach(form: number) { return this.pick(form).hit[0]; }
   strike(form: number, on: (moment: string) => void) {
@@ -192,7 +201,8 @@ class Beast extends Foe {
   }
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
   protected step(ms: number) {
-    const { swing } = this;
+    const { swing } = this, deep = this.depth();
+    if (this.boss.sink !== deep) this.boss.sink = Math.abs(deep - this.boss.sink) < .004 ? deep : this.boss.sink + (deep - this.boss.sink) * (1 - Math.exp(-ms / 130));
     if (this.lush > 0) { this.lush = Math.max(0, this.lush - ms / 900); this.boss.bloom = 1.5 * this.lush ** 1.5; }
     if (!swing) { this.boss.advance(ms); this.settle(); return; }
     const { marks, tail } = swing, now = swing.past += ms, n = marks.findIndex(([wall]) => wall > now), [wall, start] = marks.at(n < 0 ? -1 : n - 1)!, next = marks[n];
