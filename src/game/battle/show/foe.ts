@@ -153,7 +153,7 @@ class Beast extends Foe {
     const before = this.idle; this.idle = id;
     // 有過場的馬上演（例如被打下來），正在受擊也直接接過去。
     const way = id === 'idle' ? `${before}-out` : `${id}-in`;
-    if (this.motion(way)) { this.swing = null; this.boss.play(way, { on: moment => { if (moment === 'land') land?.(); } }); return; }
+    if (this.motion(way)) { this.swing = null; this.boss.play(way, { ms: this.motion(way)!.seconds * 780, on: moment => { if (moment === 'land') land?.(); } }); return; }
     // 沒有的，正在做別的動作就等它做完，回到待機時再換。
     if (this.boss.player.action === before) { this.swing = null; this.boss.play(id); }
   }

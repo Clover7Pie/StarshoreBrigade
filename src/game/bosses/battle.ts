@@ -36,6 +36,8 @@ export interface Gather {
   readonly light: readonly [light: string, main: string, deep: string];
   /** 湊滿的那一刻、收招合力攻擊時喊的字。 */
   readonly shout: string; readonly finish: string;
+  /** 收招合擊的數字前面寫什麼。 */
+  readonly joint: string;
 }
 /** 夥伴說的一句話。每個存檔只說一次。 */
 export interface Tip {

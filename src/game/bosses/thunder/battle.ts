@@ -21,7 +21,7 @@ export default {
   shell: ['#6f8cff', '#1c2a9c'], core: ['#f2feff', '#35c8ff', '#2337c8'], card: 'bosses/thunder-card',
   mechanic: {
     stance: state => down(state) ? 'fallen' : 'idle',
-    gather: { name: '共鳴', fall: '墜落', icon: 'thunder', light: ['#f4f0ff', '#8f7bff', '#3a2ab0'], shout: '天鵬墜落！', finish: '全隊合擊！' },
+    gather: { name: '共鳴', fall: '墜落', icon: 'thunder', light: ['#f4f0ff', '#8f7bff', '#3a2ab0'], shout: '天鵬墜落！', finish: '全隊合擊！', joint: '合擊' },
     progress(state) {
       const parts = goals(state), done = down(state);
       return parts.length ? { icon: 'thunder', done, lead: done ? '' : '還差', text: done ? `墜落中　合擊＋${combo(state)}` : '就墜落', parts } : null;
