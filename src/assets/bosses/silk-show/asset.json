@@ -1,0 +1,31 @@
+{
+  "id": "bosses/silk-show",
+  "use": "幽絲蛛后的招式特效、碎石與平靜的樣子",
+  "scene": "battle",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 2048,
+      "height": 1728
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1024,
+      "height": 864
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，用 scripts/art/boss-show.mjs 去背、排成圖集後壓縮",
+    "record": "art/bosses/silk/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

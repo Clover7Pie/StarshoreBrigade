@@ -119,6 +119,7 @@
 - `glow: "warm"`：身上發的是琥珀色的光，不是藍光。`index.ts` 也要寫 `shine: { tint, warm: true }`。`warm` 選填，藍光、綠光都不用寫，只寫 `tint` 換暈光的顏色（巨鹿是翠玉色）。
 - `glow: "ice"`：身上本來就有大塊青色的冰，只讓眼睛、裂縫和冰最亮的面發光。`index.ts` 也要寫 `shine: { tint, ice: true }`。
 - `glow: "rose"`：發光的是桃紅的寶石和刻紋，金甲和藍琉璃都不會亮。`index.ts` 也要寫 `shine: { tint, rose: true }`。
+- `glow: "berry"`：甲殼本身就是莓紅色，只有眼睛、魔眼、寶石和露珠最亮的桃紅會發光。`index.ts` 也要寫 `shine: { tint, berry: true }`。
 - 附加零件的 `flat`：平躺在地上的東西（流沙漩渦）上下壓扁幾倍。`pieces` 的 `whole: true` 是腳下的水或沙不要把底部淡掉。
 - `water: false`：腳下沒有水。
 - `held`：哪幾件要畫在特效前面（巨蟹是大鉗）。
