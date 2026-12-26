@@ -1,19 +1,21 @@
-import { DoubleSide, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from 'three';
+import { DoubleSide, MathUtils, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from 'three';
 import { type Air, airy } from '../../air';
 import { cutout } from './cards';
 import { toned } from './moods';
 
-/** 日蝕在正前方的方向：往右偏多少、往上多少（都是正切）。在神殿斜牆和尾針中間的空天。 */
-export const sunAt = new Vector2(.078, .046);
-const sunSize = .031;
-/** 日蝕的中心最高可以在畫面的哪裡（0 是上緣）：再高就躲到血條後面。鏡頭往下看幾弧度。 */
-const ceiling = .20, pitch = -Math.atan(.0948);
-/** 手牌排成三排的矮手機，整個場景會往上移。日蝕跟著往下讓到血條下面，其他時候留在原位。 */
-export function lower(sun: Vector2, { projectionMatrix: { elements: p } }: PerspectiveCamera) {
-  sun.y = Math.min(sunAt.y, Math.tan(Math.atan((1 - 2 * ceiling + p[9]!) / p[5]!) + pitch));
+/** 日蝕在正前方的方向和大小：[往右偏多少, 往上多少, 半徑]（都是正切）。在神殿斜牆和尾針中間的空天。 */
+export const sunAt = new Vector3(.030, .072, .031);
+/** 鏡頭往下看幾弧度。 */
+const pitch = -Math.atan(.0948);
+/** 手牌排成三排的矮手機，整個場景會往上移，血條底下只剩神殿和地面，看不到天。這時日蝕縮小，掛到首領名字右邊、血條上面那一條天空。 */
+const perch = { x: .13, y: .046, size: .5 };
+export function lower(sun: Vector3, { projectionMatrix: { elements: p } }: PerspectiveCamera) {
+  // 畫面上從上緣往下 share 的地方，在正前方往上多少
+  const up = (share: number) => Math.tan(Math.atan((1 - 2 * share + p[9]!) / p[5]!) + pitch), moved = MathUtils.clamp((sunAt.y - up(.20) - .02) / .04, 0, 1);
+  sun.set(MathUtils.lerp(sunAt.x, perch.x / p[0]!, moved), MathUtils.lerp(Math.min(sunAt.y, up(.20)), up(perch.y), moved), sunAt.z * MathUtils.lerp(1, perch.size, moved));
 }
 /** 遺跡那張圖怎麼對到鏡頭：每單位正切是圖高的幾倍、石板邊緣在圖的多高（從下往上 0～1）、正中央在圖的多寬。鏡位的眼睛高 1.7 公尺。 */
-const scale = 1 / (.00087 * 941), brink = 1 - 594 / 941, middle = .515, aspect = 1672 / 941, eye = 1.7, camera = 14;
+const scale = 1 / (.00087 * 941), brink = 1 - 594 / 941, middle = .54, aspect = 1672 / 941, eye = 1.7, camera = 14;
 /** 遠景壓矮多少：血條佔掉畫面上緣，壓過以後柱頭和沙瀑的上緣才露得出來。再高的天空壓得少一點。地面反過來拉長一點，圖的下緣才不會露出來。 */
 const squash = .72, fold = .49, stretch = 1.12;
 /** 石板廣場到哪裡為止（z）：後面就是沙堆和神殿。 */
@@ -21,7 +23,7 @@ export const edgeZ = -9.4;
 const edge = eye / (camera - edgeZ), f = (value: number, digits = 4) => value.toFixed(digits);
 
 const placed = `
-  uniform sampler2D plate, mask; uniform vec2 sunAt;
+  uniform sampler2D plate, mask; uniform vec3 sunAt;
   vec2 placed(vec2 way) { float up = way.y + ${f(edge)}, high = up * ${f(scale / squash)}; return vec2(${f(middle)} + way.x * ${f(scale / aspect)}, ${f(brink)} + (up < 0. ? up * ${f(scale / stretch)} : high < ${f(fold)} ? high : ${f(fold)} + (high - ${f(fold)}) * .62)); }`;
 
 /** 遠景：天空、神殿、沙瀑、金字塔和崖壁，一大片跟著鏡頭走。日蝕也畫在這裡，會被神殿和崖壁擋住。 */
@@ -46,7 +48,7 @@ export function vista(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
         float drift = texture2D(brush, vec2(at.x * 1.3 + flow * .030, at.y * 2.2 - flow * .004)).r * .6 + texture2D(brush, vec2(at.x * 3.1 + flow * .055, at.y * 4.5)).r * .4;
         float dust = veil * clamp(.34 + 1.5 * (drift - .36) + .45 * smoothstep(.60, 1., high), 0., .92); c = mix(c, veilTint, dust * (1. - .55 * area.g)); heaven = mix(heaven, veilTint, dust);
         // 日蝕：黑色的圓盤，外面一圈光暈和一道細光環。畫在天上，石頭擋得住
-        vec2 off = vWay - sunAt; vec2 p = off / ${f(sunSize)}; float r = length(p), w = fwidth(r) * 1.2, seen = smoothstep(0., .10, eclipse);
+        vec2 off = vWay - sunAt.xy; vec2 p = off / sunAt.z; float r = length(p), w = fwidth(r) * 1.2, seen = smoothstep(0., .10, eclipse);
         if (eclipse > 0.) {
           float shift = 2.15 * (1. - eclipse), bite = length(p - vec2(.74, .67) * shift), total = smoothstep(.72, 1., eclipse), disc = smoothstep(1. + w, 1. - w, r), moon = smoothstep(1.03 - w, 1.03 + w, bite);
           float angle = atan(p.y, p.x), beam = textureLod(brush, vec2(angle * .1592 * 3., .37 + time * .006), 1.).r * .6 + textureLod(brush, vec2(angle * .1592 * 8., .81 - time * .009), 1.).r * .4;
