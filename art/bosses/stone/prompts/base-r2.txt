@@ -1,0 +1,40 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v2.png: the picture to edit. Creature, materials, colors, line quality, view angle and pose are approved, except the changes described in the prompt
+
+PURPOSE: improved final master artwork of a boss monster for an original fantasy RPG.
+
+TASK: redraw image 1 as the same colossal stone tortoise: same teal green skin, same emerald dome, same violet slate rim, same four blue-grey rock plates with amber light in the gaps, same tiny red-roofed shrine, same four legs, same tail, same low forward head, same side view facing LEFT, same technique. It must become clearly more dangerous and heavier. Change ONLY these points:
+
+CHANGE 1: THE FOUR ROCK PLATES ARE LARGER AND HANG LOWER
+- All four plates grow downward. Their lower pointed ends hang down OVER the violet rim and end at the lower edge of the rim, like heavy closed gates pulled down over the flank. The rim is only visible in the small triangles between the plate tips, and in front of the first and behind the last plate.
+- The plates are thicker, with a broad chipped bevel, and still follow the curve of the dome. Narrow gaps between them with bright amber light from top to bottom.
+- Every plate has the same simple carved sign in its middle: one plain upright diamond line. Nothing else carved.
+
+CHANGE 2: HEAD FULL OF WRATH
+- Still a blunt broad tortoise head, about 10 percent larger. The mouth line must not curve upward: it runs straight back and turns DOWN at the corner, roaring, the lower jaw heavy and angular with a rocky chin plate. The horny beak edge is jagged and chipped with a strong hook in front.
+- The stone brow is bigger, angular and cracked, pressed down deep over the eye; the glowing amber eye is a narrow slanted slit. No round cheeks.
+
+CHANGE 3: MOUNTAIN
+- The three peaks are steep, jagged crags with sharp broken tops that lean slightly forward to the left, clearly higher than in image 1. Moss only in a few flat patches. The shrine stays in the same place, tiny.
+
+CHANGE 4: LEGS
+- Same four legs, same places, a little thicker, with angular rock plates on the shins. Exactly four pale nails on each near foot and exactly three on each far foot.
+
+CHANGE 5: MARGIN
+- The whole creature is about 8 percent smaller, with a clear empty margin on all four sides: head, tail tip, peak and feet stay well inside the picture.
+
+COUNT: exactly four plates, exactly four legs (two bright near legs, two dark far legs, with empty background between them), one head, one short pointed tail, three peaks, one shrine.
+
+RENDERING STYLE: identical technique to image 1, so that both monsters clearly come from the same game
+- Clean anime cel shading, thick very dark violet outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single stones or bricks drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and below the belly. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Smile, cute or friendly look, big round eyes, teeth, horns, bird head, dragon head, club tail, long legs, flat boards, fifth plate, fifth leg, trees, waterfalls, clouds.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

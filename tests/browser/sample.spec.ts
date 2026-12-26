@@ -68,14 +68,14 @@ async function cards(page: Page, titles: readonly string[]) {
     await button(page, title === '夥伴加入！' ? '帶她出戰' : '好！').click();
   }
 }
-/** 雪乃加入：看完召喚，再一句一句看完自我介紹。 */
-async function meet(page: Page) {
+/** 夥伴加入：看完召喚，再一句一句看完自我介紹。 */
+async function meet(page: Page, who: string) {
   await arrived(page, 'summon');
   await expect(page.locator('.summon')).toHaveAttribute('data-step', 'rest', { timeout: 40_000 });
   await page.waitForTimeout(500);
   await shot(page, '召喚');
   await page.locator('.summon-tap').click();
-  await read(page, 'yukino');
+  await read(page, who);
 }
 
 test('全新存檔走完整條路：序章、教學戰、港口、再討伐、鍛出第一把劍並裝備', async ({ page, site, hasTouch }) => {
@@ -92,23 +92,26 @@ test('全新存檔走完整條路：序章、教學戰、港口、再討伐、�
   expect((await saved(page)).crab).toMatchObject({ wins: 1, core: 1 });
   await button(page, '回港口').click();
   await read(page, 'after-crab');
-  await meet(page);
+  await meet(page, 'yukino');
   await cards(page, ['夥伴加入！', '新的討伐！']);
   await port(page);
   expect(await path(page)).toEqual(['title', 'port']);
   expect(await saved(page)).toMatchObject({ scene: 'port', pending: [], story: expect.arrayContaining(['prologue', 'before:crab', 'after:crab']) });
 
-  // 再討伐：主線的下一隻。還沒有戰前對話的首領直接開打。每次的牌都不同，倒下就回港口再出發一次。
+  // 再討伐：主線的下一隻。第一次遇到先看戰前對話。每次的牌都不同，倒下就回港口再出發一次。
   for (let hunts = 1, won = false; !won; hunts++) {
     expect(hunts, '打了八場都沒贏').toBeLessThanOrEqual(8);
     await button(page, '出發討伐，蒼岩玄龜').click();
+    if (hunts === 1) await read(page, 'before-stone');
     await ready(page);
     expect(await path(page)).toEqual(['title', 'port', 'battle']);
     won = await finish(page);
     await button(page, '回港口').click();
     if (!won) await port(page);
   }
-  await cards(page, ['討伐紀錄', '夥伴加入！', '新的討伐！']);
+  await read(page, 'after-stone');
+  await meet(page, 'yozuki');
+  await cards(page, ['夥伴加入！', '新的討伐！']);
   await port(page);
 
   // 打贏一次一定拿到 3 份素材和 1 顆核心，剛好夠打一把劍，不必再湊。

@@ -42,7 +42,7 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
 });
 
 test('選首領、看資料、出發開戰，返回停在同一隻；回港口正常', async ({ page, site }) => {
-  await enter(page, site, { ...won('crab', 'stone'), crab: { seen: true, wins: 3, ore: 3, core: 1, best: 12, fastest: 5, flawless: 2 } });
+  await enter(page, site, { ...won('crab', 'stone'), story: ['prologue', 'before:crab', 'before:stone'], crab: { seen: true, wins: 3, ore: 3, core: 1, best: 12, fastest: 5, flawless: 2 } });
   // 一開始是下一站
   await expect(title(page)).toHaveText('森冠巨鹿');
   await node(page, 'crab').click();
@@ -51,7 +51,7 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.locator('.map-affinity')).toContainText('抗性　火');
   await expect(page.locator('.map-records dd')).toHaveText(['3次', '12連', '5波', '2次']);
   await expect(page.getByRole('group', { name: '戰利品' })).toContainText('赤潮劍');
-  // 只有巨蟹的新畫面做好了
+  // 巨蟹和玄龜的新畫面做好了
   await expect(page.locator('.map-wip')).toHaveCount(0);
   // 可以先去調整隊伍
   await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();

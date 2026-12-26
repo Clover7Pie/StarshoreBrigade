@@ -3,7 +3,7 @@ import { mix, rad, type Spot } from '../puppet/skeleton';
 import type { BossLayout, BossRig, LimbSpec, Point } from './types';
 
 const fields = ['r', 'x', 'y', 's', 'sx', 'sy'] as const, whole = ['lift', 'turn', 'nod', 'puff', 'glow', 'tide', 'shed', 'calm', 'flare'] as const;
-/** 腳縮短時有多少是用透視表現，其餘才是膝蓋彎曲。 */
+/** 腳縮短時有多少是用透視表現，其餘才是膝蓋彎曲。又短又粗的腳在骨架寫 `stout`，才不會折成兩截。 */
 const flatten = .42;
 
 export interface Bone {
@@ -52,7 +52,7 @@ export class BossSkeleton {
         side: Math.sign((tip[0] - hip[0]) * (knee[1] - hip[1]) - (tip[1] - hip[1]) * (knee[0] - hip[0])) || 1, upperTurn: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), lowerTurn: Math.atan2(tip[1] - knee[1], tip[0] - knee[0]) };
     });
     this.tall = new Map(this.limbs.flatMap(({ top, low }) => [[top, true], [low, true]] as const));
-    for (const id of [...Object.keys(rig.depth), ...Object.keys(rig.lags), ...rig.eyes, ...rig.casts.flatMap(({ parts }) => parts), ...Object.values(rig.marks).map(({ on }) => on)]) need(id, 'depth、lags、eyes、casts 或 marks');
+    for (const id of [...Object.keys(rig.depth), ...Object.keys(rig.lags), ...rig.eyes, ...rig.casts.flatMap(({ parts }) => parts), ...rig.plates ?? [], ...Object.values(rig.marks).map(({ on }) => on)]) need(id, 'depth、lags、eyes、casts、plates 或 marks');
     this.channels = channels;
     this.rest = Float64Array.from(rest);
   }
@@ -91,7 +91,7 @@ export class BossSkeleton {
       hips.push(from);
       const dx = foot[0] - from[0], dy = foot[1] - from[1], d = Math.max(1, Math.hypot(dx, dy)), q = d / reach, r0 = reach / long, most = mix(r0, 1, .7);
       // 變短：一部分彎膝蓋、一部分用透視縮短。變長：膝蓋慢慢打直，不會突然彈開。
-      const k = q < 1 ? 1 - flatten * (1 - q) : d / (long * (r0 + (most - r0) * (1 - Math.exp(-(q - 1) * r0 / (most - r0)))));
+      const k = q < 1 ? 1 - (this.rig.stout ?? flatten) * (1 - q) : d / (long * (r0 + (most - r0) * (1 - Math.exp(-(q - 1) * r0 / (most - r0)))));
       stretch.push(k);
       const a = upperLong * k, b = lowerLong * k, open = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), first = Math.atan2(dy, dx) + open * side;
       const joint: Spot = [from[0] + Math.cos(first) * a, from[1] + Math.sin(first) * a], second = Math.atan2(foot[1] - joint[1], foot[0] - joint[0]);
@@ -100,7 +100,9 @@ export class BossSkeleton {
         const c0 = Math.cos(was), s0 = Math.sin(was), c1 = Math.cos(now), s1 = Math.sin(now), m0 = c1 * grow * c0 + s1 * s0, m1 = s1 * grow * c0 - c1 * s0, m2 = c1 * grow * s0 - s1 * c0, m3 = s1 * grow * s0 + c1 * c0;
         frames.set([m0, m1, m2, m3, at[0] - m0 * ox - m2 * oy, at[1] - m1 * ox - m3 * oy], i * 6);
       };
-      bone(top, hip, from, upperTurn, first, k); bone(low, knee, joint, lowerTurn, second, k);
+      // 粗腿：兩端接在原來的關節上，中間斜著推過去，腳底和膝蓋的橫線一直是平的
+      const post = (i: number, [ox, oy]: Point, [tx, ty]: Point, at: Spot, to: Spot) => { const m2 = (to[0] - at[0] - tx + ox) / (ty - oy), m3 = (to[1] - at[1]) / (ty - oy); frames.set([1, 0, m2, m3, at[0] - ox - m2 * oy, at[1] - m3 * oy], i * 6); };
+      if (this.rig.stout) { post(top, hip, knee, from, joint); post(low, knee, tip, joint, foot); } else { bone(top, hip, from, upperTurn, first, k); bone(low, knee, joint, lowerTurn, second, k); }
       return foot;
     });
     return new BossPosture(this, pose, frames, feet, stretch);

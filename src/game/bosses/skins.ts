@@ -4,7 +4,9 @@ import { apply, type BossPosture, type BossSkeleton } from './skeleton';
 import type { BossLayout, PartArt } from './types';
 
 /** 每格共用的東西：姿勢、各階段現在佔多少（加起來是 1）、水面動到哪裡（秒）、水的動作幅度。 */
-export interface Scene { readonly posture: BossPosture; readonly forms: readonly number[]; readonly time: number; readonly stir: number }
+export interface Scene { readonly posture: BossPosture; readonly forms: readonly number[]; readonly time: number; readonly stir: number; readonly loose?: ReadonlyMap<string, Loose> }
+/** 可以打掉的零件現在怎樣：掉下來幾秒了（沒掉是 null）、長回來多少（0～1）。 */
+export interface Loose { readonly fell: number | null; readonly grown: number }
 /** 第 i 個點在哪裡，以及透明度；整層看不到時回傳 false。 */
 export interface Skin {
   readonly art: PartArt; readonly count: number; readonly uv: Float32Array; readonly quads: readonly (readonly [number, number, number, number])[];
@@ -33,12 +35,11 @@ export function skins(layout: BossLayout, skeleton: BossSkeleton): Skin[] {
       depth[i] = skeleton.bulge(x[i]!, y[i]!);
       if (k < nx && j < ny) quads.push([i, i + 1, i + nx + 2, i + nx + 1]);
     }
-    const phase = px * .013, order = Math.abs(Math.sin(px * 12.9898 + py * 78.233)) * 43758.5453 % 1, attached = bone >= 0 && !!art.forms && !water, top = Math.min(...y), tall = Math.max(...y) - top;
+    const phase = px * .013, order = Math.abs(Math.sin(px * 12.9898 + py * 78.233)) * 43758.5453 % 1, attached = bone >= 0 && !!art.forms && !water, plate = !!rig.plates?.includes(art.id), top = Math.min(...y), tall = Math.max(...y) - top;
     /** 附加零件掉下來的樣子：每個晚一點點，先往外彈開，翻著掉到地上跳一下，躺一會兒再散掉。 */
-    const tumble = (posture: BossPosture, shed: number) => {
-      const t = Math.max(0, shed - order * .6);
+    const tumble = (posture: BossPosture, t: number) => {
       if (!t) return null;
-      const [cx, cy] = posture.at(art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = (kick + Math.sqrt(kick * kick + high * 2 * gravity)) / gravity, after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
+      const [cx, cy] = posture.at(plate ? art.id : art.parent!, [px, py]), high = Math.max(1, rig.ground - 24 - cy), down = (kick + Math.sqrt(kick * kick + high * 2 * gravity)) / gravity, after = t - down, hop = after > 0 && after < .32 ? 60 * (1 - (after / .16 - 1) ** 2) : 0;
       const move = Math.min(t, down + .3), roll = (order - .45) * 150 * move * rad;
       const c = Math.cos(roll), s = Math.sin(roll);
       // 翻過來之後最低的一角貼著地，不會插進沙裡
@@ -47,16 +48,16 @@ export function skins(layout: BossLayout, skeleton: BossSkeleton): Skin[] {
       return { cx, cy, c, s, slide: ((px - rig.body.center[0]) * .32 + (order - .5) * 160) * move, drop: Math.min(after < 0 ? gravity * t * t / 2 - kick * t : high - hop, rig.ground + 12 - reach - cy - hop), left: 1 - smooth(.4, .58, after) };
     };
     const fill = (scene: Scene, spots: Float32Array, cover: Float32Array, from: number, alpha: number) => {
-      const { posture } = scene, shed = attached ? posture.value('shed') : 0, fall = shed && !art.skin ? tumble(posture, shed) : null;
+      const { posture } = scene, shed = attached ? posture.value('shed') : 0, loose = plate ? scene.loose?.get(art.id) : undefined, fell = loose?.fell ?? null, fall = fell !== null ? tumble(posture, Math.max(.001, fell)) : shed && !art.skin ? tumble(posture, Math.max(0, shed - order * .6)) : null;
       // 裂縫先淡掉，尖刺落地後才散；換成平靜的樣子時，平靜圖先蓋上來，再拿掉原本的零件
-      const veil = (shed ? art.skin ? Math.max(0, 1 - shed / .5) : fall?.left ?? 1 : 1) * (water ? 1 : 1 - smooth(.6, 1, posture.value('calm')));
+      const veil = (fell !== null ? fall!.left : loose ? smooth(0, .3, loose.grown) : shed ? art.skin ? Math.max(0, 1 - shed / .5) : fall?.left ?? 1 : 1) * (water ? 1 : 1 - smooth(.6, 1, posture.value('calm')));
       for (let i = 0; i < count; i++) {
         if (alpha > 0 && veil > 0) {
           if (water) sea(scene, i, alpha);
           else if (soft) { skeleton.warp(posture.pose, x[i]!, y[i]!, depth[i]!, out); apply(posture.frames, bone, out[0], out[1], out); }
           else {
             // 附加零件從根部長出來
-            const grow = art.forms ? pop(alpha) : 1, gx = px + (x[i]! - px) * grow, gy = py + (y[i]! - py) * grow;
+            const grow = loose ? pop(loose.grown) : art.forms ? pop(alpha) : 1, gx = px + (x[i]! - px) * grow, gy = py + (y[i]! - py) * grow;
             if (bone === body) { skeleton.warp(posture.pose, px, py, -.35, out); apply(posture.frames, bone, out[0] + gx - px, out[1] + gy - py, out); } else apply(posture.frames, bone, gx, gy, out);
             if (fall) { const { cx, cy, c, s, slide, drop } = fall, dx = out[0] - cx, dy = out[1] - cy; out[0] = cx + dx * c - dy * s + slide; out[1] = cy + dx * s + dy * c + drop; }
           }

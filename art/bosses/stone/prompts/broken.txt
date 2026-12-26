@@ -1,0 +1,28 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: second state of the same boss monster for an original fantasy RPG: its four rock armor plates have been knocked off and the weak spot is exposed. Both pictures will be laid on top of each other and the four plates of image 1 will be put back one by one, so everything else has to stay exactly where it is.
+
+TASK: edit image 1. Remove ONLY the four big blue-grey rock plates with the diamond signs from the flank. Head, neck, brow, peaks, shrine, legs, belly and tail stay completely unchanged, at exactly the same position and the same size.
+
+WHAT IS NOW VISIBLE WHERE THE PLATES WERE
+- The bare curved dome of the tortoise shell: glossy deep emerald green, divided by dark seams into four large natural side scutes, one where each plate was, following the curve of the dome, with a crisp highlight on the upper left of each scute. The naked shell is clearly smoother, darker and more vulnerable than the rock armor.
+- In the middle of every scute burns one bold branching crack that glows bright AMBER GOLD, with a white-yellow core, thick enough to be seen from far away. The seams between the scutes glow amber too, fainter.
+- Along the upper edge of the scutes a few short broken stumps of blue-grey rock remain where the plates were attached.
+- The complete violet slate rim is now visible as one continuous flared scalloped band from the neck to the tail, below the scutes, above legs and belly.
+
+The change must be obvious at a glance even in a tiny picture: image 1 = closed pale rock armor, new picture = dark green naked shell with burning golden cracks.
+
+RENDERING STYLE: identical technique to image 1, so that both monsters clearly come from the same game
+- Clean anime cel shading, thick very dark violet outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single stones or bricks drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in the gaps between the legs and below the belly. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Any remaining rock plate or diamond sign, flying debris, blood, a hole into the body, visible organs, any shift, rotation or change of size, any change of head, legs, peaks or tail.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

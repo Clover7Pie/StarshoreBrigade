@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crabBattle } from '../../src/hunt/bosses/crab/battle';
+import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
 import { newCampaign } from '../../src/game/campaign/save';
 import { rememberStory, storySeen } from '../../src/game/story/flow';
@@ -59,7 +60,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -70,6 +71,18 @@ describe('設定', () => {
     const broken = (depth: number) => crabBattle.hit!({} as never, { depth, cut: false, follow: false } as never);
     expect([broken(3), broken(4)]).toEqual([undefined, { scatter: 10 }]);
     expect(bonusAt(80, 1)).toBeGreaterThan(bonusAt(10, 1));
+  });
+  it('玄龜戰前教的打法和規則一致：第一對打在岩甲上比較不痛，第二對和追擊更痛', () => {
+    const { lines, recap } = find('before-stone'), said = [...lines.map(({ text }) => text), recap].join('');
+    for (const word of ['第一對', '第二對', '追擊', '岩甲']) expect(said).toContain(word);
+    const percent = (kind: 'first' | 'second' | 'follow') => stoneBattle.bonus!({ form: 0, pairs: [kind === 'first' ? 0 : 1] } as never, 0, kind as never).percent!;
+    expect(percent('first')).toBeLessThan(0); expect(percent('second')).toBeGreaterThan(0); expect(percent('follow')).toBeGreaterThan(0);
+  });
+  it('玄龜戰後夜月現身：看得出她認得碎片，但沒說原因，也接得上她加入時的自我介紹', () => {
+    const { lines, recap } = find('after-stone'), said = lines.filter(({ who }) => who === 'yozuki').map(({ text }) => text).join('');
+    expect(said).toContain('這裡也有'); expect(said + recap).not.toMatch(/故鄉|[！~～]|認得/);
+    expect(lines.at(-1)).toMatchObject({ who: 'chidori' }); expect(lines.at(-1)!.text).toContain('妳是誰');
+    expect(find('yozuki').lines[0]!.text).toContain('夜月');
   });
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');

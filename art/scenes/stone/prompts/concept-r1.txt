@@ -1,0 +1,24 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/concept-v1.png: the picture to edit. Painting technique, colors, light, paving, lanterns and clouds are approved, only the composition changes as described
+
+PURPOSE: corrected key composition of a 2.5D battle stage for an original fantasy RPG: a stone court on top of a floating rock island above a sea of clouds.
+
+TASK: paint image 1 again with the same technique, palette, light and motifs, but with this composition:
+
+- HORIZON of the cloud sea exactly at 51 percent of the picture height from the top, straight across.
+- The far cliff edge of the plateau is HIGHER in the picture and farther away: it runs across the whole width at 57 percent of the picture height from the top. Between horizon and cliff edge only a narrow band of bright clouds is visible. The paved court below it is therefore deep and wide and fills the lower 43 percent. Very large worn slabs, soft joints, correct perspective, a little moss at the sides, empty middle. The cliff edge is irregular, with low broken rock and grass.
+- FLOATING ISLANDS, clearly recognizable, moved toward the middle:
+  A) the hero island: large, its center at 31 percent of the picture width, its grassy top at 27 percent of the picture height, pointed rocky underside, two white waterfalls falling from its rim and dissolving into mist, a few rock peaks and a tiny red-roofed pavilion on top. About one fifth of the picture width.
+  B) a medium island, center at 64 percent of the picture width, top at 33 percent of the picture height, with one waterfall.
+  C) one small pale island at 43 percent of the width, one at 80 percent, one at 12 percent, at different heights, misty.
+- Between 45 and 56 percent of the picture width the sky stays completely open and calm.
+- Two weathered stone lanterns with low broken walls: left one at 5 percent, right one at 95 percent of the picture width, standing near the far cliff edge, no taller than one sixth of the picture height.
+- Clouds in the sky: few, small, away from the center.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+
+AVOID
+- Any person, animal, monster, boat, text, letters, numbers, labels, logos, signature, watermark, border, frame. Also no beach, no sea water, no large temple, no gate, no trees, no bridge, no chains.

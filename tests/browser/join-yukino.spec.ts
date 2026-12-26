@@ -24,14 +24,15 @@ const enter = async (page: Page, site: string, save: object = winner) => {
   await arrived(page, 'title');
   await button(page, '開始冒險').click();
 };
-const skipIntro = async (page: Page) => {
+const skipTalk = async (page: Page, id: string) => {
   await arrived(page, 'story');
-  await expect(page.locator('.story[data-story=yukino]')).toBeVisible();
+  await expect(page.locator(`.story[data-story=${id}]`)).toBeVisible();
   await button(page, '略過').click();
   await expect(page.locator('.story-recap')).toBeVisible();
   await page.waitForTimeout(600);
   await page.locator('.story-recap').click();
 };
+const skipIntro = (page: Page) => skipTalk(page, 'yukino');
 
 test('召喚完整演一遍，點一下接自我介紹，帶她出戰就存進隊伍', async ({ page, site }) => {
   await enter(page, site);
@@ -212,6 +213,7 @@ test('從打贏巨蟹到帶她出戰：召喚、自我介紹、港口，下一�
 
   // 照平常的路出發，她站在第三席。充能先補滿，看她自己放大招。
   await page.getByRole('button', { name: /^出發討伐/ }).click();
+  await skipTalk(page, 'before-stone');
   await arrived(page, 'battle');
   await rehearse({ seats: { 2: { charge: 20 } } });
   await page.mouse.click(300, 60);

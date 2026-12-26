@@ -191,7 +191,7 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
 
 test('公告卡接著公告卡：沒有劇本的戰後事件在同一張面板上換', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
-  await seed(page, { pending: ['unlock:stone', 'after:stone', 'unlock:forest'] });
+  await seed(page, { pending: ['unlock:stone', 'after:eclipse', 'unlock:forest'] });
   await enter(page, site);
   await ok(page, '新的討伐！');
   await ok(page, '討伐紀錄');

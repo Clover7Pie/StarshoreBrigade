@@ -1,0 +1,28 @@
+{
+  "id": "bosses/stone-calm",
+  "use": "戰後對話：恢復平靜的玄龜",
+  "scene": "story",
+  "boss": "stone",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1000,
+      "height": 667
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 640,
+      "height": 427
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "玄龜定稿圖縮小後壓縮",
+    "record": "art/bosses/stone/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

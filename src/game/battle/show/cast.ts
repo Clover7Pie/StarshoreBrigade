@@ -12,11 +12,12 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
+import { battleOf } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Ice } from './ice';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
-import { ascend, finish, type News, opening, type Troupe } from './scenes';
+import { ascend, finish, gemOf, type News, opening, type Troupe } from './scenes';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
 import { Titles } from './titles';
@@ -104,6 +105,7 @@ export class Cast implements Actors {
   private readonly drama = new Drama();
   private readonly troupe: Troupe;
   /** dying 是血已經歸零，但這一招還有幾刀沒打完：演到最後一刀才倒下。 */
+  private readonly kit: ReturnType<typeof battleOf>;
   private boss: 'new' | 'up' | 'dying' | 'down' = 'new';
   private last: Step | null = null;
   /** 這一格發生、等姿勢到位再演的事。 */
@@ -117,6 +119,8 @@ export class Cast implements Actors {
   private evolving: { readonly to: number; wait: number } | null = null;
   private form = -1;
   private broken = 0;
+  /** 首領身上已經打掉的零件。 */
+  private readonly bared = new Set<string>();
   /** 還在演重擊的反應，幾毫秒。 */
   private reeling = 0;
   private seed = 0;
@@ -130,7 +134,8 @@ export class Cast implements Actors {
     this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el; this.el.append(this.titles.el);
     const { name, forms } = bosses[setup.boss];
-    this.troupe = { stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    this.kit = battleOf(setup.boss);
+    this.troupe = { gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     // 第一波要從畫面外登場，揭開之前先躲好。
     if (this.fresh) foe.lurk();
   }
@@ -144,6 +149,7 @@ export class Cast implements Actors {
   render(_: BattleState, me: number) {
     if (me === this.me) return;
     this.me = me;
+    this.wear();
     void this.special.prepare(me);
     const homes = stations(this.crew, me), spots = perches(this.crew, me);
     this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
@@ -170,6 +176,7 @@ export class Cast implements Actors {
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down';
+    this.wear();
     const title = bosses[this.setup.boss].moves[form]!.title;
     if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
     else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
@@ -181,6 +188,7 @@ export class Cast implements Actors {
     for (const ice of this.ices) ice?.clear();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
     if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
+    this.wear(undefined, true);
     if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
     else if (this.boss !== 'down') {
       // 沒看到最後一擊，直接擺成打完的樣子。
@@ -188,6 +196,16 @@ export class Cast implements Actors {
       this.drama.run(finish(this.troupe, { contact: this.face(), sword: this.fighters[this.me]!.sword, points: shown.total, by: undefined }));
       this.drama.skip();
     }
+  }
+  /** 首領身上跟著戰況變的樣子。只給一席時只看那一席的零件：別人剛開始動手、還沒打中的不能先掉。 */
+  private wear(only?: number, now = false) {
+    const { mechanic } = this.kit, { shown } = this.session;
+    if (!mechanic) return;
+    this.foe.stance(mechanic.stance?.(shown) ?? 'idle');
+    const { plates } = mechanic;
+    if (!plates) return;
+    for (let seat = 0; seat < this.crew; seat++) if (only === undefined || seat === only) for (const id of plates.own(seat, this.me, this.crew)) { if (plates.off(shown, seat)) this.bared.add(id); else this.bared.delete(id); }
+    this.foe.plates(this.bared, now);
   }
   /** 外觀、天色、聲音換到第幾階。同一階只換一次。 */
   private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.troupe.news.evolved(to); }
@@ -307,6 +325,7 @@ export class Cast implements Actors {
     if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.words.combo(step.depth); }
     // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.words.extra('追擊！'); }
+    if (blowing.has(step.kind)) this.wear(entry.type === 'move' ? entry.seat : undefined);
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if ('blow' in step && entry.type === 'move') this.bleed(entry.seat, step, contact, entry.act === 'aid');
@@ -328,7 +347,7 @@ export class Cast implements Actors {
   private hit(seat: number, depth: number, points: number, contact: Contact, aided: boolean, scattered: number, label: string | null = null, crown = false) {
     const tier = tierOf(depth), mine = seat === this.me || aided, { sword } = this.fighters[seat]!, { knock, hold, white } = forces[tier], k = mine ? 1 : .45, { element } = heroes[this.setup.seats[seat]!.hero];
     this.marks.set(seat, contact);
-    burst(this.effects, this.stage, tier, sword, contact, { mine, crown, seed: this.seed = (this.seed + .381966) % 1, shell: ['#ff8a6a', '#a3132a'], accent: accents[element]! });
+    burst(this.effects, this.stage, tier, sword, contact, { mine, crown, seed: this.seed = (this.seed + .381966) % 1, shell: this.kit.shell, accent: accents[element]! });
     // 五連以上連著打，只有收尾那一下整個壓暗、閃光，中間幾刀壓一半，人一直看得到。
     if (mine && crown) { this.effects.hush(1, 320 + (tier - 5) * 40, this.stage.screen(contact.x, contact.y, contact.z), tier === 5 ? '#ffffff' : heats[tier]!); this.stage.flash(.2, .08, sword.light[0]); }
     else if (mine && tier >= 5) this.effects.hush(.5 + (tier - 5) * .06, 200, this.stage.screen(contact.x, contact.y, contact.z), heats[tier]!);

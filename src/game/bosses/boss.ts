@@ -7,7 +7,7 @@ import { EffectMesh } from './effect-mesh';
 import type { EffectNow } from './effects';
 import { type BossPlay, BossPlayer } from './player';
 import { BossSkeleton } from './skeleton';
-import { type Skin, skins } from './skins';
+import { type Loose, type Skin, skins } from './skins';
 import type { BossDef, BossLayout, Moment, ShowLayout } from './types';
 
 /**
@@ -19,6 +19,7 @@ import type { BossDef, BossLayout, Moment, ShowLayout } from './types';
  *     boss.advance(經過的毫秒);      // 每格一次，會連站位、離地高度和畫面一起更新
  *     boss.form(2);                  // 換到第三階；第二個參數是花多久（毫秒）
  *     boss.evolve(2);                // 換階的演出，外觀會在演出裡換好
+ *     boss.plates(new Set(['slab-1'])); // 打掉這幾片，沒列的長回來；要先寫進骨架的 `plates`
  *     boss.play('defeat');           // 被打倒，播完停在平靜的待機
  *     boss.dispose();
  *
@@ -44,6 +45,8 @@ export class Boss {
   private named: ReadonlyMap<string, EffectNow> = new Map();
   private lit = false;
   private time = 0;
+  /** 打掉的零件掉下來多久、剛長回來的長了多久（毫秒）。完好的不記。 */
+  private readonly loose = new Map<string, { fell: number } | { grew: number }>();
   private stand: { readonly stage: Stage; readonly standee: Standee; x: number; z: number } | null = null;
   private scale: number;
 
@@ -69,7 +72,7 @@ export class Boss {
     geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
     const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
     this.mesh = new Mesh(geometry, [
-      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color('#46d7ff') }, ...this.look }, vertexShader, fragmentShader: paint }),
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : {}, vertexShader, fragmentShader: paint }),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
@@ -131,6 +134,7 @@ export class Boss {
   advance(ms: number) {
     this.player.advance(ms);
     this.time += ms / 1000;
+    for (const [id, state] of this.loose) if ('fell' in state) state.fell += ms; else if ((state.grew += ms) >= regrow) this.loose.delete(id);
     if (this.evolving) {
       const { action, from, to } = this.evolving, [at, span] = this.player.motions.get(action)!.spec.morph ?? [0, 0], over = this.player.action !== action;
       const k = over ? 1 : smooth(at, at + span, this.player.progress);
@@ -155,6 +159,18 @@ export class Boss {
     this.forms.forEach((_, i) => { this.forms[i] = i === to ? 1 : 0; });
     this.draw();
   }
+  /** 哪幾片零件被打掉了。新列進來的掉下去，不在裡面的長回來。now 是不演過程，直接擺好。 */
+  plates(off: ReadonlySet<string>, now = false) {
+    let turn = 0;
+    for (const id of this.def.rig.plates ?? []) {
+      const state = this.loose.get(id), fallen = !!state && 'fell' in state;
+      if (off.has(id)) { if (!fallen) this.loose.set(id, { fell: now ? gone : 0 }); else if (now) this.loose.set(id, { fell: gone }); }
+      // 一片接一片長，不是同時冒出來。
+      else if (now) this.loose.delete(id);
+      else if (fallen) this.loose.set(id, { grew: -90 * turn++ });
+    }
+    if (now) this.draw();
+  }
   /** 每一階的名字和顏色。 */
   get grades() { return this.layout.grades; }
   /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`；取了名字的特效（例如飛出來的核心）出現時也查得到。 */
@@ -164,7 +180,7 @@ export class Boss {
   }
 
   draw() {
-    const posture = this.player.posture(), { grades } = this.layout, scene = { posture, forms: this.forms, time: this.time, stir: mix(.35, 1, this.player.sway) }, blend = (pick: (i: number) => number) => this.forms.reduce((sum, share, i) => sum + share * pick(i), 0);
+    const posture = this.player.posture(), { grades } = this.layout, loose = new Map<string, Loose>([...this.loose].map(([id, state]) => [id, 'fell' in state ? { fell: state.fell / 1000, grown: 1 } : { fell: null, grown: Math.max(0, state.grew / regrow) }])), scene = { posture, forms: this.forms, time: this.time, stir: mix(.35, 1, this.player.sway), loose }, blend = (pick: (i: number) => number) => this.forms.reduce((sum, share, i) => sum + share * pick(i), 0);
     let at = 0;
     for (const skin of this.skins) { skin.place(scene, this.spots.array as Float32Array, this.cover.array as Float32Array, at); at += skin.count; }
     this.spots.needsUpdate = this.cover.needsUpdate = true;
@@ -177,7 +193,7 @@ export class Boss {
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
     standee.place(x, z, posture.value('lift') * this.scale);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
-    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), '#e2f8ff'); this.lit = white > 0; }
+    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
     if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
@@ -192,6 +208,9 @@ export class Boss {
   }
 }
 
+/** 零件多久長回來；掉下去多久之後一定已經散掉，毫秒。 */
+const regrow = 420, gone = 60_000;
+
 const vertexShader = `
   attribute float cover, kind; uniform vec2 shift; varying vec2 vUv; varying float vCover, vKind;
   void main() { vUv = uv; vCover = cover; vKind = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + shift, 0., 1.); }`;
@@ -205,7 +224,13 @@ const paint = `
     vec3 c = t.rgb;
     if (vKind < .5) {
       c = pow(c, vec3(1. / 2.2));
-      float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.), l = dot(c, vec3(.3, .59, .11));
+      #ifdef WARM
+      // 黃到橘才算光：紅色的屋頂、偏綠的青苔、淺色的爪子都要排除。
+      float blue = clamp((c.r - c.b - .36) / .24, 0., 1.) * clamp((c.g / max(c.r, .01) - .44) / .12, 0., 1.) * clamp((c.r - c.g + .01) / .05, 0., 1.);
+      #else
+      float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.);
+      #endif
+      float l = dot(c, vec3(.3, .59, .11));
       vec3 m = (l + (c - l) * grade.y) * grade.x;
       float dim = grade.z * (1. - l);
       m.r = mix(m.r, m.r * .72 + .055, dim); m.b = mix(m.b, m.b * 1.05 + .102, dim);

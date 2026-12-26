@@ -1,0 +1,32 @@
+{
+  "name": "蒼岩玄龜",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和巨蟹的 show.json 相同。特效圖由 art-src/bosses/stone/tools/fx.mjs 產生：光、碎石、岩峰和裂痕是把巨蟹那幾張換成岩石和琥珀的顏色，岩甲和山是從玄龜定稿切下來的。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/stone",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "wind": "final/fx-wind.png", "spire": "final/fx-spire.png", "own": "final/fx-own.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "slash": {"sheet": "wind", "box": [56, 18, 715, 213], "pivot": [0.5, 0.6], "density": 0.9},
+    "streak": {"sheet": "wind", "box": [827, 77, 646, 130], "pivot": [0.5, 0.6], "density": 0.8},
+    "rock-a": {"sheet": "core", "box": [96, 493, 208, 187], "pivot": [0.5, 0.5], "density": 0.8},
+    "rock-b": {"sheet": "core", "box": [392, 495, 237, 191], "pivot": [0.5, 0.5], "density": 0.8},
+    "rock-c": {"sheet": "core", "box": [704, 523, 242, 162], "pivot": [0.5, 0.5], "density": 0.8},
+    "rock-d": {"sheet": "core", "box": [1060, 484, 101, 214], "pivot": [0.5, 0.5], "density": 0.8},
+    "shard-a": {"sheet": "core", "box": [1238, 793, 173, 113], "pivot": [0.5, 0.5], "density": 0.7},
+    "shard-b": {"sheet": "core", "box": [1374, 837, 112, 70], "pivot": [0.5, 0.5], "density": 0.8},
+    "dust": {"sheet": "core", "box": [42, 756, 315, 241], "pivot": [0.5, 0.9], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "vein": {"sheet": "spire", "box": [986, 594, 432, 194], "pivot": [0.5, 0.5], "density": 0.8},
+    "web": {"sheet": "spire", "box": [1462, 535, 287, 289], "pivot": [0.5, 0.5], "density": 0.8},
+    "tooth": {"sheet": "spire", "box": [118, 201, 158, 196], "pivot": [0.45, 0.98]},
+    "fangs": {"sheet": "spire", "box": [458, 135, 235, 263], "pivot": [0.5, 0.98]},
+    "spire": {"sheet": "spire", "box": [19, 508, 295, 315], "pivot": [0.5, 0.98]},
+    "twin": {"sheet": "spire", "box": [341, 470, 345, 353], "pivot": [0.5, 0.98]},
+    "slab": {"sheet": "own", "box": [13, 8, 245, 460], "pivot": [0.5, 0.96]},
+    "mount": {"sheet": "own", "box": [300, 7, 322, 402], "pivot": [0.28, 0.97]}
+  },
+  "calm": { "file": "calm.png", "density": 0.86, "paint": [[21, 16, 34], [34, 100, 92], [48, 132, 112]], "lids": [{ "at": [215, 629], "radius": [35, 25] }] }
+}

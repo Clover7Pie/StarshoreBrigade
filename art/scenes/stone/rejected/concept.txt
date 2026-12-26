@@ -1,0 +1,22 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-scene.png: background of another stage of the same game: authority ONLY for the painting technique, cloud shapes, camera height and light direction (upper left front). Do not draw a beach or a sea
+
+PURPOSE: key composition of a 2.5D battle stage for an original fantasy RPG. Heroes will stand on the left, a huge dark slate monster on the right, both on the ground in the middle of the picture, so the ground has to be calm and open.
+
+SCENE: the top of a large rock island that floats high in the sky above a sea of clouds, clear fresh morning.
+- GROUND: the lower 45 percent of the picture is one wide, flat, open plateau seen from the same low eye level as image 1. Pale warm grey stone paving of an old ceremonial court, very large worn slabs with thin soft joints in correct perspective, low contrast, with flat patches of short fresh grass and moss growing in from the sides. No steps, no objects in the middle.
+- EDGE: at about 45 percent of the picture height from the bottom the plateau ends in an irregular broken cliff edge with a little grass, running across the whole width. Directly behind it there is nothing but depth: a bright sea of soft white clouds far below, reaching to the horizon at about 55 percent of the picture height from the bottom.
+- FLOATING ISLANDS: behind the edge, at different distances, five floating rock islands with green tops and pointed rocky undersides hang in the air. One big one at the far left with a thin white waterfall falling from its rim into the clouds, one big one at the far right with a waterfall, three small ones far away, pale and misty. The middle of the picture stays open sky.
+- On the plateau, only close to the left and right picture edges: on each side one old weathered stone lantern pillar and a low piece of broken stone wall with moss, no taller than one fifth of the picture height.
+- SKY: light blue, fading to pale creamy mint at the horizon, few crisp friendly cumulus clouds, open calm sky around the center.
+
+COLOR
+- Fresh and light: pale stone, soft mint green, light blue, white. Lower contrast and paler than the dark figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine.
+
+AVOID
+- Any person, animal, monster, boat, text, letters, numbers, labels, logos, signature, watermark, border, frame. Also no beach, no sea water, no large temple, no gate in the middle, no trees in the middle.

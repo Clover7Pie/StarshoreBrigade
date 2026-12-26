@@ -1,10 +1,9 @@
 // 換階共用的咆哮，和身上零件爆出來的那一下。時間都是動作的第幾秒。
 import type { EffectSpec, Key } from '../types';
+import type { Keys } from '../moves';
 import { crack, dust, impact, rubble, spray } from './water';
 
-type Keys = Record<string, readonly Key[]>;
-/** 把幾段接起來：同一個數值依序接在後面。 */
-export const chain = (...parts: readonly Keys[]): Keys => { const all: Record<string, Key[]> = {}; for (const part of parts) for (const [name, list] of Object.entries(part)) (all[name] ??= []).push(...list); return all; };
+export { chain, home } from '../moves';
 
 /** 仰頭張鉗咆哮：.16 秒內整隻彈開，之後一直抖到 to。power 1 是登場時示威的幅度。 */
 export const howl = (from: number, to: number, power = 1): Keys => {
@@ -18,9 +17,6 @@ export const howl = (from: number, to: number, power = 1): Keys => {
     glow: shake(1.6 * power, .35), tide: hold(1.1, 1),
   };
 };
-/** 收回待機的樣子。 */
-export const home = (at: number, names: Keys, late: Readonly<Record<string, number>> = {}): Keys => Object.fromEntries(Object.keys(names).map(name => [name, [[at + (late[name] ?? 0), /\.s[xy]?$/.test(name) || name === 'tide' ? 1 : 0]] as const]));
-
 /** 殼裡的力量爆出來：背後一圈光、貼著地的衝擊波、從殼上崩開的碎片。size 1 是第二階的分量。 */
 export const burst = (at: number, size: number): EffectSpec[] => [
   { art: 'rays', layer: 'back', at: [905, 330], from: at, seconds: .55, light: true, flash: true, keys: { s: [[0, 1.4 * size], [.1, 2.6 * size, 'out3'], [.55, 3 * size]], r: [[0, 0], [.55, 14]], a: [[0, 1], [.26, .9], [.55, 0]] } },

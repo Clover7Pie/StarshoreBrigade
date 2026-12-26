@@ -66,6 +66,8 @@ export interface BossRig {
   /** 直接接在身體上的零件離鏡頭多近，-1～1。沒寫就照身體表面的弧度。 */
   readonly depth: Readonly<Record<string, number>>;
   readonly limbs: Readonly<Record<string, LimbSpec>>;
+  /** 象腳那種粗腿才寫：腳底永遠是平的，身體壓低時有多少是用變短表現（0～1，約 .97），其餘是彎膝蓋。 */
+  readonly stout?: number;
   readonly lags: Readonly<Record<string, LagSpec>>;
   /** 投在後面零件上的影子：哪些零件一起投、偏多少、多濃。 */
   readonly casts: readonly { readonly parts: readonly string[]; readonly by: Point; readonly power: number }[];
@@ -73,6 +75,8 @@ export interface BossRig {
   readonly eyes: readonly string[];
   /** 特效要用的點：跟著哪個零件、在哪裡。 */
   readonly marks: Readonly<Record<string, { readonly on: string; readonly at: Point }>>;
+  /** 可以一片一片打掉的零件，由 `boss.plates()` 決定掉了沒：掉下來會摔到地上，之後再從關節長回來。 */
+  readonly plates?: readonly string[];
   /** 平靜的樣子怎麼呼吸：哪一塊跟著哪個零件的 `x` `y` 動，離中心多遠就不動。有平靜圖才要寫。 */
   readonly calm?: readonly { readonly on: string; readonly at: Point; readonly radius: Point }[];
 }
@@ -152,6 +156,8 @@ export interface BossDef {
   readonly name: string;
   /** 腳底到最高點，公尺。角色約 2.4。 */
   readonly height: number;
+  /** 眼睛和裂縫是什麼光：暈開的顏色，warm 是圖上黃到橘的地方會發光。沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
+  readonly shine?: { readonly tint: string; readonly warm: true };
   readonly rig: BossRig;
   readonly actions: Readonly<Record<string, BossAction>>;
 }

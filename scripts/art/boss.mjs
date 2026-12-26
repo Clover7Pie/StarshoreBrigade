@@ -37,7 +37,7 @@ const placed = Object.fromEntries(order.map(({ id, box: [x, y, w, h] }) => {
 }));
 
 // ── 補零件 ──
-const ink = [34, 10, 26];
+const ink = B.ink ?? [34, 10, 26];
 const paint = (im, i, color, k = 1) => { for (let c = 0; c < 3; c++) im.d[i * 4 + c] = lerp(im.d[i * 4 + c], color[c], k); };
 /** 離定稿外框夠遠的地方。那裡的零件邊緣都是切出來的，外框則保持原樣。 */
 const inner = (() => { const m = new Float32Array(N); for (let i = 0; i < N; i++) m[i] = base.d[i * 4 + 3] / 255; const b = blur1(m, W, H, 3); for (let i = 0; i < N; i++) m[i] = ss(.93, .995, b[i]); return m; })();
@@ -108,8 +108,12 @@ function cover({ from, above, feather, poly }) {
 }
 
 // ── 光 ──
-const cyan = (im, i) => im.d[i * 4 + 3] / 255 * Math.min(1, Math.max(0, (Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70));
-/** 藍色的地方往外暈開的光，存成很小的一張。 */
+const unit = (v) => Math.min(1, Math.max(0, v));
+/** 會發光的顏色。`glow` 沒寫是藍光；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
+const cyan = B.glow === 'warm'
+  ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((r - b) / 255 - .36) / .24) * unit((g / Math.max(r, 3) - .44) / .12) * unit(((r - g) / 255 + .01) / .05); }
+  : (im, i) => im.d[i * 4 + 3] / 255 * unit((Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70);
+/** 發光的地方往外暈開的光，存成很小的一張。 */
 function halo(im) {
   const o = make(im.w, im.h), all = new Float32Array(im.w * im.h), lit = make(im.w, im.h);
   for (let i = 0; i < all.length; i++) lit.d[i * 4 + 3] = (all[i] = cyan(im, i)) * 255;
@@ -172,7 +176,7 @@ for (const p of order) {
   // 拆圖時留下的殘線先擦掉。後面會再延伸的零件等描完邊才擦，接縫才不會多一條線
   const wipe = () => { for (const poly of B.erase?.[p.id] ?? []) { const m = polyMask([W, H], poly, { feather: .8 }); for (let i = 0; i < N; i++) im.d[i * 4 + 3] *= 1 - m[i]; } };
   if (!B.extend?.[p.id]) wipe();
-  if (p.id !== 'body' && !B.skip?.includes(p.id)) trim(im);
+  if (p.id !== 'body' && !B.skip?.includes(p.id) && !B.clean?.includes(p.id)) trim(im);
   for (const s of B.sockets?.[p.id] ?? []) socket(im, s);
   // 夾在接縫裡的亮邊塗成描邊的顏色
   for (const poly of B.blot?.[p.id] ?? []) { const m = polyMask([W, H], poly, { feather: .8 }); for (let i = 0; i < N; i++) if (m[i] > 0 && im.d[i * 4] + im.d[i * 4 + 1] + im.d[i * 4 + 2] > 230) paint(im, i, ink, m[i]); }
@@ -181,7 +185,7 @@ for (const p of order) {
 }
 const drawn = {};
 for (const st of stages) for (const k of ['behind', 'front']) for (const q of st[k] ?? []) drawn[q.p] ??= add(B.pieces[q.p].water && q.p !== 'ripple' ? melt(piece(q.p), q.p === 'chop' ? .62 : .84) : piece(q.p), B.pieces[q.p].density ?? 1);
-const pool = add(swash(), .8);
+const wet = B.water !== false, pool = wet ? add(swash(), .8) : null;
 /** 地上那灘水多大、在哪裡：蓋住這一階所有海水零件的底部。 */
 const pools = { 1: [790, 928, .92, .62], 2: [800, 948, 1.12, .92], 3: [800, 956, 1.2, 1.05], 4: [800, 968, 1.25, 1.2] };
 const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
@@ -190,11 +194,11 @@ const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
 });
 for (const st of stages) {
   const [x, y, kx, ky] = pools[st.id];
-  put({ id: `form${st.id}-pool`, parent: null, pivot: [x, y], kind: 'water', flat: true, forms: [st.id - 1], image: pool, map: [kx, 0, 0, ky, x - 750 * kx, y - 74 * ky] });
+  if (wet) put({ id: `form${st.id}-pool`, parent: null, pivot: [x, y], kind: 'water', flat: true, forms: [st.id - 1], image: pool, map: [kx, 0, 0, ky, x - 750 * kx, y - 74 * ky] });
   for (const layer of extras(st, true)) put(layer);
 }
 put({ id: 'feet', parent: null, pivot: [0, 0], kind: 'feet' });
-const bigArm = order.find((p) => p.id === 'shoulder')?.id, held = ['big-claw', 'big-fore', 'big-upper-arm'];
+const bigArm = order.find((p) => p.id === 'shoulder')?.id, held = B.held ?? ['big-claw', 'big-fore', 'big-upper-arm'];
 for (const st of stages) for (const layer of extras(st, false, order.map((p) => p.id).filter((k) => !held.includes(k)))) put(layer);
 const cracks = (p) => { for (const st of stages) (st.crack ?? []).forEach((q, n) => {
   if (q.on !== p.id) return;
@@ -239,7 +243,7 @@ const lines = (value) => '{\n' + Object.entries(value).map(([k, v]) => `  ${JSON
 const layout = layers.map(({ image, map, ...rest }) => { const { rect, x, y, w, h } = items[image]; return { ...rest, rect, at: [x / width, y / height, w / width, h / height].map((v) => round(v, 6)), ...map ? { map: map.map((v) => round(v, 4)) } : {} }; });
 writeFileSync(join(path, 'layout.json'), lines({ name: B.name, canvas: [W, H], grades: stages.map(({ name, grade, glow }) => ({ name, grade, glow })), parts: layout }));
 writeFileSync(join(path, 'asset.json'), lines({
-  id: `bosses/${id}`, use: `${B.name}的零件、四階段附加物與腳下的海水`, scene: 'battle', kind: 'image',
+  id: `bosses/${id}`, use: `${B.name}的零件、四階段附加物${wet ? '與腳下的海水' : ''}`, scene: 'battle', kind: 'image',
   files: { full: { file: 'full.webp', width, height }, small: { file: 'small.webp', width: width >> 1, height: height >> 1 }, layout: { file: 'layout.json' } },
   source: { kind: 'original', method: '本機 Codex 內建生圖，用 scripts/art/boss.mjs 補零件、排成圖集後壓縮', record: `art/bosses/${id}/record.json` },
   license: { name: '專案自製', terms: '專案自行生成與加工，供本遊戲使用與散布' },
