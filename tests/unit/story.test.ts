@@ -5,6 +5,7 @@ import { forestBattle } from '../../src/hunt/bosses/forest/battle';
 import { frostBattle } from '../../src/hunt/bosses/frost/battle';
 import { lavaBattle } from '../../src/hunt/bosses/lava/battle';
 import { sandBattle } from '../../src/hunt/bosses/sand/battle';
+import { thunderBattle } from '../../src/hunt/bosses/thunder/battle';
 import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
 import { newCampaign } from '../../src/game/campaign/save';
@@ -64,7 +65,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', 'before-thunder': 'before:thunder', 'after-thunder': 'after:thunder', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -134,6 +135,20 @@ describe('設定', () => {
     const on = row.flatMap(({ id, mark }) => mark ? [id] : []), way = row[on[0]!]!.mark!.icon === '→' ? 1 : -1;
     ctx.pairs[0] = 1; sandBattle.afterPair!(ctx as never, 0);
     expect(on.map(id => on.indexOf(ctx.rows[0]!.findIndex(card => card.id === id)))).toEqual(on.map((_, i) => (i + way + on.length) % on.length));
+  });
+  it('天鵬戰前教的打法和規則一致：全隊一起湊滿顏色就會掉下來，收招再合擊', () => {
+    const { lines, recap } = find('before-thunder'), said = lines.map(({ text }) => text).join('');
+    for (const word of ['全隊一起', '湊', '顏色', '打下來', '收招']) expect(said).toContain(word);
+    for (const word of ['全隊一起', '湊滿', '顏色', '打下來']) expect(recap).toContain(word);
+    const ctx = { form: 0, rows: [[], [], [], []], pairs: [0], flags: {} as Record<string, number>, wave: 1, counts: [0, 0, 0, 0, 0], pending: [] };
+    thunderBattle.setup!(ctx as never, () => 0);
+    (thunderBattle.hit as (at: never) => void)(ctx as never); expect(ctx.flags.grounded).toBe(0); expect(thunderBattle.finish!(ctx as never).teamHit).toBe(0);
+    ctx.counts.fill(1); (thunderBattle.hit as (at: never) => void)(ctx as never); expect(ctx.flags.grounded).toBe(1); expect(thunderBattle.finish!(ctx as never).teamHit).toBeGreaterThan(0);
+  });
+  it('天鵬的劇情先打哪隻都說得通：不提蛛后，也不數機器', () => {
+    const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
+    for (const word of ['機器', '抽', '黑日']) expect(said('after-thunder')).toContain(word);
+    for (const id of ['before-thunder', 'after-thunder']) expect(said(id), id).not.toMatch(/蛛后|絲|第.台|也有一台|上次/);
   });
   it('帝蠍戰後在遺跡找到抽核心的機器；先打哪隻都說得通，也不重複火山和雪原說過的話', () => {
     const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
