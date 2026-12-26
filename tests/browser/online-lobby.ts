@@ -36,7 +36,12 @@ export interface RoomForm { room?: string; seats?: number; password?: string }
 export async function form(page: Page, { room, seats, password }: RoomForm = {}) {
   await page.getByRole('button', { name: '建立房間' }).click();
   if (room !== undefined) await page.getByRole('textbox', { name: '房名' }).fill(room);
-  if (seats) await page.getByRole('radio', { name: `${seats} 人` }).check({ force: true });
+  if (seats) {
+    // 圓鈕本身看不見，點它的標籤；面板還在滑進來時會先等它停下。
+    const choice = page.getByRole('radio', { name: `${seats} 人` });
+    await page.locator('label').filter({ has: choice }).click();
+    await expect(choice).toBeChecked();
+  }
   if (password !== undefined) await page.locator('[name=roomPassword]').fill(password);
   await page.getByRole('button', { name: '開房' }).click();
 }

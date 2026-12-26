@@ -34,7 +34,7 @@ node art/story/pictures.mjs [town rampage team crab-calm]
 
 1. 新增 `src/game/story/scripts/<代號>/index.ts`，格式照現有三段，不必改程式。
 2. 說話方式和不能用的詞在 `src/game/story/voices.ts`。
-3. 開發站開 `game.html?debug&story=<代號>&line=<第幾句>` 直接看那一句。
+3. 開發站開 `?debug&story=<代號>&line=<第幾句>` 直接看那一句。
 4. 跑 `npx vitest run tests/unit/story`。
 
 新的劇情圖再加一份 `src/game/story/pictures/<代號>.ts`，寫鏡頭怎麼推、前景怎麼動。

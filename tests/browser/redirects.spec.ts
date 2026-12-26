@@ -26,11 +26,15 @@ for (const [file, screen] of old) {
   });
 }
 
-test('直接開首頁停在標題；連線房間只帶進去一次，重新整理回到標題', async ({ page }) => {
+test('直接開首頁停在標題；在連線房間重新整理留在房間，離開後就不再帶進去', async ({ page }) => {
   await page.goto('./');
   await arrived(page, 'title');
   await page.goto('room.html');
   await arrived(page, 'room');
+  await page.reload();
+  await arrived(page, 'room');
+  await page.goBack();
+  await arrived(page, 'title');
   await page.reload();
   await arrived(page, 'title');
 });

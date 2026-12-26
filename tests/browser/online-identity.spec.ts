@@ -15,8 +15,7 @@ test('第一次進入是隨機動物名，之後沿用上次的 ID 與顏色', a
   expect(animalNames).toContain(await field(page).inputValue());
   await field(page).fill('阿星');
   await color(page, '金粉紫').click();
-  // 舊網址帶進房間後網址就是首頁，重新整理會停在標題，所以再走一次。
-  await openLobby(page);
+  await page.reload();
   await expect(field(page)).toHaveValue('阿星');
   await expect(color(page, '金粉紫')).toHaveAttribute('aria-pressed', 'true');
 });

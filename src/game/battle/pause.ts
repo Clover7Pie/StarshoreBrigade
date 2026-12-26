@@ -47,7 +47,8 @@ export class Pause {
       canRetry: () => ['busy', 'settling', null].includes(session.battle.refusal({ kind: 'retry' })),
       retry: () => { this.again = true; nav.back(); },
       leave: () => {
-        if (options.online) { nav.back(); return options.online.leave(); }
+        // 連線：回大廳時會把選單和戰場一起收掉。這裡先退一步的話，兩邊各退各的，會退過頭到港口或標題。
+        if (options.online) return options.online.leave();
         this.quit = true;
         const { path } = nav, to = options.practice ? path[path.lastIndexOf('battle') - 1]! : 'port';
         // 第一戰底下還沒有港口：先收掉選單，再把戰鬥換成港口，返回才不會又走進戰鬥。

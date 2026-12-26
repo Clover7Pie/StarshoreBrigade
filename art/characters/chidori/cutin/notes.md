@@ -9,7 +9,7 @@ node art/characters/chidori/cutin/make.mjs swords crab    # 一把劍；不寫�
 
 原始大圖不進版控，預設從主專案的 `.scratch/anime-overhaul/` 讀，也可以用 `--source` 指定。加 `--check 資料夾` 會另存底圖和配準結果，給人眼檢查。
 
-逐格檢視：開發站開 `game.html?debug&cutin=homura&sword=crab&t=900`。不寫 `t` 就直接播；`&bare` 藏按鈕、`&calm` 看減少動態、`&title=字` 換技能名稱。
+逐格檢視：開發站開 `?debug&cutin=homura&sword=crab&t=900`。不寫 `t` 就直接播；`&bare` 藏按鈕、`&calm` 看減少動態、`&title=字` 換技能名稱。
 
 ## 加一位角色
 

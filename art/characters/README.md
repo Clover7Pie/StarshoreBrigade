@@ -28,7 +28,7 @@ node scripts/art/swords.mjs [代號]                劍（說明在 art/swords/R
 
 ## 看成果
 
-`npm run dev`，開 `game.html?debug&puppet=chidori`（焰華是 `puppet=homura`）。可以換衣服、劍、動作，逐格往前往後，或看連續出招。網址可加 `outfit`、`sword`、`act`、`t`（毫秒，停在那一刻）。
+`npm run dev`，開 `?debug&puppet=chidori`（焰華是 `puppet=homura`）。可以換衣服、劍、動作，逐格往前往後，或看連續出招。網址可加 `outfit`、`sword`、`act`、`t`（毫秒，停在那一刻）。
 一般建置和公開版本不含這一頁；要在建置裡看就設 `VITE_PUPPET_VIEWER=1`。
 
 ## 加一套衣服
