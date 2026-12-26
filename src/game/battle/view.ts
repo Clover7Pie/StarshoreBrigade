@@ -106,7 +106,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   // 首領的特殊打法，第一次遇到時由夥伴說一句。說過的記在存檔。
   const told = (id: string) => `boss:${boss}:${id}`;
-  const whisper = new Whisper(battleOf(boss).mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
+  const { footed, mechanic } = battleOf(boss);
+  const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
   }, say);
@@ -282,8 +283,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const { layout } = hand;
     tempo.veil.style.cssText = `left:${frame.left}px;top:${layout.y - 6}px;width:${layout.right - frame.left}px;height:${layout.h + 12}px`;
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
-    stage.footing((hand.layout.rail - footGap) / el.clientHeight);
-    actors.place();
+    const ground = (hand.layout.rail - footGap) / el.clientHeight;
+    stage.footing(ground);
+    actors.place(ground);
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
     // 聊天和投票的牌子要留在戰況列上面，不蓋到手牌。
     if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
@@ -503,6 +505,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const lesson = !!coach?.guide.showing;
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
     else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
+    // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
+    if (whisper.showing && footed) whisper.el.style.top = hand.layout.rail - 54 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
     coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || tempo.running || !!sheet);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);

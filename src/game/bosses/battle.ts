@@ -85,6 +85,11 @@ export interface BossBattleDef {
   readonly core?: readonly [light: string, main: string, deep: string];
   /** 第五種牌的牌面，素材代號。沒寫就用共用的那一張。 */
   readonly card?: string;
+  /**
+   * 場上的連數、傷害照手牌的上緣擺，不照進場那一刻的鏡頭量。沒寫的是舊做法：從港口看完劇情進場時，
+   * 鏡頭還停在劇情的角度，量出來的地面太低，字會掉到手牌上。牌排成三排時，夥伴的提醒也會跟著往上移。新的首領都要寫。
+   */
+  readonly footed?: true;
   readonly mechanic?: Mechanic;
 }
 

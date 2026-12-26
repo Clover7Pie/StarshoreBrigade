@@ -29,8 +29,8 @@ export interface Actors {
   readonly el: HTMLElement;
   /** 要蓋在手牌上面的東西：從牌上飛出去的種子。 */
   readonly over: HTMLElement;
-  /** 畫面尺寸變了，重算站位。 */
-  place(): void;
+  /** 畫面尺寸變了，重算站位。ground 是角色腳底在畫面的多高，0～1。 */
+  place(ground: number): void;
   /** me 是玩家正在操作的席位，隨時會換。每次介面更新都會呼叫。 */
   render(state: BattleState, me: number): void;
   /** 和戰況變化同一刻收到。畫面要等同一格的 `step` 才動。 */
@@ -146,8 +146,8 @@ export class Cast implements Actors {
     if (this.fresh) foe.lurk();
   }
 
-  place() {
-    this.words.fit(this.stage.screen(0, 0, 0)[1] * this.el.clientHeight);
+  place(ground: number) {
+    this.words.fit((this.kit.footed ? ground : this.stage.screen(0, 0, 0)[1]) * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
     const me = this.fighters[this.me]!, extra = Math.max(0, this.stage.across(me.home.across, me.home.z) + leap - this.foe.x - me.perch.x);
     for (const fighter of this.fighters) { fighter.foe = this.foe.x; fighter.extra = extra; if (!fighter.acting) fighter.settle(); }
