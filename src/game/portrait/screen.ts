@@ -1,7 +1,7 @@
 import type { Navigator } from '../shell/navigator';
 import type { ScreenDef } from '../shell/types';
 
-// 大招特寫檢視頁，只給內部看：開發站或 VITE_CUTIN_VIEWER=1 的建置，開 game.html?debug&cutin=chidori&sword=crab&t=900。
+// 大招特寫檢視頁，只給內部看：開發站或 VITE_CUTIN_VIEWER=1 的建置，開 ?debug&cutin=chidori&sword=crab&t=900。
 // 不寫 t 就直接播。加 &bare 藏起按鈕、&calm 看減少動態的版本、&title=字 換技能名稱。
 // 其他建置（包含公開版本）在打包時就整段拿掉，網址加什麼參數都打不開。
 const viewer = import.meta.env.DEV || import.meta.env.VITE_CUTIN_VIEWER === '1';

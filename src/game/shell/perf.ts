@@ -1,4 +1,4 @@
-// 內部測速頁：game.html?debug&perf。依序走過四個場景量畫格時間，給真機回報用。玩家看不到入口。
+// 內部測速頁：?debug&perf。依序走過四個場景量畫格時間，給真機回報用。玩家看不到入口。
 import { html } from '../ui/dom';
 import type { App } from './app';
 import { frameText, frameTimes, type Machine, type Measured, report } from './perf-math';

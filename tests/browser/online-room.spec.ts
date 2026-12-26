@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
-import { alert, enter, form, inside, members, openRoom as start, refresh, rows as rooms, visit as open } from './online-lobby';
+import { alert, enter, form, inside, members, openRoom as start, refresh, rows as rooms, visit as open, seed } from './online-lobby';
 
 const openRoom = (page: Page, name: string, room = name + '的房間') => start(page, name, { room });
 
@@ -98,8 +98,10 @@ test('房主離開時，在房間裡的訪客被告知房間已解散並回到�
 
 test('設定大廳後，星岸港公會出現連線共鬥入口並通往大廳', async ({ player }) => {
   const page = await player();
-  await page.goto('/index.html');
-  await page.getByRole('button', { name: '連線共鬥' }).click();
+  await seed(page, { story: ['prologue', 'before:crab'] });
+  await page.goto('/?debug');
+  await page.getByRole('button', { name: '開始冒險' }).click();
+  await page.locator('.port-nav').getByRole('button', { name: '碼頭' }).click();
   await expect(page.getByRole('button', { name: '建立房間' })).toBeVisible();
 });
 

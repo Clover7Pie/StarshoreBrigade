@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
-import { enter as enterRoom, members, openRoom, rows as rooms, turnTo } from './online-lobby';
+import { enter as enterRoom, members, openRoom, rows as rooms, turnTo, roomEntrance } from './online-lobby';
 
 const countdown = (page: Page) => page.locator('#countdown');
 const countBeeps = async (page: Page) => page.evaluate(() => (window as unknown as { beeps: number }).beeps);
@@ -59,7 +59,7 @@ test('倒數中有人取消準備，倒數停止，其他人保持準備', async
 test('倒數中新玩家加入被拒絕，也不能改名或改色', async ({ player }) => {
   const host = await player(), guest = await player(), late = await player();
   await create(host, '小熊');
-  await late.goto('/room.html');
+  await late.goto(roomEntrance);
   await late.getByRole('button', { name: '重整大廳' }).click();
   await expect(rooms(late)).toHaveCount(1);
   await enter(guest, '小狐');

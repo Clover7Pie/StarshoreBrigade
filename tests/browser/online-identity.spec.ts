@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 import { animalNames, colorNames } from '../../src/online/identity';
 import { expect, test } from './online';
-import { enter as enterRoom, form, inside, members, openRoom as open, rows as rooms, turnTo } from './online-lobby';
+import { enter as enterRoom, form, inside, members, openRoom as open, rows as rooms, turnTo, roomEntrance } from './online-lobby';
 
 const field = (page: Page) => page.getByRole('textbox', { name: '玩家 ID' });
 const color = (page: Page, name: string) => page.getByRole('group', { name: '顏色' }).getByRole('button', { name, exact: true });
@@ -11,18 +11,19 @@ const enter = (page: Page, name: string) => enterRoom(page, name, '測試房');
 
 test('第一次進入是隨機動物名，之後沿用上次的 ID 與顏色', async ({ player }) => {
   const page = await player();
-  await page.goto('/room.html');
+  await page.goto(roomEntrance);
   expect(animalNames).toContain(await field(page).inputValue());
   await field(page).fill('阿星');
   await color(page, '金粉紫').click();
-  await page.reload();
+  // 舊網址帶進房間後網址就是首頁，重新整理會停在標題，所以再走一次。
+  await page.goto(roomEntrance);
   await expect(field(page)).toHaveValue('阿星');
   await expect(color(page, '金粉紫')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('輸入法選字期間不截斷，選字完成後才依全形 2、半形 1 限制在 16', async ({ player }) => {
   const page = await player();
-  await page.goto('/room.html');
+  await page.goto(roomEntrance);
   const client = await page.context().newCDPSession(page);
   await field(page).fill('');
   await field(page).focus();
@@ -37,7 +38,7 @@ test('輸入法選字期間不截斷，選字完成後才依全形 2、半形 1 
 
 test('12 種顏色都能選；別人選走的顏色畫上禁止符號，對方離開後可再選', async ({ player }) => {
   const host = await player(), guest = await player();
-  await host.goto('/room.html');
+  await host.goto(roomEntrance);
   await expect(host.getByRole('group', { name: '顏色' }).getByRole('button')).toHaveCount(12);
   for (const name of colorNames) {
     await color(host, name).click();
@@ -63,11 +64,11 @@ test('12 種顏色都能選；別人選走的顏色畫上禁止符號，對方�
 
 test('進房時想要的顏色被選走，會改拿沒人用的顏色', async ({ player }) => {
   const host = await player(), guest = await player();
-  await host.goto('/room.html');
+  await host.goto(roomEntrance);
   await color(host, '紫').click();
   await form(host);
   await expect(host.getByRole('button', { name: '退出房間' })).toBeVisible();
-  await guest.goto('/room.html');
+  await guest.goto(roomEntrance);
   await color(guest, '紫').click();
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await rooms(guest).getByRole('button', { name: '加入' }).click();
@@ -96,7 +97,7 @@ test('同名玩家依進房順序加 2P，最前面的不加；改名後所有�
 
 test('在輸入框打字時，按鍵不會傳給輸入框以外的快捷鍵', async ({ player }) => {
   const page = await player();
-  await page.goto('/room.html');
+  await page.goto(roomEntrance);
   await page.evaluate(() => {
     const keys: string[] = [];
     (window as unknown as { keys: string[] }).keys = keys;

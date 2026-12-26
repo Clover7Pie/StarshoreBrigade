@@ -4,19 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
 
-// 正式的 dist/ 不含新版入口，所以每個測試程序自己建置一份（約 1 秒），用完刪掉。
+// 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
 export const test = base.extend<{ errors: string[] }, { site: string }>({
   // Windows 本機用顯示卡畫；雲端沒有顯示卡，用內建的軟體繪圖。測試都不依賴畫面速度。
   launchOptions: [async ({ launchOptions }, use) => use(process.platform === 'win32'
     ? { ...launchOptions, args: [...launchOptions.args ?? [], '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } : launchOptions), { scope: 'worker' }],
   site: [async ({}, use) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-')), before = process.env.STARSHORE_GAME;
-    process.env.STARSHORE_GAME = '1';
-    try { await build({ logLevel: 'error', build: { outDir } }); } finally {
-      if (before === undefined) delete process.env.STARSHORE_GAME; else process.env.STARSHORE_GAME = before;
-    }
+    const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
+    await build({ logLevel: 'error', build: { outDir } });
     const server = await preview({ configFile: false, build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
-    try { await use(server.resolvedUrls!.local[0]! + 'game.html?debug'); } finally {
+    try { await use(server.resolvedUrls!.local[0]! + '?debug'); } finally {
       await server.close();
       await rm(outDir, { recursive: true, force: true });
     }

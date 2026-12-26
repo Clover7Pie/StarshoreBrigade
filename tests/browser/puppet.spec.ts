@@ -202,20 +202,18 @@ test('離開畫面就釋放，重進不會越用越多', async ({ page, site }) 
 
 test('一般建置沒有角色檢視頁', async () => {
   const { build } = await import('vite'), { mkdtemp, readdir, readFile, rm } = await import('node:fs/promises'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
-  const text = async (viewer: boolean, game = true) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-plain-')), before = { game: process.env.STARSHORE_GAME, viewer: process.env.VITE_PUPPET_VIEWER };
-    if (game) process.env.STARSHORE_GAME = '1'; else delete process.env.STARSHORE_GAME;
+  const text = async (viewer: boolean) => {
+    const outDir = await mkdtemp(join(tmpdir(), 'starshore-plain-')), before = process.env.VITE_PUPPET_VIEWER;
     if (viewer) process.env.VITE_PUPPET_VIEWER = '1'; else delete process.env.VITE_PUPPET_VIEWER;
     try {
       await build({ logLevel: 'error', build: { outDir } });
       return (await Promise.all((await readdir(outDir, { recursive: true })).filter(file => /\.(js|css|html)$/.test(file)).map(file => readFile(join(outDir, file), 'utf8')))).join('\n');
     } finally {
-      for (const [name, value] of [['STARSHORE_GAME', before.game], ['VITE_PUPPET_VIEWER', before.viewer]] as const) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      if (before === undefined) delete process.env.VITE_PUPPET_VIEWER; else process.env.VITE_PUPPET_VIEWER = before;
       await rm(outDir, { recursive: true, force: true });
     }
   };
   const marks = /角色檢視|puppet-viewer|上一格/;
   expect(await text(true)).toMatch(marks);
   expect(await text(false)).not.toMatch(marks);
-  expect(await text(false, false)).not.toMatch(marks);
 });

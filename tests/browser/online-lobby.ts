@@ -15,8 +15,11 @@ export const seed = (page: Page, data: Record<string, unknown>) => page.addInitS
 /** 每一隻都打贏過三次：首領全開、夥伴到齊、劍和被動都有。 */
 export const veteran = Object.fromEntries(bossIds.map(id => [id, { owned: true, wins: 3, seen: true }]));
 
+/** 打開就直接進連線房間的網址。原本是獨立的一頁，現在帶到首頁再開房間。 */
+export const roomEntrance = '/room.html';
+
 /** 走進大廳，換上名字和顏色。 */
-export async function visit(page: Page, name: string, { tint = '', url = '/room.html' } = {}) {
+export async function visit(page: Page, name: string, { tint = '', url = roomEntrance } = {}) {
   await page.goto(url);
   // 測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
   const player = page.getByRole('textbox', { name: '玩家 ID' });
@@ -50,7 +53,7 @@ export async function knock(page: Page, room: string, password = '') {
   if (password) await row.getByRole('textbox', { name: '房間密碼' }).fill(password);
   await row.getByRole('button', { name: '加入' }).click();
 }
-export async function enter(page: Page, name: string, room: string, { password = '', tint = '', url = '/room.html' } = {}) {
+export async function enter(page: Page, name: string, room: string, { password = '', tint = '', url = roomEntrance } = {}) {
   await visit(page, name, { tint, url });
   await knock(page, room, password);
   await inside(page, room);

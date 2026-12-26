@@ -152,8 +152,7 @@ test('一般建置沒有引導檢視頁', async ({}, { project }) => {
   test.skip(project.name === '桌面滑鼠', '和裝置無關，跑一次就好');
   const { build } = await import('vite'), { mkdtemp, readdir, readFile, rm } = await import('node:fs/promises'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
   const text = async (viewer: boolean) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-plain-')), names = ['STARSHORE_GAME', 'VITE_PUPPET_VIEWER'] as const, before = names.map(name => process.env[name]);
-    process.env.STARSHORE_GAME = '1';
+    const outDir = await mkdtemp(join(tmpdir(), 'starshore-plain-')), names = ['VITE_PUPPET_VIEWER'] as const, before = names.map(name => process.env[name]);
     if (viewer) process.env.VITE_PUPPET_VIEWER = '1'; else delete process.env.VITE_PUPPET_VIEWER;
     try {
       await build({ logLevel: 'error', build: { outDir } });

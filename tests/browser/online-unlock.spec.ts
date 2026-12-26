@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './online';
 import { agree, bossOf, canPlay, fight, look, mate, openMenu, playOut, record, results, roomPage, start, vote, weaken } from './online-field';
-import { alert, enter, hunt, members, openRoom, refresh, rows, seed, turnTo, veteran, visit, wear } from './online-lobby';
+import { alert, enter, hunt, members, openRoom, refresh, rows, seed, turnTo, veteran, visit, wear, roomEntrance } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -134,7 +134,7 @@ test('連線打贏後回到港口，接著播戰後劇情；關掉頁面、用�
   // 房主直接關掉頁面。
   const again = await host.context().newPage();
   await host.close();
-  await again.goto('/room.html');
+  await again.goto(roomEntrance);
   await again.getByRole('button', { name: '回港口' }).click();
   await expect.poll(() => screenOf(again), { timeout: 30_000 }).toBe('story');
   expect(await again.evaluate(() => 'starshore' in window)).toBe(false);
@@ -145,7 +145,7 @@ test('瀏覽器上一頁：房間裡先問、戰鬥中開選單；打過一場�
   const host = await player();
   await seed(host, { story: ['prologue', 'before:crab'] });
   // 從新版遊戲的港口走碼頭進來。
-  await host.goto('/game.html?debug');
+  await host.goto('/?debug');
   await host.getByRole('button', { name: '開始冒險' }).click();
   await host.locator('.port-nav').getByRole('button', { name: '碼頭' }).click();
   await expect(host.getByRole('button', { name: '建立房間' })).toBeVisible({ timeout: 20_000 });
@@ -187,7 +187,7 @@ test('還在連線就按上一頁離開：連線作廢，不會把人從港口�
   const held = new Promise<void>(done => { release = done; });
   let asked = 0;
   await guest.route('**/api/rooms/**', async route => { asked++; await held; await route.continue().catch(() => {}); });
-  await guest.goto('/game.html?debug');
+  await guest.goto('/?debug');
   await guest.getByRole('button', { name: '開始冒險' }).click();
   await expect.poll(() => screenOf(guest), { timeout: 20_000 }).toBe('port');
   await guest.evaluate(() => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open('room'));
@@ -224,7 +224,7 @@ test('大廳連不上：說清楚原因，按重整再試就好；沒有網路�
   const page = await player();
   let down = true;
   await page.route('**/api/rooms*', route => down ? route.abort() : route.continue());
-  await page.goto('/room.html');
+  await page.goto(roomEntrance);
   await expect(alert(page)).toHaveText('無法載入大廳，請檢查網路後再試。');
   await expect(page.locator('#empty')).toBeHidden();
   down = false;
@@ -234,7 +234,7 @@ test('大廳連不上：說清楚原因，按重整再試就好；沒有網路�
 
   const offline = await player();
   await seed(offline, { story: ['prologue', 'before:crab'] });
-  await offline.goto('/game.html?debug');
+  await offline.goto('/?debug');
   await offline.getByRole('button', { name: '開始冒險' }).click();
   await expect.poll(() => screenOf(offline), { timeout: 20_000 }).toBe('port');
   await offline.context().setOffline(true);
