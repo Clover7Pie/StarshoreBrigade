@@ -6,12 +6,11 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
+import { alert, inside, members, openRoom, rows as rooms } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
-const members = (page: Page) => page.getByRole('list', { name: '房間成員' }).getByRole('listitem');
 const field = (page: Page) => page.frameLocator('#battle iframe');
-const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 
 let directory = '';
 let offlineUrl = '';
@@ -63,4 +62,26 @@ test('兩個瀏覽器用離線檔建房、加入、準備，進入同一場戰�
     .sort((a, b) => a.id.localeCompare(b.id)) // 每個人的畫面都是自己排第一列，照席位比對。
     .map(row => [...row.querySelectorAll<HTMLElement>('.card')].map(card => card.dataset.c).join('')).join('|'));
   expect(await lanes(guest)).toBe(await lanes(host));
+});
+
+test('離線檔和網站版規則不同：看得到對方的房間，但互相進不去，兩邊都說清楚哪一方要更新', async ({ player }) => {
+  const site = await player(), file = await player();
+  await openRoom(site, '網站', { room: '網站房' });
+  await enterRoom(file);
+  await file.getByRole('textbox', { name: '玩家 ID' }).fill('離線');
+  await file.getByRole('button', { name: '重整大廳' }).click();
+  await rooms(file).getByRole('button', { name: '加入' }).click();
+  await expect(alert(file)).toContainText('版本不同');
+  await expect(alert(file)).toContainText('請訪客更新遊戲');
+  await expect(members(site)).toHaveCount(1);
+  // 反過來：網站版的人去敲離線檔開的房間。
+  await site.getByRole('button', { name: '退出房間' }).click();
+  await file.getByRole('textbox', { name: '房名' }).fill('離線房');
+  await file.getByRole('button', { name: '建立房間' }).click();
+  await inside(file, '離線房');
+  await site.getByRole('button', { name: '重整大廳' }).click();
+  await rooms(site).filter({ hasText: '離線房' }).getByRole('button', { name: '加入' }).click();
+  await expect(alert(site)).toContainText('版本不同');
+  await expect(alert(site)).toContainText('請房主更新遊戲');
+  await expect(members(file)).toHaveCount(1);
 });

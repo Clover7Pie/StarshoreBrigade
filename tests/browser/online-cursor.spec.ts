@@ -1,24 +1,11 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
+import { enter as enterRoom, openRoom } from './online-lobby';
 
-const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 const cursors = (page: Page) => page.locator('#cursors .cursor');
 
-async function create(page: Page, name: string, color: string) {
-  await page.goto('/room.html');
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  await page.getByRole('group', { name: '顏色' }).getByRole('button', { name: color, exact: true }).click();
-  await page.getByRole('textbox', { name: '房名' }).fill('游標房');
-  await page.getByRole('button', { name: '建立房間' }).click();
-  await expect(page.getByRole('heading', { name: '游標房' })).toBeVisible();
-}
-async function enter(page: Page, name: string) {
-  await page.goto('/room.html');
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  await page.getByRole('button', { name: '重整大廳' }).click();
-  await rooms(page).getByRole('button', { name: '加入' }).click();
-  await expect(page.getByRole('heading', { name: '游標房' })).toBeVisible();
-}
+const create = (page: Page, name: string, color: string) => openRoom(page, name, { room: '游標房', tint: color });
+const enter = (page: Page, name: string) => enterRoom(page, name, '游標房');
 // 滑鼠要先進到頁面內，之後的移動才會產生事件。
 const sweep = async (page: Page, x: number, y: number) => {
   await page.mouse.move(x - 5, y - 5);
@@ -93,7 +80,7 @@ test('倒數開始又取消之後，房主的游標仍然送得出去', async ({
   await host.getByRole('button', { name: '準備開始' }).click();
   await guest.getByRole('button', { name: '準備開始' }).click();
   await expect(host.locator('#countdown')).toHaveText('3');
-  await guest.getByRole('button', { name: '按下取消準備' }).click();
+  await guest.getByRole('button', { name: '取消準備' }).click();
   await expect(host.locator('#countdown')).toHaveText('');
   await sweep(host, 400, 300);
   await expect(cursors(guest)).toHaveCount(1);

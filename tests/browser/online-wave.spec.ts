@@ -6,7 +6,7 @@ test.use({ reducedMotion: 'reduce' });
 
 // n 位玩家進同一個房間、全員準備，倒數結束後都進到戰鬥並可以出招。
 const battle = (player: () => Promise<Page>, count: number) => fight(player, ['房主', '客1', '客2', '客3'].slice(0, count), { room: '多人房' });
-const waveOf = (page: Page) => page.locator('#battle').getAttribute('data-wave');
+const waveOf = (page: Page) => page.locator('.crew-hud').getAttribute('data-wave');
 
 for (const count of [3, 4]) {
   test(`${count} 人從房間進入戰鬥，各自操作自己的席位，戰況一致`, async ({ player }) => {

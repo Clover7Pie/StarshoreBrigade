@@ -1,15 +1,12 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
+import { form, rows as rooms, visit } from './online-lobby';
 
-const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
 async function create(page: Page, password: string) {
-  await page.goto('/room.html');
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill('小熊');
-  await page.getByRole('textbox', { name: '房名' }).fill('密語房');
-  await page.getByRole('textbox', { name: /^密碼/ }).fill(password);
-  await page.getByRole('button', { name: '建立房間' }).click();
+  await visit(page, '小熊');
+  await form(page, { room: '密語房', password });
 }
 async function knock(page: Page, password: string) {
   await page.getByRole('button', { name: '重整大廳' }).click();
@@ -47,7 +44,8 @@ test('設密碼後自動複製；預設隱藏，眼睛切換顯示，點密碼�
   await expect(host.getByRole('button', { name: '複製密碼' })).toHaveText('＊＊＊＊');
 
   await host.evaluate(() => navigator.clipboard.writeText('別的東西'));
-  await host.evaluate(() => { document.querySelector('[role=status]')!.textContent = ''; });
+  // 提示約 2 秒後自己消失，再按一次又會出現。
+  await expect(host.locator('#copied')).toHaveText('', { timeout: 4000 });
   await host.getByRole('button', { name: '複製密碼' }).click();
   await expect(host.getByText('已複製密碼')).toBeVisible();
   expect(await clipboard(host)).toBe('aB3z');
@@ -94,6 +92,8 @@ test('密碼格式不符時不能建房', async ({ player }) => {
   for (const bad of ['abc', 'abcde', 'ab-1', '密碼ab']) {
     await create(host, bad);
     await expect(host.getByRole('alert')).toContainText('4 位英文或數字');
+    await expect(host.getByRole('button', { name: '開房' })).toBeEnabled();
+    await host.keyboard.press('Escape');
     await expect(host.getByRole('button', { name: '建立房間' })).toBeEnabled();
   }
   await host.getByRole('button', { name: '重整大廳' }).click();

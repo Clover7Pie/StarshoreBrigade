@@ -68,11 +68,11 @@ test('玩家 ID 裡的標籤只當文字顯示，隊友牌、說明和結算都�
   await expect(mate(guest, 0).locator('.who')).toHaveText('<i>壞</i>');
   await mate(guest, 0).click();
   await expect(guest.locator('.told')).toContainText('<i>壞</i>');
-  await expect(guest.locator('#battle i', { hasText: '壞' })).toHaveCount(0);
+  await expect(guest.locator('.battle i', { hasText: '壞' })).toHaveCount(0);
   await playToDefeat([host, guest]);
   for (const page of [host, guest]) {
     await expect(results(page).locator('.results-crew small')).toHaveText(['<i>壞</i>', '小狐']);
-    await expect(page.locator('#battle i', { hasText: '壞' })).toHaveCount(0);
+    await expect(page.locator('.battle i', { hasText: '壞' })).toHaveCount(0);
   }
 });
 
@@ -85,7 +85,7 @@ test('援護斬的提示同樣只當文字顯示，席位換人後跟著換成�
   });
   await aid();
   await expect(guest.locator('.toast')).toHaveText('<i>壞</i>幫小狐斬了一張');
-  await expect(guest.locator('#battle i', { hasText: '壞' })).toHaveCount(0);
+  await expect(guest.locator('.battle i', { hasText: '壞' })).toHaveCount(0);
   // 房間通知席位換人（接手的完整流程在 online-seat-open）。
   await guest.evaluate(() => (window as unknown as { battle: { crew: { set(mates: object[]): void } } }).battle.crew.set([{ name: '新人', color: 0, ai: false, away: false }, { name: '小狐', color: 1, ai: false, away: false }]));
   await expect(mate(guest, 0).locator('.who')).toHaveText('新人');

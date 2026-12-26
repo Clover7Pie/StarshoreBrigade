@@ -1,5 +1,5 @@
 // 房間頁和戰鬥畫面之間的接口。房間頁管連線，戰鬥畫面管規則和演出，兩邊只傳下面這些訊息。
-// 網站用新的戰鬥畫面（src/game/online/field.ts）；離線單檔沿用內嵌的舊畫面（frame.ts），之後和舊版一起移除。
+// 遊戲用新的戰鬥畫面（src/game/online/field.ts）；離線單檔沿用內嵌的舊畫面（frame.ts），之後和舊版一起移除。
 import type { Loadout } from './room';
 import type { SeatTag } from './identity';
 
@@ -26,8 +26,8 @@ export type SeatTrip = { id: string; paid: number; won: boolean; skip: boolean }
 export interface ArenaPlan {
   readonly boss: string;
   readonly seed: number;
-  /** 依席位排。costume 是那位玩家傳來的造型代號；房間還沒有這個欄位時不寫，照預設造型演。 */
-  readonly seats: readonly (Loadout & { readonly costume?: string })[];
+  /** 依席位排。costume 是那位玩家傳來的造型代號；沒寫就照預設造型演。 */
+  readonly seats: readonly Loadout[];
   readonly players: readonly Player[];
   /** 自己的席位。 */
   readonly me: number;

@@ -20,6 +20,34 @@
 .crewmates .away .pic, .crewmates .down .pic { filter: grayscale(1) brightness(.6); }
 .crewmates .away .doing, .crewmates .down .doing { color: #ff9da7; }
 .crewmates .ai { position: absolute; left: 25px; bottom: 2px; padding: 0 3px; font-style: normal; font-size: 12px; line-height: 14px; font-weight: 900; color: var(--ink); background: #ffce1f; }
+/* 四個人時站得最左邊的隊友就在牌子旁邊，牌子收窄，不遮到他。 */
+.crewmates:has(.mate-card ~ .mate-card ~ .mate-card) {
+  .mate-card { width: 134px; }
+  .dot { left: 9px; width: 12px; height: 12px; }
+  .mate-card .who { left: 23px; right: 3px; }
+  .mate-card .who.long { letter-spacing: -.5px; }
+  .mate-card .vital { left: 42px; }
+  .doing { left: 74px; }
+  .mate-card .guarded { right: -14px; }
+}
+/* 手機：長名字折成兩行，在做什麼不寫字，看頭像：出招的發亮、收招的打勾、倒下和斷線的變灰。 */
+@media (max-width: 1000px) {
+  .crewmates:has(.mate-card ~ .mate-card ~ .mate-card) {
+    .mate-card { width: 98px; --mid: calc(27px + (var(--mh, 57px) - 27px) / 2); }
+    .mate-card .pic::after { height: 27px; }
+    .mate-card .face-art { top: 25px; height: calc(var(--mh, 57px) - 28px); width: 34px; }
+    .charge { top: 16px; }
+    .dot { top: 8px; }
+    .mate-card .who { height: 27px; display: grid; align-content: center; line-height: 13px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    .mate-card .who.long { font-size: 12px; }
+    .mate-card .vital { left: 38px; top: calc(var(--mid) - 11px); }
+    .doing { display: none; left: 23px; top: auto; bottom: 3px; width: 14px; height: 14px; font-size: 0; border-radius: 50%; background: var(--safe); border: 1.500px solid #fff; box-sizing: border-box; }
+    .done .doing { display: block; }
+    .doing::after { content: ""; position: absolute; left: 3.500px; top: .5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 42deg; }
+    .busy { --edge: #fff; filter: drop-shadow(0 0 5px #ffd23c) drop-shadow(0 0 2px #ffd23c); }
+    .busy .face-art { filter: brightness(1.15); }
+  }
+}
 /* 隊友牌比單人寬，右邊的東西讓開。 */
 .battle.online:not(.alone) .foe-bar { left: calc(var(--sl) + 164px); }
 .battle.online:not(.alone) .banner { left: calc(var(--sl) + 168px); }
@@ -45,7 +73,7 @@
 .crew-hud { position: absolute; inset: 0; z-index: 60; pointer-events: none; --top: calc(var(--st) + 50px); }
 .crew-hud *, .crew-hud *::before, .crew-hud *::after { box-sizing: border-box; }
 .crew-hud :is(button, input, #chatPanel, #votes) { pointer-events: auto; }
-html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
+html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 
 .crew-hud #chatBar { position: absolute; right: calc(var(--sr) + 98px); top: var(--st); display: flex; gap: 2px; }
 /* 結算的標題和按鈕都在右半邊，聊天讓到左上角。 */
@@ -67,22 +95,24 @@ html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 .crew-hud #chatPanel::before, .crew-hud #chatPanel::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .crew-hud #chatPanel::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
 .crew-hud #chatPanel::after { inset: 2px 3px; background: linear-gradient(var(--sail), var(--sail-lo)); }
-.crew-hud #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
-.crew-hud #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
-.crew-hud #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ink); }
-.crew-hud #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
-.crew-hud #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
-.crew-hud #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
-.crew-hud #chatText:focus { outline: 3px solid var(--brass); outline-offset: 0; }
-.crew-hud #chatForm .plate { width: 62px; height: 44px; font-size: 16px; font-weight: 900; }
+.crew-chat #chatLog { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; touch-action: pan-y; font-size: 14px; line-height: 20px; }
+.crew-chat #chatLog li { padding: 1px 0; overflow-wrap: anywhere; }
+.crew-chat #chatLog .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 50%; background: var(--c); }
+.crew-chat #chatLog b { margin-right: 6px; font-weight: 900; color: var(--enamel-lo); }
+.crew-chat #chatForm { flex: none; display: flex; gap: 4px; margin: 0; }
+.crew-chat #chatText { flex: 1; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
+.crew-chat #chatText:focus { outline: 3px solid var(--brass); outline-offset: 0; }
+.crew-chat #chatForm .plate { width: 62px; height: 44px; font-size: 16px; font-weight: 900; }
 
 /* 斷線：戰場壓暗，說明和投票放在上半部，手牌看得到。好幾位一起斷線時蓋到戰況列為止，再多就往下捲。 */
 .crew-hud #pause { position: absolute; inset: 0; display: grid; justify-items: center; align-content: start; gap: 10px; padding: var(--st) var(--sr) 0 var(--sl); background: linear-gradient(#0a1038a8, #0a103855); }
 .crew-hud[data-moving] #pause { pointer-events: auto; align-content: center; padding-top: 0; background: #0a1038c8; }
-.crew-hud #pauseText, .crew-wait, .crew-hud #transferNote, .crew-hud #proxyNote { position: relative; isolation: isolate; margin: 0; padding: 7px 20px; color: var(--ink); font-weight: 900; font-size: 16px; line-height: 1.35; text-align: center; filter: drop-shadow(0 2px 3px #0a103855); }
+.crew-hud #pauseText, .crew-wait, .crew-hud #transferNote, .crew-hud #proxyNote { position: relative; isolation: isolate; margin: 0; padding: 7px 20px; color: var(--ink); font-weight: 900; font-size: 16px; line-height: 1.35; text-align: center; text-wrap: balance; filter: drop-shadow(0 2px 3px #0a103855); }
 .crew-hud :is(#pauseText, #transferNote, #proxyNote)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .crew-hud #pauseCount { margin: 0; font-size: 84px; line-height: 1; font-weight: 900; font-style: italic; color: var(--brass-hi); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; }
 .crew-hud #pauseCount:empty { display: none; }
+/* 重連的人還在載入時，倒數讓給載入畫面，數字不疊在舵輪上。 */
+body:has(#loading:not([hidden], [data-out])) .crew-hud #pauseCount { display: none; }
 .crew-hud #votes { width: min(600px, 100%); max-height: calc(var(--rail, 60%) - var(--st) - 18px); margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
 .crew-hud #votes:empty { display: none; }
 .crew-hud #votes li { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; padding: 3px 12px 4px; background: linear-gradient(175deg, var(--enamel), var(--enamel-lo)); border: 2px solid var(--brass); }
@@ -95,10 +125,24 @@ html:has(#rotate:not([hidden])):not(.lobby) .crew-hud { visibility: hidden; }
 .crew-hud #votes .force::after { background: linear-gradient(175deg, #b1334d, #6d0f28); }
 
 .crew-hud .crew-wait { position: absolute; left: 50%; top: 42%; translate: -50% 0; white-space: nowrap; }
-.crew-hud #transferNote { position: absolute; left: 50%; top: var(--top); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); animation: toast .25s var(--snap); }
+.crew-hud #transferNote { position: absolute; word-break: keep-all; overflow-wrap: anywhere; left: 50%; top: var(--top); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); animation: toast .25s var(--snap); }
 /* 代理的提示出現幾秒就收起來，之後看隊友牌上的 AI 標記。 */
 .crew-hud #proxyNote { position: absolute; left: 50%; top: calc(var(--top) + 44px); translate: -50% 0; width: max-content; max-width: min(520px, 100% - 40px); font-size: 14px; animation: proxy-note 7s linear both; }
 @keyframes proxy-note { 0% { opacity: 0; } 4%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+.crew-hud:has(#transferNote:not([hidden])) #proxyNote { top: calc(var(--top) + 64px); }
 /* 暫停時上半部是投票，提示讓到下面。 */
 .crew-hud:has(#pause:not([hidden])) #transferNote { top: auto; bottom: calc(var(--sb) + 48px); }
 .crew-hud:has(#pause:not([hidden])) #proxyNote { top: auto; bottom: var(--sb); }
+
+/* ── 倒數和其他人的游標：蓋在房間和剛換過去的戰場上，不擋手指 ── */
+.crew-over { position: absolute; inset: 0; z-index: 61; pointer-events: none; overflow: hidden; }
+/* 和主要按鈕同一套：米白的字、橘紅的邊、深藍的外框，從上面砸下來。 */
+.crew-over #countdown { position: absolute; left: 50%; top: 40%; translate: -50% -50%; margin: 0; padding: 0 .16em; font-size: 150px; line-height: 1; font-weight: 900; font-style: italic; white-space: nowrap; color: #fff8e2; -webkit-text-stroke: 20px var(--go-lo); paint-order: stroke fill; filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 8px 0 #0a103866); }
+.crew-over #countdown.tick { animation: crew-tick .34s cubic-bezier(.3, 0, .7, 1) both; }
+@keyframes crew-tick { 0% { scale: 2.1; translate: -50% -95%; } 55% { scale: 1.08 .84; translate: -50% -44%; } 78% { scale: .97 1.05; translate: -50% -52%; } 100% { scale: 1; } }
+/* 進到戰場就收掉。 */
+#ui:has(.screen.scene[data-id=battle][data-state=shown]) #countdown { display: none; }
+#cursors { position: absolute; inset: 0; }
+.cursor { position: absolute; opacity: .5; display: flex; align-items: flex-start; gap: 2px; }
+.cursor .arrow { display: block; width: 16px; height: 22px; background: var(--c); clip-path: polygon(0 0, 0 100%, 28% 74%, 50% 100%, 66% 90%, 44% 66%, 82% 66%); filter: drop-shadow(0 0 1px #000); }
+.cursor span { margin-top: 14px; padding: 0 6px; background: var(--ink); font-size: 12px; white-space: nowrap; }

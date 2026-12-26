@@ -85,6 +85,8 @@ export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: 
     site.reset();
     const contexts: BrowserContext[] = [];
     const { viewport, isMobile, hasTouch } = test.info().project.use;
+    // 每位玩家都開一個完整的遊戲頁面，預設的 30 秒在電腦忙或沒有顯示卡時不夠；測試自己訂的時限照用。
+    test.info().setTimeout(Math.max(test.info().timeout, 90_000));
     await use(async () => {
       const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: site.url,
         permissions: ['clipboard-read', 'clipboard-write'] });

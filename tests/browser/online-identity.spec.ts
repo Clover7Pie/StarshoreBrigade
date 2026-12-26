@@ -1,26 +1,13 @@
 import { type Page } from '@playwright/test';
 import { animalNames, colorNames } from '../../src/online/identity';
 import { expect, test } from './online';
+import { enter as enterRoom, form, inside, members, openRoom as open, rows as rooms, turnTo } from './online-lobby';
 
 const field = (page: Page) => page.getByRole('textbox', { name: '玩家 ID' });
 const color = (page: Page, name: string) => page.getByRole('group', { name: '顏色' }).getByRole('button', { name, exact: true });
-const members = (page: Page) => page.getByRole('list', { name: '房間成員' }).getByRole('listitem');
-const rooms = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
 
-async function openRoom(page: Page, name: string) {
-  await page.goto('/room.html');
-  await field(page).fill(name);
-  await page.getByRole('textbox', { name: '房名' }).fill('測試房');
-  await page.getByRole('button', { name: '建立房間' }).click();
-  await expect(page.getByRole('heading', { name: '測試房' })).toBeVisible();
-}
-async function enter(page: Page, name: string) {
-  await page.goto('/room.html');
-  await field(page).fill(name);
-  await page.getByRole('button', { name: '重整大廳' }).click();
-  await rooms(page).getByRole('button', { name: '加入' }).click();
-  await expect(page.getByRole('heading', { name: '測試房' })).toBeVisible();
-}
+const openRoom = (page: Page, name: string) => open(page, name, { room: '測試房' });
+const enter = (page: Page, name: string) => enterRoom(page, name, '測試房');
 
 test('第一次進入是隨機動物名，之後沿用上次的 ID 與顏色', async ({ player }) => {
   const page = await player();
@@ -57,11 +44,12 @@ test('12 種顏色都能選；別人選走的顏色畫上禁止符號，對方�
     await expect(color(host, name)).toHaveAttribute('aria-pressed', 'true');
   }
   await color(host, '金棕').click();
-  await host.getByRole('textbox', { name: '房名' }).fill('測試房');
-  await host.getByRole('button', { name: '建立房間' }).click();
-  await expect(host.getByRole('heading', { name: '測試房' })).toBeVisible();
+  await form(host, { room: '測試房' });
+  await inside(host, '測試房');
+  await turnTo(host, '名牌');
 
   await enter(guest, '小狐');
+  await turnTo(guest, '名牌');
   // 房主佔了金棕；訪客不能選，也沒被分到同色。
   await expect(color(guest, '金棕')).toBeDisabled();
   await expect(color(guest, '金棕')).toHaveClass(/banned/);
@@ -77,13 +65,14 @@ test('進房時想要的顏色被選走，會改拿沒人用的顏色', async ({
   const host = await player(), guest = await player();
   await host.goto('/room.html');
   await color(host, '紫').click();
-  await host.getByRole('button', { name: '建立房間' }).click();
+  await form(host);
   await expect(host.getByRole('button', { name: '退出房間' })).toBeVisible();
   await guest.goto('/room.html');
   await color(guest, '紫').click();
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await rooms(guest).getByRole('button', { name: '加入' }).click();
   await expect(members(guest)).toHaveCount(2);
+  await turnTo(guest, '名牌');
   await expect(color(guest, '紫')).toBeDisabled();
   await expect(guest.getByRole('group', { name: '顏色' }).locator('[aria-pressed=true]')).toHaveCount(1);
   await expect(color(guest, '紫')).toHaveAttribute('aria-pressed', 'false');
@@ -96,9 +85,11 @@ test('同名玩家依進房順序加 2P，最前面的不加；改名後所有�
   await expect(members(host)).toHaveText([/^小熊.*房主.*未準備$/, /^小熊.*2P.*未準備$/]);
   await expect(members(guest)).toHaveText([/^小熊.*房主.*未準備$/, /^小熊.*2P.*未準備$/]);
 
+  await turnTo(guest, '名牌');
   await field(guest).fill('小狐');
   await expect(members(host)).toHaveText([/^小熊.*房主.*未準備$/, /^小狐.*未準備$/]);
   await expect(members(guest)).toHaveText([/^小熊.*房主.*未準備$/, /^小狐.*未準備$/]);
+  await turnTo(host, '名牌');
   await field(host).fill('大熊');
   await expect(members(guest)).toHaveText([/^大熊.*房主.*未準備$/, /^小狐.*未準備$/]);
 });
@@ -115,7 +106,7 @@ test('在輸入框打字時，按鍵不會傳給輸入框以外的快捷鍵', as
   await page.keyboard.type('xyz');
   await page.keyboard.press('Space');
   expect(await page.evaluate(() => (window as unknown as { keys: string[] }).keys)).toEqual([]);
-  await page.locator('h1').click();
+  await page.getByRole('button', { name: '重整大廳' }).focus();
   await page.keyboard.press('q');
   expect(await page.evaluate(() => (window as unknown as { keys: string[] }).keys.length)).toBeGreaterThan(0);
 });

@@ -2,34 +2,17 @@
 import type { Locator, Page } from '@playwright/test';
 import type { BattleState } from '../../src/game/core';
 import { expect } from './online';
+import { enter, members, openRoom, rows, seed } from './online-lobby';
+export { members, rows };
 
 /** 帶 ?debug 才讀得到規則狀態。 */
 export const roomPage = '/room.html?debug';
 
-export const members = (page: Page) => page.getByRole('list', { name: '房間成員' }).getByRole('listitem');
-export const rows = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
-
-export async function create(page: Page, name: string, { seats = 2, room = '討伐房', password = '', tint = '' } = {}) {
-  await page.goto(roomPage);
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  if (tint) await page.locator(`#colors [title="${tint}"]`).click();
-  await page.getByRole('textbox', { name: '房名' }).fill(room);
-  if (password) await page.getByRole('textbox', { name: '密碼（4 位英數字，留空為公開房）' }).fill(password);
-  await page.getByRole('combobox', { name: '人數上限' }).selectOption(String(seats));
-  await page.getByRole('button', { name: '建立房間' }).click();
-  await expect(page.getByRole('heading', { name: room })).toBeVisible();
-}
-export async function join(page: Page, name: string, { room = '討伐房', tint = '' } = {}) {
-  await page.goto(roomPage);
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
-  if (tint) await page.locator(`#colors [title="${tint}"]`).click();
-  await page.getByRole('button', { name: '重整大廳' }).click();
-  await rows(page).filter({ hasText: room }).getByRole('button', { name: '加入' }).click();
-  await expect(page.getByRole('heading', { name: room })).toBeVisible();
-}
+export const create = (page: Page, name: string, { seats = 2, room = '討伐房', password = '', tint = '' } = {}) => openRoom(page, name, { seats, room, password, tint, url: roomPage });
+export const join = (page: Page, name: string, { room = '討伐房', tint = '' } = {}) => enter(page, name, room, { tint, url: roomPage });
 export const start = async (pages: readonly Page[]) => { for (const page of pages) await page.getByRole('button', { name: '準備開始' }).click(); };
 
-export const field = (page: Page) => page.locator('#battle .battle');
+export const field = (page: Page) => page.locator('.battle');
 /** 戰鬥畫面進場了（不一定能出招）。 */
 export const entered = (page: Page) => expect(field(page)).toHaveAttribute('data-state', /./, { timeout: 60_000 });
 /** 開場演完，輪得到自己出招。 */
@@ -40,6 +23,8 @@ interface Party {
   room?: string;
   /** 每一席選的顏色，沒寫就用預設。 */
   tints?: readonly string[];
+  /** 每個人存檔裡的進度，沒寫就是剛開始玩。 */
+  save?: Record<string, unknown>;
   /** 進房之前先準備這一頁。 */
   prepare?(page: Page, seat: number): Promise<void>;
 }
@@ -51,11 +36,12 @@ export async function fight(player: () => Promise<Page>, names: readonly string[
   return pages;
 }
 /** 只進房，還沒按準備。 */
-export async function gather(player: () => Promise<Page>, names: readonly string[], { room = '討伐房', tints = [], prepare }: Party = {}) {
+export async function gather(player: () => Promise<Page>, names: readonly string[], { room = '討伐房', tints = [], save, prepare }: Party = {}) {
   const pages: Page[] = [];
   for (const [seat, name] of names.entries()) {
     const page = await player(), tint = tints[seat];
     pages.push(page);
+    if (save) await seed(page, save);
     await prepare?.(page, seat);
     if (seat) await join(page, name, { room, tint }); else await create(page, name, { seats: Math.max(2, names.length), room, tint });
   }
@@ -140,7 +126,7 @@ export async function playOut(page: Page, weak = false) {
   const at = () => page.evaluate(() => { const { session, seat } = (window as unknown as FieldWindow).battle, now = session.battle.state(), { pairs, state } = now.rows[seat]!; return [now.phase, pairs, state].join(); });
   for (let step = 0; step < 14; step++) {
     const turn = await page.waitForFunction(() => {
-      const { session, seat } = (window as unknown as FieldWindow).battle, now = session.battle.state(), el = document.querySelector<HTMLElement>('#battle .battle')!;
+      const { session, seat } = (window as unknown as FieldWindow).battle, now = session.battle.state(), el = document.querySelector<HTMLElement>('.battle')!;
       if (now.phase === 'end' || now.rows[seat]!.state === 'ready') return 'done';
       if (document.querySelector('.acts .end-turn')) return 'finish';
       return el.dataset.state === 'pick' && !now.busySeats.includes(seat) ? 'pick' : false;

@@ -36,6 +36,11 @@ test('訪客斷線後所有人暫停並看到是誰；原玩家用憑證重連�
   // 重連的人在大廳看到「等待重連」，不必輸入密碼。
   const back = await comeBack(guest, '小狐');
   await expect(rows(back)).toContainText('等待重連');
+  // 記下畫面中央出現過的大字：回到打到一半的戰鬥，不會再喊一次「開始！」。
+  await back.evaluate(() => {
+    const seen = (window as unknown as { shouts: Set<string> }).shouts = new Set();
+    new MutationObserver(() => { const text = document.querySelector('#countdown')?.textContent; if (text) seen.add(text); }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
   await rejoin(back).click();
   await entered(back);
   // 恢復前先倒數，之後解除暫停。
@@ -43,6 +48,7 @@ test('訪客斷線後所有人暫停並看到是誰；原玩家用憑證重連�
   await expect(host.locator('#pause')).toBeHidden({ timeout: 15_000 });
   await expect(back.locator('#pause')).toBeHidden({ timeout: 15_000 });
   await canPlay(back);
+  expect(await back.evaluate(() => [...(window as unknown as { shouts: Set<string> }).shouts])).toEqual([]);
   expect((await agree([host, back])).rules).toBe(before.rules);
   // 沿用同一場的行程，同一場的收穫才只領一次。
   expect((await seatOf(back)).trip.id).toBe(held.trip.id);
@@ -58,12 +64,12 @@ test('主動按退出與斷線處理相同，原玩家仍可用憑證從大廳�
   const before = await play(host, guest);
   await exitRoom(guest);
   await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
-  await expect(guest.locator('#battle')).toBeHidden();
+  await expect(guest.locator('.battle')).toHaveCount(0);
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await expect(rows(guest)).toContainText('等待重連');
   await rejoin(guest).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });
-  await expect(guest.locator('#battle')).toBeVisible();
+  await expect(guest.locator('.battle')).toBeVisible({ timeout: 40_000 });
   await canPlay(guest);
   await expect.poll(async () => (await look(guest)).rules, { timeout: 15_000 }).toBe(before.rules);
   await agree([host, guest]);
