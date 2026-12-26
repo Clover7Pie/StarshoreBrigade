@@ -355,7 +355,7 @@ export class Cast implements Actors {
     if (step.kind === 'loss') this.landed(step.losses, step.extra);
     const snuffed = this.snuffs.get(step), look = snuffed && blastIn(this.setup.boss);
     // 從她手邊往下掉，不飄到「下一招」的牌子上。
-    if (look) for (let i = 0; i < snuffed; i++) { const [x, y, z] = this.fighters[seat]!.post; this.words.snuff(look, [x - .35 - i * .5, y + 1.1, z]); }
+    if (look) for (let i = 0; i < snuffed; i++) { const [x, y, z] = this.fighters[seat]!.post; this.words.snuff(look, [x - .35 - i * .5, y + .7, z]); }
     if (this.session.shown.boss) return;
     // 血歸零了，但這一招後面還有幾刀：照樣打完，演在最後那一刀。
     if (this.boss === 'up') { this.boss = 'dying'; this.last = (entry.steps as readonly Step[]).slice(entry.steps.indexOf(step) + 1).filter(({ kind }) => blowing.has(kind)).at(-1) ?? step; }

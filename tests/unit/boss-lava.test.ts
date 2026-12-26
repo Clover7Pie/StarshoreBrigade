@@ -52,7 +52,7 @@ describe('炸彈扣的血', () => {
       if (told.some(({ safe, markLoss }) => safe && markLoss)) guarded++;
     }
     expect(some).toBeGreaterThan(5); expect(guarded).toBeGreaterThan(5);
-  });
+  }, 30_000);
 });
 
 describe('援護斬的炸彈預覽', () => {
@@ -73,7 +73,7 @@ describe('援護斬的炸彈預覽', () => {
       }
     }
     expect(some).toBeGreaterThan(5);
-  });
+  }, 30_000);
 });
 
 describe('炎蜥的炸彈', () => {

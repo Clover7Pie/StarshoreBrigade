@@ -322,7 +322,9 @@
 .rail .early .blown { opacity: .95; } .rail.tight .blown { font-size: 14px; padding: 0 4px 0 3px; } .rail.tight .blown img { height: 19px; }
 /* 最窄的手機排不下兩個數字：炸彈那一塊掛在數字的右上角，不蓋到右邊的步數。 */
 .rail.tiny .life b + .blown { position: absolute; right: -10px; bottom: 25px; } .rail.tiny:has(.peek:not([hidden])) .life .blown { visibility: hidden; }
-.fx .loss .blown { display: flex; justify-content: center; width: max-content; height: auto; margin: -.1em auto 0; padding: 0 5px 0 3px; font-size: .5em; line-height: 1.2; } .fx .loss .blown:only-child { font-size: .72em; } .battle .fx .blown img { height: 1.3em; margin: -.1em 1px 0 0; }
+.fx .loss:has(.blown) { animation-name: burnt-tag; }
+@keyframes burnt-tag { 0% { transform: scale(.7); opacity: 0; } 9% { transform: scale(1.12); opacity: 1; } 18%, 80% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+.fx .loss .blown { display: flex; justify-content: center; width: max-content; height: auto; margin: -.1em auto 0; padding: 0 5px 0 3px; font-size: .5em; line-height: 1.2; } .fx .loss .blown:only-child { font-size: .58em; padding: 0 3px 0 1px; } .battle .fx .blown img { height: 1.3em; margin: -.1em 1px 0 0; }
 @keyframes wilt { 0% { filter: none; } 35% { filter: grayscale(.75) brightness(.62) sepia(.5); transform: scale(.97) rotate(2deg); opacity: 1; } 100% { filter: grayscale(.9) brightness(.42) sepia(.6); transform: translateY(26px) scale(.86) rotate(9deg); opacity: 0; } }
 /* 這樣配首領會回幾血。牌上的寫在連數正上方，一定在自己那張牌裡；預覽列的寫出是誰。 */
 .mend { display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; font-weight: 900; font-style: normal; color: #fff; background: #0e6e4c; border: 2px solid #fff; white-space: nowrap; }
