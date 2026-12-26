@@ -1,0 +1,22 @@
+{
+  "name": "熔獄炎蜥",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/lava/tools/cut.mjs 從定稿切出來，被擋住的地方在那裡補色。pin＝附加零件的對準點（0～1），沒寫是底邊中間。glowing＝有熔岩光的零件。",
+  "folder": "art-src/bosses/lava",
+  "base": "final/lava-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "warm", "ink": [30, 10, 22], "held": [],
+  "skip": ["eye"],
+  "clean": ["throat", "tail", "near-front-upper", "near-hind-upper", "jaw", "head", "far-front-upper", "far-hind-upper"],
+  "glowing": ["body", "tail", "throat", "head", "eye", "near-hind-upper", "near-front-upper"],
+  "sheets": { "growth": "final/growth-clean.png", "strand": "final/strand.png" },
+  "pieces": {
+    "mane": { "sheet": "growth", "box": [20, 74, 540, 272], "pin": [0.1, 0.95], "density": 0.85 },
+    "cone": { "sheet": "growth", "box": [548, 56, 460, 282], "density": 0.95 },
+    "cluster": { "sheet": "growth", "box": [1048, 32, 470, 312], "density": 0.75 },
+    "flame": { "sheet": "growth", "box": [70, 390, 368, 320], "pin": [0.14, 0.95], "density": 0.85 },
+    "drip": { "sheet": "growth", "box": [538, 434, 470, 272], "pin": [0.5, 0.06], "density": 0.45 },
+    "lick": { "sheet": "growth", "box": [126, 792, 262, 194], "pin": [0.14, 0.95], "density": 0.62 },
+    "shard": { "sheet": "growth", "box": [1148, 758, 284, 238], "pin": [0.3, 0.95], "density": 0.72 },
+    "strand": { "sheet": "strand", "box": [0, 0, 90, 186], "pin": [0.5, 0.12], "density": 0.85 }
+  }
+}

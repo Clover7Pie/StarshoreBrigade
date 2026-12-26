@@ -1,0 +1,22 @@
+{
+  "id": "scenes/harbor-foe-lava",
+  "use": "出發討伐按鈕、地圖和公告卡上的炎蜥",
+  "scene": "port",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 480,
+      "height": 238
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "炎蜥定稿圖轉成抬頭的角度、縮小後壓縮",
+    "record": "art/bosses/lava/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

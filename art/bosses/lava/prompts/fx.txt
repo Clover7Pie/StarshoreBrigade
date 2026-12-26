@@ -1,0 +1,31 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: fire, lava and rock parts of the same boss monster: authority for technique, line weight, flat flame colors and outline
+- refs/base-final.png: the boss monster itself, a fire lizard facing LEFT: only for style and colors. Do not draw it
+
+PURPOSE: sheet of separate hand-drawn special effect pictures for the attacks of the fire lizard of image 2 in an original fantasy RPG. Each picture will be cut out and animated by scaling, turning and moving. Same comic flame technique as image 1.
+
+LAYOUT: exactly EIGHT separate effects on a transparent background, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW
+1. TOP LEFT, over more than half of the picture width: a LAVA BREATH: one long powerful horizontal jet of fire and molten lava. Its narrow pointed origin is at the RIGHT end, it gets steadily wider toward the LEFT and ends at the left in big curling flame tongues. Pale yellow core along the whole length, about four times as long as high.
+2. TOP RIGHT: a FIREBALL IMPACT: a burst of flame and lava splashing up and to both sides from one flat bottom point, like a crown with seven pointed flame tongues, wider than high, flat lower edge.
+
+MIDDLE ROW
+3. LEFT: a tall LAVA GEYSER: a thick vertical column of molten lava shooting straight up out of the ground, wide flame splash at its flat bottom, curling rounded lava lumps at the top, three times as high as wide.
+4. MIDDLE: a low WAVE OF FIRE rolling to the LEFT: a long flame wall with curling pointed crests that all lean LEFT, flat lower edge, about three times as wide as high.
+5. RIGHT: a big round EXPLOSION seen from the front: thick billowing ball of fire with rounded lobes, pale yellow middle, golden yellow, vermilion outside, a few dark violet smoke lobes at the outer edge.
+
+BOTTOM ROW
+6. LEFT: a flat glowing LAVA PUDDLE on the ground seen from low eye level: a wide flat ellipse-like splash with rounded fingers, five times as wide as high.
+7. MIDDLE: a small splash of three flying lava drops with short tails, flying up and to the LEFT, connected by one splash base.
+8. RIGHT: a round dark violet SMOKE PUFF made of six rounded lobes, three clear tone steps, a little warm orange light on its lower side.
+
+STYLE OF ALL: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry, three flat color steps: vermilion orange outside, bright golden yellow, almost white-yellow core. The same bold dark plum outer contour as image 1. Big readable shapes, no tiny sparks.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in the gaps between flame tips. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A lizard, a face, an animal, people, a ninth effect, effects touching each other, loose sparks scattered around, soft gradients, red like blood.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

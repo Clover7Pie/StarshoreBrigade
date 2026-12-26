@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again. In the game the picture of image 1 changes into the new picture, so body, feet and tail must not move.
+
+TASK: redraw the fire lizard of image 1 with exactly the same body, same six black rock plates, same five back crystals, same tail with three plates and three crystals, and the same four legs with the feet at exactly the same positions and the same size, same side view facing LEFT, same scale, same place in the picture. Only the head and the light change.
+
+CHANGES
+- MOUTH: closed and relaxed, one long quiet mouth line along the broad snout. Only the tips of two upper teeth peek out over the lip, which looks a little charming. No glow in the mouth.
+- HEAD: same size, same place, same rock brow plate and same three pointed cheek spikes, but the brow plate is raised and relaxed, no longer pressed over the eye.
+- EYE: open and awake, soft and friendly, no glow: a large warm amber-brown lizard eye with a rounder dark pupil, a heavy sleepy upper eyelid and one small natural highlight, looking calmly forward to the left.
+- NO GOLDEN LIGHT anywhere: the cracks on shoulder and thigh and the gaps between the rock plates have cooled down to narrow, quiet, dark brown lines. The tips of the cheek spikes are plain pale cream.
+- CRYSTALS: same shapes and same places, but quiet: soft, slightly milky honey-colored amber stone, not shining.
+- Colors of skin, rock and belly: the same as image 1, slightly softer.
+- On the black plates of the back sit two or three tiny fresh green fern leaves that have started to grow there.
+
+MOOD: a very big, very strong old lizard that has woken from a bad dream and enjoys the warm ground. Dignified, kind, likeable.
+
+COUNT: exactly one head, one visible eye, four legs, four toes on each near foot, three toes on each far foot, one tail, six back plates, five back crystals, three tail crystals.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single small scales drawn one by one.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the crystals. Clean anti-aliased edges, no halo, no glow outside the body, no flames, no smoke, no ground, no ground shadow.
+
+AVOID
+- Any shift of body, feet or tail, open mouth, closed eyes, big smile, glowing parts, long eyelashes, tears, blush, flowers, birds, a second head, fifth leg.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

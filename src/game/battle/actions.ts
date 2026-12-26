@@ -4,6 +4,7 @@ import { html, icon } from '../ui/dom';
 import type { Explain, Told } from './explain';
 import { heroes, type Standing } from './facts';
 import { tint } from './faces';
+import { blastIn } from './show/bombs';
 import { badge, skillText, wardText } from './skills';
 
 /** 援護現在的情況，由 view.ts 整理。 */
@@ -207,11 +208,11 @@ export class Actions {
     const { finish, settle, follow } = this.options!;
     if (finish && settle) return aid.keep
       ? { tone: 'keep', icon: 'shield', name: '保留援護', label: '保留援護，隊友直接收招', look: 'keep-aid', what: '這次不援護，隊友直接收招', guard: 600, run: () => send({ kind: 'keep-aid' }) } : null;
-    const kind = finish ? 'settle' as const : 'finish' as const, loss = now.loss + now.markLoss, run = () => send({ kind, seat });
+    const kind = finish ? 'settle' as const : 'finish' as const, loss = now.loss + now.markLoss, bomb = blastIn(this.setup.boss), run = () => send({ kind, seat });
     if (!follow) return { tone: 'safe', icon: 'chase', name: '追擊', label: '守住了，追擊並收招', what: '補一刀，然後收招', run };
     // 扣完就倒下的，圖案、字樣、外框都和一般扣血不同，不只差在顏色。
     if (loss && loss >= state.rows[seat]!.health) return { tone: 'fatal', icon: 'fall', name: `收招 −${loss}`, label: `收招，會扣 ${loss} 血，會倒下`, what: '現在收招會倒下', fatal: true, run };
-    return loss ? { tone: 'hurt', icon: 'end', name: `收招 −${loss}`, label: `收招，會扣 ${loss} 血`, what: '還沒守住，現在收招會受傷', run }
+    return loss ? { tone: 'hurt', icon: 'end', name: `收招 −${loss}`, label: `收招，會扣 ${loss} 血`, what: now.loss || !bomb ? '還沒守住，現在收招會受傷' : `守住了，但留著的${bomb.name}會爆開`, run }
       : { tone: 'safe', icon: 'end', name: '收招', label: '收招', what: '守住了，結束出招', run };
   }
 }

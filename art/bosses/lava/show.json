@@ -1,0 +1,29 @@
+{
+  "name": "熔獄炎蜥",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和巨蟹、玄龜的 show.json 相同。特效圖由 art-src/bosses/lava/tools/fx.mjs 產生：火焰、熔岩、爆炸是新畫的一張，熔岩彈和黑岩刃從附加零件剪，光、沙塵和裂痕是把巨蟹那張換成熔岩和火山灰的顏色。平靜的樣子由 tools/calm.mjs 把眉甲抬高。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/lava",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "fire": "final/fx-fire.png", "growth": "final/growth-clean.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust": {"sheet": "core", "box": [42, 756, 315, 241], "pivot": [0.5, 0.9], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "rock-a": {"sheet": "core", "box": [96, 493, 208, 187], "pivot": [0.5, 0.5], "density": 0.7},
+    "rock-b": {"sheet": "core", "box": [392, 495, 237, 191], "pivot": [0.5, 0.5], "density": 0.7},
+    "breath": {"sheet": "fire", "box": [21, 17, 955, 273], "pivot": [0.985, 0.57]},
+    "splash": {"sheet": "fire", "box": [1008, 36, 513, 225], "pivot": [0.5, 0.97], "melt": 0.08},
+    "geyser": {"sheet": "fire", "box": [35, 322, 316, 399], "pivot": [0.48, 0.98], "melt": 0.05},
+    "wave": {"sheet": "fire", "box": [396, 435, 638, 193], "pivot": [0.5, 0.97], "melt": 0.08},
+    "blast": {"sheet": "fire", "box": [1067, 333, 431, 348], "pivot": [0.5, 0.52]},
+    "puddle": {"sheet": "fire", "box": [35, 839, 614, 137], "pivot": [0.5, 0.5], "density": 0.8},
+    "spit": {"sheet": "fire", "box": [820, 836, 204, 136], "pivot": [0.5, 0.95], "density": 0.9},
+    "drop": {"sheet": "fire", "box": [715, 734, 172, 122], "pivot": [0.3, 0.3], "density": 0.9},
+    "smoke": {"sheet": "fire", "box": [1147, 728, 307, 255], "pivot": [0.5, 0.5], "density": 0.85},
+    "bomb": {"sheet": "growth", "box": [562, 774, 414, 226], "pivot": [0.27, 0.52], "density": 0.8},
+    "blade": {"sheet": "growth", "box": [1120, 404, 364, 296], "pivot": [0.4, 0.96], "melt": 0.05, "density": 0.9}
+  },
+  "calm": { "file": "final/lava-calm-soft.png", "density": 0.86, "paint": [[30, 10, 22], [196, 84, 48], [216, 98, 54]], "lids": [{ "at": [246, 571], "radius": [44, 34] }] }
+}

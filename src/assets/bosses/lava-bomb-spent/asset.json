@@ -1,0 +1,23 @@
+{
+  "id": "bosses/lava-bomb-spent",
+  "use": "拆掉的爆裂印記：熄滅、掉落",
+  "scene": "lava",
+  "boss": "lava",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "mark.svg",
+      "width": 132,
+      "height": 148
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/lava/bomb.svg"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

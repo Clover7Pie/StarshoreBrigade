@@ -6,6 +6,7 @@ import { battleOf } from '../bosses/battle';
 import { bosses, cardName, heroes, type Standing } from './facts';
 import { cardImage, face, mendTag, tint } from './faces';
 import type { HandLayout } from './layout';
+import { blastIn, blastTag } from './show/bombs';
 
 type Boss = Parameters<typeof cardName>[0];
 const mini = (boss: Boss, color: number) => `<img src="${cardImage(boss, color)}" alt="">`;
@@ -28,7 +29,9 @@ export class Rail {
     this.key = key;
     this.el.style.cssText = `top:${layout.rail}px;width:${layout.right - 6}px`;
     // 最窄的手機擠一點，扣血的數字才不會被配對次數蓋住。
-    this.el.classList.toggle('tight', layout.right < 500);
+    // 有炸彈的首領多一塊標籤，小手機整場都用擠的排法，不會打到一半跳動。
+    this.el.classList.toggle('tight', layout.right < (blastIn(this.setup.boss) ? 620 : 500));
+    this.el.classList.toggle('tiny', layout.right < 500);
     const mine = this.part('mine'), { hero } = this.setup.seats[seat]!, full = row.charge >= maxCharge;
     if (mine.dataset.seat !== String(seat)) {
       mine.dataset.seat = String(seat);
@@ -40,17 +43,19 @@ export class Rail {
     mine.querySelector('.charge')!.classList.toggle('full', full);
     mine.ariaLabel = `${aiding ? '援護' : '你操作'}${heroes[hero].name}，${full ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`}`;
     const guard = this.part('guard'), life = this.part('life'), turns = this.part('turns'), peek = this.part('peek');
-    guard.classList.toggle('ok', now.safe);
-    guard.innerHTML = `${icon('shield')}<span>${now.safe ? '守住了！' : `再消 <em>${now.outside}</em> 張守住`}</span>`;
-    guard.ariaLabel = now.safe ? '已經守住' : `還要消 ${now.outside} 張才守住`;
+    // 會爆開的標記（炸彈）扣的血另外標：框內守住了，血還是會少。
+    const blast = now.markLoss ? blastIn(this.setup.boss) : undefined, armed = playing && now.safe && !!blast;
+    guard.classList.toggle('ok', now.safe); guard.classList.toggle('armed', armed);
+    guard.innerHTML = `${icon('shield')}<span>${armed ? `守住，還有${blast!.name}` : now.safe ? '守住了！' : `再消 <em>${now.outside}</em> 張守住`}</span>`;
+    guard.ariaLabel = armed ? `已經守住，但還有${blast!.name}` : now.safe ? '已經守住' : `還要消 ${now.outside} 張才守住`;
     // 第一對出手前只輕輕標出，打完還沒守住才加重，開場先看得到能做什麼。
     const early = playing && row.pairs === 2;
     // 沒牌可配、收招就倒下：血格換成骷髏和字，不只是數字變大。
     const doomed = playing && row.state === 'offer' && loss >= row.health;
     life.classList.toggle('early', early);
     life.classList.toggle('doomed', doomed);
-    life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${doomed ? `${icon('fall')}<b>會倒下</b>` : playing && loss ? `<b>−${loss}</b>` : ''}`;
-    life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}${doomed ? '，會倒下' : ''}` : ''}`;
+    life.innerHTML = `${icon('heart')}<span class="pips">${Array.from({ length: row.health }, (_, i) => `<i${playing && i >= row.health - loss ? ' class="risk"' : ''}></i>`).join('')}</span>${doomed ? `${icon('fall')}<b>會倒下</b>` : playing && loss ? `${blast && !now.loss ? '' : `<b>−${loss}</b>`}${blast ? blastTag(blast, now.markLoss, !!now.loss) : ''}` : ''}`;
+    life.ariaLabel = `血量 ${row.health}${playing && loss ? `，現在收招會扣 ${loss}${blast ? `，其中${blast.name} ${now.markLoss}` : ''}${doomed ? '，會倒下' : ''}` : ''}`;
     // 有特殊打法的首領，把這一對打下去會怎樣直接寫在上面。
     const omen = battleOf(this.setup.boss).mechanic?.pairs?.(state, seat);
     turns.innerHTML = [2, 1].map((n, i) => `<i class="${row.pairs >= n ? '' : 'used'}">${icon('pair')}${omen ? `<b class="omen ${omen.tags[i]!.startsWith('−') ? 'bad' : 'good'}">${omen.tags[i]}</b>` : ''}</i>`).join('');
@@ -63,20 +68,20 @@ export class Rail {
     if (!plan) return;
     const { hand, chain, safe } = plan, lost = plan.loss + plan.markLoss, cells = Math.max(hand.length, row.defense);
     // 首領會回血時多一塊標籤。最窄的手機不寫名字，牌才看得清楚。
-    const { heal = 0 } = plan, tight = layout.right < 600, room = heal ? tight ? 62 : 104 : 0;
+    const { heal = 0 } = plan, tight = layout.right < 600, bang = plan.markLoss && !plan.defeats ? blastIn(this.setup.boss) : undefined, room = (heal ? tight ? 62 : 104 : 0) + (bang && plan.loss ? 62 : 0);
     const width = Math.min(26, (layout.right - 40 - 200 - room) / cells - 2);
     peek.classList.toggle('bad', !safe);
     peek.style.setProperty('--mw', width.toFixed(2) + 'px');
     peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
       `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}</span>${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}<span class="fate">${
-      plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `<em>−${lost}</em>` : ''}</span>`;
+      plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `${bang && !plan.loss ? '' : `<em>−${lost}</em>`}${bang ? blastTag(bang, plan.markLoss, !!plan.loss) : ''}` : ''}</span>`;
   }
 
   /** 預覽的文字版。 */
   static describe(boss: Boss, plan: AidPreview) {
     const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
-    const lost = plan.loss + plan.markLoss;
+    const lost = plan.loss + plan.markLoss, blast = plan.markLoss ? blastIn(boss) : undefined;
     return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
-      plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血` : '', plan.heal ? `${bosses[boss].short}會回 ${plan.heal} 血` : ''].filter(Boolean).join('，');
+      plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血${blast ? `，其中${blast.name} ${plan.markLoss} 血` : ''}` : '', plan.heal ? `${bosses[boss].short}會回 ${plan.heal} 血` : ''].filter(Boolean).join('，');
   }
 }

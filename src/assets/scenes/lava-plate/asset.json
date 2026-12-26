@@ -1,0 +1,28 @@
+{
+  "id": "scenes/lava-plate",
+  "use": "熔岩火山的主景：火山、熔岩河、熔岩瀑布和龜裂的地面",
+  "scene": "lava",
+  "boss": "lava",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1672,
+      "height": 941
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1152,
+      "height": 648
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/lava/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

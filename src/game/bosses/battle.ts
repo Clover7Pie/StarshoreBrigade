@@ -41,6 +41,19 @@ export interface MarkArt {
   readonly box: readonly [left: number, top: number, wide: number, tall: number];
   /** 標記自己消失、牌還在手上時，先變枯、掉下去再不見。沒寫就直接拿掉。 */
   readonly wilt?: true;
+  /** 留到收招會扣血的標記：扣血那一刻在牌上爆開，先打掉就熄滅、掉下去，扣的血也另外標出來。沒寫就都沒有。 */
+  readonly blast?: Blast;
+}
+/** 會爆開的標記怎麼演。扣幾血一律讀核心的 `markLoss` 和扣血那一步的 `extra`。 */
+export interface Blast {
+  /** 唸給螢幕閱讀器和寫在大字上的名稱，兩三個字。 */
+  readonly name: string;
+  /** 小圖，素材代號：點著的、熄掉的。 */
+  readonly icon: string; readonly spent: string;
+  /** 從牌的哪裡爆開：[橫, 直]，以整張牌為 100。 */
+  readonly at: readonly [x: number, y: number];
+  /** 火光的顏色：[亮, 主色, 暗]。 */
+  readonly light: readonly [light: string, main: string, deep: string];
 }
 /** 打掉有標記的牌、首領因此回血時怎麼演：東西從那張牌飛到首領身上，到了才亮起來、寫補幾血。 */
 export interface Mend {

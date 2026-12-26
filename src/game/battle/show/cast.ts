@@ -18,6 +18,7 @@ import { Ice } from './ice';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
 import { ascend, finish, gemOf, type News, opening, type Troupe } from './scenes';
+import { blastIn, blastOf } from './bombs';
 import { Seeds } from './seeds';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
@@ -132,6 +133,8 @@ export class Cast implements Actors {
   /** 揭開畫面之後，連續幾格是順的、一共等了幾毫秒。 */
   private readonly start = { quiet: 0, waited: 0 };
   private tick = 0;
+  /** 隊友這一下會拆掉幾顆會爆的標記。命中時牌已經不在手上，所以起手時先記。 */
+  private readonly snuffs = new WeakMap<Step, number>();
 
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], readonly bloods: readonly (Blood | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News, private readonly nameOf: (seat: number) => string) {
     this.crew = fighters.length;
@@ -165,6 +168,11 @@ export class Cast implements Actors {
   cue(cue: Cue) {
     if (cue.kind === 'wave') this.open(cue.entry);
     else if (cue.kind === 'act') this.begin(cue.entry);
+    else if (cue.kind === 'windup') {
+      if (cue.entry.seat === this.me) return;
+      const { hand } = this.session.shown.rows[cue.entry.seat]!, found = cue.step.cards.filter(({ id }) => blastOf(this.setup.boss, hand.find(card => card.id === id)?.mark?.icon)).length;
+      if (found) this.snuffs.set(cue.step, found);
+    }
     else if (cue.kind === 'step') { if (cue.step.kind === 'hit' && cue.entry.type === 'move' && cue.entry.seat === this.me) this.seeds.pick(cue.entry, cue.step.cards, this.el.parentElement); this.due.push(cue); if (cue.step.kind === 'evolve') this.evolving = { to: cue.step.to, wait: breath }; if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
   }
 
@@ -344,7 +352,10 @@ export class Cast implements Actors {
     if (step.kind === 'counter') for (const { seat, blow } of step.hits) this.volley(seat, blow.points);
     if (step.kind === 'team-hit') this.together(step.points);
     if (step.kind === 'roar') { this.stage.shake(1.2, .7); this.effects.add({ shape: 'ring', at: this.foe.where('face'), life: 600, size: 6, core: '#ffffff', tint: '#ff5f6d' }); }
-    if (step.kind === 'loss') this.landed(step.losses);
+    if (step.kind === 'loss') this.landed(step.losses, step.extra);
+    const snuffed = this.snuffs.get(step), look = snuffed && blastIn(this.setup.boss);
+    // 從她手邊往下掉，不飄到「下一招」的牌子上。
+    if (look) for (let i = 0; i < snuffed; i++) { const [x, y, z] = this.fighters[seat]!.post; this.words.snuff(look, [x - .1 - i * .5, y + .15, z]); }
     if (this.session.shown.boss) return;
     // 血歸零了，但這一招後面還有幾刀：照樣打完，演在最後那一刀。
     if (this.boss === 'up') { this.boss = 'dying'; this.last = (entry.steps as readonly Step[]).slice(entry.steps.indexOf(step) + 1).filter(({ kind }) => blowing.has(kind)).at(-1) ?? step; }
@@ -387,20 +398,32 @@ export class Cast implements Actors {
   private face(): Contact { const [x, y, z] = this.foe.where('face'); return { x: x - .6, y, z, angle: -.5 }; }
 
   /** 首領的攻擊落下：守住的人架住，沒守住的人被打退。 */
-  private landed(losses: readonly number[]) {
+  private landed(losses: readonly number[], extra: readonly number[]) {
     const { shown } = this.session, hurt = losses.some(Boolean);
     if (!shown.boss) return;
     this.stage.shake(hurt ? 1.05 : .6, .4);
+    const blast = blastIn(this.setup.boss);
     losses.forEach((loss, seat) => {
       const fighter = this.fighters[seat]!, [x, y, z] = fighter.chest, at = [x + .45, y, z + .1] as const;
       this.ices[seat]?.crack(fighter.post, fighter.home.tall, !loss);
-      if (loss) {
+      // 留著的標記爆開：火光和沒守住的紅光分開，框內守住、只被炸傷的看得出是被炸的。
+      const burnt = blast ? extra[seat] ?? 0 : 0;
+      if (blast && burnt) {
+        const [light, main, deep] = blast.light;
+        this.effects.add({ shape: 'star', at, life: 300, size: 1.3, angle: seat + .3, core: main, tint: deep });
+        this.effects.add({ shape: 'star', at, life: 230, size: .95, angle: seat, core: '#ffffff', tint: light });
+        this.effects.add({ shape: 'ring', at, life: 360, size: 1.5, core: light, tint: main });
+        for (const side of [-1, 1]) this.effects.add({ shape: 'puff', at: [x + .4 + side * .3, y + .3, z], life: 620, wait: 90, size: .42, fly: [side * .8, 1.6], drag: 3, core: '#6d5a78', tint: '#2a1f33' });
+        this.sparks(at, main, Math.PI, 12);
+      }
+      if (blast && burnt === loss && loss) { fighter.hurt(!shown.rows[seat]!.health); this.words.loss(loss, fighter.head, { blast, burnt }); }
+      else if (loss) {
         fighter.hurt(!shown.rows[seat]!.health);
         this.effects.add({ shape: 'star', at, life: 230, size: 1.05, angle: seat, core: '#7a0a24', tint: '#7a0a24' });
         this.effects.add({ shape: 'star', at, life: 210, size: .82, angle: seat + .1, core: '#ffffff', tint: '#ff4a55' });
         this.effects.add({ shape: 'cut', at, life: 240, size: .07, long: 17, angle: -.7, core: '#ffffff', tint: '#ff2d4a' });
         this.sparks(at, '#ff5a5a', Math.PI, 10);
-        this.words.loss(loss, fighter.head);
+        this.words.loss(loss, fighter.head, blast && burnt ? { blast, burnt } : undefined);
       } else if (!fighter.down) {
         this.effects.add({ shape: 'ring', at, life: 340, size: 1.35, angle: seat, core: '#ffffff', tint: '#2fc7a0' });
         this.effects.add({ shape: 'star', at, life: 190, size: .72, angle: seat, core: '#ffffff', tint: fighter.sword.light[1] });

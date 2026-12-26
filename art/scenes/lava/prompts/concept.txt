@@ -1,0 +1,23 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-scene.png: background of another stage of the same game: authority ONLY for the painting technique, camera height, amount of detail and light direction. Do not draw floating islands, stone paving, lanterns, waterfalls or a sea of clouds
+
+PURPOSE: key composition of a 2.5D battle stage for an original fantasy RPG. Heroes will stand on the left, a huge bright ORANGE fire lizard on the right, both on the ground in the middle of the picture. The orange monster has to stand out strongly, so ground, mountains and sky are COOL: slate blue, blue-violet, pale lilac. Orange and yellow appear only as a few thin accents far away.
+
+SCENE: a wide plateau of cooled black lava high on a volcanic island, clear cool early morning.
+- GROUND: the lower 43 percent of the picture is one wide, flat, open floor of smooth cooled lava rock seen from low eye level, slate blue-grey, in big quiet painted patches, with a few broad flat swirls of old lava flow and a small number of long dark cracks that run in correct perspective toward the horizon. The cracks are dark, NOT glowing. Empty middle, nothing standing on it.
+- FAR EDGE of the plateau at 57 percent of the picture height from the top, straight across the whole width: a low irregular line of dark angular basalt blocks and short basalt columns, not higher than one twelfth of the picture height, a little higher at the left and right edge.
+- MIDDLE DISTANCE behind it: one big broad volcano on the left with its summit at 24 percent of the picture width and 20 percent of the picture height from the top, flat open crater, one calm thin pale smoke plume that drifts to the left, and three thin bright orange lava streams running down its flank. A second, smaller, lower and paler volcanic ridge without lava on the right between 68 and 95 percent of the width, its top at 38 percent of the picture height. Both are pale misty blue-violet and low in contrast. Between 42 and 60 percent of the picture width the view is completely open: only luminous pale sky and mist.
+- Between the plateau and the mountains a layer of soft pale lilac mist.
+- SKY: clear cool gradient from soft periwinkle blue at the top to very pale lilac-cream above the mist, three or four simple clean cloud streaks, nothing in the middle.
+- FRAME: at the outermost left and right edge one dark near group of tall hexagonal basalt columns, not wider than 7 percent of the picture width, and in the lower left and lower right corner some flat angular lava rocks.
+
+COLOR
+- Slate blue, blue-violet, pale lilac, cream light. Lava accents small, warm orange, only on the far left volcano. Bright, clean, adventurous, airy. Background lower in contrast and paler than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine. One continuous painting without any seams, patches, rectangles or repeated pieces.
+
+AVOID
+- Red or orange sky, orange ground, lava lake, glowing cracks in the ground, big eruption, sun or moon, any person, animal, monster, building, ruin, bridge, tree, text, letters, numbers, labels, logos, signature, watermark, border, frame. No dense noise of tiny stones.
