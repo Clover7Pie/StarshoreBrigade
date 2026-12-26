@@ -1,8 +1,11 @@
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import * as core from '../../src/game/core/index.ts';
 import { tutorialSetup } from '../../src/game/tutorial/setup.ts';
 import { cascade, swords } from '../../src/hunt/rules.ts';
 import { casual, cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
+
+// 每條都模擬幾十到幾百場，電腦忙時會超過預設的 5 秒。
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 // 教學戰用固定種子。這裡失敗代表規則改到了這一場，要用 scripts/hunt-simulation/tutorial.mjs 重挑一個。
 const setup = tutorialSetup();

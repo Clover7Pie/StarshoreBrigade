@@ -50,7 +50,7 @@ test('戰鬥中聊天預設摺疊成圖示，不遮住牌陣；展開後可以�
     // 摺疊的圖示很小（介面以 844×390 為準等比放大，換算回同一把尺），也不壓在任何一張牌或按鈕上。
     const icon = (await toggle(page).boundingBox())!, unit = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')));
     expect(icon.width / unit).toBeLessThanOrEqual(48);
-    const cards = await page.locator('#battle .hc, #battle .battle button:visible').evaluateAll(nodes => nodes.map(node => {
+    const cards = await page.locator('.battle .hc, .battle button:visible').evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect();
       return { x: box.x, y: box.y, width: box.width, height: box.height };
     }));

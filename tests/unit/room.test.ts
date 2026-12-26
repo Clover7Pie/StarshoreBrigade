@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { apply, createRoom, heirs, paused, view } from '../../src/online/room';
+import { bossIds } from '../../src/hunt/roster';
+import { newCampaign } from '../../src/game/campaign/save';
+import { kitOf } from '../../src/game/online/kit';
+import { knownBoss, knownBosses, knownLoadout, knownRoom } from '../../src/online/guard';
+import { apply, createRoom, heirs, lockedFor, paused, view } from '../../src/online/room';
+import { gameVersion, legacyVersion, onlineVersion } from '../../src/online/version';
 
 const open = (capacity = 4, version = '0.0.1') =>
   createRoom({ code: 'ROOM', name: '星岸房', host: { name: '房主' }, capacity, version });
@@ -872,5 +877,143 @@ describe('戰鬥中斷線與憑證重連', () => {
       room.members.find(m => m.id === host)!.away = true;
       expect(heirs(room)).toEqual([guests[2]]);
     });
+  });
+});
+
+describe('解鎖規則', () => {
+  // 順序照主線：巨蟹 → 玄龜、巨鹿……
+  const everything = [...bossIds] as string[];
+  const make = (unlocked: string[] | undefined, target = 'dragon') => createRoom({ code: 'R', name: '房', host: { name: '房主', unlocked }, capacity: 4, version: '1.0.0', target });
+  const join = (room: ReturnType<typeof make>, name: string, unlocked?: string[]) => {
+    const result = apply(room, { type: 'join', profile: { name, unlocked }, version: '1.0.0', credential: 'c-' + name });
+    if (!result.ok) throw Error(result.message);
+    return result.id;
+  };
+  const choose = (room: ReturnType<typeof make>, boss: string) => apply(room, { type: 'target', id: room.host, boss });
+
+  it('房主只能選每個人都解鎖的首領，拒絕時寫出是誰；同名的加上編號', () => {
+    const room = make(everything, 'crab');
+    join(room, '小狐', ['crab', 'stone']);
+    join(room, '小狐', ['crab']);
+    join(room, '老手', everything);
+    expect(choose(room, 'dragon')).toMatchObject({ ok: false, reason: 'target', message: '小狐、小狐2P還沒解鎖白龍。' });
+    expect(choose(room, 'stone')).toMatchObject({ ok: false, message: '小狐2P還沒解鎖玄龜。' });
+    expect(room.target).toBe('crab');
+    expect(lockedFor(room, 'crab')).toEqual([]);
+    expect(choose(room, 'crab')).toMatchObject({ ok: true });
+  });
+
+  it('房主自己沒解鎖的也不能選，建房時就換成打得了的', () => {
+    const room = make(['crab']);
+    expect(room.target).toBe('crab');
+    expect(choose(room, 'dragon')).toMatchObject({ ok: false, message: '房主還沒解鎖白龍。' });
+  });
+
+  it('有人加入使首領不成立：換成大家都能打、章節最前面的一隻，清除準備，記下是誰', () => {
+    const room = make(everything);
+    const old = join(room, '老手', everything);
+    apply(room, { type: 'ready', id: room.host });
+    const id = join(room, '新手', ['stone', 'crab']);
+    expect(room.target).toBe('crab');
+    expect(room.swap).toEqual({ from: 'dragon', to: 'crab', who: id });
+    expect(room.members.map(member => member.ready)).toEqual([false, false, false]);
+    // 房主重新選過，說明就收掉。
+    expect(choose(room, 'stone').ok).toBe(true);
+    expect(room.swap).toBeNull();
+    expect(old).toBeGreaterThan(0);
+  });
+
+  it('首領仍然成立時，加入不會換首領，也不會有說明', () => {
+    const room = make(everything, 'stone');
+    join(room, '新手', ['crab', 'stone']);
+    expect(room.target).toBe('stone');
+    expect(room.swap).toBeNull();
+  });
+
+  it('打贏後回報新解鎖的首領，大家都有了就能選；不能替別人回報、也不會變少', () => {
+    const room = make(everything, 'crab'), id = join(room, '新手', ['crab']);
+    expect(choose(room, 'stone').ok).toBe(false);
+    expect(apply(room, { type: 'unlocked', id, bosses: ['stone', '不存在的'] }).ok).toBe(true);
+    expect(choose(room, 'stone').ok).toBe(true);
+    apply(room, { type: 'unlocked', id, bosses: [] });
+    expect(lockedFor(room, 'stone')).toEqual([]);
+    expect(apply(room, { type: 'unlocked', id: 99, bosses: ['dragon'] }).ok).toBe(false);
+  });
+
+  it('接手開放的席位也要解鎖這隻首領，拒絕後席位仍然開放給別人', () => {
+    const room = make(everything), gone = join(room, '老手', everything);
+    for (const { id } of room.members) apply(room, { type: 'ready', id });
+    for (let i = 0; i < 3; i++) apply(room, { type: 'tick', seed: 5 });
+    expect(room.phase).toBe('started');
+    apply(room, { type: 'disconnect', id: gone });
+    apply(room, { type: 'force', id: room.host, seat: gone, choice: 'open' });
+    expect(apply(room, { type: 'join', profile: { name: '新手', unlocked: ['crab'] }, version: '1.0.0', credential: 'n' }))
+      .toMatchObject({ ok: false, reason: 'target', message: '他們正在打白龍，你還沒解鎖這隻首領，不能接手席位。' });
+    expect(room.members.find(({ id }) => id === gone)).toMatchObject({ name: '老手', open: true, away: true });
+    expect(join(room, '高手', everything)).toBe(gone);
+    expect(room.members.find(({ id }) => id === gone)).toMatchObject({ name: '高手', open: false, away: false });
+  });
+});
+
+describe('配裝來自自己的新存檔', () => {
+  const drawn = (hero: string) => hero === 'chidori' ? ['default', 'festival', 'guard'] : ['default'];
+  it('剛開始玩：兩位夥伴、旅劍、沒有被動、平常的衣服、只有巨蟹', () => {
+    const kit = kitOf(newCampaign(), drawn);
+    expect(kit.heroes).toEqual(['chidori', 'homura']);
+    expect(kit.blades).toEqual(['basic']);
+    expect(kit.passives).toEqual([]);
+    expect(kit.bosses).toEqual(['crab']);
+    expect(kit.costumes('chidori')).toEqual(['default']);
+    expect(kit.target).toBe('crab');
+  });
+  it('只列出有的劍、學會的被動、有的造型；存檔裡裝著卻沒有的換回預設', () => {
+    const save = structuredClone(newCampaign()) as ReturnType<typeof newCampaign>, hero = save.party[0]!;
+    Object.assign(save.crab, { owned: true, wins: 3, seen: true });
+    Object.assign(save.dragon, { owned: false, wins: 1, seen: true });
+    Object.assign(save.costumes.owned, { chidori: ['festival', '沒畫出來的'] });
+    Object.assign(save.costumes.worn, { chidori: 'guard' });
+    Object.assign(save.loadouts[0]![hero]!, { weapon: 'dragon', passive: 'crab' });
+    const kit = kitOf(save, drawn);
+    expect(kit.blades).toEqual(['basic', 'crab']);
+    expect(kit.passives).toEqual(['crab']);
+    expect(kit.costumes('chidori')).toEqual(['default', 'festival']);
+    expect(kit.worn('chidori')).toBe('default');
+    expect(kit.loadout).toMatchObject({ weapon: 'basic', passive: 'crab' });
+  });
+});
+
+describe('別人傳來的房間資料', () => {
+  it('不認得的角色、劍、被動、首領換成預設；造型只收得像代號的', () => {
+    expect(knownLoadout({ hero: '<img>', weapon: '__proto__', passive: 'constructor', costume: '"><b>' })).toEqual({ hero: 'chidori', weapon: 'basic', passive: null });
+    expect(knownLoadout(null)).toEqual({ hero: 'chidori', weapon: 'basic', passive: null });
+    expect(knownLoadout({ hero: 'yukino', weapon: 'crab', passive: 'dragon', costume: 'festival' })).toEqual({ hero: 'yukino', weapon: 'crab', passive: 'dragon', costume: 'festival' });
+    expect(knownBoss('toString')).toBe('crab');
+    expect(knownBoss('dragon')).toBe('dragon');
+    expect(knownBosses(['dragon', 'x', 3, 'crab'])).toEqual(expect.arrayContaining(['dragon', 'crab']));
+    expect(knownBosses(['dragon', 'x', 3, 'crab'])).toHaveLength(2);
+    expect(knownBosses('dragon')).toBeUndefined();
+  });
+  it('正常的房間原樣收下；缺成員、重複席位或看不懂階段的整份不收', () => {
+    const room = createRoom({ code: 'R', name: '房', host: { name: '房主', loadout: { hero: 'homura', weapon: 'basic', passive: null } }, capacity: 3, version: '1.0.0', target: 'crab' });
+    apply(room, { type: 'join', profile: { name: '甲' }, version: '1.0.0' });
+    apply(room, { type: 'chat', id: 2, text: '你好' });
+    const sent = JSON.parse(JSON.stringify(view(room))), got = knownRoom(sent)!;
+    expect(got.members.map(({ id, name }) => [id, name])).toEqual([[1, '房主'], [2, '甲']]);
+    expect(got).toMatchObject({ code: 'R', capacity: 3, host: 1, target: 'crab', phase: 'room', chat: [{ from: 2, name: '甲', text: '你好' }] });
+    for (const bad of [null, 'x', [], {}, { ...sent, members: [] }, { ...sent, phase: '壞掉' }, { ...sent, members: [sent.members[0], sent.members[0]] }]) expect(knownRoom(bad)).toBeNull();
+    const odd = knownRoom({ ...sent, target: '???', capacity: 99, members: [{ ...sent.members[0], color: 500, name: 7, loadout: { hero: 'x' } }], swap: { from: 'x', to: 'dragon', who: 1 } })!;
+    expect(odd).toMatchObject({ target: 'crab', capacity: 4, swap: { from: 'crab', to: 'dragon', who: 1 } });
+    expect(odd.members[0]).toMatchObject({ color: 0, loadout: { hero: 'chidori' } });
+    expect(odd.members[0]!.name).not.toBe('');
+  });
+});
+
+describe('連線版本', () => {
+  it('新版和離線單檔的版本不同，互相進不了同一間房', () => {
+    expect(gameVersion()).toBe(onlineVersion);
+    expect(gameVersion(legacyVersion)).toBe(legacyVersion);
+    const host = open(4, onlineVersion), old = open(4, legacyVersion);
+    expect(apply(host, { type: 'join', profile: { name: '舊' }, version: legacyVersion })).toMatchObject({ ok: false, reason: 'version', message: expect.stringContaining('請訪客更新遊戲') });
+    expect(apply(old, { type: 'join', profile: { name: '新' }, version: onlineVersion })).toMatchObject({ ok: false, reason: 'version', message: expect.stringContaining('請房主更新遊戲') });
   });
 });

@@ -32,7 +32,7 @@ test('四人從大廳進房、準備倒數、戰鬥打到結算，房主帶大�
   for (const page of pages.slice(1)) await expect(results(page).locator('.results-main')).toBeDisabled({ timeout: 20_000 });
   await results(host).getByRole('button', { name: '回房間' }).click();
   for (const page of pages) {
-    await expect(page.locator('#battle')).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('.battle')).toHaveCount(0, { timeout: 20_000 });
     await expect(members(page)).toHaveCount(4);
     await expect(page.getByRole('button', { name: '準備開始' })).toBeVisible();
     await expect(page.locator('#members .state.on')).toHaveCount(0);
@@ -54,7 +54,7 @@ test('倒數中有人斷線：倒數取消，剩下的人回到未準備', async
     await expect(members(page)).toHaveCount(3, { timeout: 20_000 });
     await expect(page.locator('#members .state.on')).toHaveCount(0);
     await expect(page.getByRole('button', { name: '準備開始' })).toBeVisible();
-    await expect(page.locator('#battle')).toBeHidden();
+    await expect(page.locator('.battle')).toHaveCount(0);
   }
   // 沒有人被丟進戰鬥；剩下三人重新準備後正常開打。
   await startBattle([host, one, two]);

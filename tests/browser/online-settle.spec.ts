@@ -1,6 +1,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
-import { agree, bossOf, canPlay, fight, look, members, playOut, playToDefeat, record, results, start, weaken } from './online-field';
+import { agree, bossOf, canPlay, fight, look, mate, members, playOut, playToDefeat, record, results, start, weaken } from './online-field';
+import { hunt, veteran } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -15,8 +16,11 @@ async function win(pages: Page[]) {
 
 test('打完一場後房主帶全員回原房間，只清除準備，戰鬥中的聊天仍在，房主可換委託再戰', async ({ player }) => {
   test.setTimeout(300_000);
-  const [host, guest] = await enterBattle(player);
+  // 換首領要兩個人都解鎖了別隻。
+  const [host, guest] = await fight(player, ['小熊', '小狐'], { room: '再戰房', save: veteran });
   const boss = await bossOf(host);
+  // 場上隊友牌的顏色：0 號席位看訪客的畫面，1 號看房主的。
+  const colorsBefore = [await mate(guest, 0).locator('.dot').getAttribute('class'), await mate(host, 1).locator('.dot').getAttribute('class')];
   await host.locator('#chatToggle').click();
   await host.getByRole('textbox', { name: '聊天訊息' }).fill('打完了再來一場');
   await host.getByRole('button', { name: '送出' }).click();
@@ -36,25 +40,23 @@ test('打完一場後房主帶全員回原房間，只清除準備，戰鬥中�
   await expect(results(guest).locator('.results-main')).toHaveText('等待房主');
   await expect(results(guest).getByRole('button', { name: '回房間' })).toHaveCount(0);
   await expect(results(host).getByRole('button', { name: '回房間' })).toBeEnabled();
-  const colorsBefore = await host.locator('#members .dot').evaluateAll(dots => dots.map(dot => dot.className));
   await results(host).getByRole('button', { name: '回房間' }).click();
   for (const page of [host, guest]) {
-    await expect(page.locator('#battle')).toBeHidden();
+    await expect(page.locator('.battle')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: '再戰房' })).toBeVisible();
     await expect(members(page)).toHaveCount(2);
     await expect(page.getByRole('button', { name: '準備開始' })).toBeVisible();
     await expect(page.locator('#members .state.on')).toHaveCount(0);
     await expect(log(page)).toContainText('打完了再來一場');
     // 配裝選單回到房間，沒有被戰鬥清掉。
-    await expect(page.locator('#hero')).toBeEnabled();
+    await expect(page.locator('#kit [data-pick]').first()).toBeEnabled();
   }
-  expect(await host.locator('#members .dot').evaluateAll(dots => dots.map(dot => dot.className))).toEqual(colorsBefore);
+  for (const page of [host, guest]) expect(await page.locator('#members .dot').evaluateAll(dots => dots.map(dot => dot.className))).toEqual(colorsBefore);
   // 兩人各自的存檔都記下這份委託出戰過。
   for (const page of [host, guest]) expect((await record(page, boss))?.seen).toBe(true);
   // 房主換一隻首領再戰，所有人進入新的戰鬥。
-  const other = await host.locator('#boss option').evaluateAll((options, current) =>
-    (options as HTMLOptionElement[]).map(option => option.value).find(value => value !== current), boss);
-  await host.locator('#boss').selectOption(other!);
+  const other = boss === 'crab' ? 'stone' : 'crab';
+  await hunt(host, other);
   await start([host, guest]);
   for (const page of [host, guest]) await expect.poll(() => bossOf(page), { timeout: 40_000 }).toBe(other);
   for (const page of [host, guest]) await canPlay(page);
