@@ -243,7 +243,7 @@ export class Hand {
     clearTimeout(flowing.timer);
     for (const el of flowing.extras) el.remove();
     this.el.classList.remove('flows', 'calm');
-    for (const card of this.cards.values()) for (const move of card.getAnimations()) if (!(move instanceof CSSTransition)) move.cancel();
+    for (const card of this.cards.values()) { card.classList.remove('flowing'); for (const move of card.getAnimations()) if (!(move instanceof CSSTransition)) move.cancel(); }
     this.line();
     if (flowing.rest) { this.moving = false; this.fit(); }
   }
