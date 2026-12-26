@@ -1,0 +1,17 @@
+{ "canvas": [1536, 1024], "note": "由 tools/cut.mjs 產生。box＝零件左上角與寬高，pivot＝關節（定稿座標，y 向下）；z 由小到大往上疊",
+ "parts": [
+  {"id":"far-front-upper","name":"遠側前腳 上節","box":[290,667,163,156],"pivot":[395,705],"parent":"body","z":0},
+  {"id":"far-front-lower","name":"遠側前腳 下節","box":[204,774,167,83],"pivot":[345,796],"parent":"far-front-upper","z":1},
+  {"id":"far-hind-upper","name":"遠側後腳 上節","box":[785,647,154,174],"pivot":[876,700],"parent":"body","z":2},
+  {"id":"far-hind-lower","name":"遠側後腳 下節","box":[744,774,165,77],"pivot":[866,796],"parent":"far-hind-upper","z":3},
+  {"id":"body","name":"身體","box":[303,310,906,445],"pivot":[800,620],"parent":null,"z":4},
+  {"id":"tail","name":"尾巴","box":[1130,411,367,284],"pivot":[1165,605],"parent":"body","z":5},
+  {"id":"throat","name":"口內","box":[104,603,221,142],"pivot":[300,640],"parent":"head","z":6},
+  {"id":"jaw","name":"下顎","box":[82,605,313,191],"pivot":[338,664],"parent":"head","z":7},
+  {"id":"head","name":"頭","box":[38,465,430,204],"pivot":[415,610],"parent":"body","z":8},
+  {"id":"eye","name":"眼睛","box":[222,550,74,56],"pivot":[258,580],"parent":"head","z":9},
+  {"id":"near-hind-upper","name":"近側後腳 上節","box":[913,508,272,287],"pivot":[1035,610],"parent":"body","z":10},
+  {"id":"near-hind-lower","name":"近側後腳 下節","box":[1027,708,263,198],"pivot":[1140,752],"parent":"near-hind-upper","z":11},
+  {"id":"near-front-upper","name":"近側前腳 上節","box":[481,550,226,243],"pivot":[590,610],"parent":"body","z":12},
+  {"id":"near-front-lower","name":"近側前腳 下節","box":[414,706,258,203],"pivot":[600,750],"parent":"near-front-upper","z":13}
+ ] }
