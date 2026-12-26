@@ -7,11 +7,11 @@ import { toned } from './moods';
 export const sunAt = new Vector3(.030, .072, .031);
 /** 鏡頭往下看幾弧度。 */
 const pitch = -Math.atan(.0948);
-/** 手牌排成三排的矮手機，整個場景會往上移，血條底下只剩神殿和地面，看不到天。這時日蝕縮小，掛到首領名字右邊、血條上面那一條天空。 */
-const perch = { x: .13, y: .046, size: .5 };
+/** 最窄的手機，「下一招」牌會伸到主將身邊，整個蓋住日蝕；手牌排成三排時場景還會往上移，血條底下看不到天。這兩種都把日蝕縮小，掛到首領名字右邊、血條上面那一條天空。 */
+const perch = { x: .13, y: .046, size: .5, narrow: 760 };
 export function lower(sun: Vector3, { projectionMatrix: { elements: p } }: PerspectiveCamera) {
   // 畫面上從上緣往下 share 的地方，在正前方往上多少
-  const up = (share: number) => Math.tan(Math.atan((1 - 2 * share + p[9]!) / p[5]!) + pitch), moved = MathUtils.clamp((sunAt.y - up(.20) - .02) / .04, 0, 1);
+  const up = (share: number) => Math.tan(Math.atan((1 - 2 * share + p[9]!) / p[5]!) + pitch), moved = innerWidth < perch.narrow ? 1 : MathUtils.clamp((sunAt.y - up(.20) - .02) / .04, 0, 1);
   sun.set(MathUtils.lerp(sunAt.x, perch.x / p[0]!, moved), MathUtils.lerp(Math.min(sunAt.y, up(.20)), up(perch.y), moved), sunAt.z * MathUtils.lerp(1, perch.size, moved));
 }
 /** 遺跡那張圖怎麼對到鏡頭：每單位正切是圖高的幾倍、石板邊緣在圖的多高（從下往上 0～1）、正中央在圖的多寬。鏡位的眼睛高 1.7 公尺。 */
