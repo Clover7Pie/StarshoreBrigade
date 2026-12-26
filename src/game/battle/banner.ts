@@ -49,7 +49,7 @@ export class Banner {
     const more = this.grown(team), by = this.setup.seats[this.last], mine = this.last === this.me;
     const who = (hero: Hero) => `<em class="by ${mine ? 'mine' : ''}" style="--tint:var(--${tint(hero)})">${face(hero)}</em>`;
     if (team.done) {
-      this.el.innerHTML = `${icon(team.icon)}${more.length && by ? `<span class="last ${mine ? 'mine' : ''}" aria-label="${heroes[by.hero].name}湊滿了">${who(by.hero)}</span>` : ''}<b>${team.text}</b>`;
+      this.el.innerHTML = `${icon(team.icon)}${more.length && by ? `<span class="last ${mine ? 'mine' : ''}" aria-label="${heroes[by.hero].name}湊滿了">${who(by.hero)}</span>` : ''}<b>${team.text.replace(/^(.+)　/, '<span class="pre">$1　</span>')}</b>`;
       return;
     }
     this.el.innerHTML = `${icon(team.icon)}${team.lead ? `<b class="lead">${team.lead}</b>` : ''}<span class="parts">${team.parts.map(part => {

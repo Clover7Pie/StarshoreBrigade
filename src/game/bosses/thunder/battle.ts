@@ -1,10 +1,10 @@
 import { thunderComboPerSeat } from '../../../hunt/balance';
+import { elements } from '../../../hunt/roster';
 import { type BattleState, describeMechanic } from '../../core/state';
 import type { BossBattleDef, Part } from '../battle';
 
-const names = ['火', '冰', '雷', '闇'];
 /** 指定的顏色各湊到幾張。讀規則自己寫的說明，例如「冰 1/2」；順序和顏色都照它。 */
-const goals = (state: BattleState) => [...describeMechanic('thunder', state).hint.matchAll(/(\S) (\d+)\/(\d+)/g)].map(([, label, have, goal]): Part => ({ kind: 'card', color: names.indexOf(label!), have: Number(have), goal: Number(goal) }));
+const goals = (state: BattleState) => [...describeMechanic('thunder', state).hint.matchAll(/(\S) (\d+)\/(\d+)/g)].map(([, label, have, goal]): Part => ({ kind: 'card', color: elements.findIndex(name => name === label), have: Number(have), goal: Number(goal) }));
 const down = (state: BattleState) => describeMechanic('thunder', state).stage === 'grounded';
 /** 收招時全隊合擊幾點，和規則的 `finish` 同一個算法（單元測試會對）。 */
 export const combo = ({ rows }: BattleState) => rows.length * thunderComboPerSeat;
