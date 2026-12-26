@@ -3,7 +3,7 @@ import { tempo } from '../core/tempo';
 import { standing } from './facts';
 
 /** 援護斬一張牌的結果。欄位和配對的預覽相同，戰況列用同一套畫法。 */
-export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'defeats'>;
+export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'>;
 
 /** 電腦想一步最久要多少規則時間（毫秒），多留一點。還沒出過招的想得比較久，越後面的席位越久。 */
 const oneThought = (seat: number) => Math.max(tempo.think(seat, false), tempo.think(seat, true)) + 100;
@@ -54,7 +54,8 @@ export class AidBook {
     let plan: AidPreview | null = null;
     if (accepted) {
       const state = trial.state(), move = show.find(entry => entry.type === 'move');
-      plan = { chain: move!.steps.filter(step => step.kind === 'hit').length, hand: state.rows[seat]!.hand, defeats: !state.boss,
+      const kept = new Set(state.rows[seat]!.hand.map(card => card.id));
+      plan = { freed: this.session.battle.state().rows[seat]!.hand.filter(card => card.mark?.locked && !kept.has(card.id)).length, chain: move!.steps.filter(step => step.kind === 'hit').length, hand: state.rows[seat]!.hand, defeats: !state.boss,
         heal: show.flatMap(entry => entry.type === 'move' ? entry.steps : []).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0), ...standing(this.setup, state, seat) };
     }
     this.found.set(index, plan);

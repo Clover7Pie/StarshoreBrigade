@@ -95,6 +95,8 @@ export type PairPreview = {
   markLoss: number;
   /** 首領會因為這道指令回幾血，含連動，已經算進滿血上限。只供顯示；核心的預覽一律會給。 */
   readonly heal?: number;
+  /** 這一席有幾張封住的牌（冰封）會被這道指令消掉。只供顯示；核心的預覽一律會給。 */
+  readonly freed?: number;
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
   /** 這道指令就會打倒首領。 */
@@ -929,16 +931,18 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
   // 在複本上真的下一次指令再讀結果，不另寫一套計算。原本的戰況和亂數都不會動到。
   function preview(from: BattleSnapshot, seat: number, a: number, b: number): PairPreview {
     const trial = openBattle(setup, from, {}, { supply: { plan: huntWave.plan, deck } });
+    const shut = trial.state().rows[seat].hand.filter(card => card.mark?.locked);
     const moves = trial.command({ kind: 'pair', seat, indices: [a, b] }).show.filter(entry => entry.type === 'move');
     const hits = moves[0].steps.filter(step => step.kind === 'hit');
     const now = trial.state(), { hand, cards, ...row } = now.rows[seat], { hero, passive } = players[seat];
     const defender = { ...row, hero, passive, row: cards };
     const left = hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
-    const loss = now.boss ? Math.min(row.health, outsideDamage(defender)) : 0;
+    const loss = now.boss ? Math.min(row.health, outsideDamage(defender)) : 0, kept = new Set(hand.map(card => card.id));
     return {
       by: !moves[0].art ? 'same' : hasSurge(players[seat]) ? 'surge' : 'sword',
       chain: hits.length, removed: hits.reduce((sum, hit) => sum + hit.cards.length, 0), hand,
       safe: outside(defender) === 0, outside: outside(defender), loss,
+      freed: shut.filter(card => !kept.has(card.id)).length,
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
       heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,

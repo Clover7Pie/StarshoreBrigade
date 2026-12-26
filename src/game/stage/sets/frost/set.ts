@@ -5,7 +5,7 @@ import { Dial } from '../../dial';
 import type { Level } from '../../quality';
 import type { StageSetDef } from '../../types';
 import { type Card, frostCards, print, prints } from './cards';
-import { lake, mists, sunAt, vista } from './field';
+import { lake, lower, mists, sunAt, vista } from './field';
 import { eclipses, lit, type Mood, moods, shine } from './moods';
 import { flakes, gusts } from './snow';
 
@@ -32,8 +32,8 @@ export default {
     const number = () => ({ value: 0 }), color = () => ({ value: new Color() });
     // 氣氛裡的每個數值都是同名的 uniform，所有材質共用同一份。
     const tones = Object.fromEntries(Object.entries(moods[0]!).map(([key, value]) => [key, typeof value === 'number' ? number() : color()])) as unknown as { [K in keyof Mood]: { value: Mood[K] } };
-    const flow = number(), eclipse = number();
-    const look: ShaderMaterial['uniforms'] = { ...tones as unknown as ShaderMaterial['uniforms'], ...uniforms, brush: { value: brush.texture }, prints: { value: marks.texture }, plate: { value: plate }, rocks: { value: rocks }, sunAt: { value: sunAt }, flow, eclipse };
+    const flow = number(), eclipse = number(), sun = sunAt.clone();
+    const look: ShaderMaterial['uniforms'] = { ...tones as unknown as ShaderMaterial['uniforms'], ...uniforms, brush: { value: brush.texture }, prints: { value: marks.texture }, plate: { value: plate }, rocks: { value: rocks }, sunAt: { value: sun }, flow, eclipse };
     const far = vista(air, look), haze = mists(air, look), snow = flakes(air, look), wind = gusts(air, look);
     scene.add(far, lake(air, look), ...haze, frostCards(air, look, behind, -3), frostCards(air, look, before, 3), wind, snow);
 
@@ -59,7 +59,7 @@ export default {
         paint();
         // 快慢會變，用累加的，換階段時從原來的位置接著走。
         flow.value += delta * tones.pace.value;
-        far.position.copy(camera.position);
+        far.position.copy(camera.position); lower(sun, camera);
       },
       phase(to: number, seconds: number) {
         form = MathUtils.clamp(Math.round(to), 0, 3);

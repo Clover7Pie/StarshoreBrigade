@@ -19,7 +19,7 @@ export const refusalText = {
   // 配對
   'pick-two': '請選兩張牌',
   'pick-one': '請選一張牌',
-  'card-locked': '這張牌被冰封了',
+  'card-locked': '不能配，連消或援護斬破冰',
   'no-match': '這兩張不能配',
   'no-pair': '沒有能配的牌',
   'pair-first': '先配一對牌',

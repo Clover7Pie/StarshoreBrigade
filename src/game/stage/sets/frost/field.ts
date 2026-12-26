@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MirroredRepeatWrapping, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from 'three';
+import { DoubleSide, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from 'three';
 import { type Air, airy } from '../../air';
 import { cutout } from './cards';
 import { toned } from './moods';
@@ -6,6 +6,12 @@ import { toned } from './moods';
 /** 日蝕在正前方的方向：往右偏多少、往上多少（都是正切）。在隊伍和首領中間的空天，九尾狐的冰冠碰不到。 */
 export const sunAt = new Vector2(-.052, .046);
 const sunSize = .034;
+/** 日蝕的中心最高可以在畫面的哪裡（0 是上緣）：再高就躲到血條後面。鏡頭往下看幾弧度。 */
+const ceiling = .178, pitch = -Math.atan(.0948);
+/** 手牌排成三排的矮手機，整個場景會往上移。日蝕跟著往下讓到血條下面，其他時候留在原位。 */
+export function lower(sun: Vector2, { projectionMatrix: { elements: p } }: PerspectiveCamera) {
+  sun.y = Math.min(sunAt.y, Math.tan(Math.atan((1 - 2 * ceiling + p[9]!) / p[5]!) + pitch));
+}
 /** 雪原那張圖怎麼對到鏡頭：每單位正切是圖高的幾倍、冰面邊緣在圖的多高（從下往上 0～1）、正中央在圖的多寬。鏡位的眼睛高 1.7 公尺。 */
 const scale = 1 / (.00087 * 941), brink = 1 - 557 / 941, middle = .5, aspect = 1671 / 941, eye = 1.7, camera = 14;
 /** 遠景壓矮多少：血條佔掉畫面上緣，壓過以後冰瀑和極光的下緣才露得出來。再高的天空壓得少一點，星星才不會變扁。冰面反過來拉長一點，圖的下緣才不會露出來。 */

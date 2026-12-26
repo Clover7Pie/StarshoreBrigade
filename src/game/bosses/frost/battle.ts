@@ -16,7 +16,8 @@ export default {
   },
   shell: ['#8feeff', '#4a3a86'], core: ['#f2feff', '#58d8f4', '#1d5fae'], card: 'bosses/frost-card',
   mechanic: {
-    marks: { [lock]: { image: 'bosses/frost-ice', box: [-10, -13.22, 124, 119] } },
+    marks: { [lock]: { image: 'bosses/frost-ice', box: [-10, -13.22, 124, 119],
+      casing: { name: '破冰', crack: 'bosses/frost-ice-crack', chip: 'bosses/frost-ice-chip', bits: ['#ffffff', '#c9fbf6', '#7fe6e4', '#9b86f2', '#4db4d6'] } } },
     tips: [
       { id: 'ice', when: frozen, say: {
         chidori: '冰住的不能配，用連消撞開！', homura: '冰封牌配不動，靠連消破冰！', yukino: '冰封牌要連消才會破喔。', yozuki: '冰住的牌……連消就能破。',
