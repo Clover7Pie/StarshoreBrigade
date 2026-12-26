@@ -1,9 +1,8 @@
 import { audio } from '../audio';
 import type { SeatState, Command } from '../core';
 import { html, icon } from '../ui/dom';
-import { assets, assetUrl } from '../shell/catalog';
-import { battleOf, type MarkArt } from '../bosses/battle';
-import { cardImage } from './faces';
+import { battleOf } from '../bosses/battle';
+import { cardImage, layers, mendTag, sealed } from './faces';
 import { bosses, cardName, kinds } from './facts';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
@@ -17,17 +16,6 @@ const byPower = { same: '', sword: '劍技', surge: '引雷' } as const;
 /** 記下寫過的值，沒變就不碰網頁元素。28 張牌每次更新才夠快。 */
 const put = (el: HTMLElement, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
 
-/** 牌上的標記：首領有自己的圖就用圖，沒有就直接印規則給的圖示。 */
-const sealed = (icon: string, art: MarkArt | undefined) => {
-  if (!art) return `<span class="seal" aria-hidden="true">${icon}</span>`;
-  const [left, top, wide, tall] = art.box;
-  return `<img class="seal drawn" style="left:${left}%;top:${top}%;width:${wide}%;height:${tall}%" src="${assetUrl(assets.get(art.image)!, 'full')}" alt="" draggable="false">`;
-};
-/** 「＋N」標籤：這樣配首領會回幾血。who 是寫在前面的名字。 */
-export const mendTag = (boss: Parameters<typeof cardName>[0], points: number, who = '') => {
-  const image = battleOf(boss).mechanic?.mend?.image;
-  return `<span class="mend">${image ? `<img src="${assetUrl(assets.get(image)!, 'full')}" alt="">` : ''}${who}＋${points}</span>`;
-};
 /** 標記枯掉要演多久，毫秒。和 battle.css 的 wilt 一致。 */
 const wilting = 1000;
 
@@ -165,8 +153,7 @@ export class Hand {
     const plan = target !== null && first >= 0 ? book.read(first, core.findIndex(card => card.id === target)) : null;
     const stays = plan && new Set(plan.hand.map(card => card.id));
     this.active = Math.min(this.active, Math.max(0, hand.length - 1));
-    // 自己畫的標記在牌的右上角，會探出去一點：有標記的牌疊高一層，兩張相鄰時左邊的再高一層。
-    const { marks } = battleOf(this.host.boss).mechanic ?? {}, drawn = marks ? hand.filter(({ mark }) => mark && marks[mark.icon]) : [];
+    const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
       const [x, y] = slotAt(layout, index), place = `${x}px ${y}px`;
@@ -180,8 +167,8 @@ export class Hand {
       else if (item) { look.push('lit'); if (item.index === best) look.push('best'); }
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
-      const above = drawn.indexOf(card);
-      if (above >= 0) { look.push('marked'); const layer = String(6 + Math.min(4, drawn.length - above)); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
+      const layer = String(over[index] ?? '');
+      if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
       // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
       const seal = card.mark?.icon ?? '';
@@ -190,7 +177,7 @@ export class Hand {
         // 標記自己不見、牌還在手上，就是枯了。
         if (before && !seal && marks?.[el.dataset.seal!]?.wilt) { before.className = 'wilt'; setTimeout(() => before.remove(), wilting); } else before?.remove();
         el.dataset.seal = seal;
-        if (seal) el.append(html(sealed(seal, marks?.[seal])));
+        if (seal) el.append(html(sealed(this.host.boss, seal)));
       }
       const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
       if (el.dataset.mark !== mark) {

@@ -4,13 +4,10 @@ import { html, icon } from '../ui/dom';
 import type { AidPreview } from './aid';
 import { battleOf } from '../bosses/battle';
 import { bosses, cardName, heroes, type Standing } from './facts';
-import { cardImage, face, tint } from './faces';
-import { mendTag } from './hand';
+import { cardImage, face, mendTag, tint } from './faces';
 import type { HandLayout } from './layout';
 
 type Boss = Parameters<typeof cardName>[0];
-/** 配對的預覽帶著首領會回幾血；援護的預覽沒有這一項。 */
-type Plan = AidPreview & { readonly heal?: number };
 const mini = (boss: Boss, color: number) => `<img src="${cardImage(boss, color)}" alt="">`;
 
 /** 手牌上緣的一條：現在是誰的牌、還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
@@ -24,7 +21,7 @@ export class Rail {
 
   constructor(private readonly setup: BattleSetup) {}
 
-  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: Plan | null, aiding: boolean) {
+  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: AidPreview | null, aiding: boolean) {
     const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
     const key = JSON.stringify([state.attack.form, seat, row.charge, aiding, row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
     if (key === this.key) return;
@@ -76,7 +73,7 @@ export class Rail {
   }
 
   /** 預覽的文字版。 */
-  static describe(boss: Boss, plan: Plan) {
+  static describe(boss: Boss, plan: AidPreview) {
     const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
     const lost = plan.loss + plan.markLoss;
     return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),

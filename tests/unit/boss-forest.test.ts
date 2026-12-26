@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { assets } from '../../src/game/shell/catalog';
 import { createBattle, resumeBattle, type Battle, type BattleSetup, type BattleState } from '../../src/game/core';
 import { seal } from '../../src/game/core/checkpoint';
+import { AidBook } from '../../src/game/battle/aid';
+import { defaultSetup } from '../../src/game/battle/request';
 import { battleIds, battleOf } from '../../src/game/bosses/battle';
 import { seed as icon } from '../../src/game/bosses/forest/battle';
 import { eclipses, lit, moods } from '../../src/game/stage/sets/forest/moods';
@@ -50,6 +52,27 @@ describe('預覽的回血量', () => {
   });
   it('不會回血的首領一律是 0', () => {
     for (const boss of ['crab', 'stone'] as const) { const battle = createBattle(setup(boss, 2, 3)); for (const [a, b] of pairsOf(battle, 0).slice(0, 12)) expect(battle.previewPair(0, a, b)!.heal).toBe(0); }
+  });
+});
+
+describe('援護斬的回血預覽', () => {
+  it('斬到種子會讓巨鹿回血時，預覽和真的斬下去一樣；巨蟹一律是 0', () => {
+    let some = 0;
+    for (const boss of ['forest', 'crab'] as const) for (let n = 1; n <= 60; n++) {
+      const at: BattleSetup = { ...defaultSetup, boss, seed: n, freeControl: true }, waiting = () => { const battle = createBattle(at); battle.advance(15_000); return battle; }, battle = waiting();
+      const seat = [1, 2, 3].find(seat => battle.refusal({ kind: 'aim', seat }) === null);
+      if (seat === undefined) continue;
+      const book = new AidBook({ battle, version: 0 }, at), { hand } = battle.state().rows[seat]!, before = JSON.stringify(battle.snapshot());
+      for (let index = 0; index < hand.length; index += 2) {
+        const plan = book.read(seat, index), { accepted, show } = waiting().command({ kind: 'aid', seat, indices: [index] });
+        expect(!!plan).toBe(accepted);
+        if (!plan) continue;
+        expect(plan.heal).toBe(healed(show));
+        if (boss === 'crab') expect(plan.heal).toBe(0); else if (plan.heal) { some++; if (process.env.SHOW) console.log(n, seat, index, plan.heal); }
+      }
+      expect(JSON.stringify(battle.snapshot())).toBe(before);
+    }
+    expect(some).toBeGreaterThan(5);
   });
 });
 

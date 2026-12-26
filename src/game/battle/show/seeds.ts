@@ -13,25 +13,27 @@ interface Seed { readonly el: HTMLElement; readonly tail: HTMLElement; readonly 
  */
 export class Seeds {
   readonly el = html('<div class="seeds" aria-hidden="true"></div>');
-  /** 這一次出招已經打掉的標記在哪裡，等首領真的回血才飛。 */
-  private picked: Spot[] = [];
+  /** 每一招打掉的標記在哪裡，等那一招真的讓首領回血才飛。滿血時不會回血，記著的就不能留給下一招。 */
+  private picked = new Map<object, Spot[]>();
   private flying: Seed[] = [];
   constructor(private readonly look: Mend | undefined) {}
 
   /** 打掉幾張牌：記下有標記的在哪裡。牌已經在爆開，但還在畫面上。 */
-  pick(cards: readonly { readonly id: number }[], battle: Element | null) {
+  pick(move: object, cards: readonly { readonly id: number }[], battle: Element | null) {
     if (!this.look || !battle) return;
     const base = battle.getBoundingClientRect(), zoom = base.width / (battle as HTMLElement).offsetWidth || 1;
+    const spots = this.picked.get(move) ?? [];
+    this.picked.set(move, spots);
     for (const { id } of cards) {
       const mark = battle.querySelector(`.hand .hc[data-id="${id}"][data-seal]:not([data-seal=""])`)?.getBoundingClientRect();
       // 種莢在牌的右上角。
-      if (mark?.width) this.picked.push([(mark.left + mark.width * .8 - base.left) / zoom, (mark.top + mark.height * .2 - base.top) / zoom]);
+      if (mark?.width) spots.push([(mark.left + mark.width * .8 - base.left) / zoom, (mark.top + mark.height * .2 - base.top) / zoom]);
     }
   }
   /** 首領回血了。other 是看不到牌時改從哪裡飛出來，still 是玩家要求減少動態：不飛，直接到。 */
-  fly(other: Spot | null, to: () => Spot, still: boolean, done: () => void) {
-    const { picked } = this;
-    this.picked = [];
+  fly(move: object, other: Spot | null, to: () => Spot, still: boolean, done: () => void) {
+    const picked = this.picked.get(move) ?? [];
+    this.picked.delete(move);
     if (!this.look || still) return done();
     const from = other ? [other] : picked;
     if (!from.length) return done();
@@ -58,5 +60,5 @@ export class Seeds {
       el.style.opacity = past < 0 ? '0' : '1'; tail.style.opacity = t > 0 ? '1' : '0';
     }
   }
-  clear() { this.picked = []; this.flying = []; this.el.replaceChildren(); }
+  clear() { this.picked.clear(); this.flying = []; this.el.replaceChildren(); }
 }

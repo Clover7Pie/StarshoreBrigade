@@ -14,7 +14,7 @@ export default {
     forest3: { action: 'awaken', wind: 620, swing: 190 },
     forest4: { action: 'revive', wind: 760, swing: 260 },
   },
-  shell: ['#b8e03a', '#5a3022'], core: ['#d6ffe6', '#2fe08c', '#0b7a4c'], card: 'bosses/forest-card', footed: true,
+  shell: ['#b8e03a', '#5a3022'], core: ['#d6ffe6', '#2fe08c', '#0b7a4c'], card: 'bosses/forest-card',
   mechanic: {
     marks: { [seed]: { image: 'bosses/forest-seed', box: [-10, -13.22, 124, 119], wilt: true } },
     mend: { image: 'bosses/forest-pod', light: ['#eafff4', '#19d98a', '#0b6a48'], bits: ['#a5e23c', '#4e8a1c'] },

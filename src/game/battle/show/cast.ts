@@ -147,7 +147,7 @@ export class Cast implements Actors {
   }
 
   place(ground: number) {
-    this.words.fit((this.kit.footed ? ground : this.stage.screen(0, 0, 0)[1]) * this.el.clientHeight);
+    this.words.fit(ground * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
     const me = this.fighters[this.me]!, extra = Math.max(0, this.stage.across(me.home.across, me.home.z) + leap - this.foe.x - me.perch.x);
     for (const fighter of this.fighters) { fighter.foe = this.foe.x; fighter.extra = extra; if (!fighter.acting) fighter.settle(); }
@@ -165,7 +165,7 @@ export class Cast implements Actors {
   cue(cue: Cue) {
     if (cue.kind === 'wave') this.open(cue.entry);
     else if (cue.kind === 'act') this.begin(cue.entry);
-    else if (cue.kind === 'step') { if (cue.step.kind === 'hit' && cue.entry.type === 'move' && cue.entry.seat === this.me) this.seeds.pick(cue.step.cards, this.el.parentElement); this.due.push(cue); if (cue.step.kind === 'evolve') this.evolving = { to: cue.step.to, wait: breath }; if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
+    else if (cue.kind === 'step') { if (cue.step.kind === 'hit' && cue.entry.type === 'move' && cue.entry.seat === this.me) this.seeds.pick(cue.entry, cue.step.cards, this.el.parentElement); this.due.push(cue); if (cue.step.kind === 'evolve') this.evolving = { to: cue.step.to, wait: breath }; if (cue.step.kind === 'gather') this.settle(cue.entry as Settle); }
   }
 
   /** 開波、重試：倒下的人站起來，首領換成這一波的樣子。 */
@@ -336,7 +336,7 @@ export class Cast implements Actors {
     if (step.kind === 'flames') { this.flames(seat); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); this.foe.jolt(.06, 0, .3); }
     if ('blow' in step && entry.type === 'move') this.bleed(entry.seat, step, contact, entry.act === 'aid');
-    if (step.kind === 'boss-heal') this.mend(step.points, entry.type === 'move' ? entry.seat : -1);
+    if (step.kind === 'boss-heal') this.mend(step.points, entry);
     if (step.kind === 'shield' && this.ices[seat]) { const { post, home } = this.fighters[seat]!; this.fighters[seat]!.pose('guard'); this.ices[seat]!.raise(post, home.tall, step.to - step.from); }
     else if (step.kind === 'shield' || step.kind === 'ward') { this.fighters[seat]!.pose('guard'); this.aura(this.fighters[seat]!.chest, '#dffaff', step.kind === 'ward' ? '#1fb59a' : '#38a8f0', 1.2); }
     if (step.kind === 'rage' && this.bloods[seat]) { const fighter = this.fighters[seat]!; fighter.pose('guard'); this.bloods[seat]!.pay(fighter.chest, fighter.post, fighter.home.tall, step.cost); this.words.loss(step.cost, fighter.head); }
@@ -370,11 +370,12 @@ export class Cast implements Actors {
     else this.words.mate(seat, label, points, at, this.tint(seat));
   }
   /** 首領回血。有自己演出的：種子從牌上飛過去，鑽進身體才亮起來、寫補幾血。隊友打的從她身上飛出去。 */
-  private mend(points: number, seat: number) {
+  private mend(points: number, entry: Entry) {
+    const seat = entry.type === 'move' ? entry.seat : -1;
     const { mend } = this.kit.mechanic ?? {}, core = () => this.foe.where('core');
     if (!mend) { this.words.heal(points, core()); this.aura(core(), '#7dffb0', '#1b9a5a', 1.6); return; }
     const spot = (at: readonly [number, number, number]) => { const [x, y] = this.stage.screen(...at); return [x * this.el.clientWidth, y * this.el.clientHeight] as const; };
-    this.seeds.fly(seat === this.me ? null : spot(this.fighters[seat]!.chest), () => spot(core()), this.stage.calm, () => {
+    this.seeds.fly(entry, seat === this.me ? null : spot(this.fighters[seat]?.chest ?? core()), () => spot(core()), this.stage.calm, () => {
       if (this.boss === 'down') return;
       const [x, y, z] = core(), [light, main] = mend.light;
       this.words.mend(points, [x + .5, y - .5, z], mend.light); this.aura([x, y, z], light, main, 1.7); this.foe.bloom();

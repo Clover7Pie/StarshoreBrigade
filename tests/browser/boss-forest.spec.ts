@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { log, type TeamWindow, until, watch } from './battle-team';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
 
@@ -141,6 +142,54 @@ test('兩張有種子的牌相鄰、旁邊放大時，種莢都完整看得到',
   }
 });
 
+/** 正在看結果的牌抬起來時，預覽列要在最上面，字才不會被蓋住。 */
+const onTop = (page: Page) => page.locator('.battle').evaluate(el => { const layer = (el: Element) => Number(getComputedStyle(el).zIndex) || 0; return layer(el.querySelector('.rail')!) - Math.max(...[...el.querySelectorAll('.hc')].map(layer)); });
+test('第一排的牌抬起來時，不會蓋住預覽列的「巨鹿＋N」', async ({ page, site }) => {
+  await fight(page, site, { boss: 100 });
+  const best = (await pairs(page)).reduce((a, b) => b.heal > a.heal ? b : a);
+  await choose(page, best.a);
+  await view(page, (w, id) => { w.battle.hand.picker.hover(id); w.battle.hand.dirty = true; }, best.b);
+  await expect(page.locator('.rail .peek .mend')).toBeVisible();
+  expect(await onTop(page)).toBeGreaterThan(0);
+});
+
+test('援護隊友時：種子一樣是圖，看結果就寫出巨鹿會回幾血，斬下去真的回那麼多', async ({ page, site }) => {
+  // 種子 30：玩家先不動，夜月（3）沒守住；她的第一張斬下去會打到寄生種子
+  await page.goto(`${plain(site)}&battle=forest&seed=30`);
+  await arrived(page, 'battle');
+  await canPick(page);
+  await watch(page);
+  await until(page, battle => battle.options(3).aid === null);
+  await page.locator('.mate-card[data-seat="3"]').click();
+  await expect(page.locator('.rescue .hc img.seal').first()).toBeVisible();
+  expect(await page.locator('.rescue').innerText()).not.toContain('🌱');
+  const card = page.locator('.rescue .hc').first();
+  await card.click();
+  await expect(card.locator('.mend')).toHaveText('＋2');
+  await expect(card).toHaveAttribute('aria-label', /會讓巨鹿回 2 血/);
+  await expect(page.locator('.rail .peek .mend')).toHaveText(/＋2$/);
+  expect(await onTop(page)).toBeGreaterThan(0);
+  await shot(page, '援護');
+  await view(page, w => { const seen = { heal: 0 }; Object.assign(w, { seen }); w.battle.session.on(cue => { if (cue.kind === 'step' && cue.step!.kind === 'boss-heal') seen.heal += cue.step!.points; }); (w as unknown as TeamWindow).battle.session.resume('test'); });
+  await card.click();
+  expect((await log(page)).at(-1)).toEqual({ kind: 'aid', seat: 3, indices: [0] });
+  await expect.poll(() => view(page, w => (w as unknown as { seen: { heal: number } }).seen.heal)).toBeGreaterThanOrEqual(2);
+});
+
+test('兩個人同時打到種子時，各飛各的：隊友先回血，不會把我的種子弄丟', async ({ page, site }) => {
+  await fight(page, site, { boss: 100 });
+  const counts = await view(page, w => {
+    const { session, seat, actors } = w.battle, seeds = (actors as unknown as { seeds: { pick(move: object, cards: Card[], battle: Element): void; fly(move: object, other: readonly [number, number] | null, to: () => readonly [number, number], still: boolean, done: () => void): void; clear(): void } }).seeds;
+    const cards = session.battle.state().rows[seat]!.hand.filter(({ mark }) => mark), mine = {}, mate = {}, count = () => document.querySelectorAll('.seeds img').length, done = () => {};
+    seeds.clear(); seeds.pick(mine, cards, document.querySelector('.battle')!);
+    seeds.fly(mate, [100, 100], () => [300, 100], false, done); const first = count();
+    seeds.fly(mine, null, () => [300, 100], false, done); const both = count(); seeds.clear();
+    return { cards: cards.length, first, both };
+  });
+  expect(counts.cards).toBeGreaterThan(0);
+  expect(counts).toEqual({ cards: counts.cards, first: 1, both: 1 + counts.cards });
+});
+
 test('夥伴提醒種子會回血；種子留到收招會枯掉，巨鹿沒有回血；第四形態另外提醒芽牌', async ({ page, site, isMobile }) => {
   await fight(page, site);
   const words = page.locator('.whisper .note');
@@ -239,9 +288,21 @@ test('公告卡、港口用新的小圖；從港口出發，對話先說清楚�
   expect(said).toContain('先想清楚再拔'); expect(said).toContain('自己會枯');
   await arrived(page, 'battle');
   await expect(page.locator('.battle')).toContainText('森冠巨鹿');
-  // 看完劇情進場時鏡頭還在移動，場上的連數和傷害也不能掉到手牌上
+  await grounded(page);
+});
+
+/** 看完劇情進場時鏡頭還在移動，場上的連數和傷害也不能掉到手牌上。 */
+async function grounded(page: Page) {
   const [ground, rail] = await page.locator('.battle').evaluate(el => [parseFloat(el.querySelector<HTMLElement>('.actors')!.style.getPropertyValue('--ground')), parseFloat(el.querySelector<HTMLElement>('.rail')!.style.top)] as const);
   expect(ground).toBeGreaterThan(rail - 20); expect(ground).toBeLessThanOrEqual(rail);
+}
+for (const [id, name, story] of [['crab', '潮甲巨蟹', ['prologue']], ['stone', '蒼岩玄龜', ['prologue', 'before:crab', 'after:crab', 'join:yukino']]] as const) test(`從港口看完劇情去打${name}，場上的字也不會掉到手牌上`, async ({ page, site }) => {
+  await port(page, site, { story, crab: id === 'crab' ? undefined : save.crab, stone: undefined });
+  await page.getByRole('button', { name: /^出發討伐/ }).click();
+  await read(page, `before-${id}`, name);
+  await arrived(page, 'battle');
+  await expect(page.locator('.battle')).toContainText(name);
+  await grounded(page);
 });
 
 test('打贏巨鹿之後：有人故意把碎片打進去，接到第二章的三個地方', async ({ page, site }) => {
