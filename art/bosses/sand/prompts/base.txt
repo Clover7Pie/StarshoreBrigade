@@ -1,0 +1,53 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction, level of detail and how jointed legs are drawn. Do not draw this crab: no round heavy crab claws, no red, no coral, no crab shell
+- refs/style-lizard.png: a second boss monster of the same game: authority ONLY for technique, for the low long stance and the clear separation of the legs. Do not draw this lizard and take none of its body parts, no orange
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, claws, legs and every tail segment will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal wild EMPEROR SCORPION, thousands of years old, ruler of a buried desert kingdom. A real arthropod animal, not humanoid. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a scorpion even as a black shape: low long flat body, two long slim pincers stretched forward, eight jointed legs, one mighty segmented tail that arches over the whole back to the front.
+- Character: a proud king that looks down on intruders. Its shell looks like ANCIENT ROYAL GOLD JEWELRY: polished gold plates, each with one broad inlay of deep lapis blue, like the collar and the mask of a pharaoh. Handsome, the kind of monster that players want to collect as a figure. Never cute, never horror, not a machine.
+
+HEAD
+- At the left side, low, directly in front of the body: a broad wedge-shaped head shield of gold that sweeps back into two short pointed horns, like a royal headdress, with three wide lapis blue stripes. One pointed oval RUBY-MAGENTA gem in the middle of the brow.
+- Two large narrow slanted angry eyes, shining bright ruby-pink, almost white in their core. Below them two short strong pointed gold mandibles over a dark plum mouth.
+
+CLAWS (count carefully)
+- Exactly TWO pincers. Each one is LONG, SLIM and elegant like a pair of curved golden sabers: a narrow oval palm and two long slender pointed fingers that are clearly open, with empty background between them, smooth inner edges with three small teeth. Not round, not thick, not like a crab.
+- NEAR CLAW in full color, stretched forward to the left and low in front of the head, pointing left. Arm of three clear segments from the shoulder below the head.
+- FAR CLAW a little smaller and in darker shadowed color, raised higher, stretched forward to the left above and in front of the near claw. The two claws do not touch each other and do not cover the eyes.
+
+BODY
+- Low, long, flat and broad. Back covered by exactly FIVE big overlapping curved gold plates from the head to the tail, each plate with one broad lapis blue inlay field and a dark plum gap to the next plate. On the second plate one bold simple emblem in glowing ruby-pink light: a diamond with a small dot in its middle, nothing else.
+- The side below the plates is deep indigo-violet shell, belly clearly above the ground.
+
+LEGS (count carefully)
+- Exactly EIGHT walking legs, four near and four far, evenly spaced along the side of the body, all standing with pointed feet on one ground level. Each leg goes up from the body to one high bent knee and then down to the ground, three clear segments.
+- FOUR NEAR LEGS in full color: deep indigo-violet segments, a gold cuff at the knee, long pointed gold foot. They stand wide apart with clear empty background between them, never crossing or touching.
+- FOUR FAR LEGS in much darker, shadowed violet color without gold, one visible in each gap between or beside the near legs, thinner.
+
+TAIL (count carefully)
+- Exactly ONE tail. It starts at the right end of the body, rises steeply at the right side, arches in a wide flat curve over the whole back toward the LEFT with a big empty space between tail and back, and ends above and slightly IN FRONT of the head. It consists of exactly FIVE thick gold bead-like segments, each a separate clear shape with one lapis blue inlay and a dark plum joint between them.
+- At its end one big round gold venom bulb with a ruby-magenta gem, carrying THREE curved stingers side by side like a royal trident: a long big one in the middle and a shorter one on each side, all pointing down and forward to the LEFT. The whole sting hangs completely free in the upper left part of the picture, above the claws, at 14 to 28 percent of the figure width, touching nothing.
+
+COLORS: rich and saturated. Bright yellow GOLD with warm amber-brown and plum shadows, deep LAPIS BLUE inlays, indigo-violet joints and legs, and as the only light bright ruby-pink: eyes, brow gem, back emblem, gem of the sting. No orange, no red shell, no turquoise, no green.
+
+POSE AND LAYOUT
+- Threatening pose directly before the attack: front of the body low, claws open and forward, tail ready to strike. The whole figure is about 1.8 times as wide as high; the top of the tail arch is the highest point. One single creature. The WHOLE scorpion with claws, feet and tail lies inside the frame with a clear empty margin of at least 5 percent on all four sides.
+
+COUNT: exactly one head, two eyes, two claws, eight walking legs (four near, four far), five back plates, one tail with five segments, one bulb with three stingers.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: armor is drawn as large smooth plates with a few clean bevels. Flat clean color areas, NO noise, NO tiny scratches, NO filigree, NO speckles, NO soft airbrush, NO metallic photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between all legs, inside the open claws and in the space enclosed by the raised tail. Clean anti-aliased edges, no halo, no glow outside the body, no sand, no dust, no ground, no ground shadow.
+
+AVOID
+- Crab, spider, beetle, lobster, round thick crab claws, a third claw, nine or ten legs, two tails, wings, human face, human body, clothes, Egyptian letters, hieroglyphs, robot, screws, floating objects, flames, blood, gore, skulls, fur.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.
