@@ -396,7 +396,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
     // 同一個位置一次只放一句：玩家正在查的說明最優先。
     if (explain.showing) toast.hidden = true;
-    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask'))) whisper.hide();
+    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing())) whisper.hide();
     ask.hidden = !line || !toast.hidden || explain.showing || whisper.showing;
     if (ask.textContent !== line) ask.textContent = line;
     hand.el.hidden = helping !== null;

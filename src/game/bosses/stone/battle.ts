@@ -26,7 +26,7 @@ export default {
     progress({ rows, phase, attack: { form } }, seat) {
       if (phase !== 'play') return null;
       const broken = rows[seat]!.pairs < 2;
-      return { icon: 'shield', done: broken, text: !broken ? '第一對先破岩甲' : rows[seat]!.pairs ? `破甲了！下一對 ＋${armor[form]}%` : `破甲了！追擊 ＋${armor[form]}%`, parts: rows.map(({ pairs }, id) => ({ kind: 'seat', seat: id, done: pairs < 2 })) };
+      return { icon: 'shield', done: broken, text: !broken ? '第一對先破岩甲' : rows[seat]!.pairs ? `破甲了！下一刀 ＋${armor[form]}%` : '破甲了！', parts: rows.map(({ pairs }, id) => ({ kind: 'seat', seat: id, done: pairs < 2 })) };
     },
     pairs: ({ attack: { form } }) => ({ tags: [`−${armor[form]}%`, `＋${armor[form]}%`], say: `第一對打在岩甲上，傷害少 ${armor[form]}%；第二對和追擊多 ${armor[form]}%` }),
     tips: [

@@ -29,8 +29,8 @@ describe('玄龜的岩甲', () => {
     const now = state(0, [2, 1, 0, 2]);
     expect([0, 1, 2, 3].map(seat => plates!.off(now, seat))).toEqual([false, true, true, false]);
     expect(progress!(now, 0)).toMatchObject({ done: false, text: '第一對先破岩甲', parts: [{ done: false }, { done: true }, { done: true }, { done: false }] });
-    expect(progress!(now, 1)).toMatchObject({ done: true, text: '破甲了！下一對 ＋10%' });
-    expect(progress!(now, 2)).toMatchObject({ done: true, text: '破甲了！追擊 ＋10%' });
+    expect(progress!(now, 1)).toMatchObject({ done: true, text: '破甲了！下一刀 ＋10%' });
+    expect(progress!(now, 2)).toMatchObject({ done: true, text: '破甲了！' });
   });
   it('第四形態手上有岩牌時才提醒一次；每位隊友都有自己的說法，手機放得下一行', () => {
     const rock = tips!.find(({ id }) => id === 'rock-card')!;

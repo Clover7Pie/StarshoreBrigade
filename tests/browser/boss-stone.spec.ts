@@ -56,7 +56,7 @@ test('開打前就看得到岩甲怎麼算：說明、每個人破了沒、兩�
   expect(await view(page, w => [...w.battle.actors.bared].includes('slab-1'))).toBe(false);
   await expect.poll(() => pair(page), { timeout: 30_000 }).toBe(true);
   await expect.poll(() => view(page, w => [...w.battle.actors.bared].includes('slab-1')), { timeout: 30_000 }).toBe(true);
-  await expect(page.locator('.battle')).toContainText('破甲了！下一對 ＋10%');
+  await expect(page.locator('.battle')).toContainText('破甲了！下一刀 ＋10%');
   await expect(page.locator('.told-pairs > i').first()).toHaveClass(/used/);
   await shot(page, '破了自己那片');
 });
