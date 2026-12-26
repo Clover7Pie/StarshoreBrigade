@@ -359,10 +359,10 @@ function lavaDemo(): Demo {
   const bomb = board(lavaBattle, 1, [[fire, ice, thunder, fire, dark, ice, thunder, dark]], rolls(0, .99));
   const cards = shown(bomb.rows[0]!), bombs = cards.filter(card => card.mark).map(card => card.id);
   const mate = cards.find(card => card.id !== bombs[0] && card.color === cards[bombs[0]!]!.color)!;
-  const one = tapBoss(lavaBattle, bomb, bombs[0]!, mate.id, {}, { a: '牌上的💣是炸彈', b: '連炸彈一起消掉' }, waveDamage(bosses.lava));
+  const one = tapBoss(lavaBattle, bomb, bombs[0]!, mate.id, {}, { a: '這張牌黏著炸彈', b: '配掉就拆除了' }, waveDamage(bosses.lava));
   const loss = lavaBattle.finish!(bomb).losses![0]!;
   return { boss: 'lava', frames: [...one.frames,
-    { ms: 3000, say: `收招時還剩的炸彈，扣 ${loss} 血`, foe: {}, hands: [{ cards: one.left }], hp: { now: hearts, lose: loss }, pop: { text: `💣 −${loss}`, tone: 'bad' }, still: true },
+    { ms: 3000, say: `收招時還剩的炸彈，扣 ${loss} 血`, foe: {}, hands: [{ cards: one.left }], hp: { now: hearts, lose: loss }, pop: { text: `炸彈 −${loss}`, tone: 'bad' }, still: true },
   ] };
 }
 
