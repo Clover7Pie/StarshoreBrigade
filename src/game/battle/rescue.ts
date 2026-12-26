@@ -106,7 +106,7 @@ export class Rescue {
       el.style.setProperty('--over', String(over[index] ?? ''));
       el.className = ['hc', card.id === this.pick && 'pick', ...plan ? [stays!.has(card.id) ? 'dim' : 'gone', card.id === shown && 'aim'] : ['lit', best && 'best'], over[index] && 'marked', casing && 'cased', freed && !plan && 'frees'].filter(Boolean).join(' ');
       const link = el.querySelector<HTMLElement>('.link')!;
-      const body = linkBody(this.host.boss, chain, freed, layout.cw);
+      const body = linkBody(this.host.boss, chain, plan ? 0 : freed, layout.cw);
       if (link.dataset.body !== body) { link.dataset.body = body; link.innerHTML = body; }
       link.classList.toggle('hot', !!chain && chain >= 3);
       // 看結果時，正在看的那一張寫首領會回幾血。
