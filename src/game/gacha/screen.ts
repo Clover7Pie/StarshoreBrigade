@@ -6,7 +6,7 @@ import { currentStep } from './step';
 // 還沒開放：只有開發站或 VITE_GACHA=1 的建置才有內容，一般建置連程式都不打包。
 const built = import.meta.env.DEV || import.meta.env.VITE_GACHA === '1';
 
-// 檢視入口：game.html?debug&gacha。用記在記憶體的存檔，不動玩家的進度；
+// 檢視入口：?debug&gacha。用記在記憶體的存檔，不動玩家的進度；
 // 加 &save 才讀寫本機存檔，加 &seed=7 固定抽出的結果。
 if (built && typeof location !== 'undefined') {
   const query = new URLSearchParams(location.search), page = document.documentElement;

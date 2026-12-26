@@ -1,6 +1,6 @@
 # 共鬥模擬
 
-在開發庫根目錄執行。模擬使用正式的討伐指令、電腦作戰風格、首領登錄和回港報酬。專用建置跳過圖形演出，使用虛擬時鐘及兩條固定亂數序列重現發牌、抽選和操作先後。
+在開發庫根目錄執行。模擬使用遊戲本身的戰鬥核心（`src/game/core/`），包含正式的討伐指令、電腦作戰風格、首領登錄和回港報酬。不畫任何畫面，時間和亂數都由模擬器給定，同一個種子會重現同樣的發牌、抽選和操作先後。
 
 ```sh
 npm run test:hunt-sim -- --boss crab --boss dragon --crew 2 --crew 3 --crew 4 --seed 11 --count 10
@@ -8,7 +8,7 @@ npm run test:hunt-sim -- --seed 1 --count 100
 npm run test:hunt-sim -- --replay reports/hunt-sim/run-XXXXXX/report.json --index 0
 ```
 
-省略首領時，由正式登錄取得全部已接入的委託。省略人數時分成 2、3、4 人。每組從同一個種子依序取用 `count` 個種子。十隻首領各組 100 場時共 3,000 場。各局有獨立的亂數、時鐘及記憶體存檔。預設由同一套電腦決策操作所有席位，公開試玩版的 1P 由玩家手動操作。
+省略首領時，由正式登錄取得全部已接入的委託。省略人數時分成 2、3、4 人。每組從同一個種子依序取用 `count` 個種子。十隻首領各組 100 場時共 3,000 場。各局有獨立的亂數、時鐘及記憶體存檔。預設由同一套電腦決策操作所有席位，實際遊玩時 1P 由玩家手動操作。
 
 百場以上預設使用至多四個工作執行緒。可用 `--jobs 1` 逐場執行。分組順序、種子與每局結果不受工作數影響。
 
@@ -41,6 +41,12 @@ npm run test:hunt-sim -- --replay reports/hunt-sim/run-XXXXXX/report.json --inde
 
 也可提供 `cases` 陣列，逐局指定 `boss`、`seed`、`team` 等條件。手動席位設 `"control": "manual"`，依順序加入 `actions`。例如 `{"wave":1,"seat":0,"kind":"pair","indices":[0,8]}` 會在第一波讓 1P 配對第 1 和第 9 張牌。其他指令為 `active`、`ward`、`finish`。席位與牌位索引從 0 起算。重試會走正式波初還原，若使用手動席位，操作清單須依順序提供重試後的指令。
 
-## 正式建置對照
+## 和基準比對
 
-先執行 `npm run build`，再執行 `npm run test:browser -- tests/browser/hunt-simulation.spec.mjs`。測試以相同種子及操作走巨蟹與白龍，逐波比較預告、手牌、首領血量、分排威力、防禦、充能與報酬。測試也檢查一般建置的公開程式碼沒有模擬控制入口。
+改了戰鬥規則或核心後，用錄好的對局確認結果沒有跟著變：
+
+```sh
+npm run test:hunt-sim -- --baseline
+```
+
+同一批基準也在單元測試裡（`tests/unit/core-baseline.test.mjs`）。建置清單檢查（`scripts/check-pages.mjs`）會確認公開版本沒有模擬控制入口。

@@ -29,7 +29,7 @@ test('訪客斷線後所有人暫停並看到是誰；原玩家用憑證重連�
   await expect(host.locator('#pauseText')).toContainText('小狐');
   // 暫停中，房主的操作沒有作用。
   await expect.poll(async () => (await look(host)).paused).toBe(true);
-  const [first, second] = await host.locator('.hand .hc').evaluateAll(cards => cards.map(item => Number((item as HTMLElement).dataset.id)));
+  const [first, second] = await host.locator('.hand .hc:not(.burst, .gone)').evaluateAll(cards => cards.map(item => Number((item as HTMLElement).dataset.id)));
   await card(host, first!).click(); await card(host, second!).click();
   expect(await host.evaluate(() => (window as unknown as { battle: { match: { play(move: object): boolean } } }).battle.match.play({ kind: 'finish', seat: 0 }))).toBe(false);
   expect((await look(host)).rules).toBe(before.rules);
@@ -66,6 +66,22 @@ test('主動按退出與斷線處理相同，原玩家仍可用憑證從大廳�
   await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
   await expect(guest.locator('.battle')).toHaveCount(0);
   await guest.getByRole('button', { name: '重整大廳' }).click();
+  await expect(rows(guest)).toContainText('等待重連');
+  await rejoin(guest).click();
+  await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });
+  await expect(guest.locator('.battle')).toBeVisible({ timeout: 40_000 });
+  await canPlay(guest);
+  await expect.poll(async () => (await look(guest)).rules, { timeout: 15_000 }).toBe(before.rules);
+  await agree([host, guest]);
+});
+
+test('對戰中重新整理：直接回到大廳，不必重走標題和港口，按重新連線就接回同一場', async ({ player }) => {
+  test.setTimeout(150_000);
+  const [host, guest] = await battle(player);
+  const before = await play(host, guest);
+  await guest.reload();
+  await expect(host.locator('#pause')).toBeVisible({ timeout: 20_000 });
+  await guest.getByRole('button', { name: '重整大廳' }).click({ timeout: 30_000 });
   await expect(rows(guest)).toContainText('等待重連');
   await rejoin(guest).click();
   await expect(host.locator('#pause')).toBeHidden({ timeout: 25_000 });

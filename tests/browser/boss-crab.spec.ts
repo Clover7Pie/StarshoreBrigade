@@ -148,8 +148,7 @@ test('場景還在、只收掉首領時，立牌也會一起撤下', async ({ pa
 test('一般建置沒有首領檢視頁', async () => {
   const { build } = await import('vite'), { mkdtemp, readdir, readFile, rm } = await import('node:fs/promises'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
   const text = async (viewer: boolean) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-boss-plain-')), names = ['STARSHORE_GAME', 'VITE_PUPPET_VIEWER'] as const, before = names.map(name => process.env[name]);
-    process.env.STARSHORE_GAME = '1';
+    const outDir = await mkdtemp(join(tmpdir(), 'starshore-boss-plain-')), names = ['VITE_PUPPET_VIEWER'] as const, before = names.map(name => process.env[name]);
     if (viewer) process.env.VITE_PUPPET_VIEWER = '1'; else delete process.env.VITE_PUPPET_VIEWER;
     try {
       await build({ logLevel: 'error', build: { outDir } });

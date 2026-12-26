@@ -1,7 +1,7 @@
 import type { ScreenDef } from '../shell/types';
 import type { Navigator } from '../shell/navigator';
 
-// 角色檢視頁，只給內部看角色用：開發站或 VITE_PUPPET_VIEWER=1 的建置，開 game.html?debug&puppet=chidori。
+// 角色檢視頁，只給內部看角色用：開發站或 VITE_PUPPET_VIEWER=1 的建置，開 ?debug&puppet=chidori。
 // 其他建置（包含公開版本）在打包時就整段拿掉，網址加什麼參數都打不開。
 const viewer = import.meta.env.DEV || import.meta.env.VITE_PUPPET_VIEWER === '1';
 

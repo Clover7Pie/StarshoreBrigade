@@ -183,7 +183,7 @@ export function applyUpdate() {
 export async function resetOffline() {
   if (!('serviceWorker' in navigator) || !await reachable()) return;
   try {
-    const reg = await navigator.serviceWorker.getRegistration('./game.html');
+    const reg = await navigator.serviceWorker.getRegistration('./');
     if (!reg) return;
     await reg.unregister();
     for (const name of await caches.keys()) if (name.startsWith('starshore-offline-page-')) await caches.delete(name);
@@ -224,9 +224,9 @@ async function setup() {
   set('preparing');
   const workers = navigator.serviceWorker;
   try {
-    // 範圍只給這一頁，同一個網站上的其他頁面不歸它管。
-    await workers.register('./sw.js', { scope: './game.html', updateViaCache: 'none' }).catch(error => { if (navigator.onLine) throw error; });
-    registration = await workers.getRegistration('./game.html') ?? null;
+    // 範圍是網站根目錄：`./` 和 `./index.html` 都要管得到。哪些頁面走快取由 sw.js 決定。
+    await workers.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(error => { if (navigator.onLine) throw error; });
+    registration = await workers.getRegistration('./') ?? null;
     if (!registration) throw Error('沒有註冊到');
     const reg = registration;
     if (!reg.active) await new Promise<void>((resolve, reject) => {

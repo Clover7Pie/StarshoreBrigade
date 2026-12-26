@@ -6,7 +6,7 @@ const read = () => new URLSearchParams(location.search);
 export const debugging = () => typeof location !== 'undefined' && read().has('debug');
 
 /**
- * 測試用入口：`game.html?debug&battle=crab&seed=7` 載入完直接開戰，加 `&follow=ask` 改成自己選追擊或繼續配對，`&crew=2` 只上前兩席，`&sword=dragon` 換 1P 的劍。結果不記進存檔，加 `&save` 才記。正式流程由戰役那邊呼叫 requestBattle。
+ * 測試用入口：`?debug&battle=crab&seed=7` 載入完直接開戰，加 `&follow=ask` 改成自己選追擊或繼續配對，`&crew=2` 只上前兩席，`&sword=dragon` 換 1P 的劍。結果不記進存檔，加 `&save` 才記。正式流程由戰役那邊呼叫 requestBattle。
  * 沒有 ?debug 時什麼都不做。
  */
 export function watchDebugEntry() {

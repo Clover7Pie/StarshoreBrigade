@@ -13,14 +13,7 @@ const seatsOf = list => list.flatMap(record => inputOf(record).team);
 const jobs = 2, limit = 120_000;
 
 describe('與舊版逐局比對', () => {
-  test('目前的戰鬥和基準完全相同', async () => {
-    const result = await checkBaseline({ records, manifest, jobs });
-    expect(result.difference?.text ?? '').toBe('');
-    expect(result.different).toEqual([]);
-    expect(result.problems).toEqual([]);
-    expect(result.games).toBe(manifest.games);
-  }, limit);
-
+  // 目前的戰鬥和基準逐局比對在 core-baseline.test.mjs。
   // 凍結版不會變動，平常抽五分之一。全部重跑用 npm run test:hunt-sim -- --baseline --engine frozen
   test('凍結的舊版重跑後和基準完全相同', async () => {
     const result = await compareBaseline({ engine: 'frozen', jobs, records: records.filter((_, i) => i % 5 === 0) });

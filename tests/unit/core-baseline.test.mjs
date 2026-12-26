@@ -2,10 +2,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { checkBaseline, compareBaseline, loadEngine, readManifest, readRecords } from '../../scripts/hunt-simulation/baseline.mjs';
 import { loadCore } from '../../scripts/hunt-simulation/core-host.mjs';
-import { compareOverlap } from '../../scripts/hunt-simulation/overlap.mjs';
+import { compareOverlap, readOverlap } from '../../scripts/hunt-simulation/overlap.mjs';
 
 // 新戰鬥核心和舊版逐筆相同。對不上時先看訊息指出的局、波次與指令，不要改基準。單獨重跑用
-// npm run test:hunt-sim -- --baseline --engine core
+// npm run test:hunt-sim -- --baseline
 const forbidden = ['document', 'window', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB',
   'performance', 'crypto', 'Date', 'fetch', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate',
   'requestAnimationFrame', 'cancelAnimationFrame', 'queueMicrotask', 'matchMedia', 'ResizeObserver', 'Image', 'Audio', 'AudioContext',
@@ -27,9 +27,11 @@ describe('與舊版逐局比對', () => {
   }, limit);
 
   // 基準只在沒有人出招時下指令。這裡照玩家的實際操作，隊友正在出招時也下指令。
+  // 舊版的結果已由舊戰鬥頁錄在 overlap.jsonl，錄法見 scripts/hunt-simulation/record-overlap.mjs。
   test('隊友出招時配對、替電腦求援、取消求援、保留援護、換手和切換自動追擊，也和舊戰鬥頁相同', async () => {
-    const [core, legacy] = [await engine.createSimulator(compiled), await (await loadEngine('current')).createSimulator()];
-    const { differences, coverage } = await compareOverlap({ core, legacy, seeds: Array.from({ length: 40 }, (_, i) => i) });
+    const [core, { records: overlap }] = [await engine.createSimulator(compiled), await readOverlap()];
+    expect(overlap).toHaveLength(40);
+    const { differences, coverage } = await compareOverlap({ core, records: overlap });
     expect(differences.join('\n\n')).toBe('');
     for (const key of ['pair busy', 'active busy', 'ward busy', 'finish busy', 'continue busy', 'aid busy', 'aim busy', 'takeover busy', 'delegate busy',
       'auto-follow busy', 'keep-aid idle']) expect(coverage[key], key).toBeGreaterThan(0);
