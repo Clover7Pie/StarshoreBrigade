@@ -1,0 +1,23 @@
+{
+  "id": "bosses/sand-flow-right",
+  "use": "流沙：往右移一格的牌",
+  "scene": "sand",
+  "boss": "sand",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "mark.svg",
+      "width": 228,
+      "height": 84
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/sand/make-flow.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

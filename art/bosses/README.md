@@ -54,6 +54,7 @@
 | `mechanic.pairs` | 手牌右上兩次配對的記號，例如 `−10%`、`＋10%`；`say` 給螢幕閱讀器 |
 | `mechanic.tips` | 夥伴說的一句話。`when` 決定何時說，四個人各寫一種說法，16 字內。每個存檔只說一次 |
 | `mechanic.marks` | 規則放在牌上的標記，換成自己的圖：`{ '🌱': { image, box, wilt, blast } }`。左邊是規則寫的 `icon`，沒列的照樣直接印圖示 |
+| `mechanic.flow` | 牌底下的流沙：`ways` 是哪個標記往左（−1）、往右（1），`pit` 是兩端的坑，`chip` 是預覽「流沙後」旁邊的小圖。範圍、預覽的框、移動和收掉都由 `show/flow.ts` 處理，移到哪裡讀核心 |
 | `mechanic.mend` | 首領回血的演出：`image` 是從牌上飛過去的東西，`light` 三個光色，`bits` 是到了以後散出來的碎片。沒寫就只亮一圈綠光 |
 
 ### 牌上的標記和回血
@@ -117,6 +118,8 @@
 - `ink`：描邊的顏色。沒寫是巨蟹的暗紅。
 - `glow: "warm"`：身上發的是琥珀色的光，不是藍光。`index.ts` 也要寫 `shine: { tint, warm: true }`。`warm` 選填，藍光、綠光都不用寫，只寫 `tint` 換暈光的顏色（巨鹿是翠玉色）。
 - `glow: "ice"`：身上本來就有大塊青色的冰，只讓眼睛、裂縫和冰最亮的面發光。`index.ts` 也要寫 `shine: { tint, ice: true }`。
+- `glow: "rose"`：發光的是桃紅的寶石和刻紋，金甲和藍琉璃都不會亮。`index.ts` 也要寫 `shine: { tint, rose: true }`。
+- 附加零件的 `flat`：平躺在地上的東西（流沙漩渦）上下壓扁幾倍。`pieces` 的 `whole: true` 是腳下的水或沙不要把底部淡掉。
 - `water: false`：腳下沒有水。
 - `held`：哪幾件要畫在特效前面（巨蟹是大鉗）。
 - `clean`：這幾件切口已經乾淨，不要再修邊。

@@ -1,0 +1,32 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/plate-final.png: backdrop of the same stage: authority for painting technique, amount of detail, light and the colors of stone and sand
+
+PURPOSE: sheet of separate scenery objects for the 2.5D desert ruins battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of or inside the backdrop. Same soft painted anime background technique as image 1, broad simple shapes, NO black outlines.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+LEFT HALF, full height
+1. FAR LEFT, nearly the full picture height: one tall round broken temple column with a simple lotus-shaped capital, two carved bands of plain triangles, a little faded turquoise paint, a small mound of sand at its foot, flat bottom.
+2. NEXT TO IT, nearly the full picture height: one tall slim sandstone obelisk, slightly leaning, cracked, its tip broken off, plain without any carving, a mound of sand at its foot, flat bottom.
+
+RIGHT HALF, upper part
+3. a big fallen piece of a temple wall with one broken column drum leaning on it, half buried in sand, wider than high, flat lower edge.
+
+RIGHT HALF, middle row
+4. a carved stone lion paw with part of the broken foreleg of a giant statue, half buried in sand, flat lower edge.
+5. a low group of three broken square stone blocks with sand on top, flat lower edge.
+
+RIGHT HALF, lower row
+6. a long low sand dune ridge with a sharp wind-shaped crest and clear curved ripple lines, about five times as wide as high, flat lower edge.
+7. a single toppled column drum lying on its side in a little sand, flat lower edge.
+8. two small stones on a little drift of sand, one flat lower edge.
+
+COLORS: exactly like image 1: rose-brown and terracotta stone with dusky violet shadows, warm apricot light from the upper left, orange-golden sand.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow on the ground.
+
+AVOID
+- Thick outlines, animals, people, sky, ground plane, plants, a ninth object, objects touching each other, loose sand dots scattered around.
+- Text, letters, hieroglyphs, numbers, labels, logos, signature, watermark, border, grid lines, frames.

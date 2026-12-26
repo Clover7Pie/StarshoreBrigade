@@ -167,6 +167,8 @@ export class Cast implements Actors {
     this.fighters.forEach((fighter, seat) => fighter.move(homes[seat]!, spots[seat]!));
   }
   shout(text: string, tone: 'good' | 'bad' | 'boss') { this.words.shout(text, tone); }
+  /** 玩家自己的流沙移動了。depth 是剛打完的連數。 */
+  flow(name: string, depth: number) { if (this.boss !== 'down') this.words.flow(name, depth); }
 
   cue(cue: Cue) {
     if (cue.kind === 'wave') this.open(cue.entry);

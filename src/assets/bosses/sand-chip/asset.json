@@ -1,0 +1,23 @@
+{
+  "id": "bosses/sand-chip",
+  "use": "流沙的小圖：預覽的「流沙後」旁邊",
+  "scene": "sand",
+  "boss": "sand",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "mark.svg",
+      "width": 120,
+      "height": 102
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/sand/make-flow.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

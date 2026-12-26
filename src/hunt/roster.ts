@@ -85,7 +85,7 @@ export const bosses = {
     moves: [
       { id: 'sand1', short: '沙塵', title: '沙塵', line: '尾刺挑動沙層，每排標記 4 張' },
       { id: 'sand2', short: '流沙', title: '流沙漩渦', line: '流沙沒過石磚，每排標記 6 張' },
-      { id: 'sand3', short: '沙暴', title: '黃金沙暴', line: '三尾揚起金砂，每排標記 8 張' },
+      { id: 'sand3', short: '沙暴', title: '黃金沙暴', line: '三支尾針揚起金砂，每排標記 8 張' },
       { id: 'sand4', short: '沙海', title: '沙海大葬', line: '沙海吞沒遺跡，每排標記 10 張並加入砂牌' },
     ],
   },

@@ -7,6 +7,7 @@ import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import type { BattleSession } from './session';
 import { battleOf } from '../bosses/battle';
 import { casingOf, crack, linkBody } from './show/casing';
+import { FlowBed, flowOf, zoneOf } from './show/flow';
 
 export interface RescueHost {
   readonly boss: Parameters<typeof cardName>[0];
@@ -28,9 +29,13 @@ export class Rescue {
   private active = 0;
   private frame: Frame = { width: 844, height: 390, left: 18, right: 18, bottom: 14 };
   private readonly cards = new Map<number, HTMLButtonElement>();
+  /** 她的流沙也看得到範圍，斬掉哪一張才有得選。援護斬不會讓流沙移動。 */
+  private readonly sand: FlowBed;
 
   constructor(private readonly session: BattleSession, private readonly book: AidBook, private readonly host: RescueHost) {
     this.layout = layoutHand(8, 6, this.frame);
+    this.sand = new FlowBed(host.boss);
+    if (flowOf(host.boss)) { this.el.querySelector('.hand-back')!.after(this.sand.bed); this.el.append(this.sand.rim); }
     const at = (event: Event) => { const card = (event.target as Element).closest<HTMLElement>('.hc'); return card ? Number(card.dataset.id) : null; };
     const look = (id: number | null) => { if (this.over !== id) { this.over = id; host.changed(); } };
     this.el.addEventListener('pointerover', event => { if (event.pointerType === 'mouse') look(at(event)); });
@@ -90,6 +95,9 @@ export class Rescue {
     css.setProperty('--cw', layout.cw + 'px'); css.setProperty('--ch', layout.ch + 'px');
     css.left = layout.x + 'px'; css.top = layout.y + 'px'; css.width = layout.w + 'px'; css.height = layout.h + 'px';
     this.el.querySelector('.hand-back')!.innerHTML = fortArt(layout, defense, hand.length <= defense);
+    const zone = zoneOf(this.host.boss, hand);
+    this.sand.render(layout, zone);
+    this.el.classList.toggle('flow-idle', !!zone && zone.from === zone.to);
     const chains = hand.map((_, index) => this.book.peek(seat, index)?.chain), top = Math.max(1, ...chains.map(chain => chain ?? 0)), over = layers(this.host.boss, hand);
     hand.forEach((card, index) => {
       let el = this.cards.get(card.id);
@@ -97,7 +105,7 @@ export class Rescue {
         el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face"><img src="${cardImage(this.host.boss, card.color)}" alt="" draggable="false"></span>${
           card.mark ? sealed(this.host.boss, card.mark.icon) : ''}<span class="link"></span></button>`);
         this.cards.set(card.id, el);
-        this.el.append(el);
+        this.sand.rim.isConnected ? this.sand.rim.before(el) : this.el.append(el);
       }
       const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = this.book.peek(seat, index)?.freed ?? 0;
       crack(el, casing, breaking, battleOf(this.host.boss).mechanic?.marks?.[card.mark?.icon ?? '']?.image);

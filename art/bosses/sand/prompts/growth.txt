@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the golden emperor scorpion of image 1 as it grows stronger: first a whirlpool of quicksand, then a golden sandstorm, then a rising sea of sand and a royal sun behind its back. Take ONLY the technique, line weight, light direction and the colors from image 1. Do not draw the scorpion.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a ROYAL SUN ornament seen exactly from the front: a perfectly round thick gold ring with a narrow lapis blue inlay, around it twelve short pointed gold rays of equal size, the middle completely EMPTY and transparent.
+2. MIDDLE: a CROWN for the head shield of the monster: five long slim curved gold blades that fan out from one small base, all swept back to the RIGHT, the middle one longest, each with a lapis blue inlay, one ruby-magenta gem in the base, wide flat lower edge.
+3. RIGHT: a group of three big curved gold blades like dorsal fins that grow from one common flat base, all leaning back to the RIGHT, the middle one longest, each with one bold glowing ruby-pink line from base to tip.
+
+ROW 2, sand parts
+4. LEFT: a STREAM OF FLYING SAND: one big curling comic shape made of three thick pointed streams that flow from left to RIGHT and curl up at the end, with a few big grains attached to it.
+5. MIDDLE: a WHIRLPOOL OF QUICKSAND seen from low eye level: a wide flat ellipse, five times as wide as high, made of thick curved spiral bands of sand that turn into a dark plum center, raised pointed crests along the edge.
+6. RIGHT: a tall WAVE OF SAND that rises and curls over to the LEFT, with three pointed crests and clear curved ripple lines, wide flat lower edge, a little wider than high.
+
+ROW 3, small parts
+7. LEFT: a small floating broken stone tablet of dark violet stone with a thin gold edge, tilted, on its face one simple glowing ruby-pink diamond with a dot, nothing else.
+8. MIDDLE: a thick low DUST CLOUD of sand made of six rounded lobes, about three times as wide as high, flat lower edge.
+9. RIGHT: one single short curved gold spike, leaning to the RIGHT, with a small lapis blue inlay, flat lower edge.
+
+COLORS: gold, lapis blue, plum shadows and ruby-pink light exactly like image 1. SAND: solid flat color steps, almost white cream highlights, warm golden yellow, amber, plum-brown in the deepest shadow. Solid, NOT transparent, NOT blurry. Same thick very dark plum outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: armor is drawn as large smooth plates with a few clean bevels. Flat clean color areas, NO noise, NO tiny scratches, NO filigree, NO speckles, NO soft airbrush, NO metallic photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also inside the ring and in all gaps between blades and streams. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A scorpion, a face, an animal, eyes, people, hieroglyphs, letters, water, flames, a tenth object, objects touching each other, loose sand dots scattered around, soft gradients.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

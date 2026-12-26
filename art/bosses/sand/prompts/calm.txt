@@ -1,0 +1,32 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again. In the game the picture of image 1 changes into the new picture, so body, feet and tail must not move.
+
+TASK: redraw the golden emperor scorpion of image 1 with exactly the same body, same head shield with two horns, same five back plates, same eight legs (four near ones with gold cuffs and gold feet, four dark far ones) with the feet at exactly the same positions, the same arched tail with five segments and the bulb with three stingers at exactly the same place, and both arms at the same place. Same side view facing LEFT, same scale, same place in the picture. Only the face, the claws and the light change.
+
+CHANGES
+- EYES: open and awake, soft and wise, no glow: two natural eyes of the same size and place, warm amber iris, round dark pupil, relaxed upper lid and one small natural highlight each, looking calmly forward to the left. No angry slant.
+- MANDIBLES: closed and relaxed.
+- CLAWS: both pincers at the same place and same size, but gently CLOSED: the two slender fingers of each claw lie together, no teeth visible.
+- NO GLOWING LIGHT anywhere: the emblem on the second back plate is now only a quiet engraved gold line of the same diamond shape with a dot. The brow gem and the gem of the tail are quiet dark wine-red stones without shine.
+- GOLD: same shapes, but softer, like old warm antique gold with less shine. Lapis blue inlays the same.
+- Between the back plates and on the head shield sit three small desert flowers with five simple white-pink petals and a yellow center and one or two small green leaves each.
+
+MOOD: a very old, very dignified guardian king that has woken from a bad dream and looks out over its desert. Calm, kind, likeable.
+
+COUNT: exactly one head, two eyes, two claws, eight walking legs, five back plates, one tail with five segments, one bulb with three stingers.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: armor is drawn as large smooth plates with a few clean bevels. Flat clean color areas, NO noise, NO tiny scratches, NO filigree, NO speckles, NO soft airbrush, NO metallic photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between all legs, inside the open claws and in the space enclosed by the raised tail. Clean anti-aliased edges, no halo, no glow outside the body, no sand, no dust, no ground, no ground shadow.
+
+AVOID
+- Any shift of body, feet or tail, open claws, closed eyes, big smile, glowing parts, long eyelashes, tears, blush, birds, a third claw, nine legs, a second head.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

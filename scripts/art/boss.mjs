@@ -109,10 +109,11 @@ function cover({ from, above, feather, poly }) {
 
 // ── 光 ──
 const unit = (v) => Math.min(1, Math.max(0, v));
-/** 會發光的顏色。`glow` 沒寫是藍光；ice 只算冰最亮的面，公式和 boss.ts 的 ICE 相同；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
+/** 會發光的顏色。`glow` 沒寫是藍光；ice 只算冰最亮的面，公式和 boss.ts 的 ICE 相同；rose 是桃紅的寶石和刻紋，公式和 ROSE 相同；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
 const cyan = B.glow === 'warm'
   ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((r - b) / 255 - .36) / .24) * unit((g / Math.max(r, 3) - .44) / .12) * unit(((r - g) / 255 + .01) / .05); }
   : B.glow === 'ice' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((Math.min(g, b) - r) / 255 - .4) / .28) * unit((g / 255 - .7) / .2); }
+  : B.glow === 'rose' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit((r / 255 - .72) / .16) * unit(((b - g * .62) / 255 - .2) / .16) * unit((b / 255 - .38) / .14); }
   : (im, i) => im.d[i * 4 + 3] / 255 * unit((Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70);
 /** 發光的地方往外暈開的光，存成很小的一張。 */
 function halo(im) {
@@ -157,9 +158,10 @@ function swash(w = 1500, h = 190) {
   return im;
 }
 /** 零件圖 → 定稿座標。 */
-const matrix = ({ at: [X, Y], scale, rot = 0, flip }, w, h, middle, pin) => {
+const matrix = ({ at: [X, Y], scale, rot = 0, flip, flat = 1 }, w, h, middle, pin) => {
   const r = rot * Math.PI / 180, c = Math.cos(r) * scale, s = Math.sin(r) * scale, f = flip ? -1 : 1, px = pin ? w * pin[0] : w / 2, py = pin ? h * pin[1] : middle ? h / 2 : h;
-  return [c * f, s * f, -s, c, X - c * f * px + s * py, Y - s * f * px - c * py];
+  // flat：平躺在地上的東西上下再壓扁幾倍（只用在沒有轉角度的）
+  return [c * f, s * f, -s * flat, c * flat, X - c * f * px + s * flat * py, Y - s * f * px - c * flat * py];
 };
 const inverse = ([a, b, c, d, e, f]) => { const D = a * d - b * c; return [d / D, -b / D, -c / D, a / D, (c * f - d * e) / D, (b * e - a * f) / D]; };
 
@@ -185,13 +187,13 @@ for (const p of order) {
   if (B.extend?.[p.id]) { wipe(); extend(im, B.extend[p.id]); }
 }
 const drawn = {};
-for (const st of stages) for (const k of ['behind', 'front']) for (const q of st[k] ?? []) drawn[q.p] ??= add(B.pieces[q.p].water && q.p !== 'ripple' ? melt(piece(q.p), q.p === 'chop' ? .62 : .84) : piece(q.p), B.pieces[q.p].density ?? 1);
+for (const st of stages) for (const k of ['behind', 'front']) for (const q of st[k] ?? []) drawn[q.p] ??= add(B.pieces[q.p].water && q.p !== 'ripple' && !B.pieces[q.p].whole ? melt(piece(q.p), q.p === 'chop' ? .62 : .84) : piece(q.p), B.pieces[q.p].density ?? 1);
 const wet = B.water !== false, pool = wet ? add(swash(), .8) : null;
 /** 地上那灘水多大、在哪裡：蓋住這一階所有海水零件的底部。 */
 const pools = { 1: [790, 928, .92, .62], 2: [800, 948, 1.12, .92], 3: [800, 956, 1.2, 1.05], 4: [800, 968, 1.25, 1.2] };
 const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
   const { box: [, , w, h], water: wet, pin } = B.pieces[q.p];
-  return !!wet !== water || !water && !on.includes(q.on) ? [] : [{ id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }];
+  return !!wet !== water || !water && !on.includes(q.on) ? [] : [{ id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, flat: q.flat ? true : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }];
 });
 for (const st of stages) {
   const [x, y, kx, ky] = pools[st.id];

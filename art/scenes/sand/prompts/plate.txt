@@ -1,0 +1,26 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-ice.png: background of another stage of the same game: authority ONLY for the painting technique, the richness and the amount of detail, camera height, and how a gigantic landmark fills the band above the far edge of the ground. Do not draw ice, snow, aurora or trees
+- refs/style-volcano.png: background of a second stage of the same game: authority ONLY for the straight far edge of the ground at 57 percent of the picture height. Do not draw a volcano, lava or basalt
+
+PURPOSE: backdrop of a 2.5D battle stage for an original fantasy RPG: the heart of a SUNKEN DESERT CITY whose gigantic temples are slowly swallowed by flowing sand. Anybody must recognize it as spectacular DESERT RUINS within half a second, even in a small horizontal strip of the picture. Heroes will stand on the left, a huge BRIGHT GOLD scorpion on the right, so the scenery behind the scorpion has to be clearly DARKER and less yellow than gold: shadowed terracotta, wine red-brown and dusky violet stone.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 28 PERCENT of the height will be covered by the interface: only sky and the upper ends of the architecture there, nothing important.
+- MOST IMPORTANT BAND: between 32 and 63 percent of the height. All landmarks below must be large and clearly readable inside this band.
+- MAIN LANDMARK, big and close, from 20 to 47 percent of the width: a colossal half-buried TEMPLE GATE of sandstone: two massive sloping towers and between them a row of four gigantic round columns with simple lotus-shaped capitals and a broken lintel. Between the columns and out of high openings in the towers THREE broad WATERFALLS OF GOLDEN SAND pour down, bright, smooth, with clear painted vertical streams, their upper edge at 35 percent of the height, their foot at 54 percent, spreading into soft fans of sand. Broad carved bands of simple geometric shapes, a few big fields of faded turquoise paint.
+- LEFT BORDER, from 0 to 18 percent: a huge broken seated stone lion-like guardian statue, seen from the side, half sunk in sand, facing right, in calm shadow colors.
+- CENTER, between 48 and 64 percent of the width: open view over dunes to one far stepped pyramid and two thin leaning obelisks, hazy rose and lilac, tops at 41 percent of the height, in front of the bright horizon glow.
+- RIGHT SIDE, from 64 percent to the right border: a high dark canyon wall with a giant temple facade carved into it, in deep shadow: wine red-brown and dusky violet, four huge plain pillars and dark doorways between them, upper edge above 25 percent of the height. Quiet, low contrast, no bright spots, one narrow thin fall of sand near the right border only.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: a low irregular line of drifted sand, toppled column drums and square stone blocks, not higher than 4 percent of the picture height.
+- GROUND: the lower 43 percent is one wide flat sunken temple court seen from low eye level: big square worn stone slabs in correct perspective in muted rose-brown and violet-brown, partly covered by broad flowing tongues of sand with clear curved ripple lines that all drift toward the right, large near the viewer and flat toward the far edge. The middle stays calm. Nothing stands on the ground.
+- SKY: late golden hour: deep saturated teal-blue at the top, clear turquoise lower down, warm peach glow directly above the horizon, two or three long simple streaks of cloud lit in apricot.
+
+COLOR: warm sandstone, terracotta and rose-brown against a deep teal-turquoise sky, bright gold only in the sand falls and thin rims of light. Magical, spectacular, warm and inviting, not empty, not monotone yellow, not grey, not foggy. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces.
+
+AVOID
+- Empty yellow dunes, a beach, sea, water, palm trees, volcano, lava, sun or moon disc, foreground objects, dust that hides the landmarks, any living person, animal, monster, scorpion, letters, hieroglyphs, writing, numbers, labels, logos, signature, watermark, border, frame. No dense noise of tiny stones or bricks.

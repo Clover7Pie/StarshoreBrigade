@@ -408,10 +408,10 @@ function thunderDemo(): Demo {
 export function sandBoard() { return board(sandBattle, 0, [[fire, ice, thunder, dark, fire, ice, dark, thunder]], rolls(.6, 0)); }
 function sandDemo(): Demo {
   const ctx = sandBoard();
-  const one = tapBoss(sandBattle, ctx, 0, 4, {}, { a: '箭頭牌踩在流沙上', b: '第一對消下去' }, waveDamage(bosses.sand));
+  const one = tapBoss(sandBattle, ctx, 0, 4, {}, { a: '有箭頭的四張在流沙上', b: '配完第一對，流沙才會動' }, waveDamage(bosses.sand));
   sandBattle.afterPair!(Object.assign(ctx, { pairs: [1] }), 0);
   return { boss: 'sand', frames: [...one.frames,
-    { ms: 3200, say: '消完後，流沙上的牌換位置', foe: {}, hands: [{ cards: shown(ctx.rows[0]!) }], pop: { text: '流沙移動！' }, still: true },
+    { ms: 3200, say: '流沙上的牌往箭頭移一格', foe: {}, hands: [{ cards: shown(ctx.rows[0]!) }], pop: { text: '流沙移動！' }, still: true },
   ] };
 }
 

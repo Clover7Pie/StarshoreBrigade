@@ -346,6 +346,29 @@
 .hc.cased.dim .face::after { opacity: 0; } .hc.cased.dim :is(.face img, .seal.drawn) { filter: brightness(.58) saturate(1.25); }
 .hc.cased.gone .seal.drawn { transform: translateY(-5px); } .hc.cased.gone.aim .seal.drawn { transform: translateY(-6px) scale(1.12); } .hc.cased.gone.pick .seal.drawn { transform: translateY(-9px) scale(1.1) rotate(-4deg); }
 .hc.cased.lit .seal.drawn { transform: translateY(-3px); } .hc.cased.lit.best .seal.drawn { transform: translateY(-3px) scale(1.12); }
+/* 流沙：牌底下鋪一段沙，兩端是坑，換排時側邊的繩帶也變成沙。打掉上面的牌，沙跟著縮短。 */
+.flow-bed, .flow-rows, .flow-turns, .flow-rim { position: absolute; inset: 0; pointer-events: none; } .flow-rim { z-index: 10; } .flow-bed[hidden], .flow-rim[hidden] { display: none; }
+.flow-rows i { position: absolute; left: 0; top: 0; background: #3a1a3c; transition: translate .2s var(--glide), width .2s var(--glide); }
+.flow-rows i, .flow-rows i::before { --q: 9px; clip-path: polygon(var(--q) 0, calc(100% - var(--q)) 0, 100% var(--q), 100% calc(100% - var(--q)), calc(100% - var(--q)) 100%, var(--q) 100%, 0 calc(100% - var(--q)), 0 var(--q)); }
+.flow-rows i::before { content: ""; position: absolute; inset: 2.500px; --q: 8px; background: linear-gradient(#b86c3a calc(100% - 3px), #f2c070 0); }
+.flow-turns svg { position: absolute; left: 0; top: 0; overflow: visible; fill: none; }
+.flow-pit { position: absolute; left: 0; top: 0; display: block; transition: translate .2s var(--glide); }
+/* 只剩一張就不會動：沙帶變暗，一看就知道停了 */
+.hand.flow-idle .seal.drawn, .hand.flow-idle .flow-rim, .hand.flow-idle .flow-bed { filter: grayscale(.75) brightness(.72); }
+.hand.flows .hc { transition: translate var(--flow) cubic-bezier(.45, .05, .3, 1), opacity .1s; } .hand.flows .hc.flowing { z-index: 6; }
+.hand.flows.calm .hc { transition: none; } .hand.flows.calm .flow-rows i::after { content: ""; position: absolute; inset: 0; background: #fff0b0; animation: flow-flash var(--flow) linear both; }
+@keyframes flow-flash { 0%, 60% { opacity: .9; } 100% { opacity: 0; } }
+.flow-belt { position: absolute; left: 0; top: 0; z-index: 8; overflow: hidden; pointer-events: none; animation: flow-belt var(--flow) linear both; }
+.flow-belt i { position: absolute; inset: 0; animation: flow-run var(--flow) cubic-bezier(.45, .05, .3, 1) both; } .flow-belt img { position: absolute; top: 0; height: 100%; max-width: none; }
+@keyframes flow-run { to { translate: var(--step) 0; } } @keyframes flow-belt { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+.flow-mound { position: absolute; left: 0; top: 0; z-index: 9; overflow: visible; pointer-events: none; transform-origin: 50% 90%; animation: flow-mound calc(var(--flow) * .62) var(--late) ease-out both; }
+@keyframes flow-mound { 0% { transform: scale(.3, 0); opacity: 0; } 25% { transform: scale(1.06, 1.15); opacity: 1; } 70% { transform: none; opacity: 1; } 100% { transform: scale(1.1, .2); opacity: 0; } }
+/* 預覽：移過位置的那幾張框起來，箭頭是流的方向，後面寫「流沙後」 */
+.peek .minis { position: relative; } .peek .minis i.moved { background: #ffd675 !important; box-shadow: 0 0 0 2px #ffd675 !important; }
+.peek .flow-ring { position: absolute; top: -4px; bottom: -4px; z-index: 3; box-sizing: border-box; border: 3px solid #f2b23e; box-shadow: 0 0 0 2px #3a1a3c, inset 0 0 0 1.500px #3a1a3c; pointer-events: none; }
+.peek .flow-ring svg { position: absolute; left: 50%; top: -13px; width: 26px; margin-left: -13px; overflow: visible; fill: #fff; stroke: #3a1a3c; stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.peek .flowed { flex: none; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 29px; padding: 0 7px 0 4px; font-size: 16px; line-height: 25px; font-weight: 900; white-space: nowrap; color: #3a1a3c; background: #ffd675; border: 2px solid #fff; box-shadow: 0 0 0 1.500px #3a1a3c; } .peek .flowed img { width: 23px; height: 20px; }
+.fx .thaw.flow { color: #fff3c4; --stroke: #7a3a1c; }
 /* 會破冰的那張，連數和「破冰 N」接成同一個標籤，壓過旁邊的冰。 */
 .hc.frees, .hc.marked.frees:not(.drag, .rise, .burst) { z-index: 11; } .hc.frees.best { z-index: 12; }
 .hc.frees .link { display: flex; align-items: center; justify-content: center; left: 50%; right: auto; translate: -50% 0; width: max-content; min-width: 0; padding: 0 0 0 5px; gap: 1px; font-size: 13px; letter-spacing: -.5px; word-spacing: -3px; white-space: nowrap; }

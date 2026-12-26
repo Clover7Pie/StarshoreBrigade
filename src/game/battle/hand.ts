@@ -4,12 +4,14 @@ import { html, icon } from '../ui/dom';
 import { battleOf } from '../bosses/battle';
 import { cardImage, layers, mendTag, sealed } from './faces';
 import { bosses, cardName, kinds } from './facts';
+import { settings } from '../shell/settings';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
 import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
+import { belts, dive, FlowBed, flowOf, flowTime, mound, slides, type Zone, zoneOf } from './show/flow';
 import { casingOf, crack, jolt, linkBody, shaking, shattered, shattering } from './show/casing';
 
 const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
@@ -44,12 +46,21 @@ export class Hand {
   private moving = false;
   /** 這一波留著的標記已經爆開了。 */
   private blasted = false;
+  /** 流沙正在移動：停下來之前範圍留著，牌陣也先不重排。rest 是這一招已經播完，停下來就接著重排。 */
+  private flowing: { readonly zone: Zone; readonly timer: number; readonly extras: readonly Element[]; rest: boolean } | null = null;
+  /** 上次畫的牌序。 */
+  private order: readonly number[] = [];
+  /** 這一招的流沙帶走了幾張、往哪邊。沒有移動是 null。 */
+  flowed: { readonly count: number; readonly way: -1 | 1 } | null = null;
+  private readonly sand: FlowBed;
   dirty = true;
   /** 上次響過選牌聲的那張。 */
   private heard: number | null = null;
 
   constructor(private readonly session: BattleSession, private readonly book: PairBook, private seat: number, private readonly host: HandHost) {
     this.layout = layoutHand(18, 6, this.frame);
+    this.sand = new FlowBed(host.boss);
+    if (flowOf(host.boss)) { this.back.after(this.sand.bed); this.el.append(this.sand.rim); }
     const core = () => session.battle.state().rows[this.seat]!, at = (id: number) => core().hand.findIndex(card => card.id === id);
     this.picker = new Picker({
       has: id => this.selectable && at(id) >= 0,
@@ -81,6 +92,7 @@ export class Hand {
   }
 
   private reset() {
+    this.still(); this.order = []; this.flowed = null;
     for (const card of this.cards.values()) card.remove();
     // 換人、換波時，還在往下掉的炸彈不能落在別人的牌上。
     for (const el of this.el.querySelectorAll('.snuffed, .shatter')) el.remove();
@@ -107,10 +119,11 @@ export class Hand {
       this.deal();
     } else if (cue.kind === 'step' && cue.step.kind === 'loss') this.blast(cue.step.extra[this.seat] ?? 0);
     else if (cue.kind !== 'control' && cue.kind !== 'end' && cue.entry.type === 'move' && cue.entry.seat === this.seat) {
-      if (cue.kind === 'act') { this.hint = null; this.moving = true; }
+      if (cue.kind === 'act') { this.still(); this.flowed = null; this.hint = null; this.moving = true; }
       if (cue.kind === 'windup') for (const { id } of cue.step.cards) this.cards.get(id)?.classList.add('rise');
       if (cue.kind === 'step' && cue.step.kind === 'hit') { this.broken = 0; for (const { id } of cue.step.cards) this.burst(id); if (this.broken) audio.play('ice-counter', { level: .8 }); }
-      if (cue.kind === 'rest') { this.moving = false; this.fit(); }
+      if (cue.kind === 'step' && cue.step.kind === 'shift') this.flow();
+      if (cue.kind === 'rest') { if (this.flowing) this.flowing.rest = true; else { this.moving = false; this.fit(); } }
       this.dirty = true;
     }
   }
@@ -196,6 +209,53 @@ export class Hand {
     setTimeout(() => card.remove(), 320);
   }
 
+  /** 第一對打完，流沙帶著上面的牌往箭頭方向移一格。這時戰況已經換成新的牌序，標記也拿掉了。 */
+  private flow() {
+    const { host: { boss }, layout, shown: { hand } } = this, flow = flowOf(boss), now = new Map(hand.map((card, i) => [card.id, i]));
+    if (!flow || this.el.hidden) return;
+    const before = this.order.filter(id => now.has(id)), on = before.flatMap((id, i) => flow.ways[this.cards.get(id)?.dataset.seal ?? ''] ? [i] : []);
+    // 只剩一張就不會動，標記直接收掉。
+    if (on.length < 2 || before.length !== hand.length) return;
+    const zone: Zone = { from: on[0]!, to: on.at(-1)!, way: flow.ways[this.cards.get(before[on[0]!]!)!.dataset.seal!]! }, calm = settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches, time = flowTime(this.session.speed), extras: Element[] = [];
+    this.flowed = { count: on.length, way: zone.way };
+    this.el.classList.add('flows'); this.el.classList.toggle('calm', calm);
+    this.el.style.setProperty('--flow', time + 'ms');
+    this.flowing = { zone, extras, rest: false, timer: window.setTimeout(() => { this.still(); this.dirty = true; }, time) };
+    audio.play('sand', { level: .45 });
+    this.render();
+    if (calm) return;
+    extras.push(...belts(boss, layout, zone));
+    for (const i of on) {
+      const id = before[i]!, card = this.cards.get(id)!, to = now.get(id)!;
+      card.classList.add('flowing');
+      if (slides(layout, i, to)) continue;
+      const a = slotAt(layout, i), b = slotAt(layout, to);
+      dive(card, layout, a, b, zone.way, time);
+      extras.push(mound(layout, a, zone.way, 0), mound(layout, b, -zone.way, time * .34));
+    }
+    this.el.append(...extras);
+  }
+  /** 流沙停下來：收掉沙，把牌陣重排好。還沒停就有新的動作時也直接走到這裡。 */
+  private still() {
+    const { flowing } = this;
+    if (!flowing) return;
+    this.flowing = null;
+    clearTimeout(flowing.timer);
+    for (const el of flowing.extras) el.remove();
+    this.el.classList.remove('flows', 'calm');
+    for (const card of this.cards.values()) { card.classList.remove('flowing'); for (const move of card.getAnimations()) if (!(move instanceof CSSTransition)) move.cancel(); }
+    this.line();
+    if (flowing.rest) { this.moving = false; this.fit(); }
+  }
+  /** 網頁裡的順序跟著牌序，螢幕閱讀器才會照新的順序唸。拿著鍵盤焦點的那張要接回去。 */
+  private line() {
+    const held = document.activeElement, cards = this.shown.hand.flatMap(({ id }) => this.cards.get(id) ?? []);
+    if (cards.every((card, i) => !i || cards[i - 1]!.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+    this.sand.rim.before(...cards);
+    void this.el.offsetWidth;
+    if (held instanceof HTMLElement && held !== document.activeElement && this.el.contains(held)) held.focus({ preventScroll: true });
+  }
+
   render() {
     this.dirty = false;
     const { shown: { hand, defense }, layout, picker, book } = this, { pick, target } = picker;
@@ -203,6 +263,10 @@ export class Hand {
     css.setProperty('--cw', layout.cw + 'px'); css.setProperty('--ch', layout.ch + 'px');
     css.left = layout.x + 'px'; css.top = layout.y + 'px'; css.width = layout.w + 'px'; css.height = layout.h + 'px';
     this.drawBack(defense, hand.length);
+    const zone = this.flowing?.zone ?? zoneOf(this.host.boss, hand);
+    this.sand.render(layout, zone);
+    this.el.classList.toggle('flow-idle', !!zone && zone.from === zone.to);
+    this.order = hand.map(({ id }) => id);
     // 標示用核心的位置查，畫面還在播上一招時不標。
     const core = this.session.battle.state().rows[this.seat]!.hand, live = book.open && !this.moving;
     const first = pick === null || !live ? -1 : core.findIndex(card => card.id === pick);
@@ -214,6 +278,7 @@ export class Hand {
     const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
     // 爆過的標記不再畫出來。這一波已經結束才接手的，看到的也是爆完的樣子。
     const spent = this.blasted || this.session.shown.phase === 'end' && this.session.shown.boss > 0;
+    const fresh = hand.some(({ id }) => !this.cards.has(id));
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
       const [x, y] = slotAt(layout, index), place = `${x}px ${y}px`;
@@ -222,6 +287,7 @@ export class Hand {
       const look = ['hc'];
       if (el.classList.contains('rise')) look.push('rise');
       if (el.classList.contains('nope')) look.push('nope');
+      if (this.flowing && el.classList.contains('flowing')) look.push('flowing');
       if (card.id === pick) look.push('pick');
       if (picker.mode === 'drag' && card.id === pick) look.push('drag');
       if (plan) look.push(stays!.has(card.id) ? 'dim' : 'gone', ...card.id === target ? ['aim'] : []);
@@ -262,6 +328,8 @@ export class Hand {
     });
     const ids = new Set(hand.map(card => card.id));
     for (const [id, el] of this.cards) if (!ids.has(id)) { this.cards.delete(id); el.remove(); }
+    // 換人操作時重新拿出來的，可能是流沙移過的牌，不能照代號排。
+    if (fresh) this.line();
     // 打掉的牌若正好拿著鍵盤焦點，交給同一個位置補上來的那張。
     if (this.keys && !this.moving && live && document.activeElement === document.body) this.focusCard(this.active);
   }
