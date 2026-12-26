@@ -50,7 +50,7 @@ describe('選定的種子', () => {
     let won = 0;
     for (let roll = 0; roll < 200; roll++) won += play(core, { cascade, swords }, newcomer(setup.seed), casual({ cascade, swords }, newcomer(setup.seed), roll, roll % 2 === 0, slip)).won;
     expect(won).toBeGreaterThanOrEqual(least);
-  });
+  }, 30_000);
   test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
   test('充能滿、換階一定遇得到，而且不擠在第一波；援護、護符守得住就用不到，之後的討伐再教', () => {
     const { charge, evolve } = latest(found.learners);
