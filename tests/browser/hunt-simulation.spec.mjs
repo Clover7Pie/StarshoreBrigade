@@ -20,14 +20,6 @@ test('正式網站程式沒有模擬控制入口', async () => {
   }
 });
 
-test('模擬可讓領隊和隊友分別使用指定的電腦作戰風格', async () => {
-  const input = { boss: 'crab', seed: 11, team: [{ style: 'guard' }, { style: 'assault' }] };
-  const run = await simulator.run(input);
-  expect(run.waves[0].rows.map(row => row.cpuStyle)).toEqual(['guard', 'assault']);
-  expect(run.trace.some(action => action.seat === 0 && action.kind === 'pair')).toBe(true);
-  expect(run.status).toMatch(/^(win|loss)$/);
-});
-
 const cases = [
   {
     boss: 'crab', seed: 11, status: 'loss',

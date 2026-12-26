@@ -9,7 +9,7 @@ import { simulationRandom } from './random.mjs';
 
 // 以這支程式所在的專案為準。凍結版保有同樣的目錄結構，因此只會讀到凍結的戰鬥程式。
 const root = new URL('../../', import.meta.url);
-// battle 是舊版戰鬥頁，core 是不碰畫面的新戰鬥核心。兩者跑同一組對局、回報同樣的事件。
+// core 是不碰畫面的新戰鬥核心，預設用它。battle 是舊版戰鬥頁，只剩錄對照局（record-overlap.mjs）會指定。兩者回報同樣的事件。
 const engines = {
   battle: { entry: 'src/hunt/battle.js', name: 'HuntLogic' },
   core: { entry: 'src/game/core/index.ts', name: 'HuntCore' },
@@ -36,7 +36,7 @@ async function compile(entry, name) {
   return bundle.code;
 }
 
-export async function buildSimulation(engine = 'battle') {
+export async function buildSimulation(engine = 'core') {
   const [logic, catalogCode] = await Promise.all([
     compile(engines[engine].entry, engines[engine].name),
     compile('tests/simulation/catalog.ts', 'HuntCatalog'),
@@ -92,7 +92,7 @@ const legacySessions = executable => (options, { hook, receiver, log }) => {
 };
 
 export async function createSimulator(compiled) {
-  const { engine = 'battle', logic, catalogCode, revision } = compiled ?? await buildSimulation();
+  const { engine = 'core', logic, catalogCode, revision } = compiled ?? await buildSimulation();
   const context = createContext();
   new Script(catalogCode, { filename: 'hunt-catalog.js' }).runInContext(context);
   const catalog = context.HuntCatalog;
