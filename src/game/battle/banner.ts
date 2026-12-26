@@ -4,6 +4,7 @@ import type { BattleSetup, BattleState } from '../core';
 import { html, icon } from '../ui/dom';
 import { cardName, heroes } from './facts';
 import { cardImage, face, tint } from './faces';
+import { Steady } from './show/gather';
 import { canSkipFinal, type Part, type Teamwork, teamwork } from './teamwork';
 
 /**
@@ -17,11 +18,12 @@ export class Banner {
   private had = new Map<number, number>();
   private last = -1;
   private me = 0;
+  private readonly steady: Steady;
 
-  constructor(private readonly setup: BattleSetup) {}
+  constructor(private readonly setup: BattleSetup) { this.steady = new Steady(setup.boss); }
 
   /** 誰剛打出一下。接著畫的時候，補到的那幾格會跳一下，旁邊貼上這個人的頭像。 */
-  credit(seat: number) { this.last = seat; }
+  credit(seat: number) { this.last = seat; if (seat < 0) this.steady.reset(); }
   /** 哪幾種顏色剛剛變多。換波、重來時是變少，不算。 */
   private grown(team: Teamwork) {
     const now = new Map(team.parts.flatMap(part => part.kind === 'card' ? [[part.color, part.have] as const] : [])), same = now.size === this.had.size && [...now.keys()].every(color => this.had.has(color));
@@ -29,7 +31,8 @@ export class Banner {
     this.had = now;
     return this.last < 0 ? [] : more;
   }
-  render(state: BattleState, seat = 0) {
+  render(now: BattleState, seat = 0) {
+    const state = this.steady.read(now);
     this.me = seat;
     const skip = canSkipFinal(this.setup, state), own = battleOf(this.setup.boss).mechanic?.progress?.(state, seat), team = skip || state.phase !== 'play' ? null : (own ?? teamwork(this.setup.boss, state));
     const key = skip ? 'skip' : JSON.stringify(team);

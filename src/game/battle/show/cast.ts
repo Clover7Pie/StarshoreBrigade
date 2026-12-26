@@ -14,6 +14,7 @@ import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
 import { battleOf, type Gather } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
+import { Steady } from './gather';
 import { Ice } from './ice';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
@@ -145,7 +146,7 @@ export class Cast implements Actors {
     this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el; this.el.append(this.titles.el);
     const { name, forms } = bosses[setup.boss];
-    this.kit = battleOf(setup.boss);
+    this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss);
     this.seeds = new Seeds(this.kit.mechanic?.mend);
     this.troupe = { gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     // 第一波要從畫面外登場，揭開之前先躲好。
@@ -202,7 +203,7 @@ export class Cast implements Actors {
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down';
-    this.wear();
+    this.steady.reset(); this.wear();
     const title = bosses[this.setup.boss].moves[form]!.title;
     if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
     else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
@@ -214,7 +215,7 @@ export class Cast implements Actors {
     for (const ice of this.ices) ice?.clear();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
     if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
-    this.wear(undefined, true);
+    this.steady.reset(); this.wear(undefined, true);
     if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
     else if (this.boss !== 'down') {
       // 沒看到最後一擊，直接擺成打完的樣子。
@@ -225,7 +226,7 @@ export class Cast implements Actors {
   }
   /** 首領身上跟著戰況變的樣子。只給一席時只看那一席的零件：別人剛開始動手、還沒打中的不能先掉。 */
   private wear(only?: number, now = false) {
-    const { mechanic } = this.kit, { shown } = this.session;
+    const { mechanic } = this.kit, shown = this.steady.read(this.session.shown);
     if (!mechanic) return;
     const stance = mechanic.stance?.(shown) ?? 'idle', fell = !now && stance !== 'idle' && this.stance === 'idle' && this.boss === 'up';
     this.stance = stance;
@@ -238,6 +239,7 @@ export class Cast implements Actors {
   }
   /** 首領現在的站法。 */
   private stance = 'idle';
+  private readonly steady: Steady;
   /** 全隊湊滿了：最後補上的人把首領打下來，喊出來、整個畫面頓一下。 */
   private topple(seat?: number) {
     const { gather } = this.kit.mechanic ?? {}, [x, y, z] = this.foe.where('core');

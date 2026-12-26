@@ -328,7 +328,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     session.onSync(() => {
       const { shown } = session;
       if (rescue.seat !== null) closeRescue();
-      aimed = null; quiet = cast = 0; wantHint = false; explain.hide();
+      aimed = null; quiet = cast = 0; wantHint = false; explain.hide(); banner.credit(-1);
       ended = shown.phase === 'end'; later.length = 0;
       if (!ended) { summary = null; sheet?.dispose(); sheet = null; session.resume('won'); }
       else if (!shown.boss) session.hold('won');

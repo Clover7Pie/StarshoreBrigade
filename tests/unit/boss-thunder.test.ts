@@ -5,7 +5,7 @@ import { seal } from '../../src/game/core/checkpoint';
 import { battleOf } from '../../src/game/bosses/battle';
 import { combo } from '../../src/game/bosses/thunder/battle';
 import thunder from '../../src/game/bosses/thunder';
-import { gatherMark, gatherOf, gatherSaid, gatherTag } from '../../src/game/battle/show/gather';
+import { gatherMark, gatherOf, gatherSaid, gatherTag, Steady } from '../../src/game/battle/show/gather';
 import { heroIds, type Hero } from '../../src/hunt/heroes';
 import type { BossId } from '../../src/hunt/roster';
 
@@ -78,4 +78,17 @@ describe('兩種站法的動作都齊', () => {
 it('夥伴的話：四個人各有一句，不超過 16 個字；用到的圖都在', () => {
   for (const { say } of mechanic!.tips!) for (const hero of heroIds as readonly Hero[]) { expect(say[hero].length).toBeGreaterThan(4); expect(say[hero].length).toBeLessThanOrEqual(16); }
   for (const id of ['scenes/harbor-foe-thunder', 'bosses/thunder-calm', 'bosses/thunder-card', 'bosses/thunder', 'bosses/thunder-show', 'scenes/thunder-plate', 'scenes/thunder-mask', 'scenes/thunder-props']) expect(assets.has(id), id).toBe(true);
+});
+
+it('幾個人同時出招，晚打中的刀帶著舊的共鳴：同一波不倒退，下一波和重來才從頭算', () => {
+  const state = (wave: number, counts: number[], grounded: number) => ({ wave, encounter: { counts, flags: { grounded } } }) as unknown as ReturnType<Battle['state']>, steady = new Steady('thunder');
+  const seen = (...now: Parameters<typeof state>) => { const { encounter } = steady.read(state(...now)); return [encounter.counts, encounter.flags.grounded]; };
+  expect(seen(1, [1, 0], 0)).toEqual([[1, 0], 0]);
+  expect(seen(1, [1, 2], 1)).toEqual([[1, 2], 1]);
+  expect(seen(1, [2, 0], 0)).toEqual([[2, 2], 1]);
+  expect(seen(2, [0, 0], 0)).toEqual([[0, 0], 0]);
+  seen(2, [2, 2], 1); steady.reset();
+  expect(seen(2, [0, 0], 0)).toEqual([[0, 0], 0]);
+  // 其他首領原封不動
+  const crab = state(1, [1], 0); expect(new Steady('crab').read(crab)).toBe(crab);
 });

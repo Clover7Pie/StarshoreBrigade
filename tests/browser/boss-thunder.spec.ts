@@ -98,6 +98,9 @@ test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，�
   await expect.poll(() => view(page, w => w.seen.acts.some(act => act === 'fallen-out' || act.startsWith('fallen-evolve'))), { timeout: 30_000 }).toBe(true);
   const seen = await view(page, w => w.seen);
   expect(seen.shouts).toEqual(expect.arrayContaining(['天鵬墜落！', '全隊合擊！']));
+  // 隊友同時出招，晚打中的刀不會讓牠飛回去再摔一次
+  const before = seen.acts.slice(0, seen.acts.findIndex(act => act === 'fallen-out' || act.startsWith('fallen-evolve')));
+  expect(before.filter(act => act === 'fallen-in')).toHaveLength(1); expect(before.slice(before.indexOf('fallen-in')).every(act => act.startsWith('fallen'))).toBe(true);
   // 摔下來的那一段不會被接著打中的刀打斷
   expect(seen.acts[seen.acts.indexOf('fallen-in') + 1]).toMatch(/^fallen/);
   await canPick(page);
