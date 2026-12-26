@@ -61,6 +61,22 @@ test('開打前就看得到岩甲怎麼算：說明、每個人破了沒、兩�
   await shot(page, '破了自己那片');
 });
 
+test('最小的手機：岩甲進度不蓋住下一招的名字，代價的數字不被連擊格蓋掉', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '只看小螢幕');
+  await page.setViewportSize({ width: 667, height: 375 });
+  await fight(page, site);
+  const box = async (name: string) => (await page.locator(name).boundingBox())!;
+  const apart = async () => {
+    const banner = await box('.banner'), move = await box('.foe-next .big'), life = await box('.rail .life'), pairs = await box('.told-pairs');
+    expect(banner.x + banner.width).toBeLessThanOrEqual(move.x);
+    expect(life.x + life.width).toBeLessThanOrEqual(pairs.x);
+  };
+  await apart();
+  await expect.poll(() => pair(page), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => view(page, w => w.battle.actors.bared.size), { timeout: 30_000 }).toBe(4);
+  await apart();
+});
+
 test('換波岩甲全部長回來；第四形態混進岩牌，牌面和說明都換成岩牌', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '和視窗大小無關，手機放得下就好');
   await fight(page, site, { boss: 250 });

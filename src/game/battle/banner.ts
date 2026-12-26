@@ -16,11 +16,12 @@ export class Banner {
   constructor(private readonly setup: BattleSetup) {}
 
   render(state: BattleState, seat = 0) {
-    const skip = canSkipFinal(this.setup, state), team = skip || state.phase !== 'play' ? null : (battleOf(this.setup.boss).mechanic?.progress?.(state, seat) ?? teamwork(this.setup.boss, state));
+    const skip = canSkipFinal(this.setup, state), own = battleOf(this.setup.boss).mechanic?.progress?.(state, seat), team = skip || state.phase !== 'play' ? null : (own ?? teamwork(this.setup.boss, state));
     const key = skip ? 'skip' : JSON.stringify(team);
     if (key === this.key) return;
     this.key = key;
     this.el.dataset.kind = skip ? 'skip' : team ? team.done ? 'done' : 'team' : '';
+    this.el.classList.toggle('explained', !!own && !skip);
     if (skip) this.el.innerHTML = `${icon('skip')}<b>這波打倒，跳過第四階！</b>`;
     else if (team) this.el.innerHTML = `${icon(team.icon)}<span class="parts">${team.parts.map(part => this.part(part)).join('')}</span><b>${team.text}</b>`;
     else this.el.replaceChildren();

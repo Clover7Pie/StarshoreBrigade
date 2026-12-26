@@ -140,6 +140,8 @@
 .banner .who > span { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #4b5478; box-shadow: 0 0 0 2px #7d87a8; } .banner .who:not(.ok) .face-art { filter: grayscale(.85) brightness(1.1); opacity: .75; }
 .banner .who.ok > span { background: var(--tint); box-shadow: 0 0 0 2px #fff; } .banner .who .face-art { width: 100%; height: 100%; }
 .banner .suit span { width: 20px; height: 25px; opacity: .62; filter: grayscale(.25); } .banner .suit .got { opacity: 1; filter: none; box-shadow: 0 0 0 2px #fff; } .banner .suit img { display: block; width: 100%; height: 100%; }
+/* 小手機：首領自己的進度條只留頭像，字給螢幕閱讀器唸，才不會蓋住下一招的名字（夥伴第一次就說明過） */
+@media (max-width: 720px) { .banner.explained { left: calc(var(--sl) + 150px); padding-right: 12px; } .banner.explained b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* ── 右上工具：自動、×2、暫停；提示在首領牌陣旁邊 ── */
 .tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
@@ -224,6 +226,7 @@
 .rail .turns .ic { position: relative; font-size: 17px; color: var(--ink); }
 /* 特殊打法：這一對打下去少多少、多多少。寫在菱形下緣，用掉的跟著變暗。 */
 .rail .told-pairs { gap: 15px; }
+@media (max-width: 720px) { .rail:has(.told-pairs) .life { gap: 4px; } .rail:has(.told-pairs) .pips i { width: 9px; } .rail:has(.told-pairs) .life:not(.early) b { font-size: 16px; } }
 .rail .omen { position: absolute; left: 50%; bottom: -5px; translate: -50% 0; padding: 0 3px; font-size: 12.500px; line-height: 14px; font-weight: 900; font-style: normal; color: #fff; background: var(--hurt-lo); }
 .rail .omen.good { background: var(--safe-lo); } .rail .used .omen { background: #3b4263; color: #aab2cf; }
 .rail.tight .guard { min-width: 0; padding: 0 14px 0 32px; font-size: 14px; } .rail.tight .guard .ic { font-size: 29px; } .rail.tight .guard em { font-size: 18px; }
