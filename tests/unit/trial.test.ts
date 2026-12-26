@@ -17,7 +17,7 @@ describe('同牌試劍和舊版算得一樣', () => {
     for (const target of ['crab', 'dragon', 'eclipse'] as const) for (const cards of hands) for (const sword of all)
       for (let a = 0; a < cards.length; a++) for (let b = a + 1; b < cards.length; b++) {
         if (!validPair(cards, a, b, false, sword)) continue;
-        // 舊版 port.js：elementMove(waveDamage(目標), resolveMove(手牌, cascade(手牌, a, b)))
+        // 改版前的算法：elementMove(waveDamage(目標), resolveMove(手牌, cascade(手牌, a, b)))
         const old = elementMove(waveDamage(bosses[target]), resolveMove(cards, cascade(cards, a, b)));
         const now = play(plain(cards, target), a, b, sword);
         expect([now.chain, now.power, now.hits.map(hit => hit.points)]).toEqual([old.hits.length, old.power, old.hits.map(hit => hit.points)]);

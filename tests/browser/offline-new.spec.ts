@@ -69,15 +69,15 @@ test('安裝資訊：名稱、圖示、橫向，瀏覽器認得可以安裝', as
   await open(page, app.url);
   await downloaded(page);
   const manifest = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href)).json());
-  expect(manifest).toMatchObject({ name: '星岸破魔團', orientation: 'landscape', display: 'fullscreen', start_url: './game.html' });
+  expect(manifest).toMatchObject({ name: '星岸破魔團', orientation: 'landscape', display: 'fullscreen', id: './', start_url: './', scope: './' });
   for (const icon of [...manifest.icons.map((item: { src: string }) => item.src), await page.locator('link[rel=apple-touch-icon]').getAttribute('href')])
     expect((await page.request.get(new URL(icon, app.url).href)).ok()).toBe(true);
   const session = await page.context().newCDPSession(page);
   const { installabilityErrors } = await session.send('Page.getInstallabilityErrors');
   // 測試用的無痕情境本來就不能安裝，其餘問題都不該有。
   expect(installabilityErrors.map(error => error.errorId).filter(id => id !== 'in-incognito')).toEqual([]);
-  // 範圍只有這一頁。
-  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('./game.html'))!.scope)).toMatch(/\/game\.html$/);
+  // 範圍是網站根目錄，兩種首頁網址都在裡面。
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('./'))!.scope)).toBe(new URL('./', app.url).href);
 });
 
 test('沒下載完就斷網：首領標示出來、不能出發；連上就恢復', async ({ page, context, app }, info) => {
@@ -86,7 +86,7 @@ test('沒下載完就斷網：首領標示出來、不能出發；連上就恢�
   await downloaded(page);
   // 拿掉巨蟹的一張圖，當成還沒下載到。
   await page.evaluate(async () => {
-    const worker = (await navigator.serviceWorker.getRegistration('./game.html'))!.active!, channel = new MessageChannel();
+    const worker = (await navigator.serviceWorker.getRegistration('./'))!.active!, channel = new MessageChannel();
     const list = await new Promise<{ files: { url: string; asset?: string }[] }>(done => { channel.port1.onmessage = event => done(event.data); worker.postMessage('manifest', [channel.port2]); });
     await (await caches.open('starshore-offline-files')).delete(new URL(list.files.find(file => file.asset === 'bosses/crab')!.url, location.href).href, { ignoreVary: true });
   });
@@ -119,8 +119,8 @@ test('沒下載完就斷網：首領標示出來、不能出發；連上就恢�
 
 /** 假裝伺服器換了一版：入口頁和清單版本都不同。 */
 async function release(dir: string) {
-  const page = (await readFile(join(dir, 'game.html'), 'utf8')).replace('<head>', '<head>\n  <meta name="edition" content="2">');
-  await writeFile(join(dir, 'game.html'), page);
+  const page = (await readFile(join(dir, 'index.html'), 'utf8')).replace('<head>', '<head>\n  <meta name="edition" content="2">');
+  await writeFile(join(dir, 'index.html'), page);
   const worker = await readFile(join(dir, 'sw.js'), 'utf8'), line = worker.slice(0, worker.indexOf('\n'));
   const build = JSON.parse(line.slice('const BUILD = '.length, -1));
   build.version += '2';
@@ -128,10 +128,10 @@ async function release(dir: string) {
   await writeFile(join(dir, 'sw.js'), `const BUILD = ${JSON.stringify(build)};${worker.slice(line.length)}`);
 }
 const check = (page: Page) => page.evaluate(async () => {
-  const registration = (await navigator.serviceWorker.getRegistration('./game.html'))!;
+  const registration = (await navigator.serviceWorker.getRegistration('./'))!;
   await registration.update();
 });
-const waiting = (page: Page) => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('./game.html'))?.waiting);
+const waiting = (page: Page) => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('./'))?.waiting);
 const edition = (page: Page) => page.locator('meta[name=edition]');
 
 test('新版下載好只在標題和港口提示，按了才換；舊分頁照常能用', async ({ page, context, app }, info) => {
@@ -181,6 +181,49 @@ test('新版下載好只在標題和港口提示，按了才換；舊分頁照�
   await expect(edition(older)).toHaveCount(1, { timeout: 15_000 });
 });
 
+/** 首頁的兩種網址。 */
+const homes = (url: string) => ['./', './index.html'].map(path => new URL(path + new URL(url).search, url).href);
+
+test('斷網、伺服器關掉後，兩種首頁網址都開得起來、都能打到戰鬥', async ({ page, context, app }) => {
+  await settled(page);
+  await open(page, app.url);
+  await downloaded(page);
+  await app.stop();
+  await context.setOffline(true);
+  for (const url of homes(app.url)) {
+    await page.goto('about:blank');
+    await open(page, url);
+    await toBattle(page);
+  }
+});
+
+for (const [mine, theirs] of [[0, 1], [1, 0]] as const) {
+  const names = ['./', './index.html'];
+  test(`另一個分頁用 ${names[theirs]} 開著時，在 ${names[mine]} 連換兩版也不刪它在用的檔案`, async ({ page, context, app }) => {
+    const cachedFiles = () => page.evaluate(async () => (await (await caches.open('starshore-offline-files')).keys()).map(request => request.url));
+    await settled(page);
+    await open(page, homes(app.url)[mine]!);
+    await downloaded(page);
+    const older = await context.newPage();
+    await open(older, homes(app.url)[theirs]!);
+    const used = await cachedFiles();
+    // 上一版本來就多留一輪，要換兩版才看得出有沒有把另一個分頁的檔案刪掉。
+    for (const edition_ of [1, 2]) {
+      await rebuild(app.dir);
+      await check(page);
+      await expect.poll(() => waiting(page), { timeout: 60_000 }).toBe(true);
+      await page.locator('.off-update').getByRole('button', { name: '更新' }).click();
+      await expect(edition(page)).toHaveCount(edition_, { timeout: 30_000 });
+      await arrived(page, 'title');
+      await downloaded(page);
+    }
+    const kept = new Set(await cachedFiles());
+    expect(used.filter(url => !kept.has(url))).toEqual([]);
+    await go(older, 'settings');
+    await arrived(older, 'settings');
+  });
+}
+
 test('快取壞掉或少了檔案，重新整理就修好', async ({ page, app }) => {
   await settled(page);
   await open(page, app.url);
@@ -189,11 +232,11 @@ test('快取壞掉或少了檔案，重新整理就修好', async ({ page, app }
   await arrived(page, 'title');
   const broken = await page.evaluate(async () => {
     const files = await caches.open('starshore-offline-files'), keys = (await files.keys()).map(request => request.url);
-    const entry = keys.find(url => /\/assets\/game-[\w-]+\.js$/.test(url))!, shared = keys.find(url => /\/assets\/app-[\w-]+\.js$/.test(url))!;
+    const entry = document.querySelector<HTMLScriptElement>('script[type=module]')!.src, shared = keys.find(url => /\/assets\/app-[\w-]+\.js$/.test(url))!;
     await files.put(entry, new Response('壞掉', { headers: { 'content-type': 'text/javascript' } }));
     await files.delete(shared, { ignoreVary: true });
     const name = (await caches.keys()).find(name => name.startsWith('starshore-offline-page-'))!;
-    await (await caches.open(name)).put(new URL('game.html', location.href).href, new Response('<p>壞掉', { headers: { 'content-type': 'text/html' } }));
+    await (await caches.open(name)).put(new URL('index.html', location.href).href, new Response('<p>壞掉', { headers: { 'content-type': 'text/html' } }));
     return entry;
   });
   await page.reload();
@@ -337,7 +380,7 @@ async function rebuild(dir: string) {
   }
   for (const file of build.shell) {
     let text = swap(await readFile(join(dir, file.url), 'utf8'));
-    if (file.url === 'game.html') text = text.replace('<head>', '<head>\n  <meta name="edition" content="2">');
+    if (file.url === 'index.html') text = text.replace('<head>', '<head>\n  <meta name="edition" content="2">');
     await writeFile(join(dir, file.url), text);
     Object.assign(file, { bytes: Buffer.byteLength(text), sha: createHash('sha256').update(text).digest('hex') });
   }
@@ -345,7 +388,7 @@ async function rebuild(dir: string) {
   await writeFile(join(dir, 'sw.js'), `const BUILD = ${JSON.stringify(build)};${worker.slice(line.length)}`);
   return build.files.filter(file => file.asset === 'scenes/harbor-town').map(file => file.url);
 }
-const settledDown = (page: Page) => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration('./game.html'))!.installing);
+const settledDown = (page: Page) => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration('./'))!.installing);
 async function toBattle(page: Page) {
   await page.getByRole('button', { name: '開始冒險' }).click();
   await arrived(page, 'port');

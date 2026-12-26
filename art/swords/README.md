@@ -46,7 +46,7 @@ node scripts/art/swords.mjs lava     只做一把
 1. 生圖：透明底、劍尖朝右、水平，柄要直、照現有劍的粗細，護手的裝飾往前或上下長，不要往後蓋住柄。刃外面不要光暈、火花（遊戲自己會發光）。
 2. 寫 `sword.json`。首領的劍用首領代號。
 3. 跑指令。
-4. 開 `game.html?debug&puppet=chidori&sword=<代號>`（焰華是 `homura`），看待機和上撩揮中（`&act=slash&t=102`）：手指包住柄、護手不壓手。
+4. 開 `?debug&puppet=chidori&sword=<代號>`（焰華是 `homura`），看待機和上撩揮中（`&act=slash&t=102`）：手指包住柄、護手不壓手。
 5. 跑單元測試。
 
 ## 尺寸怎麼訂

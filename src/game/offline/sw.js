@@ -1,5 +1,5 @@
 // 離線用的 service worker。建置時在最前面接上 BUILD（版本和檔案清單，見 vite.config.mjs）。
-// 只管 game.html 這一頁（註冊時的範圍就是它）；別的頁面、別的網域一律不碰。
+// 只管首頁（`./` 和 `./index.html` 是同一頁）和它的素材；別的頁面、別的網域一律不碰。
 // 原則：任何一步出錯都改走網路，寧可沒有離線功能，也不能讓遊戲打不開。
 /* global BUILD */
 const PREFIX = 'starshore-offline-';
@@ -8,7 +8,9 @@ const FILES = PREFIX + 'files';
 const PAGE = PREFIX + 'page-' + BUILD.version;
 const KEPT = PREFIX + 'meta';
 const at = path => new URL(path, self.location.href).href;
-const PAGE_URL = at('game.html'), ASSETS = at('assets/');
+const PAGE_URL = at('index.html'), HOME_URL = at('./'), ASSETS = at('assets/');
+/** 網址是不是首頁，不看 ? 和 # 後面的內容。 */
+const isPage = url => [PAGE_URL, HOME_URL].includes(url.split(/[?#]/)[0]);
 const known = new Map([...BUILD.files, ...BUILD.shell].map(file => [at(file.url), file]));
 const code = BUILD.files.filter(file => /\.(?:js|css)$/.test(file.url));
 const match = { ignoreVary: true };
@@ -71,7 +73,7 @@ async function carried(files) {
 
 /** 清掉用不到的舊檔。還有別的分頁開著時什麼都不刪，它可能還在用。 */
 async function prune() {
-  const tabs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(tab => tab.url.startsWith(PAGE_URL));
+  const tabs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(tab => isPage(tab.url));
   const meta = await caches.open(KEPT), saved = await meta.match(at('kept'));
   const previous = saved ? await saved.json() : [];
   const current = BUILD.files.map(file => at(file.url));
@@ -95,7 +97,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 async function page(request) {
   let hit = null;
   try {
-    hit = await cached(await caches.open(PAGE), PAGE_URL, BUILD.shell.find(file => file.url === 'game.html').bytes);
+    hit = await cached(await caches.open(PAGE), PAGE_URL, BUILD.shell.find(file => file.url === 'index.html').bytes);
     if (hit) {
       const have = new Set((await (await caches.open(FILES)).keys()).map(entry => entry.url));
       if (code.every(file => have.has(at(file.url)))) return hit;
@@ -132,7 +134,7 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = request.url.split(/[?#]/)[0];
-  if (request.mode === 'navigate') { if (url === PAGE_URL) event.respondWith(page(request)); return; }
+  if (request.mode === 'navigate') { if (isPage(url)) event.respondWith(page(request)); return; }
   // 清單裡的檔案，以及舊分頁還會要的上一版檔案。
   if (known.has(url) || url.startsWith(ASSETS)) event.respondWith(file(event, url));
 });

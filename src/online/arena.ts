@@ -1,5 +1,5 @@
 // 房間頁和戰鬥畫面之間的接口。房間頁管連線，戰鬥畫面管規則和演出，兩邊只傳下面這些訊息。
-// 遊戲用新的戰鬥畫面（src/game/online/field.ts）；離線單檔沿用內嵌的舊畫面（frame.ts），之後和舊版一起移除。
+// 戰鬥畫面在 src/game/online/field.ts。
 import type { Loadout } from './room';
 import type { SeatTag } from './identity';
 

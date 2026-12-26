@@ -12,7 +12,7 @@ const only = values.seed === undefined ? null : Number(values.seed), from = only
 const jobs = only === null ? Math.min(4, Number(values.jobs ?? 4), availableParallelism()) : 1;
 if (![from, to, jobs].every(Number.isInteger) || from < 0 || to <= from || jobs < 1) throw Error('種子、數量、工作數須為正整數');
 
-const began = performance.now(), compiled = await buildSimulation('core'), found = [];
+const began = performance.now(), compiled = await buildSimulation(), found = [];
 let tried = 0;
 await Promise.all(Array.from({ length: jobs }, (_, k) => new Promise((resolve, reject) => {
   const worker = new Worker(new URL('./tutorial-worker.mjs', import.meta.url), { workerData: { compiled, from: from + k, to, step: jobs } });

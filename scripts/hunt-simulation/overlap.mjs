@@ -1,27 +1,25 @@
-import { explain, firstDifference, packResult } from './baseline-format.mjs';
-import { createOverlapPilot } from './overlap-pilot.mjs';
-import { mix } from './baseline-pilot.mjs';
+import { readFile } from 'node:fs/promises';
+import { firstDifference, inputOf, packResult } from './baseline-format.mjs';
 
-// 先讓新核心照亂打的指令打一局，再把同樣的指令交給兩邊重打，逐個事件比對。
-export async function compareOverlap({ core, legacy, seeds }) {
-  const { heroIds, passiveIds, swords, cpuStyles } = core.catalog, coverage = {}, differences = [];
-  const pick = (list, ...keys) => list[Math.floor(mix(...keys) * list.length)];
-  for (const seed of seeds) {
-    const boss = core.bosses[seed % core.bosses.length], crew = 1 + Math.floor(seed / core.bosses.length) % 4;
-    const team = Array.from({ length: crew }, (_, i) => ({
-      hero: pick(heroIds, seed, i, 'hero'), weapon: pick(Object.keys(swords), seed, i, 'weapon'),
-      passive: pick(passiveIds, seed, i, 'passive'), style: pick(Object.keys(cpuStyles), seed, i, 'style'),
-      control: i && mix(seed, i, 'control') < .5 ? 'cpu' : 'manual',
-    }));
-    const input = { boss, seed, team, effects: 'full', overlap: true, autoFollow: seed % 3 > 0, waveLimit: 12, retryWaves: seed % 4 ? [] : [1, 2] };
-    const pilot = createOverlapPilot({ ...input, catalog: core.catalog });
-    const { commands } = await core.run(input, { events: true, pilot });
-    const [actual, expected] = [await core.run({ ...input, actions: commands }, { events: true }), await legacy.run({ ...input, actions: commands }, { events: true })];
-    for (const { kind, when } of commands) coverage[kind + ' ' + when] = (coverage[kind + ' ' + when] ?? 0) + 1;
-    coverage[expected.status] = (coverage[expected.status] ?? 0) + 1;
-    const id = ['overlap', boss, crew + 'p', seed].join('/');
-    const at = firstDifference(packResult(id, expected), packResult(id, actual));
-    if (at >= 0) differences.push(explain(id, at, expected, actual).text);
+// 舊戰鬥頁錄下的對照局，錄法和來源見 record-overlap.mjs。第一行是來源，之後一局一行。
+export const overlapFile = new URL('../../tests/fixtures/battle-baseline/overlap.jsonl', import.meta.url);
+
+export async function readOverlap() {
+  const [source, ...records] = (await readFile(overlapFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  return { source, records };
+}
+
+// 把錄下的指令交給受測版本重打，逐個事件比對。
+export async function compareOverlap({ core, records }) {
+  const coverage = {}, differences = [];
+  for (const record of records) {
+    const input = inputOf(record), actual = packResult(record.id, await core.run(input, { events: true }));
+    for (const { kind, when } of input.actions) coverage[kind + ' ' + when] = (coverage[kind + ' ' + when] ?? 0) + 1;
+    coverage[record.status] = (coverage[record.status] ?? 0) + 1;
+    const at = firstDifference(record, actual);
+    if (at >= 0) differences.push([record.id + '　第 ' + (at + 1) + ' 個事件不同',
+      '  舊版　' + (record.events[at] ?? record.status + ' ' + record.wave + ' ' + JSON.stringify(record.reward)),
+      '  目前　' + (actual.events[at] ?? actual.status + ' ' + actual.wave + ' ' + JSON.stringify(actual.reward))].join('\n'));
   }
-  return { games: seeds.length, differences, coverage };
+  return { games: records.length, differences, coverage };
 }

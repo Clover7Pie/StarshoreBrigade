@@ -3,7 +3,7 @@ import type { Navigator } from '../shell/navigator';
 import type { ScreenDef } from '../shell/types';
 import { booked, openStory, playStory, storyIds } from './flow';
 
-// 直接看某一段：開發站或 VITE_STORY_VIEWER=1 的建置，開 game.html?debug&story=prologue&line=5。
+// 直接看某一段：開發站或 VITE_STORY_VIEWER=1 的建置，開 ?debug&story=prologue&line=5。
 // 用逗號隔開就一段接一段演：story=prologue,before-crab。
 // 其他建置（包含公開版本）在打包時就整段拿掉，網址加什麼參數都不會跳過去。
 const viewer = import.meta.env.DEV || import.meta.env.VITE_STORY_VIEWER === '1';

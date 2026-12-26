@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { virtualClock } from '../../scripts/hunt-simulation/host.mjs';
 import { simulationRandom } from '../../scripts/hunt-simulation/random.mjs';
-import { createSimulator, summarize } from '../../scripts/hunt-simulation/runner.mjs';
+import { buildSimulation, createSimulator, summarize } from '../../scripts/hunt-simulation/runner.mjs';
 
 test('虛擬時鐘重現先排後跑、可取消、同時到期按排入順序', () => {
   const clock = virtualClock(), order = [];
@@ -41,11 +41,18 @@ test('依首領與人數分組，中位波數只用勝場，零勝、敗北、�
 
 describe('手動指令', () => {
   let sim;
-  beforeAll(async () => { sim = await createSimulator(); });
+  beforeAll(async () => { sim = await createSimulator(await buildSimulation()); });
   const commands = list => list.map(([seat, kind, ...indices]) => ({ wave: 1, seat, kind, indices }));
   const manual = (...heroes) => heroes.map(hero => ({ hero, control: 'manual' }));
   const kinds = (result, seat) => result.trace.filter(item => item.seat === seat).map(item => item.kind);
   const settled = result => result.waves.find(item => item.event === 'settled');
+
+  test('領隊和隊友可以分別指定電腦作戰風格', async () => {
+    const run = await sim.run({ boss: 'crab', seed: 11, team: [{ style: 'guard' }, { style: 'assault' }] });
+    expect(run.waves[0].rows.map(row => row.cpuStyle)).toEqual(['guard', 'assault']);
+    expect(run.trace.some(action => action.seat === 0 && action.kind === 'pair')).toBe(true);
+    expect(run.status).toMatch(/^(win|loss)$/);
+  });
 
   test('援護斬由守住的隊友幫忙消牌，全隊只有一次', async () => {
     const input = { boss: 'crab', seed: 1, team: manual('chidori', 'homura'), effects: 'full', waveLimit: 1 };

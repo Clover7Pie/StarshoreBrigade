@@ -4,7 +4,7 @@ import type { ScreenDef } from '../shell/types';
 import { joiningOf, openSummon, replayJoining, summoning } from './flow';
 import type { Show } from './types';
 
-// 直接看演出：開發站或 VITE_STORY_VIEWER=1 的建置，開 game.html?debug&summon=yukino。
+// 直接看演出：開發站或 VITE_STORY_VIEWER=1 的建置，開 ?debug&summon=yukino。
 // 加 &t=3.4 停在第幾秒、&rarity=5 看星等、&only 只看召喚不接自我介紹。一般建置沒有這個入口。
 const viewer = import.meta.env.DEV || import.meta.env.VITE_STORY_VIEWER === '1';
 if (viewer && typeof location !== 'undefined') {

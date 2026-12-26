@@ -1,4 +1,4 @@
-// 檢視入口：`game.html?debug&results=win|record|forge|lose|join|unlock`。真的開一場戰鬥，擺好歡呼或倒下的姿勢，再蓋上結算。
+// 檢視入口：`?debug&results=win|record|forge|lose|join|unlock`。真的開一場戰鬥，擺好歡呼或倒下的姿勢，再蓋上結算。
 // 預設用記在記憶體的存檔，不動玩家的進度；加 `&save` 才寫進本機存檔。
 import { bossIds } from '../../../hunt/roster';
 import { defaultSetup, requestBattle } from '../../battle/request';

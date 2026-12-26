@@ -11,7 +11,7 @@ import { watchScale } from '../ui/scale';
 import { showUnsupported } from '../ui/unsupported';
 import { setCurrentNav } from './current';
 import { missing3D, readDevice } from './device';
-import { arrival, gotoAfterReload } from './goto';
+import { arrival, gotoAfterReload, rememberRoom } from './goto';
 import { settings } from './settings';
 
 // 所有按鈕共用一個按鍵聲。手牌不是按鈕，有自己的選牌聲。
@@ -51,6 +51,7 @@ async function boot() {
     void startOffline(() => { const top = app.nav.path.at(-1)!; if (top === 'title') location.reload(); else gotoAfterReload(top); });
     if (new URLSearchParams(location.search).has('debug') && new URLSearchParams(location.search).has('perf')) void (await import('./perf')).runPerf(app);
     const next = arrival();
+    rememberRoom(app.nav);
     if (next && app.nav.has(next)) app.nav.open(next);
   } catch (error) {
     console.error(error);

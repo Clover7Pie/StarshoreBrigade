@@ -298,3 +298,64 @@ describe('指令', () => {
     expect(state.settled || state.rows.some(row => !row.health)).toBe(true);
   });
 });
+
+describe('無傷', () => {
+  const stored = (battle: Battle) => JSON.parse(JSON.stringify(battle.snapshot()));
+  // 開波就充能滿的單人夜月。波初紀錄也一起改，重試才會還原成充能滿的樣子。
+  function charged(change: (snapshot: any) => void = () => {}) {
+    const snapshot = stored(createBattle({ boss: 'crab', seed: 1, seats: [{ hero: 'yozuki', cpu: false }] }));
+    snapshot.seats[0].charge = snapshot.start.seats[0].charge = 20;
+    change(snapshot);
+    return restoreBattle(snapshot);
+  }
+  /** 打出第一對指定花色（不指定就任意）的牌。 */
+  function pairUp(battle: Battle, color?: number) {
+    const { cards } = battle.state().rows[0];
+    for (let a = 0; a < cards.length; a++) for (let b = a + 1; b < cards.length; b++) {
+      if (color !== undefined && (cards[a] !== color || cards[b] !== color)) continue;
+      if (battle.command({ kind: 'pair', seat: 0, indices: [a, b] }).accepted) return;
+    }
+    throw Error('沒有可配的牌');
+  }
+  function endWave(battle: Battle) {
+    for (let turn = 0; turn < 200 && battle.state().phase !== 'end'; turn++) {
+      if (battle.command({ kind: 'finish', seat: 0 }).accepted || battle.command({ kind: 'settle', seat: 0 }).accepted) continue;
+      if (battle.nextIn === null) pairUp(battle);
+      else battle.advance();
+    }
+    expect(battle.state().phase).toBe('end');
+    return battle.state();
+  }
+  const rage = (battle: Battle) => {
+    expect(battle.command({ kind: 'active', seat: 0 }).accepted).toBe(true);
+    expect(battle.state().rows[0]).toMatchObject({ health: 10, enraged: true });
+    // 等付血的演出播完才能再出招。
+    while (battle.state().busySeats.length) battle.advance();
+  };
+
+  test('夜月付血後打贏，就算吸回血量也不算無傷', () => {
+    const battle = charged(snapshot => { snapshot.team.boss = 1; snapshot.seats[0].progress = 14; });
+    rage(battle);
+    pairUp(battle, 3);
+    const end = endWave(battle);
+    expect(end).toMatchObject({ settled: true, flawless: false });
+    expect(end.rows[0]).toMatchObject({ health: 11, loss: 0 });
+    expect(battle.report('finish')).toMatchObject({ won: true, flawless: false });
+  });
+
+  test('付血後重試這一波會還原，之後沒再受傷仍算無傷', () => {
+    const first = charged();
+    rage(first);
+    expect(endWave(first)).toMatchObject({ settled: false, flawless: false });
+    expect(first.command({ kind: 'retry' }).accepted).toBe(true);
+    expect(first.state()).toMatchObject({ flawless: true });
+    expect(first.state().rows[0]).toMatchObject({ health: 12, enraged: false });
+    // 重試後不開狂暴，把首領血量壓低直接打贏。
+    const snapshot = stored(first);
+    snapshot.team.boss = 1;
+    const again = restoreBattle(snapshot);
+    pairUp(again);
+    expect(endWave(again)).toMatchObject({ settled: true, flawless: true });
+    expect(again.report('finish')).toMatchObject({ won: true, flawless: true });
+  });
+});

@@ -104,6 +104,23 @@ describe('天色和出發', () => {
     expect(quarry(campaign({ ...won(roadOrder), target: 'silk' }))).toBe('silk');
   });
 
+  it('編成裡的劍、被動和作戰風格帶進戰鬥', () => {
+    const save = campaign({
+      team: 2, ...won(roadOrder, { wins: 3, owned: true }),
+      loadouts: [{ chidori: { weapon: 'crab', passive: 'stone' } }, { homura: { weapon: 'basic', passive: 'crab' } }],
+      cpuStyles: ['guard', 'assault'],
+    });
+    const setup = expedition(save, 7);
+    expect(setup.seats).toMatchObject([
+      { hero: 'chidori', weapon: 'crab', passive: 'stone', style: 'guard' },
+      { hero: 'homura', weapon: 'basic', passive: 'crab', style: 'assault' },
+    ]);
+    expect(createBattle(setup).snapshot()).toMatchObject({ seats: [
+      { passive: 'stone', cpuStyle: 'guard' },
+      { passive: 'crab', cpuStyle: 'assault' },
+    ] });
+  });
+
   it('章節牌標出打贏的和現在這一站', () => {
     expect(chapterCard(campaign(won(['crab'])))).toEqual({ title: '第一章', stops: [{ id: 'crab', done: true, now: false }, { id: 'stone', done: false, now: true }, { id: 'forest', done: false, now: false }] });
     expect(chapterCard(campaign(won(roadOrder))).title).toBe('自由討伐');

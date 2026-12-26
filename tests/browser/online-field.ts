@@ -2,11 +2,11 @@
 import type { Locator, Page } from '@playwright/test';
 import type { BattleState } from '../../src/game/core';
 import { expect } from './online';
-import { enter, members, openRoom, rows, seed } from './online-lobby';
+import { enter, members, openRoom, rows, seed, roomEntrance } from './online-lobby';
 export { members, rows };
 
 /** 帶 ?debug 才讀得到規則狀態。 */
-export const roomPage = '/room.html?debug';
+export const roomPage = roomEntrance + '?debug';
 
 export const create = (page: Page, name: string, { seats = 2, room = '討伐房', password = '', tint = '' } = {}) => openRoom(page, name, { seats, room, password, tint, url: roomPage });
 export const join = (page: Page, name: string, { room = '討伐房', tint = '' } = {}) => enter(page, name, room, { tint, url: roomPage });

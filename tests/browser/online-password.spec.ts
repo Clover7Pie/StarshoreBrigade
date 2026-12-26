@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
-import { form, rows as rooms, visit } from './online-lobby';
+import { form, rows as rooms, visit, openLobby } from './online-lobby';
 
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
@@ -21,7 +21,7 @@ test('留空建立公開房：大廳沒有鎖頭、房間沒有密碼區，任�
   await expect(host.getByRole('heading', { name: '密語房' })).toBeVisible();
   await expect(host.getByRole('button', { name: '顯示密碼' })).toHaveCount(0);
   await expect(host.getByText('已複製密碼')).toHaveCount(0);
-  await guest.goto('/room.html');
+  await openLobby(guest);
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await expect(rooms(guest)).toHaveCount(1);
   await expect(rooms(guest).getByRole('img', { name: '有密碼' })).toHaveCount(0);
@@ -51,7 +51,7 @@ test('設密碼後自動複製；預設隱藏，眼睛切換顯示，點密碼�
   expect(await clipboard(host)).toBe('aB3z');
 
   // 進房的成員也看得到密碼，可以再邀請別人。
-  await guest.goto('/room.html');
+  await openLobby(guest);
   await knock(guest, 'aB3z');
   await expect(guest.getByRole('button', { name: '顯示密碼' })).toBeVisible();
 });
@@ -60,7 +60,7 @@ test('有密碼的房間在大廳顯示鎖頭，錯誤密碼被拒，正確密�
   const host = await player(), guest = await player();
   await create(host, 'ab12');
   await expect(host.getByRole('heading', { name: '密語房' })).toBeVisible();
-  await guest.goto('/room.html');
+  await openLobby(guest);
   await guest.getByRole('button', { name: '重整大廳' }).click();
   await expect(rooms(guest).getByRole('img', { name: '有密碼' })).toBeVisible();
   await knock(guest, 'zzzz');
@@ -75,7 +75,7 @@ test('連錯 5 次後被房主拒絕，之後輸入正確密碼也不行', async
   const host = await player(), guest = await player();
   await create(host, 'ab12');
   await expect(host.getByRole('heading', { name: '密語房' })).toBeVisible();
-  await guest.goto('/room.html');
+  await openLobby(guest);
   for (let i = 0; i < 4; i++) {
     await knock(guest, 'zzzz');
     await expect(guest.getByRole('alert')).toContainText(`還有 ${4 - i} 次機會`);
@@ -104,7 +104,7 @@ test('有密碼的房間沒輸入就按加入，不會消耗錯誤機會；貼�
   const host = await player(), guest = await player();
   await create(host, 'ab12');
   await expect(host.getByRole('heading', { name: '密語房' })).toBeVisible();
-  await guest.goto('/room.html');
+  await openLobby(guest);
   await knock(guest, '');
   await expect(guest.getByRole('alert')).toContainText('請先輸入密碼');
   await knock(guest, 'zzzz');

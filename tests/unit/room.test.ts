@@ -1009,7 +1009,7 @@ describe('別人傳來的房間資料', () => {
 });
 
 describe('連線版本', () => {
-  it('新版和離線單檔的版本不同，互相進不了同一間房', () => {
+  it('現在的版本和改版前不同，互相進不了同一間房', () => {
     expect(gameVersion()).toBe(onlineVersion);
     expect(gameVersion(legacyVersion)).toBe(legacyVersion);
     const host = open(4, onlineVersion), old = open(4, legacyVersion);

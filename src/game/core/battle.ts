@@ -168,7 +168,7 @@ function borrowWave({ plan, deck }: Supply, drawn: number): HuntWave {
     drawCards: count => deck.slice(drawn, drawn += count) };
 }
 
-// 規則照搬 src/hunt/battle.js，函式名稱與判斷順序盡量相同，方便逐段對照。
+// 規則照搬改版前的討伐頁，函式名稱與判斷順序盡量相同，方便用提交紀錄逐段對照。
 // 這裡不碰畫面，也不讀系統時間、亂數或瀏覽器儲存；時間由 advance 推進，亂數由種子決定。
 function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Watch,
     { resume = null, supply = null }: { resume?: Checkpoint | null; supply?: Supply | null } = {}) {
