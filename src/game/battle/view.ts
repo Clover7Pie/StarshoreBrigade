@@ -248,7 +248,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const keep = () => { if (!online) keepHunt(campaign, ledger.trip, session.shown.wave, session.battle.checkpoint(), seat); };
 
   el.prepend(actors.el);
-  tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, rescue.el, tempo.veil, actions.el, tempo.el);
+  tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, actors.over, rescue.el, tempo.veil, actions.el, tempo.el);
   toast.after(explain.el, whisper.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 

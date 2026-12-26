@@ -93,6 +93,8 @@ export type PairPreview = {
   loss: number;
   /** 留下的首領標記在收招時另外扣幾血。守住了也會扣。 */
   markLoss: number;
+  /** 首領會因為這道指令回幾血，含連動，已經算進滿血上限。只供顯示；核心的預覽一律會給。 */
+  readonly heal?: number;
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
   /** 這道指令就會打倒首領。 */
@@ -938,6 +940,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       chain: hits.length, removed: hits.reduce((sum, hit) => sum + hit.cards.length, 0), hand,
       safe: outside(defender) === 0, outside: outside(defender), loss,
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
+      heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
     };
   }

@@ -289,6 +289,19 @@
 .hc .art[data-by=surge]::before { background: linear-gradient(135deg, #ffe98d, #d99100); }
 .hc .art .ic { position: relative; font-size: 14px; color: #fff; stroke: var(--ink); stroke-width: 7px; paint-order: stroke; }
 .hc .seal { position: absolute; right: -2px; top: -5px; font-size: 18px; line-height: 1; pointer-events: none; }
+/* 首領自己畫的標記會探出牌邊一點，所以有標記的牌疊在旁邊放大的牌上面，標記才不會被切掉。 */
+.hc .seal.drawn, .hc .wilt { position: absolute; right: auto; max-width: none; } .hc.marked:not(.drag, .rise, .burst) { z-index: var(--over); } .hc.marked.drag { z-index: 11; } .hc.pick .seal.drawn { transform: translateY(-9px) scale(1.1) rotate(-4deg); }
+.hc.best .seal.drawn { transform: translateY(-3px) scale(1.06); } .hc.drag .seal.drawn { transform: translate(var(--dx), var(--dy)) scale(1.06) rotate(-6deg); }
+.hc .wilt { pointer-events: none; transform-origin: 60% 0; animation: wilt 1s ease-in both; }
+@keyframes wilt { 0% { filter: none; } 35% { filter: grayscale(.75) brightness(.62) sepia(.5); transform: scale(.97) rotate(2deg); opacity: 1; } 100% { filter: grayscale(.9) brightness(.42) sepia(.6); transform: translateY(26px) scale(.86) rotate(9deg); opacity: 0; } }
+/* 這樣配首領會回幾血。牌上的寫在連數正上方，一定在自己那張牌裡；預覽列的寫出是誰。 */
+.mend { display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; font-weight: 900; font-style: normal; color: #fff; background: #0e6e4c; border: 2px solid #fff; white-space: nowrap; }
+.battle .mend img { display: block; width: auto; }
+.hc .mend { position: absolute; left: 2px; right: 2px; bottom: 23px; z-index: 3; height: 18px; font-size: 14px; line-height: 14px; pointer-events: none; } .hc.best .mend { bottom: 24px; } .hc.gone .mend { bottom: 2px; } .hc .mend img { height: 15px; }
+.peek .mend { flex: none; height: 29px; padding: 0 7px 0 5px; font-size: 17px; line-height: 25px; } .peek .mend img { height: 23px; }
+.seeds { position: absolute; inset: 0; pointer-events: none; }
+.seeds > * { position: absolute; left: 0; top: 0; will-change: transform; } .seeds img { width: 26px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px #7dffc4); }
+.seeds i { width: 100px; height: 13px; margin-top: -6.500px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, var(--main) 35%, var(--light)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
 .hc.rise { z-index: 6; } .hc.rise .face { transform: translateY(-6px) scale(1.1); transition-duration: 80ms; } .hc.rise .face::before { opacity: 1; } .hc.rise .face::after { opacity: 0; }
 .hc.burst { z-index: 7; pointer-events: none; animation: burst .3s ease-out both; } .hc.burst .face::before { opacity: 1; } .hc.burst .face::after { opacity: .85; background: #fff; }
 @keyframes burst { 0% { transform: scale(1.1); } 35% { transform: scale(1.34); opacity: 1; } 100% { transform: scale(.35) rotate(14deg); opacity: 0; } }
@@ -325,7 +338,7 @@
 .end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ff2f45, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
-.battle[data-state=end] .hc { opacity: .5; }
+.battle[data-state=end] .hc { opacity: .5; } .battle[data-state=end] .hc:has(.wilt) { opacity: 1; }
 /* 矮的手機把次要按鈕縮一點，才不會碰到首領的牌陣。 */
 @media (max-height: 385px) { .acts { --slot-side: 46px; } .act-aid, .act-ward, .act-more:not(:empty) { height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .hc.burst { opacity: 0; } }

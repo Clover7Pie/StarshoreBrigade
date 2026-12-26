@@ -3,11 +3,14 @@ import { maxCharge } from '../../hunt/balance';
 import { html, icon } from '../ui/dom';
 import type { AidPreview } from './aid';
 import { battleOf } from '../bosses/battle';
-import { cardName, heroes, type Standing } from './facts';
+import { bosses, cardName, heroes, type Standing } from './facts';
 import { cardImage, face, tint } from './faces';
+import { mendTag } from './hand';
 import type { HandLayout } from './layout';
 
 type Boss = Parameters<typeof cardName>[0];
+/** 配對的預覽帶著首領會回幾血；援護的預覽沒有這一項。 */
+type Plan = AidPreview & { readonly heal?: number };
 const mini = (boss: Boss, color: number) => `<img src="${cardImage(boss, color)}" alt="">`;
 
 /** 手牌上緣的一條：現在是誰的牌、還差幾張守住、會扣的血、還能配幾次。按住預覽時整條換成合攏後的牌，不佔場景的位置。 */
@@ -21,7 +24,7 @@ export class Rail {
 
   constructor(private readonly setup: BattleSetup) {}
 
-  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: AidPreview | null, aiding: boolean) {
+  render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: Plan | null, aiding: boolean) {
     const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
     const key = JSON.stringify([state.attack.form, seat, row.charge, aiding, row.health, row.pairs, row.state, playing, now, layout.rail, layout.right, plan]);
     if (key === this.key) return;
@@ -62,19 +65,21 @@ export class Rail {
     peek.hidden = !plan;
     if (!plan) return;
     const { hand, chain, safe } = plan, lost = plan.loss + plan.markLoss, cells = Math.max(hand.length, row.defense);
-    const width = Math.min(26, (layout.right - 40 - 200) / cells - 2);
+    // 首領會回血時多一塊標籤。最窄的手機不寫名字，牌才看得清楚。
+    const { heal = 0 } = plan, tight = layout.right < 600, room = heal ? tight ? 62 : 104 : 0;
+    const width = Math.min(26, (layout.right - 40 - 200 - room) / cells - 2);
     peek.classList.toggle('bad', !safe);
     peek.style.setProperty('--mw', width.toFixed(2) + 'px');
     peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
-      `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}</span><span class="fate">${
+      `<i class="${i < row.defense ? 'in' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}</span>${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}<span class="fate">${
       plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `<em>−${lost}</em>` : ''}</span>`;
   }
 
   /** 預覽的文字版。 */
-  static describe(boss: Boss, plan: AidPreview) {
+  static describe(boss: Boss, plan: Plan) {
     const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
     const lost = plan.loss + plan.markLoss;
     return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
-      plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血` : ''].filter(Boolean).join('，');
+      plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血` : '', plan.heal ? `${bosses[boss].short}會回 ${plan.heal} 血` : ''].filter(Boolean).join('，');
   }
 }

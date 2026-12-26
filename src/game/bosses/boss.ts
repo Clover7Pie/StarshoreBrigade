@@ -179,13 +179,16 @@ export class Boss {
     return new Vector3(ox + (x - middle) * this.scale, (ground - y + (effect ? 0 : posture.value('lift'))) * this.scale, z);
   }
 
+  /** 身上的光另外再亮多少，疊在動作上。回血時由外面給。 */
+  bloom = 0;
+
   draw() {
     const posture = this.player.posture(), { grades } = this.layout, loose = new Map<string, Loose>([...this.loose].map(([id, state]) => [id, 'fell' in state ? { fell: state.fell / 1000, grown: 1 } : { fell: null, grown: Math.max(0, state.grew / regrow) }])), scene = { posture, forms: this.forms, time: this.time, stir: mix(.35, 1, this.player.sway), loose }, blend = (pick: (i: number) => number) => this.forms.reduce((sum, share, i) => sum + share * pick(i), 0);
     let at = 0;
     for (const skin of this.skins) { skin.place(scene, this.spots.array as Float32Array, this.cover.array as Float32Array, at); at += skin.count; }
     this.spots.needsUpdate = this.cover.needsUpdate = true;
     this.look.grade.value.set(blend(i => grades[i]!.grade[0]), blend(i => grades[i]!.grade[1]), blend(i => grades[i]!.grade[2]));
-    const flare = posture.value('glow');
+    const flare = posture.value('glow') + this.bloom;
     this.look.shine.value.set(Math.max(0, blend(i => grades[i]!.glow[0]) + flare * .45), Math.max(0, blend(i => grades[i]!.glow[1]) + flare * .9));
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;

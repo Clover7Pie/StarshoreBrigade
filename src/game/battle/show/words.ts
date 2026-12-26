@@ -89,6 +89,8 @@ export class Words {
     this.put(at, String(points).length * size * .66, size, lane, false, place => `<b class="ol damage mine" data-heat="${heat}" style="${place};--size:${size}px">${points}</b>`, 900);
   }
   heal(points: number, at: At) { this.put(at, 60, 26, 0, false, place => `<b class="ol damage heal" style="${place};--size:26px">＋${points}</b>`, 900); }
+  /** 首領回血：比隊員的大，顏色跟著牠身上的光。 */
+  mend(points: number, at: At, [light, , deep]: readonly string[]) { this.put(at, 76, 40, 0, false, place => `<b class="ol damage heal" style="${place};--size:40px;color:${light};--stroke:${deep}">＋${points}</b>`, 1100); }
   loss(points: number, at: At) { this.put(at, 60, 41, 0, true, place => `<b class="ol loss" style="${place}">−${points}</b>`, 1100); }
   held(at: At) { this.put(at, 36, 41, 0, true, place => `<b class="held" style="${place}">${icon('shield')}</b>`, 1000); }
 

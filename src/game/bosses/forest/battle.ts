@@ -1,4 +1,9 @@
+import type { BattleState } from '../../core/state';
 import type { BossBattleDef } from '../battle';
+
+/** 規則給寄生種子的圖示，和 `src/hunt/bosses/forest/battle.ts` 相同（單元測試會對）。 */
+export const seed = '🌱';
+const sown = ({ rows }: BattleState, seat: number) => rows[seat]!.hand.some(({ mark }) => mark?.icon === seed);
 
 /** 巨鹿：牌上長著寄生種子，消掉一顆牠就回血；留到收招會自己枯萎。 */
 export default {
@@ -10,4 +15,17 @@ export default {
     forest4: { action: 'revive', wind: 760, swing: 260 },
   },
   shell: ['#b8e03a', '#5a3022'], core: ['#d6ffe6', '#2fe08c', '#0b7a4c'], card: 'bosses/forest-card',
+  mechanic: {
+    marks: { [seed]: { image: 'bosses/forest-seed', box: [-10, -13.22, 124, 119], wilt: true } },
+    mend: { image: 'bosses/forest-pod', light: ['#eafff4', '#19d98a', '#0b6a48'], bits: ['#a5e23c', '#4e8a1c'] },
+    tips: [
+      { id: 'seed', when: sown, say: {
+        chidori: '消掉種子，牠會回血喔！', homura: '別急著打種子，牠會回血！', yukino: '種子留到收招，就會枯萎。', yozuki: '種子……放著，就會枯。',
+      } },
+      // 第四形態混進第五種牌。它不屬於任何一個人的屬性，但配法和其他牌一樣。
+      { id: 'bud-card', when: ({ attack: { form }, rows }, seat) => form === 3 && rows[seat]!.hand.some(({ color }) => color === 4), say: {
+        chidori: '混進芽牌了！一樣兩張就能配！', homura: '多了芽牌，一樣能配！', yukino: '混進芽牌了，照樣能配對。', yozuki: '芽牌……照樣配掉就好。',
+      } },
+    ],
+  },
 } satisfies BossBattleDef;

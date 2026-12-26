@@ -1,0 +1,23 @@
+{
+  "id": "bosses/forest-pod",
+  "use": "回血的「＋N」標籤，和種子飛回巨鹿身上的演出",
+  "scene": "forest",
+  "boss": "forest",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 110,
+      "height": 161
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "從附加零件那張圖剪下來縮小",
+    "record": "art/bosses/forest/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}
