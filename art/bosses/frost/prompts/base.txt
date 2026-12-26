@@ -1,0 +1,52 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts
+- refs/style-stag.png: a second boss monster of the same game: authority ONLY for technique, how fur clumps are drawn and the clear separation of four legs. Do not draw this stag and take none of its body parts, no antlers
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, lower jaw, body, legs and tails will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible. In the game the area above its back is covered by the interface, so the creature is LONG and not tall.
+
+SUBJECT
+- A colossal wild NINE-TAILED FROST FOX, ancient ruler of a frozen land. A real four-legged animal, not humanoid. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a fox even as a black shape: slim pointed muzzle, two large upright pointed ears, deep chest, narrow waist, slender strong legs, and a wide fan of nine bushy tails.
+- Character: noble, elegant and dangerous, a predator that has already chosen its target. Handsome, the kind of monster that players want to collect as a figure. Never cute, never horror.
+
+HEAD
+- At the left side of the picture, on a strong arched neck, lowered and stretched forward in a threatening stare, ears not higher than the highest tail. Long slim muzzle with a dark plum nose. The mouth is half open in a cold snarl, upper jaw and slim lower jaw are two separate shapes; two long clean upper fangs, two short lower fangs, dark plum mouth inside.
+- One big near eye, narrow, slanted and angry, shining bright AQUA, with a deep violet marking that runs from the eye corner back to the ear like bold eye paint.
+- On the forehead one pointed diamond-shaped crystal of aqua ice. Ears: outside deep violet tips, inside dark plum-violet. The far ear is visible behind the near ear.
+
+BODY
+- Fur: cool SILVER LILAC, almost white in the light, with large saturated violet and indigo shadow shapes. Thick pointed ruff on neck and chest, a little lighter than the body.
+- Armor of ICE grown on the body, large flat facets, deep teal to bright aqua, clearly more green-teal than normal blue ice: one big shield-like plate of exactly four facets on the near shoulder with one bold bright aqua glowing crack, one plate on the near thigh, and a row of exactly four short pointed ice crystals on the back between shoulder and hip, leaning backward to the right.
+
+LEGS (count carefully)
+- Exactly FOUR legs, all four visible from the body down to the paws, standing wide apart, never crossing or touching each other. Slender strong fox legs with clear elbow, knee and hock.
+- All legs change in a jagged edge from lilac fur to DEEP VIOLET-INDIGO socks at the lower half.
+- TWO NEAR LEGS in full color: near front leg below the shoulder, straight and firmly planted; near hind leg below the hip with a big rounded thigh.
+- TWO FAR LEGS in darker, shadowed indigo color: far front leg stepping forward to the left of the near front leg, below the chest; far hind leg in the gap between the two near legs, closer to the hind leg. Empty background between all four legs.
+- Each near leg wears one faceted teal ice cuff above the paw. Each paw is broad and flat on the ground with exactly four toes with short pointed aqua claws. All paws on one level.
+
+TAILS (count carefully)
+- Exactly NINE long bushy fox tails. All nine grow from one point at the hip and open like a wide hand fan to the RIGHT, side by side, each one a long slim leaf shape with a gentle S-curve and its own complete outline, wide enough apart that the outer half of every tail stands free with empty background between the tips.
+- The fan reaches from the first tail, which points up and slightly right, to the ninth tail, which points right and slightly down above the ground. The highest tail tip is only a little higher than the ears. No tail hangs in front of the legs.
+- Every tail is silver lilac fur at the root, turns to violet in the outer third, and ends in a sharp pointed tip of faceted aqua ice.
+
+COLORS: rich and saturated like in the attached pictures. Silver-lilac fur, deep violet and indigo markings, teal-aqua ice, and as the only light bright aqua, almost white in its core: eye, forehead crystal, shoulder crack. No plain sky blue, no pink, no gold.
+
+POSE AND LAYOUT
+- Prowling stance just before the attack: chest low, shoulders high, weight on the front legs, belly above the ground with empty background below it. The whole figure including tails is about 1.85 times as wide as high. Head, body and tails each take about one third of the width. One single creature. The WHOLE fox with all tails lies inside the frame with a clear empty margin of at least 5 percent on all four sides.
+
+COUNT: exactly one head, two ears, one visible eye, four legs with four toes each, nine tails with nine ice tips, four back crystals.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, ice as large flat facets. Flat clean color areas, NO noise, NO single hairs, NO tiny scratches, NO speckles, NO soft airbrush.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the tails. Clean anti-aliased edges, no halo, no glow outside the body, no snow, no mist, no ground, no ground shadow.
+
+AVOID
+- Human body, clothes, standing on two legs, wolf or dog look, short thick muzzle, baby animal look, big round eyes, wings, horns, antlers, collar, jewelry, bells, magic circle, floating objects, flames, blood, gore, skulls, eight tails, ten tails, a fifth leg, tails that merge into one mass.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

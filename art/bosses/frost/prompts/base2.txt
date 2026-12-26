@@ -1,0 +1,36 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v1.png: first version of this monster. Authority for identity: face, fur shapes, markings, armor plates, pose, legs, view angle, line quality and colors of the fur. It has only six tails, which is WRONG, its ice looks like green gemstone, which is WRONG, and its head is a little too small
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts
+
+PURPOSE: corrected final master artwork of a boss monster for an original fantasy RPG: a colossal wild NINE-TAILED FROST FOX, a real four-legged animal, side view facing LEFT. Head, lower jaw, body, legs and tails will be cut out and animated separately later.
+
+TASK: redraw the fox of image 1 as the same animal in the same prowling pose, same elegant and dangerous character, same clean line quality, with these four corrections.
+
+1. TAILS: exactly NINE tails instead of six. They open like a hand fan to the right from one point at the hip, in TWO layers:
+- FRONT LAYER: five complete bushy tails in full light color, evenly spaced, with clear gaps between their outer halves. Number one points up and to the right, number three points straight to the right, number five points right and slightly down, its underside well above the ground.
+- BACK LAYER: four tails behind them in darker, shadowed violet-indigo color, one in each of the four gaps between the front tails, reaching out as far as the front tails, so that the outer third and the tip of each back tail is clearly visible between two front tails.
+- So along the outer edge of the fan there are NINE separate tips one after the other: light, dark, light, dark, light, dark, light, dark, light. Every tail ends in one pointed tip of ice. Slim tails, so that all nine have room.
+- The fan is flat and wide: the highest tail tip is only a little higher than the tip of the ears.
+2. ICE: all ice parts are real glacier ICE, not green gems: large flat facets in clear AQUA-CYAN, pale icy white on the upper left facets and edges, deep blue-teal in the shadow facets. The same shapes and places as in image 1.
+3. HEAD: about one fifth larger, ears included, neck a little stronger, eye a little larger, still narrow and angry, shining bright aqua with an almost white core. Jaw clearly open, upper and lower jaw two separate shapes, dark plum mouth, two long upper fangs, two short lower fangs.
+4. LEGS: exactly four, same places as in image 1, wide apart, never touching. The two NEAR legs wear one ice cuff each. The two FAR legs wear NO cuff and are clearly darker, shadowed indigo. Every paw flat on the ground, four toes on near paws, three visible toes on far paws, all paws on one level.
+
+LAYOUT: the whole figure is about 1.9 times as wide as high. One single creature. The WHOLE fox with all nine tail tips and all paws lies inside the frame with a clear empty margin of at least 5 percent on all four sides.
+
+COUNT: one head, two ears, one visible eye, four legs, NINE tails with NINE ice tips (five light in front, four dark behind), four back crystals, one shoulder plate with one bright glowing crack, one thigh plate.
+
+COLORS: silver-lilac fur with large violet shadow shapes, deep violet-indigo ear tips, eye marking, socks and tail ends, aqua-cyan ice. No green, no pink, no gold.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, ice as large flat facets. Flat clean color areas, NO noise, NO single hairs, NO tiny scratches, NO speckles, NO soft airbrush.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the tails. Clean anti-aliased edges, no halo, no glow outside the body, no snow, no mist, no ground, no ground shadow.
+
+AVOID
+- Six, seven, eight or ten tails, tails that merge into one mass, human body, clothes, wolf or dog look, baby animal look, wings, horns, antlers, jewelry, magic circle, floating objects, flames, blood, gore, a fifth leg.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

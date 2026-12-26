@@ -1,0 +1,23 @@
+{
+  "id": "bosses/frost-ice-chip",
+  "use": "破冰的小圖：預覽和提示的數字旁邊",
+  "scene": "frost",
+  "boss": "frost",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "mark.svg",
+      "width": 132,
+      "height": 136
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/frost/make-ice.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

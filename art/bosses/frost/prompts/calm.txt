@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again. In the game the picture of image 1 changes into the new picture, so body, feet and tails must not move.
+
+TASK: redraw the nine-tailed frost fox of image 1 with exactly the same body, same shoulder plate, same thigh plate, same four back crystals, same four legs with the paws at exactly the same positions and the same size, and the same fan of nine tails (five light ones in front, four dark ones behind, each with an ice tip) at exactly the same places. Same side view facing LEFT, same scale, same place in the picture. Only the head and the light change.
+
+CHANGES
+- MOUTH: closed and relaxed, one fine quiet mouth line along the slim muzzle. No teeth visible.
+- HEAD: same size, same place, same forehead crystal, same marking behind the eye. The brow is smooth and raised, no longer pressed over the eye. The near ear is turned a little to the side, relaxed.
+- EYE: open and awake, soft and wise, no glow: a large almond-shaped natural eye with violet iris, round dark pupil, relaxed upper eyelid and one small natural highlight, looking calmly forward to the left.
+- NO GLOWING LIGHT anywhere: the crack in the shoulder plate has closed to one narrow, quiet dark teal line.
+- ICE: same shapes and same places, but quiet: soft, slightly milky pale blue-teal, less shining.
+- Colors of fur, ears, socks and tails: the same as image 1, slightly softer.
+- On the ice of the shoulder plate and between the back crystals sit three tiny white snow flowers with five simple petals and a yellow center and one or two small green leaves each.
+
+MOOD: a very old, very noble forest spirit that has woken from a bad dream and looks out over fresh snow. Dignified, kind, likeable.
+
+COUNT: exactly one head, two ears, one visible eye, four legs, four toes on each near paw, three toes on each far paw, NINE tails with nine ice tips, four back crystals, four ankle cuffs.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, ice as large flat facets. Flat clean color areas, NO noise, NO single hairs, NO tiny scratches, NO speckles, NO soft airbrush.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the tails. Clean anti-aliased edges, no halo, no glow outside the body, no snow, no mist, no ground, no ground shadow.
+
+AVOID
+- Any shift of body, paws or tails, open mouth, closed eyes, big smile, glowing parts, long eyelashes, tears, blush, birds, a tenth tail, missing tails, a second head, fifth leg.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

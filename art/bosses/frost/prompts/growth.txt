@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the nine-tailed frost fox of image 1 as it grows stronger: first bare ice fangs, then floating ice mirrors, then a blizzard around its tails, then absolute zero with a crown of ice. Take ONLY the technique, line weight, light direction and the ice colors from image 1. Do not draw the fox.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a floating ICE MIRROR: a tall pointed hexagon, seen slightly from the side, thick faceted aqua ice frame with six small spikes, inside a smooth dark violet mirror surface with two bold diagonal light streaks.
+2. MIDDLE: a CROWN OF ICE for the forehead of a fox: five long slim pointed ice horns that fan out from one small faceted base, all swept back to the RIGHT, the middle one longest, wide flat lower edge.
+3. RIGHT: a big cluster of five long pointed ice crystals that grow from one common flat ice base and fan out, all leaning back to the RIGHT, the middle one longest.
+
+ROW 2, middle parts
+4. LEFT: a wide swirl of BLIZZARD WIND: one big curling comic wind shape made of three thick pointed streams that flow from left to RIGHT and curl up at the end, pale icy white with violet shadow, with three simple six-pointed snow crystals attached to it.
+5. MIDDLE: a curtain of ICICLES that hangs down from one common straight upper edge, seven pointed icicles of different length.
+6. RIGHT: a curved blade of ice, like a big fang, pointing up and back to the RIGHT, flat lower edge, with one bold glowing bright aqua crack from base to tip.
+
+ROW 3, small parts
+7. LEFT: a small broken shard of the mirror, long and pointed, dark violet surface with one light streak and a thin aqua ice edge.
+8. MIDDLE: a big six-armed SNOW CRYSTAL emblem, seen from the front, thick simple faceted arms, clear symmetric shape.
+9. RIGHT: one single long pointed ice crystal, leaning to the RIGHT, on a tiny ice base.
+
+ICE: large flat facets in clear aqua-cyan, pale icy white on the upper left facets and edges, deep blue-teal in the shadow facets, exactly like the shoulder plate in image 1. Solid, NOT transparent, NOT blurry. Same thick very dark outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, ice as large flat facets. Flat clean color areas, NO noise, NO single hairs, NO tiny scratches, NO speckles, NO soft airbrush.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between spikes and icicles. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A fox, a face, an animal, eyes, a person in the mirror, jewelry, gold, ground, a tenth object, objects touching each other, loose sparks or snow dots scattered around, soft gradients.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
