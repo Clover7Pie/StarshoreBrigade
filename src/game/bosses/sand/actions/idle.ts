@@ -3,14 +3,14 @@ import { drift, poses, puff } from '../sand';
 
 const seconds = 5.2, rest = poses.low;
 /** 一節尾巴的擺動：一圈慢的加一圈快的，越外面越晚、擺得越大，整條像波浪一樣傳過去。 */
-const sway = (base: number, slow: number, quick: number, phase: number): Key[] => Array.from({ length: 28 }, (_, i) => { const t = i / 27 * Math.PI * 2, at = (x: number) => slow * Math.sin(x - phase) + quick * Math.sin(x * 2 - phase * 1.8); return [i / 27 * seconds, base + at(t), 'lin']; });
+const sway = (base: number, [slow, quick, phase]: readonly [number, number, number]): Key[] => Array.from({ length: 28 }, (_, i) => { const t = i / 27 * Math.PI * 2, at = (x: number) => slow * Math.sin(x - phase) + quick * Math.sin(x * 2 - phase * 1.8); return [i / 27 * seconds, base + at(t), 'lin']; });
 const swing = [[1.3, .3, 0], [1.6, .5, .35], [2, .7, .75], [2.6, 1, 1.15], [3.4, 1.4, 1.6], [6, 2.6, 2.1]] as const;
 
 // 待機，5.2 秒一循環。身體壓低左右挪著重心，兩隻螯慢慢開合、近側那隻忽然夾一下；尾巴懸在前面一節一節地晃，毒囊跟著擺，大顎不時磨一磨。
 export default {
   name: '待機', seconds, loop: true, settle: 420,
   keys: {
-    ...Object.fromEntries((['tail-1', 'tail-2', 'tail-3', 'tail-4', 'tail-5', 'sting'] as const).map((id, k) => [`${id}.r`, sway(rest[k]!, ...swing[k]!)])), ...drift(seconds, 2),
+    ...Object.fromEntries((['tail-1', 'tail-2', 'tail-3', 'tail-4', 'tail-5', 'sting'] as const).map((id, k) => [`${id}.r`, sway(rest[k]!, swing[k]!)])), ...drift(seconds, 2),
     'body.y': [[0, 0], [1.1, -7], [2.3, 9], [3, 12], [3.8, -3], [4.6, -5], [5.2, 0]], 'body.x': [[0, 0], [1.2, 9], [2.5, -12], [3.2, -14], [4.1, 6], [5.2, 0]], 'body.r': [[0, 0], [1.2, .7], [2.5, -.6], [3.2, -.7], [4.1, .5], [5.2, 0]], 'body.sy': [[0, 1], [1.2, 1.012], [2.4, .99], [3.8, 1.01], [5.2, 1]],
     puff: [[0, 0], [1.2, 1.1], [2.4, -.5], [3.8, 1], [4.7, -.2], [5.2, 0]], turn: [[0, 0], [1.3, .5], [2.7, -.6], [3.4, -.4], [4.4, .3], [5.2, 0]], nod: [[0, 0], [1.2, -.4], [2.6, .6], [3.4, .4], [5.2, 0]],
     'head.r': [[0, 0], [1.4, 2.4], [2.6, -1.8], [3.3, -2.2], [4.3, 1.6], [5.2, 0]], 'head.x': [[0, 0], [1.5, 3], [2.9, -5], [4.3, 2], [5.2, 0]],

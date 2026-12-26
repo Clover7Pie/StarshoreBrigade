@@ -19,9 +19,10 @@ export const poses = {
   /** 高高舉在前面。 */ high: [4, 6, 2, 0, -1, 13],
   /** 往後仰。 */ back: [13, 18, -5, -18, -14, 37],
   /** 往前刺到底，幾乎拉直。 */ strike: [-52, 17, 23, 12, 6, -3],
-  /** 尾針插進腳前的沙裡。 */ plant: [-32, 3, 16, -3, 0, -8],
+  /** 尾針插進腳前的沙裡。 */ plant: [-30, 3, 16, -3, 0, -8],
   /** 整條豎起來指著天。 */ sky: [18, 31, 7, -9, -10, 32],
   /** 軟下來垂在地上。 */ limp: [-25, -2, 10, 1, -3, 5],
+  /** 身體趴平時的 limp，不會插進地裡。 */ flop: [-20, -2, 10, 1, -3, 5],
 } as const;
 export type Pose = keyof typeof poses | readonly [number, number, number, number, number, number];
 const joints = ['tail-1', 'tail-2', 'tail-3', 'tail-4', 'tail-5', 'sting'] as const, of = (pose: Pose) => typeof pose === 'string' ? poses[pose] : pose;
@@ -43,6 +44,8 @@ export const drift = (seconds: number, rounds = Math.max(1, Math.round(seconds /
     'gust-b.x': wave(42, 1.1), 'gust-b.y': wave(-10, .2), 'gust-b.r': wave(-4, 1.9), 'gust-b.sx': wave(-.08, .4, rounds, 1),
   };
 };
+/** 接在最前面：這些數值第 0 秒都在原位，後面的段落就不用各自寫開頭。 */
+export const still = (...all: readonly Keys[]): Keys => Object.fromEntries(all.flatMap(keys => Object.keys(keys)).map(name => [name, [[0, /\.s[xy]?$/.test(name) || name === 'tide' ? 1 : 0]] as const]));
 /** 一隻螯：每一拍是 [第幾秒, 肩, 肘, 腕各轉幾度（正的往上抬）, 咬合（正的合起來，最多 11；負的張開）, 緩動]。 */
 export const arm = (side: 'near' | 'far', beats: readonly (readonly [at: number, shoulder: number, elbow: number, wrist: number, bite: number, easing?: Easing])[]): Keys => {
   const names = side === 'near' ? ['near-shoulder', 'near-fore', 'near-claw', 'near-lower'] : ['far-upper', 'far-fore', 'far-claw', 'far-lower'];
@@ -55,10 +58,13 @@ export const crawl = (steps: readonly (readonly [from: number, to: number, x: nu
   const late = i > 3;
   return walk(limb, steps.map(([from, to, x, high]) => { const long = to - from, start = from + (late ? long * .36 : i * long * .02); return [start, start + long * .58, x, high * (limb.startsWith('far') ? .8 : 1)] as const; }), end);
 }));
-/** 八隻腳幾乎同時離地撲過去，前面的先落地。 */
-export const pounce = (jumps: readonly (readonly [from: number, to: number, x: number, high: number])[], end: number): Keys => Object.assign({}, ...[1, 2, 3, 4].flatMap(n => (['near', 'far'] as const).map((side, k) => walk(`${side}-${n}`, jumps.map(([from, to, x, high]) => { const wait = (n - 1) * .012 + k * .006; return [from + wait, to + wait * .6, x, high * (1 - .08 * n)] as const; }), end))));
+/** 八隻腳幾乎同時離地撲過去，前面的先落地。before 是撲之前前腳先舉一次。 */
+export const pounce = (jumps: readonly (readonly [from: number, to: number, x: number, high: number])[], end: number, before?: readonly [from: number, to: number, high: number]): Keys => Object.assign({}, ...[1, 2, 3, 4].flatMap(n => (['near', 'far'] as const).map((side, k) => walk(`${side}-${n}`, [...before && n === 1 ? [[before[0] + k * .02, before[1], 0, before[2] * (1 + k * .14), before[1] - .16] as const] : [], ...jumps.map(([from, to, x, high]) => { const wait = (n - 1) * .012 + k * .006; return [from + wait, to + wait * .6, x, high * (1 - .08 * n)] as const; })], end))));
 /** 前面兩對腳用力踏一下：[離地, 落地, 抬多高]。 */
 export const stomp = (steps: readonly (readonly [from: number, to: number, high: number])[], end: number, limbs: readonly string[] = ['near-1', 'far-1', 'near-2']): Keys => Object.assign({}, ...limbs.map((limb, i) => walk(limb, steps.map(([from, to, high]) => [from + i * .02, to + i * .012, 0, high * (1 - i * .2)] as const), end)));
+
+/** 前面兩隻腳離地舉著示威，to 的時候踩回去；每一段是 [離地, 踩回, 抬多高]。身體往上撐的時候都要用，不然腳會被拉長。 */
+export const rear = (holds: readonly (readonly [from: number, to: number, high: number])[], end: number, limbs: readonly string[] = ['near-1', 'far-1']): Keys => Object.assign({}, ...limbs.map((limb, i) => walk(limb, holds.map(([from, to, high]) => [from + i * .02, to - .02 + i * .02, 0, high * (1 + i * .14), Math.max(from + .1, to - .16)] as const), end)));
 
 // ── 沙 ──
 
@@ -108,7 +114,7 @@ export const flare = (from: number, at: readonly [number, number], size: number,
 /** 沙往一個點吸過去：從四周繞著飛進來。 */
 export const gather = (from: number, on: string, count: number, far = 460, seconds = .42): EffectSpec[] => Array.from({ length: count }, (_, i): EffectSpec => { const a = i * 2.4, long = far * (1 + i % 3 * .22), x = Math.cos(a) * long, y = Math.sin(a) * long * .62; return { art: i % 3 ? 'shard-b' : 'puff', on, layer: i % 2 ? 'front' : 'back', at: [0, 0], from: from + i * .05, seconds, ...i % 2 ? { extra: true as const } : {}, keys: { x: [[0, x], [seconds, 0, 'in']], y: [[0, y], [seconds, 0, 'in']], s: [[0, .1], [.12, i % 3 ? .55 : .34, 'out'], [seconds, .06, 'in']], r: [[0, 0], [seconds, 240]] } }; });
 /** 背後升起的金色日輪，一邊轉一邊變大，到點碎開。 */
-export const sunwheel = (from: number, [x, y]: readonly [number, number], size: number, seconds: number, { layer = 'back', on }: { readonly layer?: Layer; readonly on?: string } = {}): EffectSpec => ({ art: 'sun', layer, at: [x, y], from, seconds, ...on ? { on } : {}, keys: { s: [[0, size * .15], [.3, size * 1.1, 'out3'], [.42, size], [seconds, size * 1.04]], r: [[0, -160], [.4, 0, 'out3'], [seconds, 46]], white: [[0, 1], [.24, 0], [Math.max(.3, seconds - .14), 0], [seconds, 1]], cut: [[0, 0], [seconds - .08, 0], [seconds, .8, 'lin']] } });
+export const sunwheel = (from: number, [x, y]: readonly [number, number], size: number, seconds: number, { layer = 'back', on }: { readonly layer?: Layer; readonly on?: string } = {}): EffectSpec => ({ art: 'sun', layer, at: [x, y], from, seconds, ...on ? { on } : {}, keys: { s: [[0, size * .15], [seconds * .26, size * 1.1, 'out3'], [seconds * .36, size], [seconds, size * 1.04]], r: [[0, -160], [seconds * .34, 0, 'out3'], [seconds, 46]], white: [[0, 1], [seconds * .2, 0], [seconds * .88, 0], [seconds, 1]], cut: [[0, 0], [seconds - .08, 0], [seconds, .8, 'lin']] } });
 
 /** 換階時身上的力量爆出來：背後一圈光、貼著地的衝擊波、噴起來的沙、往外捲的沙暴。size 1 是第二階的分量。 */
 export const burst = (at: number, size: number): EffectSpec[] => [
@@ -123,7 +129,7 @@ export const roar = (from: number, to: number, power = 1): Keys => {
   const open = from + .14, count = Math.floor((to - open) / .085), shake = (value: number, by: number, late = 0): Key[] => Array.from({ length: Math.max(1, Math.floor((to - open - late) / .085)) + 1 }, (_, i): Key => [open + late + i * .085, value + (i % 2 ? by : -by) * (1 - .6 * i / (count + 1)), i ? 'lin' : 'out3']);
   const hold = (value: number, sag = .94): Key[] => [[open, value, 'out3'], [to, value * sag]];
   return {
-    'body.x': shake(20 * power, 3 * power), 'body.y': hold(-14 * power), 'body.r': hold(3.6 * power), puff: hold(1.6 * power), turn: shake(-.2, .3 * power), nod: hold(-1), 'head.r': shake(8 * power, 1.1, .02), 'head.x': hold(-4 * power),
+    'body.x': shake(20 * power, 3 * power), 'body.y': hold(-5 * power), 'body.r': hold(2.6 * power), puff: hold(1.6 * power), turn: shake(-.2, .3 * power), nod: hold(-1), 'head.r': shake(8 * power, 1.1, .02), 'head.x': hold(-4 * power),
     'fang-a.r': shake(20, 6), 'fang-b.r': shake(-20, 6), 'near-shoulder.r': hold(26 * power), 'near-fore.r': hold(-10 * power), 'near-claw.r': shake(24 * power, 1.6), 'near-lower.r': hold(-15), 'far-upper.r': hold(18 * power), 'far-fore.r': hold(8 * power), 'far-claw.r': shake(22 * power, 1.6, .02), 'far-lower.r': hold(-14), glow: shake(1.2 * power, .3),
   };
 };

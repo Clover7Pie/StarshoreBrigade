@@ -119,7 +119,7 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, show, make }) => {
     }
   });
   /** 會碰到地的零件最低的幾個點。 */
-  const low: Record<string, Point[]> = id === 'crab' ? { 'big-lower': [[150, 760], [310, 757], [440, 720], [130, 690]], 'big-claw': [[140, 620], [110, 540], [500, 700]], body: [[760, 686], [550, 570]] } : {};
+  const low: Record<string, Point[]> = id === 'crab' ? { 'big-lower': [[150, 760], [310, 757], [440, 720], [130, 690]], 'big-claw': [[140, 620], [110, 540], [500, 700]], body: [[760, 686], [550, 570]] } : id === 'sand' ? { 'near-lower': [[250, 835], [340, 850]], 'near-claw': [[230, 800]], body: [[1000, 770]] } : {};
   it('收勢時收回去的腳也是抬起來走的，不是拖回去', () => {
     for (const [action] of once) {
       const player = make();

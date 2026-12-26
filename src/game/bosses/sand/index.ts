@@ -10,7 +10,7 @@ export default {
   shine: { tint: '#ff3d92', rose: true },
   rig: {
     ground: 903, middle: 800, tall: 807,
-    room: { side: 1420, up: 1560, down: 210 },
+    room: { side: 1160, up: 1660, down: 170 },
     body: { part: 'body', center: [980, 590], radius: [400, 170], shift: [24, 12] },
     // 正數靠近鏡頭。遠側的腳、遠側的螯和尾巴在身體後面，轉身時往反方向移
     depth: {
