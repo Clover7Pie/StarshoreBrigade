@@ -12,7 +12,7 @@ interface Seen { jumps: number; mine: number; faces: number; acts: string[]; ste
 interface Bird {
   battle: {
     seat: number; rehearse(change: object): void;
-    session: { battle: { state(): State; refusal(c: object): string | null }; shown: State; command(c: object): boolean; on(run: (cue: { kind: string; step?: { kind: string; points?: number } }) => void): void };
+    session: { battle: { state(): State; refusal(c: object): string | null }; shown: State; command(c: object): boolean; hold(reason: string): void; on(run: (cue: { kind: string; step?: { kind: string; points?: number } }) => void): void };
     actors: { foe: { boss: { player: { action: string } } } };
     book: { partners(first: number): readonly number[]; read(a: number, b: number): Plan | null };
     hand: { dirty: boolean; picker: { tap(id: number): void; clear(): void; hover(id: number | null): void } };
@@ -63,6 +63,8 @@ const down = (page: Page) => view(page, w => !!w.battle.session.shown.encounter.
 
 test('選第一張：牌角標出補幾張，會墜落的才用金色；預覽和唸出來的字都一樣，標記不超出那張牌', async ({ page, site }) => {
   await fight(page, site);
+  // 隊友也在搶著補，先停住時間才能逐項比對
+  await view(page, w => w.battle.session.hold('test'));
   const all = await pairs(page), best = all[0]!, mates = all.filter(({ at }) => at[0] === best.at[0]);
   expect(best.cards).toBeGreaterThan(0);
   await choose(page, best.ids[0]);
@@ -91,6 +93,7 @@ test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，�
   await shot(page, '墜落');
   const wave = await view(page, w => w.battle.session.shown.wave);
   await expect.poll(() => view(page, w => { const { session, seat } = w.battle; session.command({ kind: 'settle', seat }); return w.seen.steps.includes('team-hit'); }), { timeout: 60_000, intervals: [300] }).toBe(true);
+  await page.getByRole('button', { name: '下一波', exact: true }).click({ timeout: 60_000 });
   await expect.poll(() => view(page, w => w.battle.session.shown.wave), { timeout: 60_000 }).toBeGreaterThan(wave);
   await expect.poll(() => view(page, w => w.seen.acts.some(act => act === 'fallen-out' || act.startsWith('fallen-evolve'))), { timeout: 30_000 }).toBe(true);
   const seen = await view(page, w => w.seen);
@@ -153,7 +156,7 @@ async function read(page: Page, id: string, name: string) {
 }
 
 test('公告卡、港口用新的小圖；從港口出發，看完戰前開打，打贏接著看戰後', async ({ page, site }) => {
-  await port(page, site, { pending: ['unlock:thunder'], lava: won, frost: won, thunder: won, stone: won, forest: won }, true);
+  await port(page, site, { pending: ['unlock:thunder'], lava: won, frost: won, sand: won }, true);
   const card = page.locator('.results-card[data-armed]');
   await expect(card).toContainText('天鵬', { timeout: 40_000 });
   expect(await card.locator('.results-beast img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300);
