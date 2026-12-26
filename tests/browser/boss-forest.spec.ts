@@ -104,10 +104,13 @@ test('按住預覽：戰況列寫「巨鹿＋N」；真的配下去，種子飛�
   await shot(page, '預覽回血');
   await page.mouse.move(4, page.viewportSize()!.height - 4); await page.mouse.up();
   await view(page, w => {
-    const seen = { heal: 0, seeds: 0, looks: 0, hits: 0 }; Object.assign(w, { seen });
+    const seen = { heal: 0, seeds: 0, looks: 0, hits: 0, combos: 0, hidden: 0 }; Object.assign(w, { seen });
     // 傷害的數字壓在「＋N」上會看成別的數字，每一格都看一次
     const box = (el: Element) => el.getBoundingClientRect();
-    const look = () => { for (const heal of document.querySelectorAll('.fx .mend-hit')) { seen.looks++; const a = box(heal); if ([...document.querySelectorAll('.fx :is(.damage, .mate-hit, .combo-pop)')].some(el => { const b = box(el); return el !== heal && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; })) seen.hits++; } requestAnimationFrame(look); };
+    const look = () => { for (const heal of document.querySelectorAll('.fx .mend-hit')) { seen.looks++; const a = box(heal); if ([...document.querySelectorAll('.fx :is(.damage, .mate-hit, .combo-pop)')].some(el => { const b = box(el); return el !== heal && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; })) seen.hits++; }
+      // 夥伴的提醒在玩家出招時先退開，不蓋住連數
+      if (document.querySelector('.fx .combo-pop')) { seen.combos++; if (document.querySelector('.whisper:not([hidden])')) seen.hidden++; }
+      requestAnimationFrame(look); };
     look();
     w.battle.session.on(cue => { if (cue.kind === 'step' && cue.step!.kind === 'boss-heal' && cue.entry!.seat === w.battle.seat) seen.heal += cue.step!.points; });
     new MutationObserver(() => { seen.seeds = Math.max(seen.seeds, document.querySelectorAll('.seeds img').length); }).observe(document.querySelector('.seeds')!, { childList: true });
@@ -116,9 +119,10 @@ test('按住預覽：戰況列寫「巨鹿＋N」；真的配下去，種子飛�
   await expect(page.locator('.fx .mend-hit').first()).toHaveText(`＋${best.heal}`, { timeout: 20_000 });
   await expect(page.locator('.seeds > *')).toHaveCount(0);
   await expect(page.locator('.fx .mend-hit')).toHaveCount(0);
-  const seen = await view(page, w => (w as unknown as { seen: { heal: number; seeds: number; looks: number; hits: number } }).seen);
+  const seen = await view(page, w => (w as unknown as { seen: { heal: number; seeds: number; looks: number; hits: number; combos: number; hidden: number } }).seen);
   expect(seen.heal).toBe(best.heal); expect(seen.seeds).toBeGreaterThan(0);
   expect(seen.looks).toBeGreaterThan(5); expect(seen.hits).toBe(0);
+  expect(seen.combos).toBeGreaterThan(5); expect(seen.hidden).toBe(0);
 });
 
 test('兩張有種子的牌相鄰、旁邊放大時，種莢都完整看得到', async ({ page, site }) => {

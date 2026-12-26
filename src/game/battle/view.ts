@@ -48,6 +48,8 @@ const backTime = 300;
 const askTime = 8000;
 /** 離開援護選牌後多久才收下一個操作（毫秒），擋住連點。 */
 const quietTime = 450;
+/** 連數留在場上最久多久，毫秒。和 words.ts 的 combo 一致。 */
+const comboTime = 1100;
 /** 大招特寫結束後多久才收操作（毫秒）。這段時間又點了，就從最後一下重新等，和按鈕的連點防護一樣久。 */
 const deafTime = 300, tapTime = 600, startTime = 200;
 /** 分出勝負後，讓人看清楚多久才蓋上結算（毫秒）。勝利從大字演完起算，倒下從扣血起算；後面是點一下催它時最少多久。 */
@@ -107,6 +109,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   // 首領的特殊打法，第一次遇到時由夥伴說一句。說過的記在存檔。
   const told = (id: string) => `boss:${boss}:${id}`;
   const { footed, mechanic } = battleOf(boss);
+  /** 自己這一招演完後，提醒還要等多久才能說，毫秒。 */
+  let yielding = 0;
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
@@ -339,7 +343,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
     if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form, boss));
     // 開始出招了，提示就收起來，不壓到連數。
-    if (cue.kind === 'act' && cue.entry.seat === seat) toast.hidden = true;
+    if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; if (footed) whisper.hide(); }
     hand.cue(cue);
     actors.cue(cue);
     if (cue.kind === 'wave' && cue.entry.retry) tempo.stop();
@@ -503,8 +507,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (coming > 0) coming -= gap;
     conclude(gap);
     const lesson = !!coach?.guide.showing;
+    yielding = footed && session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap);
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
-    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
+    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
     if (whisper.showing && footed) whisper.el.style.top = hand.layout.rail - 54 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
