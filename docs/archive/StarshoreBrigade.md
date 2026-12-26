@@ -4,7 +4,7 @@
 
 電腦與手機瀏覽器直接橫向遊玩，免安裝。首場單人挑戰月冠白龍，後續支援 1～4 人合作。預設填滿費用後點發光的招式名出招，設定可改為自動。
 
-[線上試玩](https://clover7pie.github.io/StarshoreBrigade/)　·　[離線出招示意](docs/payment.html)　·　[專案入口與概念圖](README.md)
+[線上試玩](https://clover7pie.github.io/StarshoreBrigade/)　·　[離線出招示意](payment.html)　·　[專案入口與概念圖](README.md)
 
 > 本合本由四份分章產生。編修分章後執行 `node docs/checks/build_book.mjs` 更新。本機版可完成單人首戰與戰報回放。完整 3D 戰鬥和多人連線仍在規劃階段。
 
@@ -75,7 +75,7 @@
 
 ### 3. 手牌上方的付款區（Q118）
 
-[開啟可點選的出招示意](docs/payment.html)　·　[第 04 章列出驗收案例](docs/04-replay.md)
+[開啟可點選的出招示意](payment.html)　·　[第 04 章列出驗收案例](04-replay.md)
 
 **由上而下**依序放置本招即時數值、可點擊的招式名稱、1／2／3 個費用格、手牌。名稱與費用格在手牌正上方。上方另列玩家生命、護甲總量、位置、可動者、王的資訊與適用的倒數。凝氣、等待、合體依資格呈現。中央保留角色輪廓與命中點。
 
@@ -183,7 +183,7 @@
 ### 2. 工作區現在能做什麼
 
 1. 以 [VS Code](https://code.visualstudio.com/download) 開啟含 README 的資料夾。Markdown 預覽可用 `Ctrl+Shift+V`。編輯器內建 TypeScript，現階段不要求額外引擎擴充套件。
-2. 用桌面瀏覽器開啟 [付款區示意](docs/payment.html)。此獨立文件可離線操作，僅示範 Q118，不會讀寫正式戰況。
+2. 用桌面瀏覽器開啟 [付款區示意](payment.html)。此獨立文件可離線操作，僅示範 Q118，不會讀寫正式戰況。
 3. 開發、驗算用 [Node.js](https://nodejs.org/)；玩家不需要。於專案根目錄執行 `node docs/checks/check_openings.mjs`，或用 VS Code 的「工作 → 執行工作 → 星岸｜驗算網頁版規格」。可在沒有 npm 相依套件與圖形環境時執行。
 4. 修改四章後執行 `node docs/checks/build_book.mjs` 更新合本，用 `node docs/checks/build_book.mjs --check` 檢查是否同步。
 
@@ -365,7 +365,7 @@ node docs/checks/check_openings.mjs
 node docs/checks/check_openings.mjs --trace
 ```
 
-[檢查腳本](docs/checks/check_openings.mjs)讀取[火電測例](docs/checks/openings.json)，比對由初始條件獨立算出的每一步。另檢查[付款區數值](docs/checks/payment.js)、同格、超額手牌、自抽先死、冰牌護甲與試玩王首擊。免安裝遊戲引擎，無須 npm 套件。正式 TypeScript 核心和瀏覽器另行驗收，重跑方式見第 7 節。
+[檢查腳本](checks/check_openings.mjs)讀取[火電測例](checks/openings.json)，比對由初始條件獨立算出的每一步。另檢查[付款區數值](checks/payment.js)、同格、超額手牌、自抽先死、冰牌護甲與試玩王首擊。免安裝遊戲引擎，無須 npm 套件。正式 TypeScript 核心和瀏覽器另行驗收，重跑方式見第 7 節。
 
 ```text
 A-fire defeat player=0 boss=4
@@ -375,7 +375,7 @@ PASS 護甲、超額、凝氣、自抽先死、同格與 60 血翼掃開局
 PASS Q118 圖示數值、獨立卡號、滿格退牌、手動與自動各一次
 ```
 
-**版本對照。** [V1.5 原始資料](docs/checks/legacy/openings.json)與[歷史腳本](docs/checks/legacy/check_openings.gd)存於 `checks/legacy/`。原冰的加速效果已移給電，冰現在給護甲。新版將原算例中的冰改為電，仍逐欄核對 19 步的 152 個數值。歷史腳本只供查考。
+**版本對照。** [V1.5 原始資料](checks/legacy/openings.json)與[歷史腳本](checks/legacy/check_openings.gd)存於 `checks/legacy/`。原冰的加速效果已移給電，冰現在給護甲。新版將原算例中的冰改為電，仍逐欄核對 19 步的 152 個數值。歷史腳本只供查考。
 
 | 固定測試條件 | 設定 |
 |---|---|
@@ -440,7 +440,7 @@ Q116 採用的 60 血候選組合在先前 10,000 場臨時試算中，固定首
 
 ### 5. Q118 操作驗收
 
-打開 [付款區示意](docs/payment.html)，先選「破浪斬」。此頁僅供試按單招、正常五屬性、手動與自動確認，不包含 3D 戰鬥、異常或網路。
+打開 [付款區示意](payment.html)，先選「破浪斬」。此頁僅供試按單招、正常五屬性、手動與自動確認，不包含 3D 戰鬥、異常或網路。
 
 | 操作 | 期望 |
 |---|---|
@@ -488,12 +488,12 @@ Q116 採用的 60 血候選組合在先前 10,000 場臨時試算中，固定首
 
 #### 兩場操作與差異
 
-兩場都用種子 1、女劍士 6 血、白龍 60 血、兩次復活。正常發牌、異常和加權選招均開啟。[逐筆操作](docs/../tests/first-battle.ts)的陣列數字是當時的手牌格，從 1 起算，依序選好後點招式名稱。首 10 筆操作相同，第 11 筆勝場選前兩張出招，敗場先等待。瀏覽器只設定起始種子。實際選牌、出招、重抽、選強化及下載均使用頁面控制項。
+兩場都用種子 1、女劍士 6 血、白龍 60 血、兩次復活。正常發牌、異常和加權選招均開啟。[逐筆操作](https://github.com/Clover7Pie/StarshoreBrigade/blob/e92a03d30f8ee4f3ddda8551852b9907f3df1abd/tests/first-battle.ts)的陣列數字是當時的手牌格，從 1 起算，依序選好後點招式名稱。首 10 筆操作相同，第 11 筆勝場選前兩張出招，敗場先等待。瀏覽器只設定起始種子。實際選牌、出招、重抽、選強化及下載均使用頁面控制項。
 
 | 場次與逐步戰報 | 指令／事件／時間事件 | 劍士／白龍剩餘生命 | 王攻擊／凝氣 | 玩家凝氣／等待 | 雙方溢出（人／王） | 護甲抵擋／復活 | 匯入重算差異 |
 |---|---|---|---|---|---|---|---|
-| [勝場](docs/../tests/unit/traces/victory.txt) | 27／35／34 | 3／0 | 8／0 | 2／0 | 30／64 | 17／1 | 0 |
-| [敗場](docs/../tests/unit/traces/defeat.txt) | 28／40／39 | 0／10 | 11／1 | 2／6 | 46／50 | 16／2 | 0 |
+| [勝場](https://github.com/Clover7Pie/StarshoreBrigade/blob/e92a03d30f8ee4f3ddda8551852b9907f3df1abd/tests/unit/traces/victory.txt) | 27／35／34 | 3／0 | 8／0 | 2／0 | 30／64 | 17／1 | 0 |
+| [敗場](https://github.com/Clover7Pie/StarshoreBrigade/blob/e92a03d30f8ee4f3ddda8551852b9907f3df1abd/tests/unit/traces/defeat.txt) | 28／40／39 | 0／10 | 11／1 | 2／6 | 46／50 | 16／2 | 0 |
 
 兩場都實際附加異常、支付異常牌、跨過三道門檻、用掉一次重抽，依序取得並支付守護、守護、爆發。敗場第 34 步預告月牙龍爪，因牌不足改為凝氣。一次指令引發的反擊共用指令編號，換階退後另記時間事件。每步保留生命、格數、護甲、手牌及亂數，付款屬性與各階耗時可在回放的「統計」查看。
 

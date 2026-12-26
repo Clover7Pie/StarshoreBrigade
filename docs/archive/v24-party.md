@@ -11,7 +11,7 @@ npm run test:unit -- tests/unit/hunt.test.ts
 npm run test:browser -- tests/browser/hunt.spec.ts tests/browser/party.spec.ts
 ```
 
-[規則測試](../tests/unit/hunt.test.ts)涵蓋連消候選、傷害段與承傷邊界。[討伐測試](../tests/browser/hunt.spec.ts)與[共鬥測試](../tests/browser/party.spec.ts)由建置版港口進入，使用 Chromium 桌面滑鼠（1280 × 720）與橫向觸控模擬（844 × 390）。以鍵盤 Enter 選角、數字鍵施放。固定牌局只在測試頁設定亂數，遊戲沒有測試入口。
+[規則測試](../../tests/unit/hunt.test.ts)涵蓋連消候選、傷害段與承傷邊界。[討伐測試](https://github.com/Clover7Pie/StarshoreBrigade/blob/e92a03d30f8ee4f3ddda8551852b9907f3df1abd/tests/browser/hunt.spec.ts)與[共鬥測試](https://github.com/Clover7Pie/StarshoreBrigade/blob/e92a03d30f8ee4f3ddda8551852b9907f3df1abd/tests/browser/party.spec.ts)由建置版港口進入，使用 Chromium 桌面滑鼠（1280 × 720）與橫向觸控模擬（844 × 390）。以鍵盤 Enter 選角、數字鍵施放。固定牌局只在測試頁設定亂數，遊戲沒有測試入口。
 
 ## 規格的 13 組情境
 
