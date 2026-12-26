@@ -7,7 +7,7 @@ const alone = ({ rows }: BattleState) => rows.length === 1;
 
 /** 蛛后：每條蛛絲連著兩個人手上各一張牌。消掉自己這端，對方那張也會一起消，還可能幫她接出連消。 */
 export default {
-  set: 'sand', tall: 4,
+  set: 'silk', tall: 4,
   strikes: {
     silk1: { action: 'thread', wind: 520, swing: 170 },
     silk2: { action: 'cast', wind: 620, swing: 260 },
