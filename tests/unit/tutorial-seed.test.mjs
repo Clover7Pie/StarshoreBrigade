@@ -1,8 +1,11 @@
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import * as core from '../../src/game/core/index.ts';
 import { tutorialSetup } from '../../src/game/tutorial/setup.ts';
 import { cascade, swords } from '../../src/hunt/rules.ts';
 import { casual, cpuStyles, endurance, hesitant, judge, lasts, latest, newcomer, play } from '../../scripts/hunt-simulation/tutorial-pilots.mjs';
+
+// 每條都模擬幾十到幾百場，電腦忙時會超過預設的 5 秒。
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 // 教學戰用固定種子。這裡失敗代表規則改到了這一場，要用 scripts/hunt-simulation/tutorial.mjs 重挑一個。
 const setup = tutorialSetup();
@@ -50,7 +53,7 @@ describe('選定的種子', () => {
     let won = 0;
     for (let roll = 0; roll < 200; roll++) won += play(core, { cascade, swords }, newcomer(setup.seed), casual({ cascade, swords }, newcomer(setup.seed), roll, roll % 2 === 0, slip)).won;
     expect(won).toBeGreaterThanOrEqual(least);
-  }, 30_000);
+  });
   test('完全亂點也要到第三波以後才倒', () => expect(endurance(found.mashed).earliest).toBeGreaterThanOrEqual(lasts));
   test('充能滿、換階一定遇得到，而且不擠在第一波；援護、護符守得住就用不到，之後的討伐再教', () => {
     const { charge, evolve } = latest(found.learners);
