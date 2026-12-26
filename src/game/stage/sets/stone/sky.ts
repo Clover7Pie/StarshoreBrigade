@@ -17,19 +17,21 @@ export const skyLook = `
     vec2 spin = vec2(-from.y * 1.5, from.x * .6) / r; vec3 dark = vec3(0.);
     for (int i = 0; i < 2; i++) {
       float t = fract(churn + float(i) * .5); vec2 q = from - spin * (t - .5) * .055;
-      vec2 b = vec2(q.x / ${storm.span.toFixed(3)} + .4916, clamp(q.y / ${storm.tall.toFixed(3)} + ${storm.hole.toFixed(4)}, .004, .99));
+      vec2 b = vec2(q.x / ${storm.span.toFixed(3)} + .4916, max(q.y / ${storm.tall.toFixed(3)} + ${storm.hole.toFixed(4)}, .004));
       dark += texture2D(stormMap, b).rgb * (1. - abs(2. * t - 1.));
     }
     // 亮的雲先被蓋掉，換天時像雲湧上來，不是整張淡入
     float bright = dot(dark, vec3(.3, .5, .2)), cover = smoothstep(0., 1., clamp(storm * 1.7 - (1. - bright) * .7, 0., 1.));
     c = mix(c, dark, cover) * skyTint;
-    c = mix(c, skyTop, smoothstep(.24, .42, high));
+    // 暴風雲的圖比較矮，上緣在仰角 .25：再往上是鏡射的雲，趁還看不出對稱就淡成天頂的顏色
+    c = mix(c, skyTop, smoothstep(mix(.24, .15, storm), mix(.42, .31, storm), high));
     return mix(c, haze, .75 * smoothstep(.040, -.004, high));
   }`;
 
 /** 天空：圍在鏡頭外的圓筒，跟著鏡頭走。日蝕的光圈也畫在這裡。 */
 export function sky(air: Air, look: ShaderMaterial['uniforms']): Mesh<CylinderGeometry, ShaderMaterial> {
   for (const key of ['fairMap', 'stormMap']) (look[key]!.value as Texture).wrapS = MirroredRepeatWrapping;
+  (look.stormMap!.value as Texture).wrapT = MirroredRepeatWrapping;
   const mesh = new Mesh(new CylinderGeometry(600, 600, 1200, 40, 1, true), new ShaderMaterial({
     uniforms: { ...air.uniforms, ...look },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w; }',
