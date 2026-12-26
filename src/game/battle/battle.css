@@ -295,6 +295,34 @@
 .hc .seal.drawn, .hc .wilt { position: absolute; right: auto; max-width: none; } .hc.marked:not(.drag, .rise, .burst) { z-index: var(--over); } .hc.pick .seal.drawn { transform: translateY(-9px) scale(1.1) rotate(-4deg); }
 .hc.best .seal.drawn { transform: translateY(-3px) scale(1.06); } .hc.drag .seal.drawn { transform: translate(var(--dx), var(--dy)) scale(1.06) rotate(-6deg); }
 .hc .wilt { pointer-events: none; transform-origin: 60% 0; animation: wilt 1s ease-in both; }
+/* 會爆開的標記（炸彈）。先打掉：熄滅、掉下去；留到收招：在牌上爆開。簡化演出時不動，停在看得懂的樣子再拿掉。 */
+.snuffed { position: absolute; left: 0; top: 0; width: var(--cw, 52px); height: var(--ch, 63px); z-index: 8; pointer-events: none; }
+.snuffed img { position: absolute; left: var(--x, 50%); top: var(--y, 40%); width: 62%; margin: -34% 0 0 -29%; animation: snuff .82s ease-in both; }
+.snuffed b { position: absolute; left: var(--x, 50%); top: var(--y, 40%); translate: -50% -190%; padding: 0 5px; font-size: 13px; line-height: 17px; font-weight: 900; white-space: nowrap; color: #fff; background: #3f466a; box-shadow: 0 0 0 1.500px #fff; animation: snuffed .82s linear both; }
+.fx .snuffed { width: 36px; height: 40px; translate: -50% -50%; z-index: 26; } .fx .snuffed b { display: none; }
+@keyframes snuff { 0% { transform: scale(1.15); filter: brightness(2.6); } 22% { transform: translateY(-9px) rotate(-8deg); filter: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(46px) rotate(24deg) scale(.82); opacity: 0; } }
+@keyframes snuffed { 0%, 12% { opacity: 0; } 24%, 78% { opacity: 1; } 100% { opacity: 0; } }
+.hc:has(.blast) { z-index: 9; }
+.blast { position: absolute; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.blast > * { position: absolute; left: 0; top: 0; }
+.blast .core, .blast .fire { width: 70px; height: 70px; margin: -35px; clip-path: polygon(50% 0, 59% 27%, 82% 10%, 74% 36%, 100% 42%, 78% 57%, 93% 82%, 64% 74%, 55% 100%, 43% 76%, 16% 92%, 25% 63%, 0 55%, 24% 41%, 9% 16%, 37% 27%); }
+.blast .fire { width: 104px; height: 104px; margin: -52px; background: radial-gradient(var(--light) 18%, var(--main) 46%, var(--deep) 72%); animation: boom .62s var(--wait) ease-out both; }
+.blast .core { background: radial-gradient(#fff 34%, var(--light) 70%); rotate: 24deg; animation: boom .34s var(--wait) ease-out both; }
+.blast .ring { width: 92px; height: 92px; margin: -46px; border-radius: 50%; box-shadow: inset 0 0 0 6px var(--light), 0 0 0 2px var(--deep); animation: shock .46s var(--wait) ease-out both; }
+.blast .bit { width: 13px; height: 6px; margin: -3px 0 0; transform-origin: 0 50%; background: var(--main); box-shadow: 0 0 0 1.500px var(--deep); clip-path: polygon(0 0, 100% 50%, 0 100%); transform: rotate(var(--turn)) translateX(var(--far)); animation: bit .56s var(--wait) ease-out both; }
+.blast b { translate: -50% -50%; padding: 0 3px; font-size: 30px; line-height: 1; font-weight: 900; font-style: italic; white-space: nowrap; color: #fff; -webkit-text-stroke: 7px var(--deep); paint-order: stroke fill; animation: burnt 1.05s var(--wait) var(--snap) both; }
+@keyframes boom { 0% { transform: scale(.2); opacity: 1; } 26% { transform: scale(1.18); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(1.02) rotate(14deg); opacity: 0; } }
+@keyframes shock { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes bit { 0% { transform: rotate(var(--turn)) translateX(6px); opacity: 1; } 100% { transform: rotate(var(--turn)) translateX(calc(var(--far) * 1.5)) scale(.4); opacity: 0; } }
+@keyframes burnt { 0% { transform: scale(2.2); opacity: 0; } 14%, 78% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+/* 要扣的血裡有幾點是炸彈造成的。 */
+.blown { display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; height: 24px; padding: 0 6px 0 5px; font-size: 16px; line-height: 20px; font-weight: 900; font-style: normal; white-space: nowrap; color: #fff; background: #7a1408; border: 2px solid #ffb03a; -webkit-text-stroke: 0; }
+.battle .blown img { display: block; width: auto; height: 22px; margin: -4px 1px 0 0; }
+.rail .guard.armed { --g: #d9621a; --g2: #8a2c0a; }
+.rail .early .blown { opacity: .95; } .rail.tight .blown { font-size: 14px; padding: 0 4px 0 3px; } .rail.tight .blown img { height: 19px; }
+/* 最窄的手機排不下兩個數字：炸彈那一塊掛在數字的右上角，不蓋到右邊的步數。 */
+.rail.tiny .life b + .blown { position: absolute; right: -10px; bottom: 25px; } .rail.tiny:has(.peek:not([hidden])) .life .blown { visibility: hidden; }
+.fx .loss .blown { display: flex; justify-content: center; width: max-content; height: auto; margin: -.1em auto 0; padding: 0 5px 0 3px; font-size: .5em; line-height: 1.2; } .fx .loss .blown:only-child { font-size: .72em; } .battle .fx .blown img { height: 1.3em; margin: -.1em 1px 0 0; }
 @keyframes wilt { 0% { filter: none; } 35% { filter: grayscale(.75) brightness(.62) sepia(.5); transform: scale(.97) rotate(2deg); opacity: 1; } 100% { filter: grayscale(.9) brightness(.42) sepia(.6); transform: translateY(26px) scale(.86) rotate(9deg); opacity: 0; } }
 /* 這樣配首領會回幾血。牌上的寫在連數正上方，一定在自己那張牌裡；預覽列的寫出是誰。 */
 .mend { display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; font-weight: 900; font-style: normal; color: #fff; background: #0e6e4c; border: 2px solid #fff; white-space: nowrap; }
@@ -340,7 +368,7 @@
 .end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ff2f45, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
-.battle[data-state=end] .hc { opacity: .5; } .battle[data-state=end] .hc:has(.wilt) { opacity: 1; }
+.battle[data-state=end] .hc { opacity: .5; } .battle[data-state=end] .hc:has(.wilt, .blast) { opacity: 1; }
 /* 矮的手機把次要按鈕縮一點，才不會碰到首領的牌陣。 */
 @media (max-height: 385px) { .acts { --slot-side: 46px; } .act-aid, .act-ward, .act-more:not(:empty) { height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .hc.burst { opacity: 0; } }

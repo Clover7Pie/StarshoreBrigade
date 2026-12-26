@@ -30,6 +30,7 @@ import { Tempo } from './tempo';
 import { type BattleRequest, requestedBattle } from './request';
 import { Rescue } from './rescue';
 import { BattleSession, type Cue, type End } from './session';
+import { blastIn } from './show/bombs';
 import { loadCast } from './show/cast';
 import { battleOf } from '../bosses/battle';
 import { Whisper } from './whisper';
@@ -302,8 +303,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   const skipCast = () => { if (session.holding('cast')) { cast = 0; session.resume('cast'); hand.settled(); hand.dirty = true; } };
   const results = (cue: Extract<Cue, { kind: 'end' }>) => {
-    const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, loss = shown.rows[seat]!.loss;
-    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? `受傷 −${loss}` : '守住了！';
+    const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, { loss, extraLoss } = shown.rows[seat]!, blast = extraLoss ? blastIn(boss) : undefined;
+    // 框內守住、只被留著的標記炸到的，說清楚是哪來的。
+    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? blast && loss === extraLoss ? `${blast.name}炸傷 −${loss}` : `受傷 −${loss}` : '守住了！';
     ended = true;
     // 打倒的大字和音樂由最後一擊的演出放；有人倒下時，戰場上會一直寫著是誰。
     if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');

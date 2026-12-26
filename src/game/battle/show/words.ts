@@ -1,5 +1,7 @@
 import type { Stage } from '../../stage/stage';
+import type { Blast } from '../../bosses/battle';
 import { html, icon } from '../../ui/dom';
+import { blastTag, snuffed, snuffing } from './bombs';
 
 type At = readonly [x: number, y: number, z: number];
 type Box = readonly [left: number, top: number, right: number, bottom: number];
@@ -98,7 +100,19 @@ export class Words {
   }
   /** 首領回血的字用負的編號，和隊友的席位分開。 */
   private mends = 0;
-  loss(points: number, at: At) { this.put(at, 60, 41, 0, true, place => `<b class="ol loss" style="${place}">−${points}</b>`, 1100); }
+  /** 扣血。by 是裡面有幾血是留著的標記爆開造成的：全部都是就只寫那一塊，不然排在下面。 */
+  loss(points: number, at: At, by?: { readonly blast: Blast; readonly burnt: number }) {
+    const all = by?.burnt === points;
+    this.put(at, !by ? 60 : 66, !by || all ? 41 : 60, 0, true, place => `<b class="ol loss" style="${place}">${all ? '' : `−${points}`}${by ? blastTag(by.blast, by.burnt, false) : ''}</b>`, 1100);
+  }
+  /** 隊友拆掉一顆：熄掉的標記從她手邊掉下去。 */
+  snuff(blast: Blast, at: At) {
+    const [u, v] = this.stage.screen(...at), el = snuffed(blast);
+    el.style.left = (u * 100).toFixed(2) + '%'; el.style.top = (v * 100).toFixed(2) + '%';
+    this.fx.append(el);
+    const timer = window.setTimeout(() => { el.remove(); this.timers.delete(timer); }, snuffing);
+    this.timers.add(timer);
+  }
   held(at: At) { this.put(at, 36, 41, 0, true, place => `<b class="held" style="${place}">${icon('shield')}</b>`, 1000); }
 
   /** 隊友這一下：連數和傷害並排成一塊，每個人只留最新的一塊。label 是「3 連」「追擊」「反擊」，沒有就只有數字。 */

@@ -9,6 +9,7 @@ import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
+import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
 
 const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
 type Shown = SeatState['hand'][number];
@@ -40,6 +41,8 @@ export class Hand {
   private lastUp = -1e9;
   private keys = false;
   private moving = false;
+  /** 這一波留著的標記已經爆開了。 */
+  private blasted = false;
   dirty = true;
   /** 上次響過選牌聲的那張。 */
   private heard: number | null = null;
@@ -79,7 +82,7 @@ export class Hand {
   private reset() {
     for (const card of this.cards.values()) card.remove();
     this.cards.clear();
-    this.moving = false; this.hint = null; this.active = 0; this.pointer = null;
+    this.moving = this.blasted = false; this.hint = null; this.active = 0; this.pointer = null;
     this.picker.clear();
     this.fit();
   }
@@ -99,7 +102,8 @@ export class Hand {
     if (cue.kind === 'wave') {
       this.reset();
       this.deal();
-    } else if (cue.kind !== 'control' && cue.kind !== 'end' && cue.entry.type === 'move' && cue.entry.seat === this.seat) {
+    } else if (cue.kind === 'step' && cue.step.kind === 'loss') this.blast(cue.step.extra[this.seat] ?? 0);
+    else if (cue.kind !== 'control' && cue.kind !== 'end' && cue.entry.type === 'move' && cue.entry.seat === this.seat) {
       if (cue.kind === 'act') { this.hint = null; this.moving = true; }
       if (cue.kind === 'windup') for (const { id } of cue.step.cards) this.cards.get(id)?.classList.add('rise');
       if (cue.kind === 'step' && cue.step.kind === 'hit') for (const { id } of cue.step.cards) this.burst(id);
@@ -128,9 +132,34 @@ export class Hand {
   }
   settled() { this.el.classList.remove('dealt'); }
 
+  /** 收招扣血的那一刻：還留著的標記全部爆開，前幾顆寫扣幾血，加起來就是核心算的 points。 */
+  private blast(points: number) {
+    if (!this.session.shown.boss) return;
+    let order = 0;
+    for (const { id, mark } of this.shown.hand) {
+      const look = blastOf(this.host.boss, mark?.icon), card = this.cards.get(id);
+      if (!look || !card) continue;
+      const el = blown(look, order < points ? 1 : 0, order++);
+      card.append(el);
+      setTimeout(() => el.remove(), booming + order * 90);
+    }
+    if (order) this.blasted = this.dirty = true;
+  }
+  /** 有會爆的標記的牌被打掉：標記熄滅，掉下去。 */
+  private snuff(card: HTMLElement) {
+    const look = blastOf(this.host.boss, card.dataset.seal);
+    if (!look) return;
+    const el = snuffed(look), [x, y] = look.at;
+    el.style.translate = card.style.translate;
+    el.style.setProperty('--x', x + '%'); el.style.setProperty('--y', y + '%');
+    this.el.append(el);
+    setTimeout(() => el.remove(), snuffing);
+  }
+
   private burst(id: number) {
     const card = this.cards.get(id);
     if (!card) return;
+    this.snuff(card);
     this.cards.delete(id);
     card.classList.remove('rise');
     card.classList.add('burst');
@@ -154,6 +183,8 @@ export class Hand {
     const stays = plan && new Set(plan.hand.map(card => card.id));
     this.active = Math.min(this.active, Math.max(0, hand.length - 1));
     const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
+    // 爆過的標記不再畫出來。這一波已經結束才接手的，看到的也是爆完的樣子。
+    const spent = this.blasted || this.session.shown.phase === 'end' && this.session.shown.boss > 0;
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
       const [x, y] = slotAt(layout, index), place = `${x}px ${y}px`;
@@ -171,7 +202,7 @@ export class Hand {
       if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
       // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
-      const seal = card.mark?.icon ?? '';
+      const gone = spent && !!blastOf(this.host.boss, card.mark?.icon), seal = gone ? '' : card.mark?.icon ?? '';
       if ((el.dataset.seal ?? '') !== seal) {
         const before = el.querySelector('.seal');
         // 標記自己不見、牌還在手上，就是枯了。
@@ -189,7 +220,7 @@ export class Hand {
         if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
       put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
-        card.mark?.label, card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
+        !gone && card.mark?.label, card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
         item && item.index === best && '最高', item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));
       put(el, 'tabindex', index === this.active ? '0' : '-1');
