@@ -1,0 +1,20 @@
+{
+  "name": "森冠巨鹿",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/forest/tools/cut.mjs 從定稿切出來，被擋住的地方在那裡補色；遠側前腳用平靜圖那隻完整的。pin＝附加零件的對準點（0～1），沒寫是底邊中間。glowing＝有翠玉光的零件。",
+  "folder": "art-src/bosses/forest",
+  "base": "final/forest-base.png",
+  "parts": "final/parts",
+  "water": false, "ink": [30, 12, 16], "held": [],
+  "skip": ["eye"],
+  "clean": ["jaw", "far-front-upper", "far-front-lower", "far-hind-upper", "far-hind-lower", "near-front-upper", "near-hind-upper"],
+  "glowing": ["antler-far", "antler-near", "crest", "eye"],
+  "sheets": { "growth": "final/growth-clean.png" },
+  "pieces": {
+    "crown": { "sheet": "growth", "box": [18, 70, 520, 250], "density": 0.95 },
+    "thorn": { "sheet": "growth", "box": [600, 362, 320, 262] },
+    "hang": { "sheet": "growth", "box": [1050, 55, 455, 280], "pin": [0.5, 0.06], "density": 0.8 },
+    "coil": { "sheet": "growth", "box": [68, 402, 436, 205], "pin": [0.5, 0.5], "density": 0.5 },
+    "bloom": { "sheet": "growth", "box": [1058, 350, 420, 314], "pin": [0.5, 0.5], "density": 0.55 },
+    "bud": { "sheet": "growth", "box": [1182, 710, 178, 275], "density": 0.5 }
+  }
+}

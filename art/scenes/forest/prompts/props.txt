@@ -1,0 +1,23 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- ../../scenes/forest/concept.png: background of the same stage: authority for painting technique, amount of detail and colors of bark, moss, leaves and ferns
+
+PURPOSE: sheet of separate scenery objects for the 2.5D battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of the distant forest. Same soft painted anime background technique as image 1, no hard black outlines. Soft even light, NO sun rays, NO light spots.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+1. LEFT, over the full picture height: one tall old forest tree trunk with moss on one side, slightly curved, spreading roots at its flat bottom, the trunk cut off straight at the top.
+2. NEXT TO IT, over the full picture height: a second tall tree trunk, different shape, leaning a little to the left, spreading mossy roots at its flat bottom, cut off straight at the top.
+3. TOP RIGHT: a wide hanging branch with big masses of simple green leaves, seen from below, cut off straight at its upper edge, leaves hanging down irregularly.
+4. below it: a wide low row of round bushes and ferns, about five times as wide as high, flat lower edge.
+5. a mossy fallen log lying horizontally with a few ferns, flat lower edge.
+6. one big fern plant with long curved fronds, flat lower edge.
+7. a tree stump with thick roots and moss, flat lower edge.
+8. a small group of five round-capped pale blue-green mushrooms on moss, flat lower edge.
+
+BACKGROUND: fully transparent, with a real alpha channel, also between leaves. Clean anti-aliased edges, no halo, no ground, no shadow on the ground.
+
+AVOID
+- Sunlight spots, light beams, glowing outlines, animals, people, flowers, stones, sky, a ninth object, objects touching each other.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

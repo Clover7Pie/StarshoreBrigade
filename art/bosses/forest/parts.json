@@ -1,0 +1,20 @@
+{ "canvas": [1536, 1024], "note": "由 tools/cut.mjs 產生。box＝零件左上角與寬高，pivot＝關節（定稿座標，y 向下）；z 由小到大往上疊",
+ "parts": [
+  {"id":"far-front-lower","name":"遠側前腳 下節","box":[295,799,189,184],"pivot":[442,834],"parent":"far-front-upper","z":0},
+  {"id":"far-front-upper","name":"遠側前腳 上節","box":[389,647,199,206],"pivot":[518,726],"parent":"body","z":1},
+  {"id":"far-hind-lower","name":"遠側後腳 下節","box":[884,817,191,159],"pivot":[1050,846],"parent":"far-hind-upper","z":2},
+  {"id":"far-hind-upper","name":"遠側後腳 上節","box":[946,677,160,205],"pivot":[1015,740],"parent":"body","z":3},
+  {"id":"tail","name":"尾巴","box":[1253,491,204,180],"pivot":[1312,604],"parent":"body","z":4},
+  {"id":"antler-far","name":"遠側的角","box":[58,247,335,432],"pivot":[335,640],"parent":"head","z":5},
+  {"id":"neck","name":"脖子","box":[337,477,441,410],"pivot":[650,660],"parent":"body","z":6},
+  {"id":"body","name":"身體","box":[620,363,714,453],"pivot":[900,640],"parent":null,"z":7},
+  {"id":"near-hind-upper","name":"近側後腳 上節","box":[1107,568,286,281],"pivot":[1222,640],"parent":"body","z":8},
+  {"id":"near-hind-lower","name":"近側後腳 下節","box":[1241,767,172,227],"pivot":[1338,798],"parent":"near-hind-upper","z":9},
+  {"id":"near-front-upper","name":"近側前腳 上節","box":[650,517,223,336],"pivot":[775,630],"parent":"body","z":10},
+  {"id":"near-front-lower","name":"近側前腳 下節","box":[544,769,231,228],"pivot":[712,806],"parent":"near-front-upper","z":11},
+  {"id":"crest","name":"肩上的石徽","box":[706,450,198,196],"pivot":[805,540],"parent":"body","z":12},
+  {"id":"antler-near","name":"近側的角","box":[388,171,375,522],"pivot":[415,650],"parent":"head","z":13},
+  {"id":"head","name":"頭","box":[124,616,402,250],"pivot":[430,700],"parent":"neck","z":14},
+  {"id":"jaw","name":"下顎","box":[190,791,150,104],"pivot":[292,806],"parent":"head","z":15},
+  {"id":"eye","name":"眼睛","box":[252,702,63,45],"pivot":[286,728],"parent":"head","z":16}
+ ] }

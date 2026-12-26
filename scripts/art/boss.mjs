@@ -156,8 +156,8 @@ function swash(w = 1500, h = 190) {
   return im;
 }
 /** 零件圖 → 定稿座標。 */
-const matrix = ({ at: [X, Y], scale, rot = 0, flip }, w, h, middle) => {
-  const r = rot * Math.PI / 180, c = Math.cos(r) * scale, s = Math.sin(r) * scale, f = flip ? -1 : 1, px = w / 2, py = middle ? h / 2 : h;
+const matrix = ({ at: [X, Y], scale, rot = 0, flip }, w, h, middle, pin) => {
+  const r = rot * Math.PI / 180, c = Math.cos(r) * scale, s = Math.sin(r) * scale, f = flip ? -1 : 1, px = pin ? w * pin[0] : w / 2, py = pin ? h * pin[1] : middle ? h / 2 : h;
   return [c * f, s * f, -s, c, X - c * f * px + s * py, Y - s * f * px - c * py];
 };
 const inverse = ([a, b, c, d, e, f]) => { const D = a * d - b * c; return [d / D, -b / D, -c / D, a / D, (c * f - d * e) / D, (b * e - a * f) / D]; };
@@ -189,8 +189,8 @@ const wet = B.water !== false, pool = wet ? add(swash(), .8) : null;
 /** 地上那灘水多大、在哪裡：蓋住這一階所有海水零件的底部。 */
 const pools = { 1: [790, 928, .92, .62], 2: [800, 948, 1.12, .92], 3: [800, 956, 1.2, 1.05], 4: [800, 968, 1.25, 1.2] };
 const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
-  const { box: [, , w, h], water: wet } = B.pieces[q.p];
-  return !!wet !== water || !water && !on.includes(q.on) ? [] : [{ id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }];
+  const { box: [, , w, h], water: wet, pin } = B.pieces[q.p];
+  return !!wet !== water || !water && !on.includes(q.on) ? [] : [{ id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }];
 });
 for (const st of stages) {
   const [x, y, kx, ky] = pools[st.id];
@@ -214,9 +214,11 @@ for (const p of order) {
   put({ id: p.id, name: p.name, parent: p.parent, pivot: p.pivot, image: add(made[p.id]) });
   if (B.glowing?.includes(p.id)) glow(p.id, p.id, made[p.id], p.pivot);
   cracks(p);
+  // 不是水的前景零件（藤蔓、花）長在這一件上面，跟著它動
+  for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water, pin } = B.pieces[q.p]; if (!water && q.on === p.id) put({ id: `form${st.id}-${q.p}-front-${n}`, parent: q.on, pivot: q.at, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }); });
   for (const c of B.covers ?? []) if (c.above === p.id) put({ id: c.id, name: c.name, parent: c.from, pivot: order.find((q) => q.id === c.from).pivot, skin: true, image: add(cover(c)) });
 }
-for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h] } = B.pieces[q.p]; put({ id: `form${st.id}-${q.p}-front-${n}`, parent: null, pivot: q.at, kind: 'water', forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }); });
+for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water } = B.pieces[q.p]; if (water) put({ id: `form${st.id}-${q.p}-front-${n}`, parent: null, pivot: q.at, kind: 'water', forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }); });
 { // 腳下的接觸陰影：一塊柔邊的橢圓，每隻腳各用一次
   const im = make(128, 48);
   for (let i = 0; i < 128 * 48; i++) { const d = Math.hypot((i % 128 - 63.5) / 62, (((i / 128) | 0) - 23.5) / 22); im.d.set([44, 20, 52, 255 * ss(1, .15, d) * .62], i * 4); }

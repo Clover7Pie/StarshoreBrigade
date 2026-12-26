@@ -1,0 +1,16 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- ../../scenes/forest/concept.png: the picture to change. Authority for everything: composition, painting technique, every tree in the distance, camera, colors
+
+EDIT of image 1, a background of a 2.5D battle stage for an original fantasy RPG. Keep the camera, the horizon, the painting technique, the distant giant trees, the canopy, the low line of ferns and bushes at the far edge of the clearing and all colors exactly as they are, at the same position and scale.
+
+CHANGES
+- Remove ALL direct sunlight: no light beams, no sun rays, no yellow lit patches on the trees, bushes or on the ground. The light is soft, even and shadowless, like under a high thin cloud. Paint the places where the beams were as normal misty forest in the same colors as next to them.
+- Remove the two big dark trees at the left and right border of the picture with their roots, their dark trunks and their hanging branches, and remove the big ferns in the lower corners. Behind them simply continue the misty distant trees, the line of ferns and bushes, and the open ground.
+- The GROUND is one calm open forest floor over the whole width: soft moss and short grass in big quiet painted patches with bare light-brown earth, no yellow light spots, no roots, no objects.
+- The canopy along the top edge stays, made of big simple misty leaf masses.
+
+AVOID
+- Sun rays, light spots, strong shadows, dark foreground objects, animals, people, buildings, paths, stones, flowers.
+- Text, letters, numbers, logos, signature, watermark, border.
