@@ -1,0 +1,28 @@
+{
+  "id": "scenes/forest-clearing",
+  "use": "遠古森林的林間空地：遠處的巨樹和地面",
+  "scene": "forest",
+  "boss": "forest",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1672,
+      "height": 941
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1152,
+      "height": 648
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/forest/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

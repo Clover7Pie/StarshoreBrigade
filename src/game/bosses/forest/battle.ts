@@ -2,7 +2,7 @@ import type { BossBattleDef } from '../battle';
 
 /** 巨鹿：牌上長著寄生種子，消掉一顆牠就回血；留到收招會自己枯萎。 */
 export default {
-  set: 'stone', tall: 4.2,
+  set: 'forest', tall: 4.2,
   strikes: {
     forest1: { action: 'sprout', wind: 460, swing: 170 },
     forest2: { action: 'tangle', wind: 540, swing: 240 },

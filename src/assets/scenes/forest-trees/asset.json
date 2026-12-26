@@ -1,0 +1,28 @@
+{
+  "id": "scenes/forest-trees",
+  "use": "遠古森林的樹幹、枝葉、樹叢、倒木、蕨葉、樹樁和蘑菇",
+  "scene": "forest",
+  "boss": "forest",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1760,
+      "height": 876
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1100,
+      "height": 548
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/forest/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}
