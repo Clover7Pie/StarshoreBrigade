@@ -1,0 +1,52 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts, no red
+- refs/style-fox.png: a second boss monster of the same game: authority ONLY for technique and for how fur is simplified into a few big pointed clumps. Do not draw this fox and take none of its body parts, no lilac, no crystals
+
+PURPOSE: final master artwork of a FLYING boss monster for an original fantasy RPG. Head, both wings, legs and tail feathers will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal wild THUNDER ROC, a mythical giant eagle, ruler of a storm mountain. A real bird of prey, an animal, not humanoid. It hovers in the air just before it strikes. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a giant eagle even as a black shape: hooked beak, crest, two enormous spread wings, two strong legs with big open talons, fan tail.
+- Character: a proud, free king of the sky, fierce and handsome, the kind of monster that players want to collect as a figure. Never cute, never horror, not a machine.
+
+HEAD (the focus of the picture)
+- At the left side, center of the head at 18 percent of the picture width and 47 percent of the picture height, stretched forward to the LEFT on a short strong neck. LARGE head, about one sixth of the picture width. Nothing overlaps it, empty background to its left, above and below.
+- A big heavy hooked beak of pale ivory with a slate-violet tip, slightly OPEN in a battle cry, dark plum inside. Angry bright white brow like a sharp blade. One large narrow slanted eye that shines in electric white-cyan. Snow-white face, a deep blue mask stripe from the beak through the eye to the back.
+- Exactly THREE long pointed crest feathers on the back of the head, swept back to the right, deep blue with white tips.
+
+BODY
+- Strong deep chest with a thick ruff of exactly six big pointed snow-white feather clumps. Behind it a compact powerful deep cobalt-blue body, running from the upper left to the lower right, center at 42 percent of the width and 60 percent of the height.
+- On the shoulder one bold simple emblem of glowing electric white-cyan light: one zigzag lightning mark, nothing else.
+
+WINGS (count carefully)
+- Exactly TWO wings, both fully spread, mantled wide.
+- NEAR WING in full color, attached at the shoulder at 42 percent of the width. A thick blue arm goes from the shoulder up to the right to one clear bent wrist at 63 percent of the width and 13 percent of the height, then the hand part goes to the right. From arm and hand hang the flight feathers, spread like a huge open fan to the RIGHT and slightly DOWN, reaching the right part of the picture at 95 percent of the width between 15 and 62 percent of the height. The flight feathers are exactly SEVEN very large, broad, blade-shaped feathers with clear gaps at their tips. Over their roots lies exactly one row of FIVE short broad azure covert feathers. The wing does not cover the head, the legs or the tail.
+- FAR WING behind the body, in clearly darker, shadowed blue, raised steeply up and slightly to the left behind the neck, tip at 30 percent of the width near the top of the picture. Exactly FIVE large broad flight feathers, clear gaps at the tips. It does not touch the head.
+
+TAIL
+- Exactly FIVE long broad pointed tail feathers, spread like a fan to the lower RIGHT, from the end of the body to 82 percent of the width between 68 and 92 percent of the height, with clear empty background between the tail and the near wing above it.
+
+LEGS (count carefully)
+- Exactly TWO legs, both hanging free below the body, stretched forward to the lower left, ready to grab, standing clearly apart from each other with empty background between them. Each leg: a blue feathered thigh, a strong shin covered with a few big slate-violet scales, and one big open foot with exactly THREE front toes and ONE back toe, each toe with one huge curved ivory claw.
+- NEAR LEG in full color, foot at 38 percent of the width. FAR LEG darker, in shadow, foot at 23 percent of the width, a little higher. The lowest claw at 94 percent of the height.
+
+COLORS: rich and saturated. Deep COBALT BLUE plumage with bright azure lights and indigo-violet shadows; the last quarter of every flight feather and tail feather is SNOW-WHITE with a sharp zigzag edge between blue and white. White face and ruff with pale lilac-blue shadows. Ivory beak and claws, slate-violet feet. The only light is electric white-cyan: eye and shoulder mark. No yellow, no gold, no orange, no red, no green, no brown.
+
+POSE AND LAYOUT
+- The figure fills the picture, about 1.5 times as wide as high. One single creature. The WHOLE bird with all feather tips and claws lies inside the frame with a clear empty margin of at least 4 percent on all four sides.
+
+COUNT: exactly one head, one beak, three crest feathers, two wings (near one with seven flight feathers, far one with five), five tail feathers, two legs, on each foot three front toes and one back toe.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: feathers are drawn as a few LARGE smooth blade-like pieces with one clean shadow shape each. Flat clean color areas, NO noise, NO tiny feather strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between all feathers, between the talons and between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no clouds, no lightning, no ground, no ground shadow.
+
+AVOID
+- Dragon, bat, phoenix with flames, chicken, parrot, owl, human face, human arms or body, armor, clothes, jewelry, robot, screws, a third wing, a second head, three legs, many thin little feathers, lightning bolts in the air, clouds, blood, gore, skulls.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.
