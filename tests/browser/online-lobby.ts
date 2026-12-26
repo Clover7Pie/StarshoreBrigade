@@ -18,7 +18,10 @@ export const veteran = Object.fromEntries(bossIds.map(id => [id, { owned: true, 
 /** 走進大廳，換上名字和顏色。 */
 export async function visit(page: Page, name: string, { tint = '', url = '/room.html' } = {}) {
   await page.goto(url);
-  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
+  // 測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
+  const player = page.getByRole('textbox', { name: '玩家 ID' });
+  await player.waitFor({ timeout: 30_000 });
+  await player.fill(name);
   if (tint) await page.locator(`#colors [title="${tint}"]`).click();
 }
 export interface RoomForm { room?: string; seats?: number; password?: string }

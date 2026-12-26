@@ -57,8 +57,9 @@ test('十隻首領都能一個人開場，畫面沒有錯誤並能出第一招',
   await seed(probe, veteran);
   await open(probe);
   await probe.locator('#target').click();
-  const bosses = await probe.locator('.rm-foes [data-boss]:not([aria-disabled=true])').evaluateAll(all => all.map(one => (one as HTMLElement).dataset.boss!));
-  expect(bosses).toHaveLength(10);
+  const foes = probe.locator('.rm-foes [data-boss]:not([aria-disabled=true])');
+  await expect(foes).toHaveCount(10);
+  const bosses = await foes.evaluateAll(all => all.map(one => (one as HTMLElement).dataset.boss!));
   await probe.close();
   for (const boss of bosses) {
     const host = await player();
