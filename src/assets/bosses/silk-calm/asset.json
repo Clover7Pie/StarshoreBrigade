@@ -1,0 +1,28 @@
+{
+  "id": "bosses/silk-calm",
+  "use": "戰後對話：恢復平靜的蛛后",
+  "scene": "story",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1000,
+      "height": 667
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 640,
+      "height": 427
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "蛛后定稿圖縮小後壓縮",
+    "record": "art/bosses/silk/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

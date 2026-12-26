@@ -431,11 +431,11 @@ function silkDemo(): Demo {
   queueWebTargets({ ...ctx, rows: [ctx.rows[0]!.filter(card => !removed.includes(card)), ctx.rows[1]!] }, removed);
   const pulled = ctx.pending[0]!, after = collapse(mate, pulled);
   return { boss: 'silk', frames: [
-    { ms: 1800, say: '同號的牌被蛛絲牽著', hands: rows(mine, mate), still: true },
-    { ms: 1100, say: '點你的 ① 牌', hands: rows(mine, mate), finger: { hand: 1, card: 0 } },
+    { ms: 1800, say: '兩張牌被同一條絲連著', hands: rows(mine, mate), still: true },
+    { ms: 1100, say: '點你連著絲的那張', hands: rows(mine, mate), finger: { hand: 1, card: 0 } },
     { ms: 1100, say: '和另一張火牌配對', hands: rows(mine, mate, [0]), finger: { hand: 1, card: 2 } },
     { ms: 1200, say: '你的牌消掉了', hands: rows(left, mate), still: true },
-    ...after.map((list, i): Frame => ({ ms: 1100, say: i ? `隊友 ${i + 1} 連！` : '隊友的 ① 也被拉走', hands: rows(left, list), pop: { text: i ? `${i + 1} 連！` : '蛛絲連動！', tone: 'good' }, still: i === after.length - 1 })),
+    ...after.map((list, i): Frame => ({ ms: 1100, say: i ? `隊友 ${i + 1} 連！` : '隊友連著的那張也消了', hands: rows(left, list), pop: { text: i ? `${i + 1} 連！` : '蛛絲連動！', tone: 'good' }, still: i === after.length - 1 })),
   ] };
 }
 
