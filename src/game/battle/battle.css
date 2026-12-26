@@ -39,6 +39,8 @@
 .fx .damage.heal { color: #b8ffcf; --stroke: #0d5a35; }
 @keyframes damage { 0% { transform: scale(1.7); opacity: 1; } 7% { transform: scale(1.18); opacity: 1; } 14% { transform: scale(1); } 70% { transform: translateY(-6px); opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
 .fx .shout { left: 56%; top: calc(var(--st) + 48px); translate: -50% 0; font-size: calc(30px * var(--u)); font-style: italic; white-space: nowrap; -webkit-text-stroke-width: 7px; animation: shout 1.5s var(--glide) both; z-index: 31; }
+/* 血條下有進度條時，招式大字讓到它下面。 */
+.battle:has(.banner.explained:not(:empty)) .fx .shout { top: calc(var(--st) + 86px); }
 .fx .shout[data-tone=good] { --stroke: var(--safe-lo); } .fx .shout[data-tone=bad] { --stroke: var(--hurt-lo); } .fx .shout[data-tone=boss] { --stroke: #7a1130; }
 @keyframes shout { 0% { transform: scale(1.7); opacity: 0; } 12% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 .fx .loss, .fx .held { translate: -50% 0; transform-origin: 50% 0; white-space: nowrap; font-size: calc(20px * var(--u)); line-height: 1.2; animation: damage .9s linear both; z-index: 28; }

@@ -4,7 +4,7 @@ import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
 // 夜月加入：打贏玄龜之後的召喚、自我介紹、帶她出戰，以及場上的血月和吸血。
-// 玄龜戰後的劇情還沒做，存檔從「打贏玄龜、等她加入」開始。
+// 玄龜戰後的對話在 boss-stone.spec.ts，這裡的存檔從「打贏玄龜、等她加入」開始。
 test.describe.configure({ timeout: 150_000, mode: 'parallel' });
 const key = 'starshore.hunt.port.26';
 let broken: string[];
@@ -120,7 +120,7 @@ for (const calm of [false, true]) test(`四人同場：付血後血月升起來�
 test('圖鑑館重看：召喚接自我介紹，存檔的隊伍不變', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await enter(page, site, { ...winner, pending: [], story: [...winner.story, 'join:yozuki'] }, false);
+  await enter(page, site, { ...winner, pending: [], story: [...winner.story, 'before:stone', 'after:stone', 'join:yozuki'] }, false);
   await arrived(page, 'port');
   await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /圖鑑館/ }).click();
   await arrived(page, 'codex');
