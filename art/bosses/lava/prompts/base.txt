@@ -1,0 +1,50 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts
+- refs/style-stag.png: a second boss monster of the same game: authority ONLY for technique, clear separation of four legs and how faceted armor sits on an animal. Do not draw this stag and take none of its body parts
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, lower jaw, body, legs and tail will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible. In the game the area above its back is covered by the interface, so the creature is LOW and LONG.
+
+SUBJECT
+- A colossal FIRE LIZARD from the inside of a volcano, half giant salamander, half monitor lizard. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a lizard even as a black shape: broad wedge-shaped head carried low, long low body, four strong bent sprawling legs with big clawed toes, one long thick tail. Not a dragon: no wings, no horns, no long neck.
+- Character: raging and out of control, but handsome and a little charming, the kind of monster that players want to collect as a figure. Big expressive head, about one quarter of the body length without tail. Exciting and cool, never disgusting, never horror.
+
+HEAD
+- At the left side of the picture, stretched forward and low, its top not higher than the back. Broad blunt snout, two simple nostrils. The mouth is open in a roar, upper jaw and heavy lower jaw are two separate shapes; a few big clean cream-colored pointed teeth, short dark plum tongue, and deep inside the throat a bright golden yellow glow.
+- One big near eye, golden yellow and shining, with a narrow dark vertical slit pupil, under a strong slanted angry brow plate of black rock. Behind the cheek a short swept-back frill of exactly three pointed skin spikes, vermilion with golden tips.
+
+BODY
+- Skin: strong warm VERMILION ORANGE, smooth, in big clean planes, with deep violet-brown shadows. Throat and belly: pale warm cream with a few broad belly folds.
+- Back armor: one row of exactly six large overlapping faceted plates of nearly black, blue-violet BASALT ROCK, from the neck over the back to the hip, like cooled lava. In the gaps between the plates runs molten light, bright golden yellow.
+- Out of the ridge of the back armor grow exactly five short thick pointed CRYSTALS of glowing honey-golden amber, all leaning backward to the right, the middle one longest, none higher than one fifth of the body length. Clear facets, almost white-yellow in their core.
+- The molten golden light also runs as two or three bold cracks over the near shoulder and the near thigh.
+
+LEGS (count carefully)
+- Exactly FOUR legs, all four visible from the body down to the toes, standing wide apart, never crossing or touching each other. Lizard legs with clearly bent elbow and knee, thick and strong.
+- TWO NEAR LEGS in full color: near front leg below the shoulder, near hind leg below the hip with a big rounded thigh.
+- TWO FAR LEGS in darker, shadowed plum-red color: far front leg stepping forward to the left of the near front leg, below and behind the head; far hind leg in the gap between the two near legs, closer to the hind leg. Empty background between all four legs.
+- Each near leg wears one faceted black basalt cuff on the forearm or shin. Each foot is broad and flat on the ground with exactly four thick toes with short dark claws. All feet on one level.
+
+TAIL
+- One long thick tail at the right: it leaves the hip horizontally, sinks a little and then curves gently UP at the end, the tip not higher than the back armor. On its upper side three smaller basalt plates, at the tip a small cluster of three amber crystals.
+
+COLORS: rich and saturated like in the attached pictures. Vermilion orange skin (clearly more orange than the red crab), black blue-violet basalt, cream belly, and as the only light golden yellow, almost white in its core: eye, throat, cracks, crystals.
+
+POSE AND LAYOUT
+- Tense crouch just before leaping forward: front of the body pressed low, elbows out, belly above the ground with empty background below it. The whole figure is about 2.1 times as wide as high. One single creature. The WHOLE lizard with tail lies inside the frame with a clear empty margin of at least 5 percent on all four sides.
+
+COUNT: exactly one head, one visible eye, four legs with four toes each, one tail, six back plates, five back crystals.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single small scales drawn one by one.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the crystals. Clean anti-aliased edges, no halo, no glow outside the body, no flames, no smoke, no ground, no ground shadow.
+
+AVOID
+- Wings, horns, long neck, upright pose, standing on two legs, frog look, crocodile look, fat round baby look, blood, gore, wounds, skulls, drool, rows of tiny teeth, spider-like thin legs, fifth leg, flames or lava outside the body, crystals taller than the head.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

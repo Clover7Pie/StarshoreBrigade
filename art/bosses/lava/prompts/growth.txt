@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the fire lizard of image 1 as it grows stronger: first embers, then fire breath, then a volcano breaks out of its back, then it burns completely. Take ONLY the technique, line weight, light direction and the rock, crystal and glow colors from image 1. Do not draw the lizard.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a big mane of fire, about twice as wide as high: five broad pointed flame tongues that grow from one common slightly curved lower edge and all sweep back to the RIGHT like hair in strong wind, the middle one longest.
+2. MIDDLE: a small steep volcano cone of the same black blue-violet faceted basalt, wide base with flat lower edge, open jagged crater at the top filled with golden yellow molten lava, three thick lava streams run over the rim and down the front.
+3. RIGHT: a big cluster of five long pointed amber crystals that grow from one common flat black rock base and fan out, all leaning back to the RIGHT, the middle one longest.
+
+ROW 2, middle parts
+4. LEFT: one single tall flame, broad at the bottom, with three pointed tips that bend to the RIGHT.
+5. MIDDLE: a wide curtain of thick molten lava that hangs down from one common straight upper edge in five rounded drips of different length, golden yellow with a vermilion edge.
+6. RIGHT: a crescent-shaped blade of black basalt rock, like a big curved spike pointing up and back to the RIGHT, flat lower edge, with one bold glowing golden crack from base to tip.
+
+ROW 3, small parts
+7. LEFT: a small flame with two pointed tips bending to the RIGHT.
+8. MIDDLE: a round lava bomb: a ball of cracked black basalt with bold glowing golden cracks and a short pointed fire trail to the RIGHT.
+9. RIGHT: one single long pointed amber crystal, leaning to the RIGHT, on a tiny black rock base.
+
+FLAMES: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry. Exactly three flat color steps from outside to inside: strong vermilion orange, bright golden yellow, almost white-yellow core at the base. Same thick very dark outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single small scales drawn one by one.
+- Overall impression: heavy, fast and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between flame tips, crystals and drips. Clean anti-aliased edges, no halo, no glow outside the objects, no smoke, no ground, no shadow.
+
+AVOID
+- A lizard, a face, an animal, eyes, candles, campfire wood, ground, a tenth object, objects touching each other, loose sparks scattered around, soft gradients, red like blood.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
