@@ -1,0 +1,46 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction and level of detail. Do not draw this crab and take none of its body parts
+- refs/style-stone.png: a second boss monster of the same game: authority ONLY for technique, massiveness and how faceted armor sits on an animal. Do not draw this tortoise and take none of its body parts
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, jaw, neck, both antlers, legs and tail will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal ancient GIANT STAG, lord of a primeval forest, whose two enormous antlers are living old trees. Side view turned slightly toward the viewer, facing LEFT, slightly low camera, so that it looms over the viewer.
+- Recognizable at first glance as a stag even as a black shape: long deer muzzle, two huge branching antlers, deep chest, thick maned neck, cloven hooves, short tail. Real deer anatomy, but built like a heavy prehistoric giant elk: massive shoulder hump, broad chest, strong thick legs. Noble, wrathful, crushing presence.
+
+HEAD AND NECK
+- The powerful neck rises forward from the shoulders and the head is lowered a little and thrust forward at the left side of the picture, at the height of the shoulder, glaring at an enemy on the left, about to charge.
+- Long angular stag head in side view, dark nose, mouth slightly open in a roar, upper and lower jaw are separate shapes. On the forehead and the bridge of the nose lies a faceted mask of pale bark like a helmet, its edge pressed down over the eye as a furious slanted brow. The near eye is a narrow glowing JADE GREEN slit, large and clearly visible. One pointed near ear laid back, below the antler. A thick shaggy cream-colored mane of a few big pointed locks hangs from throat and chest.
+
+ANTLERS (most important design feature)
+- Exactly TWO antlers, one near, one far, each growing out of the top of the skull from its own thick round burr that is clearly visible. Each is one single massive trunk of living wood with a few big faceted bark planes, thick at the base, that rises UP and then sweeps gently back, with exactly FIVE thick pointed tines. The near antler leans back to the right above neck and shoulder, the far antler leans forward to the left, so that the two hardly overlap and there is empty background between them and between the antlers and the back.
+- Together they are as wide as the body of the stag is long and take up the upper 45 percent of the picture. Pale warm wood color, darker at the base. Three or four compact clumps of fresh spring-green leaves sit on the tips, each clump one simple solid shape. One thick glowing JADE GREEN line of sap runs in a crack along each trunk.
+
+BODY
+- Coat: rich warm chestnut brown with deep violet-brown shadows, cream belly. On the back and the shoulder hump lies a mantle of thick moss in two or three big overlapping solid pieces with pointed lower edges, fresh green, with one row of large pale bark plates along the spine. On the near shoulder one round bark plate with a simple spiral crack that glows jade green.
+
+LEGS AND TAIL (count carefully)
+- Exactly FOUR legs, all four visible from the body down to the hoof, standing wide apart, never crossing or touching each other.
+- TWO NEAR LEGS in full color: near front leg under the shoulder, near hind leg under the hip with a big rounded thigh and a clear backward hock.
+- TWO FAR LEGS in darker shadowed color: far front leg stepping forward to the left of the near front leg; far hind leg in the gap between the near legs, close to the hind leg. Empty background between all four legs.
+- Strong thick legs, darker brown below the knee, two pieces of bark armor on each near shin, big dark cloven hooves flat on the ground, all on one level.
+- One short raised tail at the right, cream below, fully visible.
+
+COLORS: rich and saturated like in the attached pictures. Chestnut brown, cream, pale wood, fresh warm green moss. The glowing light is only jade green, bright, almost white in its core: eye, sap line in each antler, spiral on the shoulder.
+
+POSE AND LAYOUT
+- Braced heavy combat stance, front legs planted wide. One single creature. The WHOLE stag with all tips of its antlers lies inside the frame with a clear empty margin of at least 5 percent on all four sides.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Thin elegant deer legs, cute fawn, big round eyes, horse, goat, bull, dragon, moose shovels, fangs, wings, rider, saddle, humanoid parts, a third antler, tangled thin twigs, antlers hidden behind the body, three or five legs, merged legs, flowers, fruits, vines on the legs, birds, roots on the ground.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

@@ -1,0 +1,34 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for body, legs, hooves, tail, armor, colors, line quality, view angle, position and scale of the body
+- refs/calm-head.png: approved drawing of the peaceful state in another body position. Authority for the peaceful head, eye, mouth, carved unlit lines and the antlers with small white blossoms
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again. In the game the picture of image 1 changes into the new picture, so body and hooves must not move.
+
+TASK: draw the stag of image 1 with exactly the same body, same back, same five spine plates, same moss mantle, same tail and the same four legs with the hooves at exactly the same positions and the same size, side view facing LEFT. Only neck, head and antlers change: they are peaceful like in image 2.
+
+CHANGES
+- NECK AND HEAD: the neck is relaxed and raised halfway, so that the head is carried in front of the shoulder at the height of the back, looking calmly forward to the left. Head shape, open dark warm brown eye with one small highlight, relaxed raised brow plate, forward turned ear like in image 2.
+- MOUTH: closed, a straight quiet mouth line, no smile.
+- ANTLERS: the same two huge antlers with five tines each as in image 1, rising above the head, with the leaf sprays and five or six small simple white five-petal blossoms as in image 2.
+- NO GREEN LIGHT anywhere: the cracks in both antlers and the spiral on the shoulder plate are quiet, narrow, dark brown carved lines.
+- MANE: hangs down softly from throat and chest.
+- COLORS: the same colors as image 1, slightly warmer and softer.
+- The whole figure may be higher than in image 1, but keep all antler tips inside the picture with a clear margin.
+
+MOOD: the very old gentle guardian of the forest that has woken from a bad dream. Alive and awake, dignified, kind.
+
+COUNT: exactly two antlers, exactly four legs (two bright near legs, two dark far legs), one head, one tail, one shoulder plate, five spine plates.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Any shift of body or hooves, closed eyes, open mouth, smile, glowing parts, long eyelashes, tears, blush, birds, butterflies, many flowers, a second head, five legs.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

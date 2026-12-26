@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v2.png: the picture to edit. Creature, head design, antler design, materials, colors, line quality, coloring technique, view angle, body, legs, hooves, tail and armor are approved. Only the posture of neck, head and antlers changes as described in the prompt
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. In the game the area above its back is covered by the interface, so the whole crown of antlers has to stand IN FRONT of the body, not above it. Head, jaw, neck, both antlers, legs and tail will be cut out and animated separately later.
+
+TASK: redraw image 1 as the same colossal forest stag with the same head, same antlers, same colors, same body, same four legs, same bark plates, same spiral on the shoulder, same moss mantle, same tail, same technique, but in the posture of a stag that LOWERS ITS HEAD TO CHARGE. Change ONLY these points:
+
+CHANGE 1: LOWERED NECK AND HEAD
+- The strong neck reaches from the shoulder forward and DOWN to the left. The head is carried low in front of the chest, the eye at half of the height of the whole figure, the nose lower than the belly line of the chest mane but clearly above the ground. The forehead points forward to the left, the glowing eye glares at the enemy on the left. The mouth is open in a roar, upper and lower jaw separate.
+- The head is about 12 percent larger than in image 1. It does not cover the front legs: the far front leg steps out below and behind the head, empty background between jaw and leg.
+
+CHANGE 2: ANTLERS AS A WALL OF SPEARS
+- Because the head is lowered, both antlers now rise from the skull steeply UP and slightly FORWARD, side by side in front of the shoulder. The far antler leans forward to the left, the near antler stands almost vertical with a slight bow to the right, close to the shoulder but not covering the spiral plate or the back.
+- Both are huge, with thick trunks and exactly five long pointed tines each, wide empty spaces between tines, small pointed leaf sprays at the forks and the bright glowing jade green sap line, like in image 1.
+- The highest antler tips reach only a little higher than the spine plates on the back: the crown fills the space in front of the body, between the head and the height of the back. Nothing extends over the back.
+
+CHANGE 3: BODY
+- Shoulder hump highest, back sloping slightly down to the hip, weight pressed forward, front legs braced. The body fills the right two thirds of the picture, head and antlers the left third.
+
+LAYOUT
+- The whole figure is clearly wider than high, about 1.7 times as wide as high. A clear empty margin on all four sides.
+
+COUNT: exactly two antlers with five tines each, exactly four legs (two bright near legs, two dark far legs, with empty background between them), one head, one ear visible, one tail, one shoulder plate, five spine plates.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Antlers above or behind the back, horizontal antlers, head held high, tree crowns, round leaf balls, tangled twigs, a third antler, fangs, cute look, big round eyes, thin legs, fifth leg, flowers, fruits, birds, vines, roots on the ground.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

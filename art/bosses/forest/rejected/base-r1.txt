@@ -1,0 +1,40 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-v1.png: the picture to edit. Creature, materials, line quality, coloring technique, view angle, body, legs, hooves, shoulder plate, spine plates and pose are approved, except the changes described in the prompt
+
+PURPOSE: improved final master artwork of a boss monster for an original fantasy RPG. Head, jaw, neck, both antlers, legs and tail will be cut out and animated separately later.
+
+TASK: redraw image 1 as the same colossal forest stag: same side view facing LEFT, same body, same four legs at the same places, same bark plates, same spiral on the shoulder, same moss mantle, same tail, same technique. It must become clearly more noble and more unmistakably a STAG. Change ONLY these points:
+
+CHANGE 1: HEAD OF A REAL STAG
+- The muzzle is clearly longer, narrower and straighter, a true red deer profile: long flat bridge of the nose, slim deep jaw, dark broad deer nose with one nostril. No wolf, lion or goat look. The mouth is open in a bellowing roar, upper and lower jaw separate, no fangs.
+- The bark mask is slimmer: one long plate along the bridge of the nose and one sharp slanted brow plate pressed down over the glowing jade green slit eye. The pointed deer ear is laid back and clearly visible.
+- The head is carried a little higher than in image 1, so that the neck is visible as a strong arched neck between head and shoulder.
+- The mane is shorter: big pointed cream locks only along the throat and the front of the chest, ending well above the knees, so that both front legs are completely visible up to the body.
+
+CHANGE 2: ANTLERS LIKE A CROWN
+- Two huge upright antlers that form one wide majestic crown above head and neck. Both trunks rise steeply UP from their burrs on the skull, curve outward in a big open bow and point upward again at the end, thick at the base and tapering toward the tips. The far antler bows to the left, the near antler bows to the right over neck and shoulder. The highest tips stand high above the back; nothing lies horizontally over the back.
+- Each antler has exactly five strong pointed tines of different length that all point upward. Broad open empty spaces between the tines and between the two antlers.
+- NO round tree crowns, no pompons. Instead the bare wooden tips are sharp and pointed, and at three or four forks per antler sits one small spray of three to five large pointed spring-green leaves, flat simple shapes like fresh sprouts in early spring.
+- The jade green sap crack stays on both trunks, one bold line each, brighter and thicker than in image 1.
+
+CHANGE 3: COLOR
+- The coat is a deep warm walnut brown, less red than in image 1, with violet-brown shadows, so that it is never mistaken for red. The moss is a slightly deeper forest green with yellow-green highlights.
+
+CHANGE 4: MARGIN
+- The whole creature is about 7 percent smaller, with a clear empty margin on all four sides: antler tips, nose, tail and hooves stay well inside the picture.
+
+COUNT: exactly two antlers with five tines each, exactly four legs (two bright near legs, two dark far legs, with empty background between them), one head, one tail, one shoulder plate, five spine plates.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Tree crowns, broccoli shapes, round leaf balls, horizontal antlers, thin tangled twigs, a third antler, fangs, lion mane, cute look, big round eyes, thin legs, fifth leg, flowers, fruits, birds, vines, roots on the ground.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.
