@@ -7,7 +7,7 @@ const frozen = ({ rows }: BattleState, seat: number) => rows[seat]!.hand.some(({
 
 /** 九尾狐：有幾張牌被冰封，不能直接配；連消順便消掉，或用援護斬切掉，冰才會破。 */
 export default {
-  set: 'lava', tall: 3.35,
+  set: 'frost', tall: 3.35,
   strikes: {
     frost1: { action: 'fang', wind: 440, swing: 180 },
     frost2: { action: 'mirror', wind: 560, swing: 200 },
