@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster flying in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the blue thunder eagle of image 1 as it grows stronger: first glowing thunder feathers, then storm clouds, then lightning, at last a ring of thunder drums behind its back. Take ONLY the technique, line weight, light direction and the colors from image 1. Do not draw the eagle.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a RING OF THUNDER DRUMS seen exactly from the front: a perfectly round thin ring of electric white-cyan lightning, on it exactly EIGHT small round drums of equal size at equal distances, each drum a deep indigo disc with a thick ivory-white rim and one plain cyan dot in its middle, the middle of the ring completely EMPTY and transparent.
+2. MIDDLE: a STORM CROWN for the head of the eagle: four long pointed blades of solid lightning, white core with cyan edge, zigzag shaped like lightning bolts, that fan out from one small base, all swept back to the RIGHT, the second one longest, wide flat lower edge.
+3. RIGHT: a group of three big blade-shaped THUNDER FEATHERS that grow from one common flat base, all leaning back to the RIGHT, the middle one longest: cobalt-blue feather with a bright cyan-white zigzag line from base to tip and a glowing cyan-white tip.
+
+ROW 2, storm parts
+4. LEFT: a big curling STORM CLOUD: one comic shape of five thick rounded billows that flow from left to RIGHT and curl up in spirals at the end, dark indigo-violet with lilac lights and white rims.
+5. MIDDLE: a flat round WHIRL OF STORM CLOUD seen from low eye level: a wide flat ellipse, five times as wide as high, made of thick curved spiral bands of the same dark cloud, raised billows along the edge, a few cyan-white lightning lines in the gaps.
+6. RIGHT: one big LIGHTNING BOLT, upright, thick simple zigzag from top to bottom with exactly two short side branches, pure white core, cyan edge, thin violet rim, three times as high as wide.
+
+ROW 3, small parts
+7. LEFT: a BALL OF LIGHTNING: a round white-cyan core with four short pointed zigzag sparks around it.
+8. MIDDLE: a long horizontal LIGHTNING STREAMER: a flowing zigzag ribbon of white-cyan light, thick at the LEFT end and pointed at the RIGHT end, about four times as long as high.
+9. RIGHT: a small single storm cloud puff of five rounded lobes, dark indigo-violet with lilac lights and white rim, flat lower edge, twice as wide as high.
+
+COLORS: cobalt, indigo, violet, ivory and snow-white like image 1. LIGHTNING: solid flat color steps: pure white core, bright electric cyan, a thin edge of violet, then the dark outline. No yellow, no gold, no orange. Everything solid, NOT transparent, NOT blurry. Same thick very dark plum outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: feathers are drawn as a few LARGE smooth blade-like pieces with one clean shadow shape each. Flat clean color areas, NO noise, NO tiny feather strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also inside the ring and in all gaps between blades. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- An eagle, a face, an animal, eyes, people, symbols on the drums, letters, flames, rain drops, a tenth object, objects touching each other, loose dots or sparks scattered around, soft gradients.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
