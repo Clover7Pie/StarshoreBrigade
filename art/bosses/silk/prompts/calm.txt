@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made her rage has left her. She is alive, healthy, calm and gentle again. In the game the picture of image 1 changes into the new picture, so body and feet must not move.
+
+TASK: redraw the giant spider queen of image 1 with the same body, the same crown, the same abdomen and the same EIGHT legs (four near legs in color, four far legs in shadow) at exactly the same places, same scale, same ground line, same view angle facing LEFT. Only the expression, the light and the tension change.
+
+CHANGES
+- EYES: the two big main eyes are open, soft and curious, natural deep berry brown with a big dark pupil, a soft rose lower reflection and one large white highlight, NO glowing ring. The small side eye is a quiet dark berry bead.
+- BROW: the brow plate is relaxed, no longer slanted down in anger, slightly raised, a kind look.
+- FANGS: same two short ivory fangs, relaxed, with a faint friendly curve of the mouth above them.
+- THE MAGIC EYE on the abdomen is peacefully CLOSED: the same sculpted ivory frame at the same place, inside it a smooth closed mulberry-colored eyelid with one simple curved line where the lids meet and three short lash-like carved ivory points. No light.
+- The gem in the crown is quiet and dark rose, no light.
+- Three small white cave flowers with pale yellow centers and small green leaves are tucked into the crown ridge.
+- NO GLOWING LIGHT anywhere.
+
+MOOD: a noble old queen of the cave who has woken from a bad dream. Calm, kind, likeable, adorable.
+
+COUNT: exactly one head part, two main eyes, one small side eye, two fangs, five crown spikes, one abdomen with three back plates and one closed magic eye, EIGHT legs, four near and four far.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: smooth rounded armor plates, each with one clean shadow shape. Flat clean color areas, NO noise, NO hair strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, but round, charming and collectible, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs and under the body. Clean anti-aliased edges, no halo, no web, no threads, no ground, no ground shadow.
+
+AVOID
+- Any shift of body or feet, any change of the leg count, closed main eyes, big smile, tears, blush, glowing parts, eyelashes on the face, a human face, eggs, baby spiders, gold, orange, bright red.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

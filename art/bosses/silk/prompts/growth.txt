@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the wine-purple spider queen of image 1 as she grows stronger: first a web behind her, then flowing silk ribbons, at last a radiant halo of a thousand threads. Take ONLY the technique, line weight, light direction and the colors from image 1. Do not draw the spider.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a round ORB WEB seen exactly from the front: exactly TWELVE straight thick spokes and exactly FOUR scalloped rings of thick smooth ivory-white silk, the outer ends of the spokes are small pointed ivory tips, five round glowing hot-pink dewdrops on the crossings. All fields between the strands completely EMPTY and transparent.
+2. MIDDLE: a fan of FIVE long curved ARMOR SPINES growing from one flat common base, all leaning back to the RIGHT, the second one longest: mulberry-wine armor with a beveled ivory edge and a glowing hot-pink tip.
+3. RIGHT: a QUEEN'S HALO: a half circle like a rising sun, made of ELEVEN long thin pointed ivory rays of different length, joined by two scalloped bands of silk lace, one hot-pink gem at the end of every second ray, straight flat lower edge.
+
+ROW 2, silk parts
+4. LEFT: a big flowing double SILK RIBBON, wide and smooth, in one elegant S-curve from left to RIGHT, its end rolled into a spiral, ivory-white with pale rose shadows and one hot-pink stripe along the edge.
+5. MIDDLE: a flat round WEB LYING ON THE GROUND seen from low eye level: a wide flat ellipse, five times as wide as high, made of thick ivory silk strands with ten spokes and three rings in correct perspective, the outer edge slightly raised, a few hot-pink glowing strands. Fields between the strands empty and transparent.
+6. RIGHT: a LACE COLLAR for the neck of the queen: a wide curved band like a crescent opening upward, made of big scalloped folds of ivory silk with pointed lace edge, three round hot-pink drops hanging from it.
+
+ROW 3, small parts
+7. LEFT: a perfectly round BALL OF SILK YARN with four clear curved winding lines and one short loose thread end, ivory-white, glowing hot-pink light between the windings.
+8. MIDDLE: a long horizontal bundle of three smooth SILK THREADS, twisted around each other, thick at the LEFT end and thin at the RIGHT end, about five times as long as high, ivory with one glowing hot-pink thread.
+9. RIGHT: one HANGING STRING of silk, upright, with four round shining dewdrops of increasing size, the lowest one biggest, hot-pink glowing with a white highlight.
+
+COLORS: mulberry wine, warm ivory-white with pale rose shadows like image 1. LIGHT: solid flat color steps of brilliant hot pink with white-pink core. No gold, no orange, no red, no blue, no green. Everything solid, NOT transparent inside the strands, NOT blurry. Same thick very dark plum outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: smooth rounded armor plates, each with one clean shadow shape. Flat clean color areas, NO noise, NO hair strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, but round, charming and collectible, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all fields of the webs and between the rays. Clean anti-aliased edges, no halo of light, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A spider, a face, an animal, eyes, legs, people, wrapped victims, cocoons, eggs, letters, flames, a tenth object, objects touching each other, loose dots scattered around, soft gradients, hair-thin lines.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

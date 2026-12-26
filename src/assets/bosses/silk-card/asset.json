@@ -1,0 +1,23 @@
+{
+  "id": "bosses/silk-card",
+  "use": "手牌牌面：絲牌（蛛后第四形態）",
+  "scene": "silk",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/silk/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}
