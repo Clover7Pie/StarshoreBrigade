@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './online';
 import { agree, bossOf, canPlay, fight, look, mate, openMenu, playOut, record, results, roomPage, start, vote, weaken } from './online-field';
-import { alert, enter, hunt, members, openRoom, refresh, rows, seed, turnTo, veteran, visit, wear, roomEntrance } from './online-lobby';
+import { alert, enter, hunt, members, openRoom, refresh, rows, seed, turnTo, veteran, visit, wear, openLobby } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -134,7 +134,7 @@ test('連線打贏後回到港口，接著播戰後劇情；關掉頁面、用�
   // 房主直接關掉頁面。
   const again = await host.context().newPage();
   await host.close();
-  await again.goto(roomEntrance);
+  await openLobby(again);
   await again.getByRole('button', { name: '回港口' }).click();
   await expect.poll(() => screenOf(again), { timeout: 30_000 }).toBe('story');
   expect(await again.evaluate(() => 'starshore' in window)).toBe(false);
@@ -224,7 +224,7 @@ test('大廳連不上：說清楚原因，按重整再試就好；沒有網路�
   const page = await player();
   let down = true;
   await page.route('**/api/rooms*', route => down ? route.abort() : route.continue());
-  await page.goto(roomEntrance);
+  await openLobby(page);
   await expect(alert(page)).toHaveText('無法載入大廳，請檢查網路後再試。');
   await expect(page.locator('#empty')).toBeHidden();
   down = false;

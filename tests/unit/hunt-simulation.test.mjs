@@ -41,7 +41,7 @@ test('依首領與人數分組，中位波數只用勝場，零勝、敗北、�
 
 describe('手動指令', () => {
   let sim;
-  beforeAll(async () => { sim = await createSimulator(await buildSimulation('core')); });
+  beforeAll(async () => { sim = await createSimulator(await buildSimulation()); });
   const commands = list => list.map(([seat, kind, ...indices]) => ({ wave: 1, seat, kind, indices }));
   const manual = (...heroes) => heroes.map(hero => ({ hero, control: 'manual' }));
   const kinds = (result, seat) => result.trace.filter(item => item.seat === seat).map(item => item.kind);

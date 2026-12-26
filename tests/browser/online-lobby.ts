@@ -18,13 +18,17 @@ export const veteran = Object.fromEntries(bossIds.map(id => [id, { owned: true, 
 /** 打開就直接進連線房間的網址。原本是獨立的一頁，現在帶到首頁再開房間。 */
 export const roomEntrance = '/room.html';
 
+/** 打開網址，等到大廳出現。 */
+export async function openLobby(page: Page, url = roomEntrance) {
+  await page.goto(url);
+  // 要先經過首頁才到房間；測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
+  await page.getByRole('textbox', { name: '玩家 ID' }).waitFor({ timeout: 30_000 });
+}
+
 /** 走進大廳，換上名字和顏色。 */
 export async function visit(page: Page, name: string, { tint = '', url = roomEntrance } = {}) {
-  await page.goto(url);
-  // 測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
-  const player = page.getByRole('textbox', { name: '玩家 ID' });
-  await player.waitFor({ timeout: 30_000 });
-  await player.fill(name);
+  await openLobby(page, url);
+  await page.getByRole('textbox', { name: '玩家 ID' }).fill(name);
   if (tint) await page.locator(`#colors [title="${tint}"]`).click();
 }
 export interface RoomForm { room?: string; seats?: number; password?: string }

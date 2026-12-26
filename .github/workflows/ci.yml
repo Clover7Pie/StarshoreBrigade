@@ -39,9 +39,7 @@ jobs:
         run: npm ci
       - name: TypeScript 型別檢查
         run: npm run typecheck
-      - name: 19 步規則、白龍首擊與合本同步
-        run: npm run test:reference
-      - name: Vitest 正式裁決、四條開局路線、60 血勝敗與戰報重算
+      - name: 單元測試與戰鬥基準比對
         run: npm run test:unit
       - name: Vite 正式建置
         run: npm run build:site

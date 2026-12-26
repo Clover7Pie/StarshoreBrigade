@@ -2,28 +2,16 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "星岸｜驗算網頁版規格",
-      "type": "process",
-      "command": "node",
-      "args": ["docs/checks/check_openings.mjs"],
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": [],
+      "label": "星岸｜型別檢查",
+      "type": "npm",
+      "script": "typecheck",
+      "problemMatcher": ["$tsc"],
       "group": "test"
     },
     {
-      "label": "星岸｜更新企劃合本",
-      "type": "process",
-      "command": "node",
-      "args": ["docs/checks/build_book.mjs"],
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    },
-    {
-      "label": "星岸｜檢查企劃合本同步",
-      "type": "process",
-      "command": "node",
-      "args": ["docs/checks/build_book.mjs", "--check"],
-      "options": { "cwd": "${workspaceFolder}" },
+      "label": "星岸｜單元測試",
+      "type": "npm",
+      "script": "test",
       "problemMatcher": [],
       "group": "test"
     }

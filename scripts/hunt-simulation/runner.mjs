@@ -1,19 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createContext, Script } from 'node:vm';
 import { coreSession, loadCore } from './core-host.mjs';
-import { seatControls, simulationGlobals, virtualClock } from './host.mjs';
-import { simulationRandom } from './random.mjs';
 
 // 以這支程式所在的專案為準。凍結版保有同樣的目錄結構，因此只會讀到凍結的戰鬥程式。
 const root = new URL('../../', import.meta.url);
-// core 是不碰畫面的新戰鬥核心，預設用它。battle 是舊版戰鬥頁，只剩錄對照局（record-overlap.mjs）會指定。兩者回報同樣的事件。
-const engines = {
-  battle: { entry: 'src/hunt/battle.js', name: 'HuntLogic' },
-  core: { entry: 'src/game/core/index.ts', name: 'HuntCore' },
-};
+// 不碰畫面的戰鬥核心。
+const engine = { entry: 'src/game/core/index.ts', name: 'HuntCore' };
 const indexCount = { pair: 2, aid: 1 };
 // settle 是沒有可配的牌時收招，takeover 與 delegate 是把電腦席位換成手動、把手動席位交給電腦。
 // aim 是準備援護斬但還沒選牌（再下一次取消），keep-aid 是保留援護，auto-follow 是切換自動追擊。
@@ -36,69 +30,21 @@ async function compile(entry, name) {
   return bundle.code;
 }
 
-export async function buildSimulation(engine = 'core') {
+export async function buildSimulation() {
   const [logic, catalogCode] = await Promise.all([
-    compile(engines[engine].entry, engines[engine].name),
+    compile(engine.entry, engine.name),
     compile('tests/simulation/catalog.ts', 'HuntCatalog'),
   ]);
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  return { engine, logic, catalogCode, revision };
+  return { logic, catalogCode, revision };
 }
 
-// 舊版戰鬥頁：假畫面節點、虛擬時鐘和固定亂數。
-const legacySessions = executable => (options, { hook, receiver, log }) => {
-  const clock = virtualClock();
-  let handler;
-  const attached = { ...hook, attach(api) { handler = api; hook.attach(api); } };
-  const globals = simulationGlobals(options, simulationRandom(options.seed), clock, receiver, attached);
-  let aiming = null;
-  function perform({ seat, kind, indices = [] }) {
-    const plays = ['pair', 'active', 'ward', 'finish'].includes(kind);
-    if (plays && !options.overlap) return handler.command(seat, kind, indices);
-    const before = handler.state(), count = log.length, controls = seatControls(globals.document, seat);
-    const acted = () => log.length > count;
-    if (plays) { controls[kind](...indices); return acted(); }
-    // 換波或收招後，準備中的援護斬會自動取消。
-    if (aiming && (before.wave !== aiming.wave || before.phase !== 'play' || before.rows[aiming.seat].state !== 'offer')) aiming = null;
-    if (kind === 'aid') {
-      const done = controls.aid(indices[0], acted, aiming?.seat === seat);
-      if (done) aiming = null;
-      return done;
-    }
-    if (kind === 'keep-aid') { globals.document.getElementById('keepAid').onclick(); return acted(); }
-    if (kind === 'auto-follow') {
-      const box = globals.document.getElementById('autoFollow');
-      box.checked = !box.checked;
-    } else if (kind === 'aim') {
-      if (!controls.aim()) return false;
-      aiming = aiming ? null : { seat, wave: before.wave };
-    } else if (kind === 'continue') {
-      if (!controls.continuePairing()) return false;
-    } else if (kind === 'settle') {
-      controls.settle();
-      if (handler.state().rows[seat].state === before.rows[seat].state) return false;
-    } else {
-      const manual = kind === 'takeover';
-      if (before.manualSeats.includes(seat) === manual) return false;
-      controls.swapDriver();
-      if (handler.state().manualSeats.includes(seat) !== manual) return false;
-    }
-    // 戰鬥程式只在出招時回報，這幾種由這裡補記。
-    if (log.length === count) hook.act(before.wave, seat, kind, [], before);
-    return true;
-  }
-  executable.runInContext(createContext(globals), { timeout: 10_000 });
-  return { get time() { return clock.time; }, get due() { return clock.due; }, step: clock.step, perform };
-};
-
 export async function createSimulator(compiled) {
-  const { engine = 'core', logic, catalogCode, revision } = compiled ?? await buildSimulation();
+  const { logic, catalogCode, revision } = compiled ?? await buildSimulation();
   const context = createContext();
   new Script(catalogCode, { filename: 'hunt-catalog.js' }).runInContext(context);
   const catalog = context.HuntCatalog;
-  const core = engine === 'core' && loadCore(logic);
-  const openSession = core ? (options, tools) => coreSession(core, options, tools) :
-    legacySessions(new Script(logic, { filename: 'hunt-simulation.js' }));
+  const core = loadCore(logic);
   const version = createHash('sha256').update(logic).update(catalogCode).digest('hex');
   const bosses = Array.from(catalog.commissions.ids);
   const select = (value, allowed, title) => {
@@ -162,7 +108,7 @@ export async function createSimulator(compiled) {
     };
   }
 
-  // 每場獨立亂數、時鐘、DOM、記憶體進度和正式回港領獎狀態。
+  // 每場獨立亂數、時鐘、記憶體進度和正式回港領獎狀態。
   // actions 依序執行，每道等到成立才輪下一道。標上 probe 的是試錯，只試一次，並記錄接受或拒絕。
   // events 另外依發生順序收集每道指令執行前的戰況、每波戰況和回港訊息。
   // pilot 看戰況替手動席位提出候選指令，只用來編寫指令；重跑時一律使用寫定的 actions。
@@ -220,13 +166,10 @@ export async function createSimulator(compiled) {
     const fail = reason => { error = reason?.message ?? String(reason); };
     process.on('unhandledRejection', fail);
     try {
-      session = openSession(options, { hook, receiver, log });
+      session = coreSession(core, options, { hook, receiver, log });
       while (!error && !finish && !limit) {
-        // 舊版戰鬥頁用非同步函式排演出，要等它們跑完。
-        if (engine === 'battle') await setImmediate();
-        if (error) break;
         const next = options.actions[cursor];
-        // 玩家的指令排在同一刻的排程之後。舊戰鬥頁多了只管畫面的排程，不等完會插進不同的位置。
+        // 玩家的指令排在同一刻的排程之後。
         const candidates = options.overlap && session.due ? [] : next ? [next] : pilot?.(handler.state(), retries) ?? [];
         const chosen = candidates.find(item => due(item) && (item.probe ? attempt(item) : !report && command(item)));
         if (chosen) {

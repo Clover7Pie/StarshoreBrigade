@@ -3,7 +3,7 @@ import { buildSimulation, createSimulator } from '../../scripts/hunt-simulation/
 
 // 這組測試守住連線共鬥依賴的兩個事實：固定設定可以逐位元重現，以及演出快慢不影響結果。
 let sim;
-beforeAll(async () => { sim = await createSimulator(await buildSimulation('core')); });
+beforeAll(async () => { sim = await createSimulator(await buildSimulation()); });
 
 const outcome = result => JSON.stringify([result.status, result.wave, result.trace, result.final]);
 // 模擬在全域掛 unhandledRejection 處理器，各場必須依序執行，不能交錯。
