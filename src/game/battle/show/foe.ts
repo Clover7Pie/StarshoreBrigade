@@ -76,7 +76,7 @@ export abstract class Foe {
   /** 地面到血條下緣之間有幾公尺高。飛著的首領照這個決定飛多低。 */
   fit(_room: number) { /* 站在地上的不用動 */ }
   /** 平常用哪個待機動作。 */
-  stance(_id: string) { /* 只有一種站法 */ }
+  stance(_id: string, _land?: () => void) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
   abstract where(mark: 'core' | 'face'): readonly [x: number, y: number, z: number];
   protected abstract step(ms: number): void;
@@ -145,14 +145,15 @@ class Beast extends Foe {
   fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) this.boss.sink = this.depth(); }
   /** 現在的站法要往下挪多少，頭頂才在血條下面。 */
   private depth() { const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
-  stance(id: string) {
+  /** land 是過場裡著地的那一刻，例如摔在地上。 */
+  stance(id: string, land?: () => void) {
     if (id === this.spent) return;
     this.spent = null;
     if (id === this.idle || !this.motion(id)) return;
     const before = this.idle; this.idle = id;
     // 有過場的馬上演（例如被打下來），正在受擊也直接接過去。
     const way = id === 'idle' ? `${before}-out` : `${id}-in`;
-    if (this.motion(way)) { this.swing = null; this.boss.play(way); return; }
+    if (this.motion(way)) { this.swing = null; this.boss.play(way, { on: moment => { if (moment === 'land') land?.(); } }); return; }
     // 沒有的，正在做別的動作就等它做完，回到待機時再換。
     if (this.boss.player.action === before) { this.swing = null; this.boss.play(id); }
   }

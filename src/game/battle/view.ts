@@ -348,6 +348,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 開始出招了，提示就收起來，不壓到連數。
     if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; whisper.hide(); }
     hand.cue(cue);
+    if (cue.kind === 'step' && cue.entry.type === 'move') banner.credit(cue.entry.act === 'aid' ? cue.entry.by : cue.entry.seat); else if (cue.kind === 'wave') banner.credit(-1);
     actors.cue(cue);
     if (cue.kind === 'step' && cue.step.kind === 'shift' && cue.entry.type === 'move' && cue.entry.seat === seat && hand.flowed) actors.flow(flowOf(boss)!.name, cue.entry.steps.filter(step => step.kind === 'hit').length);
     if (cue.kind === 'wave' && cue.entry.retry) tempo.stop();

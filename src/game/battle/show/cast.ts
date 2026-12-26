@@ -12,7 +12,7 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
-import { battleOf } from '../../bosses/battle';
+import { battleOf, type Gather } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Ice } from './ice';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
@@ -227,11 +227,40 @@ export class Cast implements Actors {
   private wear(only?: number, now = false) {
     const { mechanic } = this.kit, { shown } = this.session;
     if (!mechanic) return;
-    this.foe.stance(mechanic.stance?.(shown) ?? 'idle');
+    const stance = mechanic.stance?.(shown) ?? 'idle', fell = !now && stance !== 'idle' && this.stance === 'idle' && this.boss === 'up';
+    this.stance = stance;
+    this.foe.stance(stance, () => this.crash());
+    if (fell) this.topple(only);
     const { plates } = mechanic;
     if (!plates) return;
     for (let seat = 0; seat < this.crew; seat++) if (only === undefined || seat === only) for (const id of plates.own(seat, this.me, this.crew)) { if (plates.off(shown, seat)) this.bared.add(id); else this.bared.delete(id); }
     this.foe.plates(this.bared, now);
+  }
+  /** 首領現在的站法。 */
+  private stance = 'idle';
+  /** 全隊湊滿了：最後補上的人把首領打下來，喊出來、整個畫面頓一下。 */
+  private topple(seat?: number) {
+    const { gather } = this.kit.mechanic ?? {}, [x, y, z] = this.foe.where('core');
+    if (!gather) return;
+    const [light, main] = gather.light, mine = seat === this.me;
+    this.effects.hush(.85, 360, this.stage.screen(x, y, z), main);
+    this.stage.flash(mine ? .26 : .18, .12, light); this.stage.shake(mine ? 1 : .7, .3);
+    this.effects.add({ shape: 'rays', at: [x, y, z], life: 320, size: 3.4, angle: .3, core: '#ffffff', tint: main });
+    if (seat !== undefined) {
+      // 最後一道光從補上的那個人身上衝過去。
+      const [a, b, c] = this.fighters[seat]!.chest;
+      for (let i = 0; i < 9; i++) { const life = 170 + 16 * i; this.effects.add({ shape: 'spark', at: [a, b + .1 * (i % 3 - 1), c + .1], life, wait: 9 * i, size: .08, long: 8, fly: [(x - a) * 1000 / life, (y - b) * 1000 / life], core: '#ffffff', tint: this.tint(seat) }); }
+    }
+    this.sparks([x, y, z], main, 0, mine ? 26 : 16);
+    this.words.shout(gather.shout, 'good');
+  }
+  /** 首領摔在地上：地面震動、塵土往兩旁炸開。 */
+  private crash() {
+    if (this.boss !== 'up') return;
+    const { x, z } = this.foe, main = this.kit.mechanic?.gather?.light[1] ?? '#ffffff';
+    this.stage.shake(1.7, .55); this.stage.flash(.14, .1, '#ffffff');
+    this.effects.under({ shape: 'ring', at: [x - .4, .06, z], life: 520, size: 6.2, flat: .2, angle: 1, core: '#ffffff', tint: main });
+    for (let i = 0; i < 14; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x - .4 + s * 1.8, .2, z + .1], life: 620 + 40 * (i % 4), size: .36 + .06 * (i % 3), fly: [s * 5.2, 1 + .5 * (i % 3)], drag: 3.4, core: '#e6def4', tint: '#8c7fb0' }); }
   }
   /** 外觀、天色、聲音換到第幾階。同一階只換一次。 */
   private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.troupe.news.evolved(to); }
@@ -487,6 +516,8 @@ export class Cast implements Actors {
   }
   /** 全隊合力：每個人用自己劍的顏色劃一刀，交叉在首領身上。 */
   private together(points: number) {
+    const { gather } = this.kit.mechanic ?? {};
+    if (gather && this.stance !== 'idle') { this.pounce(points, gather); return; }
     const [x, y, z] = this.foe.where('face');
     this.fighters.forEach(({ sword, down }, seat) => { if (!down) this.effects.add({ shape: 'cut', at: [x, y + .1, z + .1], life: 420, wait: seat * 28, size: .13, long: 26, angle: .5 + seat * .72, core: '#ffffff', tint: sword.light[1] }); });
     this.effects.hush(.9, 320, this.stage.screen(x, y, z), '#ffffff');
@@ -494,6 +525,24 @@ export class Cast implements Actors {
     this.sparks([x, y, z], '#ffd84a', 0, 26);
     this.stage.shake(1.2, .5); this.foe.jolt(.6, 0, 1);
     this.words.damage(points, [x + .3, y + .5, z], 5);
+  }
+  /** 首領倒在地上，全隊一起撲上去：四個人的劍光一道接一道落在同一點，最後一起炸開。比一般的一招重得多。 */
+  private pounce(points: number, { finish, light: [light, main, deep] }: Gather) {
+    const [x, y, z] = this.foe.where('core'), able = this.fighters.filter(({ down }) => !down), last = able.length * 55;
+    able.forEach(({ sword, chest: [a, b, c] }, i) => {
+      const wait = i * 55, angle = .5 + i * .78;
+      this.effects.add({ shape: 'cut', at: [x, y + .1, z + .12], life: 460, wait, size: .2, long: 30, angle, core: '#ffffff', tint: sword.light[1] });
+      this.effects.add({ shape: 'star', at: [x + .5 * Math.cos(i * 2.2), y + .35 * Math.sin(i * 2.2), z + .1], life: 260, wait, size: 1.1, angle, core: '#ffffff', tint: sword.light[1] });
+      this.effects.add({ shape: 'spark', at: [a, b, c + .1], life: 150, wait: Math.max(0, wait - 40), size: .1, long: 12, fly: [(x - a) * 6.4, (y - b) * 6.4], core: '#ffffff', tint: sword.light[1] });
+    });
+    this.effects.hush(1, 460, this.stage.screen(x, y, z), light);
+    this.effects.add({ shape: 'rays', at: [x, y, z], life: 420, wait: last, size: 5, angle: .2, core: '#ffffff', tint: main });
+    this.effects.under({ shape: 'star', at: [x, y, z], life: 420, wait: last, size: 3.6, angle: .4, core: light, tint: deep });
+    this.effects.add({ shape: 'ring', at: [x, y, z + .1], life: 520, wait: last, size: 5.4, core: '#ffffff', tint: main });
+    this.sparks([x, y, z], main, 0, 34); this.sparks([x, y, z], '#ffd84a', 0, 20);
+    this.stage.flash(.3, .14, light); this.stage.shake(1.9, .65);
+    this.foe.shatter(); this.foe.jolt(1, 130, 1);
+    this.words.shout(finish, 'good'); this.words.damage(points, [x + .3, y + .7, z], 7);
   }
   /** 焰華的爆炎斬：火柱從首領腳下竄起。 */
   private flames(seat: number) {

@@ -1,9 +1,10 @@
 import { battleOf } from '../bosses/battle';
+import type { Hero } from '../../hunt/heroes';
 import type { BattleSetup, BattleState } from '../core';
 import { html, icon } from '../ui/dom';
 import { cardName, heroes } from './facts';
 import { cardImage, face, tint } from './faces';
-import { canSkipFinal, type Part, teamwork } from './teamwork';
+import { canSkipFinal, type Part, type Teamwork, teamwork } from './teamwork';
 
 /**
  * 首領血條下面的一條：「打倒就跳過第四階」或全隊合力的進度。兩件事同時成立時先講前者，因為打倒了就什麼都不用管。
@@ -12,19 +13,50 @@ import { canSkipFinal, type Part, teamwork } from './teamwork';
 export class Banner {
   readonly el = html(`<div class="banner" role="status"></div>`);
   private key = '';
+  /** 每種顏色湊到幾張了、最近是誰出手的。用來看出這一下是誰補的。 */
+  private had = new Map<number, number>();
+  private last = -1;
+  private me = 0;
 
   constructor(private readonly setup: BattleSetup) {}
 
+  /** 誰剛打出一下。接著畫的時候，補到的那幾格會跳一下，旁邊貼上這個人的頭像。 */
+  credit(seat: number) { this.last = seat; }
+  /** 哪幾種顏色剛剛變多。換波、重來時是變少，不算。 */
+  private grown(team: Teamwork) {
+    const now = new Map(team.parts.flatMap(part => part.kind === 'card' ? [[part.color, part.have] as const] : [])), same = now.size === this.had.size && [...now.keys()].every(color => this.had.has(color));
+    const more = same ? [...now].filter(([color, have]) => have > this.had.get(color)!).map(([color]) => color) : [];
+    this.had = now;
+    return this.last < 0 ? [] : more;
+  }
   render(state: BattleState, seat = 0) {
+    this.me = seat;
     const skip = canSkipFinal(this.setup, state), own = battleOf(this.setup.boss).mechanic?.progress?.(state, seat), team = skip || state.phase !== 'play' ? null : (own ?? teamwork(this.setup.boss, state));
     const key = skip ? 'skip' : JSON.stringify(team);
     if (key === this.key) return;
     this.key = key;
     this.el.dataset.kind = skip ? 'skip' : team ? team.done ? 'done' : 'team' : '';
-    this.el.classList.toggle('explained', !!own && !skip);
+    this.el.classList.toggle('explained', !!own && !skip && own.lead === undefined);
+    this.el.classList.toggle('gathers', !skip && team?.lead !== undefined);
     if (skip) this.el.innerHTML = `${icon('skip')}<b>這波打倒，跳過第四階！</b>`;
+    else if (team?.lead !== undefined) this.gather(team);
     else if (team) this.el.innerHTML = `${icon(team.icon)}<span class="parts">${team.parts.map(part => this.part(part)).join('')}</span><b>${team.text}</b>`;
     else this.el.replaceChildren();
+  }
+
+  /** 全隊湊顏色的一條：每種顏色一格，還差幾張寫數字，湊滿打勾；湊滿之後先點名最後補上的人，再寫收招會怎樣。 */
+  private gather(team: Teamwork) {
+    const more = this.grown(team), by = this.setup.seats[this.last], mine = this.last === this.me;
+    const who = (hero: Hero) => `<em class="by ${mine ? 'mine' : ''}" style="--tint:var(--${tint(hero)})">${face(hero)}</em>`;
+    if (team.done) {
+      this.el.innerHTML = `${icon(team.icon)}${more.length && by ? `<span class="last ${mine ? 'mine' : ''}" aria-label="${heroes[by.hero].name}湊滿了">${who(by.hero)}</span>` : ''}<b>${team.text}</b>`;
+      return;
+    }
+    this.el.innerHTML = `${icon(team.icon)}${team.lead ? `<b class="lead">${team.lead}</b>` : ''}<span class="parts">${team.parts.map(part => {
+      if (part.kind !== 'card') return this.part(part);
+      const left = Math.max(0, part.goal - part.have), name = cardName(this.setup.boss, part.color), jump = more.includes(part.color) && by;
+      return `<i class="part need ${left ? '' : 'ok'} ${jump ? mine ? 'jump mine' : 'jump' : ''}" role="img" aria-label="${name}${left ? `還差 ${left} 張` : '湊滿了'}${jump ? `，${heroes[by.hero].name}補的` : ''}"><img src="${cardImage(this.setup.boss, part.color)}" alt=""><u>${left || icon('end')}</u>${jump ? who(by.hero) : ''}</i>`;
+    }).join('')}</span><b class="rest">${team.text}</b>`;
   }
 
   private part(part: Part) {

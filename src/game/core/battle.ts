@@ -22,7 +22,7 @@ import { readCheckpoint, readWave, writeCheckpoint, type Checkpoint, type Resume
 import { createDice, type DiceCount } from './dice';
 import type { Refusal } from './refusal';
 import type { ActKind, Blow, DetailOf, Entry, HuntReport, MoonHit, Show, Step, StepKind } from './show';
-import { changeBetween, noRivalChange, type BattleState, type SeatPhase, type SeatState } from './state';
+import { changeBetween, describeMechanic, noRivalChange, type BattleState, type SeatPhase, type SeatState } from './state';
 import { tempo } from './tempo';
 
 export type SeatSetup = {
@@ -99,6 +99,8 @@ export type PairPreview = {
   readonly freed?: number;
   /** 合攏後又被首領機制帶到別的位置的牌，現在在 `hand` 的第幾張（流沙）。只供顯示；沒有是空的，核心的預覽一律會給。 */
   readonly moved?: readonly number[];
+  /** 全隊一起湊顏色的首領：這道指令替全隊補了幾張還缺的、會不會因此湊滿。只供顯示；沒有要湊的、已經湊滿或沒補到都不給。 */
+  readonly gathered?: { readonly cards: number; readonly full: boolean };
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
   /** 這道指令就會打倒首領。 */
@@ -931,14 +933,21 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
 
   // ── 預覽 ──
   // 在複本上真的下一次指令再讀結果，不另寫一套計算。原本的戰況和亂數都不會動到。
+  /** 全隊湊顏色湊到哪裡，讀規則自己寫的說明。 */
+  function gathering(at: BattleState) {
+    if (setup.boss !== 'thunder') return { cards: 0, full: false };
+    const { stage, hint } = describeMechanic(setup.boss, at);
+    return { cards: [...hint.matchAll(/(\d+)\/\d+/g)].reduce((sum, [, have]) => sum + Number(have), 0), full: stage === 'grounded' };
+  }
   function preview(from: BattleSnapshot, seat: number, a: number, b: number): PairPreview {
     const trial = openBattle(setup, from, {}, { supply: { plan: huntWave.plan, deck } });
-    const stood = trial.state().rows[seat].hand, shut = stood.filter(card => card.mark?.locked);
+    const opened = trial.state(), stood = opened.rows[seat].hand, shut = stood.filter(card => card.mark?.locked);
     const moves = trial.command({ kind: 'pair', seat, indices: [a, b] }).show.filter(entry => entry.type === 'move');
     const hits = moves[0].steps.filter(step => step.kind === 'hit');
     const now = trial.state(), { hand, cards, ...row } = now.rows[seat], { hero, passive } = players[seat];
     const defender = { ...row, hero, passive, row: cards };
     const left = hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
+    const had = gathering(opened), got = gathering(now), more = got.cards - had.cards;
     const loss = now.boss ? Math.min(row.health, outsideDamage(defender)) : 0, kept = new Set(hand.map(card => card.id)), order = stood.filter(card => kept.has(card.id));
     return {
       by: !moves[0].art ? 'same' : hasSurge(players[seat]) ? 'surge' : 'sword',
@@ -948,6 +957,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       freed: shut.filter(card => !kept.has(card.id)).length,
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
       heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
+      ...more > 0 && !had.full ? { gathered: { cards: more, full: got.full } } : {},
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
     };
   }

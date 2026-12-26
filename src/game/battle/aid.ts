@@ -1,9 +1,11 @@
 import { type Battle, type BattleSetup, type BattleSnapshot, type PairPreview, restoreBattle } from '../core';
+import type { BattleState } from '../core';
+import { battleOf } from '../bosses/battle';
 import { tempo } from '../core/tempo';
 import { standing } from './facts';
 
 /** 援護斬一張牌的結果。欄位和配對的預覽相同，戰況列用同一套畫法。 */
-export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'> & Partial<Pick<PairPreview, 'moved'>>;
+export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'> & Partial<Pick<PairPreview, 'moved' | 'gathered'>>;
 
 /** 電腦想一步最久要多少規則時間（毫秒），多留一點。還沒出過招的想得比較久，越後面的席位越久。 */
 const oneThought = (seat: number) => Math.max(tempo.think(seat, false), tempo.think(seat, true)) + 100;
@@ -56,10 +58,17 @@ export class AidBook {
       const state = trial.state(), move = show.find(entry => entry.type === 'move');
       const kept = new Set(state.rows[seat]!.hand.map(card => card.id));
       plan = { freed: this.session.battle.state().rows[seat]!.hand.filter(card => card.mark?.locked && !kept.has(card.id)).length, chain: move!.steps.filter(step => step.kind === 'hit').length, hand: state.rows[seat]!.hand, defeats: !state.boss,
-        heal: show.flatMap(entry => entry.type === 'move' ? entry.steps : []).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0), ...standing(this.setup, state, seat) };
+        heal: show.flatMap(entry => entry.type === 'move' ? entry.steps : []).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0), ...standing(this.setup, state, seat), ...this.gathers(this.session.battle.state(), state) };
     }
     this.found.set(index, plan);
     return plan;
+  }
+  /** 全隊湊顏色的首領：這一斬替全隊補了幾張。援護不經過核心的預覽，讀橫條同一份進度。 */
+  private gathers(before: BattleState, after: BattleState): Pick<AidPreview, 'gathered'> {
+    const { gather, progress } = battleOf(this.setup.boss).mechanic ?? {};
+    if (!gather || !progress) return {};
+    const [had, got] = [before, after].map(state => progress(state, 0)), count = (team: typeof had) => (team?.parts ?? []).reduce((sum, part) => sum + (part.kind === 'card' ? Math.min(part.have, part.goal) : 0), 0), cards = count(got) - count(had);
+    return had && got && !had.done && cards > 0 ? { gathered: { cards, full: got.done } } : {};
   }
   /** 花最多 budget 毫秒把整排算完，傳回有沒有新答案。 */
   work(seat: number, count: number, budget: number): boolean {
