@@ -72,6 +72,12 @@ const spy = (page: Page) => view(page, w => {
   };
   look();
 });
+/** 搖頭只有 0.42 秒，用數的才不會漏看：每多一組晃動線算搖一次。 */
+const countShakes = (page: Page) => page.evaluate(() => {
+  const all = window as unknown as { shakes: number[] }; all.shakes = [];
+  new MutationObserver(list => { for (const { addedNodes } of list) for (const node of addedNodes) if ((node as Element).classList?.contains('jolt')) all.shakes.push(Number((node.parentElement as HTMLElement).dataset.id)); }).observe(document.querySelector('.hand:not(.rescue)')!, { childList: true, subtree: true });
+});
+const shakes = (page: Page) => page.evaluate(() => (window as unknown as { shakes: number[] }).shakes);
 const boxes = (page: Page, css: string) => page.locator(css).evaluateAll(list => list.filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; }));
 /** 預覽列裡的東西各在各的位置，也不超出預覽列。 */
 async function peekFits(page: Page) {
@@ -89,18 +95,24 @@ test('冰封牌有自己的圖；點了會搖頭、說怎麼破冰，原本選�
   expect(await page.locator('.battle').innerText()).not.toContain('🔒');
   await expect(card(page, ice[0]!)).toHaveAttribute('aria-label', /冰封，不能直接配/);
   await choose(page, free);
-  await card(page, ice[0]!).click();
-  await expect(card(page, ice[0]!)).toHaveClass(/nope/);
+  await countShakes(page);
+  const spot = (await card(page, ice[0]!).boundingBox())!;
+  await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await page.mouse.down();
   await expect(page.locator('.battle .sr')).toHaveText('不能配，連消或援護斬破冰');
   await shot(page, '點冰封牌');
   expect(await view(page, w => w.battle.hand.picker.pick)).toBe(free);
+  // 按久一點才放開也只搖一次
+  await page.waitForTimeout(700);
+  await page.mouse.up();
   await expect(card(page, ice[0]!)).not.toHaveClass(/nope/);
+  expect(await shakes(page)).toEqual([ice[0]]);
   await expect(page.locator('.hc .jolt')).toHaveCount(0);
   // 沒選牌的時候看得到同一句提示
   await view(page, w => { w.battle.hand.picker.clear(); w.battle.hand.dirty = true; });
   await card(page, ice[1]!).focus();
   await page.keyboard.press('Enter');
-  await expect(card(page, ice[1]!)).toHaveClass(/nope/);
+  await expect.poll(() => shakes(page)).toEqual([ice[0], ice[1]]);
   await expect(page.locator('.toast')).toHaveText('不能配，連消或援護斬破冰');
   await expect(page.locator('.toast')).toBeVisible();
   expect(await view(page, w => w.battle.hand.picker.pick)).toBeNull();
@@ -144,6 +156,28 @@ test('連消破冰：冰當場碎開，「破冰」寫在戰場上，不蓋手�
   await expect(page.locator('.fx .thaw')).toHaveCount(0);
   await expect.poll(() => view(page, w => w.seen.mates), { timeout: 60_000 }).toBeGreaterThan(0);
   expect(await view(page, w => w.seen.clash)).toEqual([]);
+});
+
+test('快碎的冰封牌正好被點到：搖頭讓給碎開的動作，不會搖著消失', async ({ page, site }) => {
+  // 守住了也能繼續配，出招途中點冰封牌才會搖頭
+  await fight(page, site + '&follow=ask');
+  const best = (await pairs(page))[0]!;
+  // 出招前就一直點，碎開那一刻才一定正在搖
+  await page.evaluate(id => {
+    const seen = (window as unknown as { met: object }).met = { poked: 0, burst: 0, stuck: 0 } as { poked: number; burst: number; stuck: number };
+    const look = () => {
+      const card = document.querySelector<HTMLElement>(`.hand:not(.rescue) .hc[data-id="${id}"]`);
+      if (card && !card.matches('.burst, .nope')) { card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); if (card.classList.contains('nope')) seen.poked++; }
+      if (card?.classList.contains('burst')) { seen.burst++; if (card.matches('.nope') || card.querySelector('.jolt') || getComputedStyle(card).animationName === 'nope') seen.stuck++; }
+      requestAnimationFrame(look);
+    };
+    look();
+  }, best.broken[0]!);
+  await send(page, best.at);
+  const met = () => page.evaluate(() => (window as unknown as { met: { poked: number; burst: number; stuck: number } }).met);
+  await expect.poll(async () => (await met()).burst, { timeout: 20_000 }).toBeGreaterThan(0);
+  expect((await met()).poked).toBeGreaterThan(0);
+  expect((await met()).stuck).toBe(0);
 });
 
 test('援護斬可以直接斬冰封的牌：先裂開、寫破冰幾張，斬下去碎冰從她身邊散開', async ({ page, site }) => {

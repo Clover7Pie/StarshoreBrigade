@@ -189,7 +189,8 @@ export class Hand {
     if (!card) return;
     this.snuff(card); this.shatter(card);
     this.cards.delete(id);
-    card.classList.remove('rise');
+    // 還在搖頭的冰封牌也要照樣碎開。
+    card.classList.remove('rise', 'nope'); card.querySelector('.jolt')?.remove();
     card.classList.add('burst');
     card.inert = true;
     setTimeout(() => card.remove(), 320);
@@ -332,9 +333,10 @@ export class Hand {
       }
     });
     el.addEventListener('pointerup', event => {
+      // 點到封住的牌時按下就處理完了，放開後跟著來的點擊也不能再算一次。
+      this.lastUp = performance.now();
       if (event.pointerId !== this.pointer?.id) return;
       this.pointer = null;
-      this.lastUp = performance.now();
       picker.up();
     });
     const stop = (event: PointerEvent) => { if (event.pointerId === this.pointer?.id) this.abort(); };
