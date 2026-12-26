@@ -10,6 +10,8 @@ export const blastOf = (boss: BossId, icon: string | undefined): Blast | undefin
 export const blastIn = (boss: BossId): Blast | undefined => Object.values(battleOf(boss).mechanic?.marks ?? {}).find(({ blast }) => blast)?.blast;
 /** 「含（炸彈）−N」：要扣的血裡有幾點是標記爆開造成的。 */
 export const blastTag = (blast: Blast, points: number, part: boolean) => `<span class="blown">${part ? '含' : ''}<img src="${picture(blast.icon)}" alt="">−${points}</span>`;
+/** 只有圖，給小地方用。 */
+export const blastIcon = (blast: Blast) => `<img class="bomb" src="${picture(blast.icon)}" alt="">`;
 /** 熄掉的樣子要演多久、爆開要演多久，毫秒。和 battle.css 的 snuff、boom 一致。 */
 export const snuffing = 820, booming = 1150;
 /** 拆掉：火花熄滅，掉下去。 */

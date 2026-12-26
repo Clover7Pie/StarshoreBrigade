@@ -81,6 +81,8 @@ export class Hand {
 
   private reset() {
     for (const card of this.cards.values()) card.remove();
+    // 換人、換波時，還在往下掉的炸彈不能落在別人的牌上。
+    for (const el of this.el.querySelectorAll('.snuffed')) el.remove();
     this.cards.clear();
     this.moving = this.blasted = false; this.hint = null; this.active = 0; this.pointer = null;
     this.picker.clear();

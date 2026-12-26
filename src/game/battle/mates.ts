@@ -3,6 +3,7 @@ import { maxCharge } from '../../hunt/balance';
 import { html, icon } from '../ui/dom';
 import { heroes, standing } from './facts';
 import { face, tint } from './faces';
+import { blastIcon, blastIn } from './show/bombs';
 
 export interface MatesHost {
   /** 玩家點了頭像。需要援護的是 aid，其他是 take（接手）。 */
@@ -73,21 +74,22 @@ export class Mates {
     this.view = view;
     const { state, needs, acting, aiding } = view;
     for (const slot of this.slots) {
-      const { seat, button } = slot, row = state.rows[seat]!, now = standing(this.setup, state, seat), { hero } = this.setup.seats[seat]!;
+      const { seat, button } = slot, row = state.rows[seat]!, now = standing(this.setup, state, seat), bomb = now.safe && now.markLoss && state.phase === 'play' ? blastIn(this.setup.boss) : undefined, { hero } = this.setup.seats[seat]!;
       const need = needs.has(seat), busy = acting.has(seat), down = row.health === 0, full = row.charge >= maxCharge, done = row.state === 'ready' && state.phase === 'play';
-      const key = [seat, row.health, row.charge, now.safe, now.outside, need, busy, done, aiding === seat, aiding === null].join();
+      const key = [seat, row.health, row.charge, now.safe, now.outside, !!bomb, need, busy, done, aiding === seat, aiding === null].join();
       if (key === slot.key) continue;
       const fresh = !slot.key.startsWith(seat + ',');
       slot.key = key;
       const part = (name: string) => button.querySelector<HTMLElement>('.' + name)!;
       if (fresh) { button.dataset.seat = String(seat); part('pic').innerHTML = face(hero); part('who').textContent = heroes[hero].name; button.style.setProperty('--tint', `var(--${tint(hero)})`); }
-      button.className = ['mate-card', need && 'need', busy && 'busy', down && 'down', aiding === seat && 'open', now.safe && 'safe'].filter(Boolean).join(' ');
+      button.className = ['mate-card', need && 'need', busy && 'busy', down && 'down', aiding === seat && 'open', now.safe && 'safe', bomb && 'armed'].filter(Boolean).join(' ');
       part('vital').querySelector('em')!.textContent = String(row.health);
       part('charge').classList.toggle('full', full);
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
-      part('guarded').innerHTML = icon('shield');
+      // 框內守住了，但留著的炸彈還會扣血：盾牌換成炸彈。
+      part('guarded').innerHTML = bomb ? blastIcon(bomb) : icon('shield');
       button.ariaLabel = [need ? `${heroes[hero].name}求援` : heroes[hero].name, down ? '倒下了' : `血量 ${row.health}`, full ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`,
-        now.safe ? '守住了' : `還差 ${now.outside} 張守住`, busy ? '正在出招' : done && '已經收招',
+        bomb ? `守住了，但還有${bomb.name}` : now.safe ? '守住了' : `還差 ${now.outside} 張守住`, busy ? '正在出招' : done && '已經收招',
         aiding === seat ? '點一下取消援護' : need ? '點一下幫忙斬一張' : '點一下接手'].filter(Boolean).join('，');
     }
   }

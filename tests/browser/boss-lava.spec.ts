@@ -163,6 +163,20 @@ test('援護隊友時：炸彈一樣是圖，看結果就寫出炸彈還會扣�
   await view(page, w => (w as unknown as TeamWindow).battle.session.resume('test'));
   await card.click();
   expect((await log(page)).at(-1)).toEqual({ kind: 'aid', seat: 3, indices: [0] });
+  // 她框內守住了，頭像的盾牌換成炸彈
+  const mate = page.locator('.mate-card[data-seat="3"]');
+  await expect(mate).toHaveAttribute('aria-label', /守住了，但還有炸彈/, { timeout: 20_000 });
+  await expect(mate.locator('.guarded img')).toBeVisible();
+  await shot(page, '頭像炸彈');
+});
+
+test('炸彈剛拆掉就換人操作：往下掉的炸彈不會留在別人的牌上', async ({ page, site }) => {
+  await fight(page, site, { boss: 100 });
+  const [before, after] = await view(page, w => {
+    const hand = w.battle.hand as unknown as { cards: Map<number, HTMLElement>; snuff(card: HTMLElement): void; reset(): void }, count = () => document.querySelectorAll('.hand > .snuffed').length;
+    hand.snuff([...hand.cards.values()].find(el => el.dataset.seal)!); const before = count(); hand.reset(); return [before, count()];
+  });
+  expect([before, after]).toEqual([1, 0]);
 });
 
 test('夥伴提醒先拆炸彈；第四形態另外提醒熔牌', async ({ page, site, isMobile }) => {
