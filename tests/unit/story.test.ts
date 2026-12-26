@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crabBattle } from '../../src/hunt/bosses/crab/battle';
 import { forestBattle } from '../../src/hunt/bosses/forest/battle';
+import { frostBattle } from '../../src/hunt/bosses/frost/battle';
 import { lavaBattle } from '../../src/hunt/bosses/lava/battle';
 import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
@@ -62,7 +63,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -111,6 +112,18 @@ describe('設定', () => {
     const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
     for (const word of ['火山', '機器', '抽', '別問我怎麼知道']) expect(said('after-lava')).toContain(word);
     for (const id of ['before-lava', 'after-lava']) expect(said(id), id).not.toMatch(/故鄉|認得|雪原|遺跡|霜狼|沙|第.台|又|也有|上次|沒見過|第一次/);
+  });
+  it('九尾狐戰前教的打法和規則一致：冰封的牌配不了，靠連消或援護斬破冰', () => {
+    const { lines, recap } = find('before-frost'), said = [...lines.map(({ text }) => text), recap].join('');
+    for (const word of ['冰住', '連消', '援護斬', '不能直接配']) expect(said).toContain(word);
+    const row = [0, 1, 2].map(id => ({ id, color: id })) as { id: number; color: number; mark?: { locked?: boolean } }[];
+    frostBattle.setup!({ form: 0, rows: [row] } as never, () => 0);
+    expect(row.filter(card => card.mark?.locked)).toHaveLength(1);
+  });
+  it('九尾狐戰後在雪原找到抽核心的機器；先打哪隻都說得通，也不重複火山說過的話', () => {
+    const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
+    for (const word of ['雪原', '機器', '抽']) expect(said('after-frost')).toContain(word);
+    for (const id of ['before-frost', 'after-frost']) expect(said(id), id).not.toMatch(/故鄉|認得|火山|遺跡|炎蜥|沙|第.台|又|也有|上次|沒見過|第一次|怎麼知道|左邊那根/);
   });
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');

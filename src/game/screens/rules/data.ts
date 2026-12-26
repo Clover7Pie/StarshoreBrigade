@@ -369,9 +369,9 @@ function lavaDemo(): Demo {
 export function frostBoard() { return board(frostBattle, 0, [[fire, ice, ice, fire, dark, thunder, dark]], rolls(0)); }
 function frostDemo(): Demo {
   const ctx = frostBoard(), cards = shown(ctx.rows[0]!);
-  const one = tapBoss(frostBattle, ctx, 1, 2, {}, { a: '上鎖的牌點不動', b: '改消旁邊的冰牌' }, waveDamage(bosses.frost));
+  const one = tapBoss(frostBattle, ctx, 1, 2, {}, { a: '先配旁邊的牌', b: '一樣的接上就連消' }, waveDamage(bosses.frost));
   return { boss: 'frost', frames: [
-    { ms: 1800, say: '冰封牌不能直接配', foe: {}, hands: [{ cards }], finger: { hand: 0, card: 0 }, pop: { text: '冰封中', tone: 'bad' }, still: true },
+    { ms: 1800, say: '冰封牌不能直接配', foe: {}, hands: [{ cards }], pop: { text: '冰封中', tone: 'bad' }, still: true },
     ...one.frames.map(frame => ({ ...frame, still: false })),
     { ms: 3000, say: '連消接上，冰就破了', foe: {}, hands: [{ cards: one.left }], pop: { text: '破冰！', tone: 'good' }, still: true },
   ] };
