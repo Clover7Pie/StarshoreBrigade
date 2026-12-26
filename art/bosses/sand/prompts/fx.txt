@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: sand and gold parts of the same boss monster: authority for technique, line weight and outline
+- refs/base-final.png: the boss monster itself, a golden scorpion facing LEFT: only for style and colors. Do not draw it
+
+PURPOSE: sheet of separate hand-drawn special effect pictures for the attacks of the golden scorpion of image 2 in an original fantasy RPG. Each picture will be cut out and animated by scaling, turning and moving. Same comic technique as image 1.
+
+LAYOUT: exactly EIGHT separate effects on a transparent background, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW
+1. TOP LEFT: a QUICKSAND VORTEX seen exactly from straight above: a perfectly ROUND disc made of six thick curved spiral bands of sand that turn into a round dark plum hole in the exact center, a few pointed crests along the round rim. As wide as high.
+2. TOP MIDDLE: a tall SAND TORNADO: an upright column of five stacked thick curling rings of sand, narrow at the bottom, wide and open at the top, three times as high as wide, flat small lower end.
+3. TOP RIGHT: a big round SAND EXPLOSION seen from the front: thick billowing ball of sand with rounded lobes, cream-white middle, pale sand, rose-brown outside, eight pointed sand spikes sticking out all around.
+
+MIDDLE ROW
+4. LEFT: a SAND ERUPTION: a crown of seven thick pointed tongues of sand that shoot up and to both sides out of one flat bottom line, the middle one highest, wider than high, flat lower edge.
+5. RIGHT, over half of the picture width: a SANDSTORM GUST: one long horizontal stream of flying sand made of four thick pointed bands that flow toward the LEFT and curl up at their left ends, about four times as long as high.
+
+BOTTOM ROW
+6. LEFT: a STING THRUST: one long slender lance-shaped flash, horizontal, pointed at both ends, thickest in the middle, white core, bright ruby-pink edge with the dark outline, six times as long as high.
+7. MIDDLE: a PINCER SLASH: two parallel curved crescent cuts, long, pointed at both ends, thick in the middle, sweeping from the upper right down to the lower left, white core and warm gold edge.
+8. RIGHT: a round SAND PUFF made of six rounded lobes, three clear tone steps.
+
+COLORS OF THE SAND: solid flat color steps: cream-white highlights, pale warm sand, rose-brown shadow, deep plum in the deepest shadow. Paler and less yellow than polished gold.
+
+STYLE OF ALL: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry, flat color steps. The same bold very dark plum outer contour as image 1. Big readable shapes, no tiny sand dots.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in the gaps between sand tips. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A scorpion, a claw, a face, an animal, people, a ninth effect, effects touching each other, loose sand dots scattered around, soft gradients, flames, water drops.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

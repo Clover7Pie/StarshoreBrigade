@@ -1,0 +1,28 @@
+{
+  "id": "scenes/sand-plate",
+  "use": "流沙遺跡的主景：流出沙瀑的神殿大門、石獅像、金字塔、崖壁神殿和石板廣場",
+  "scene": "sand",
+  "boss": "sand",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1672,
+      "height": 941
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1152,
+      "height": 648
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/sand/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

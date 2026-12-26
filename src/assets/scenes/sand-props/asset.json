@@ -1,0 +1,28 @@
+{
+  "id": "scenes/sand-props",
+  "use": "流沙遺跡的石柱、方尖碑、斷牆、石像爪子、石塊和沙丘",
+  "scene": "sand",
+  "boss": "sand",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1760,
+      "height": 932
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1100,
+      "height": 583
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/sand/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}
