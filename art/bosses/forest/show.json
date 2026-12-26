@@ -1,0 +1,26 @@
+{
+  "name": "巨鹿",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和巨蟹、玄龜的 show.json 相同。特效圖由 art-src/bosses/forest/tools/fx.mjs 產生：樹根、古樹、荊棘、葉子是新畫的一張，光、沙塵和裂痕是把巨蟹那張換成翠玉和泥土的顏色。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/forest",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "wood": "final/fx-wood.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust": {"sheet": "core", "box": [42, 756, 315, 241], "pivot": [0.5, 0.9], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "claw": {"sheet": "wood", "box": [21, 64, 457, 410], "pivot": [0.6, 0.98], "melt": 0.05},
+    "tree": {"sheet": "wood", "box": [479, 12, 588, 462], "pivot": [0.49, 0.98], "melt": 0.05},
+    "vine": {"sheet": "wood", "box": [1103, 66, 419, 408], "pivot": [0.42, 0.98], "melt": 0.05},
+    "hedge": {"sheet": "wood", "box": [19, 539, 753, 190], "pivot": [0.5, 0.97], "melt": 0.08},
+    "wind": {"sheet": "wood", "box": [800, 496, 709, 248], "pivot": [0.5, 0.5], "density": 0.9, "many": true},
+    "leaf": {"sheet": "wood", "box": [67, 798, 208, 190], "pivot": [0.5, 0.5], "density": 0.7},
+    "petal": {"sheet": "wood", "box": [345, 807, 197, 181], "pivot": [0.5, 0.5], "density": 0.7},
+    "clod-a": {"sheet": "wood", "box": [615, 803, 235, 176], "pivot": [0.5, 0.5], "density": 0.8},
+    "clod-b": {"sheet": "wood", "box": [908, 833, 273, 146], "pivot": [0.5, 0.5], "density": 0.8},
+    "sprout": {"sheet": "wood", "box": [1238, 814, 269, 165], "pivot": [0.5, 0.96], "density": 0.9}
+  },
+  "calm": { "file": "final/forest-calm.png", "density": 0.86, "paint": [[30, 12, 16], [150, 80, 50], [176, 98, 62]], "lids": [{ "at": [400, 438], "radius": [24, 17] }] }
+}

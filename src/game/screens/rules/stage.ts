@@ -5,7 +5,7 @@ import { heroes } from '../../../hunt/heroes';
 import type { BossId } from '../../../hunt/roster';
 import { BossBar } from '../../battle/boss-bar';
 import { kinds } from '../../battle/facts';
-import { face, tint } from '../../battle/faces';
+import { face, sealed, tint } from '../../battle/faces';
 import { fortArt } from '../../battle/fort';
 import { badge } from '../../battle/skills';
 import type { BattleState } from '../../core';
@@ -105,7 +105,7 @@ export function createStage(demo: Demo) {
       node.classList.toggle('pick', !!scene.picked?.includes(card.id));
       node.querySelector('.art')?.remove();
       node.querySelector('.seal')?.remove();
-      if (card.mark) node.append(html(`<span class="seal">${card.mark}</span>`));
+      if (card.mark) node.append(html(sealed(demo.boss, card.mark)));
       if (card.by) node.append(html(`<span class="art" data-by="${card.by}">${icon(card.by === 'sword' ? 'sword' : 'thunder')}</span>`));
     });
   }

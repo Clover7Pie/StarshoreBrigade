@@ -1,8 +1,9 @@
 import { audio } from '../audio';
 import type { SeatState, Command } from '../core';
 import { html, icon } from '../ui/dom';
-import { cardImage } from './faces';
-import { cardName, kinds } from './facts';
+import { battleOf } from '../bosses/battle';
+import { cardImage, layers, mendTag, sealed } from './faces';
+import { bosses, cardName, kinds } from './facts';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import { type PairBook, standout } from './pairs';
@@ -14,6 +15,9 @@ type Shown = SeatState['hand'][number];
 const byPower = { same: '', sword: '劍技', surge: '引雷' } as const;
 /** 記下寫過的值，沒變就不碰網頁元素。28 張牌每次更新才夠快。 */
 const put = (el: HTMLElement, name: string, value: string) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
+
+/** 標記枯掉要演多久，毫秒。和 battle.css 的 wilt 一致。 */
+const wilting = 1000;
 
 export interface HandHost {
   readonly boss: Parameters<typeof cardName>[0]; notice(text: string): void; touched(): void;
@@ -149,6 +153,7 @@ export class Hand {
     const plan = target !== null && first >= 0 ? book.read(first, core.findIndex(card => card.id === target)) : null;
     const stays = plan && new Set(plan.hand.map(card => card.id));
     this.active = Math.min(this.active, Math.max(0, hand.length - 1));
+    const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
       const [x, y] = slotAt(layout, index), place = `${x}px ${y}px`;
@@ -162,24 +167,30 @@ export class Hand {
       else if (item) { look.push('lit'); if (item.index === best) look.push('best'); }
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
+      const layer = String(over[index] ?? '');
+      if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
       // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
       const seal = card.mark?.icon ?? '';
       if ((el.dataset.seal ?? '') !== seal) {
+        const before = el.querySelector('.seal');
+        // 標記自己不見、牌還在手上，就是枯了。
+        if (before && !seal && marks?.[el.dataset.seal!]?.wilt) { before.className = 'wilt'; setTimeout(() => before.remove(), wilting); } else before?.remove();
         el.dataset.seal = seal;
-        el.querySelector('.seal')?.remove();
-        if (seal) el.append(html(`<span class="seal" aria-hidden="true">${seal}</span>`));
+        if (seal) el.append(html(sealed(this.host.boss, seal)));
       }
-      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}` : '';
+      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
       if (el.dataset.mark !== mark) {
         el.dataset.mark = mark;
-        el.querySelectorAll('.link, .art').forEach(node => node.remove());
-        if (mark) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${chain ? chain + ' 連' : '…'}</span>`));
-        if (mark && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
+        el.querySelectorAll('.link, .art, .mend').forEach(node => node.remove());
+        const heal = item && !plan ? item.preview?.heal : mark && plan?.heal;
+        if (heal) el.append(html(mendTag(this.host.boss, heal)));
+        if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${chain ? chain + ' 連' : '…'}</span>`));
+        if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
       put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
         card.mark?.label, card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
-        item && item.index === best && '最高', first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
+        item && item.index === best && '最高', item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));
       put(el, 'tabindex', index === this.active ? '0' : '-1');
       put(el, 'data-slot', String(index));

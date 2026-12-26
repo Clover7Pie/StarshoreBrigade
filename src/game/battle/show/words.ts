@@ -89,6 +89,15 @@ export class Words {
     this.put(at, String(points).length * size * .66, size, lane, false, place => `<b class="ol damage mine" data-heat="${heat}" style="${place};--size:${size}px">${points}</b>`, 900);
   }
   heal(points: number, at: At) { this.put(at, 60, 26, 0, false, place => `<b class="ol damage heal" style="${place};--size:26px">＋${points}</b>`, 900); }
+  /** 首領回血：比隊員的大，顏色跟著牠身上的光。和隊友的字一樣自己找空位，別的數字蓋過來就讓開，不然「8」壓在「＋2」上會看成「−2」。 */
+  mend(points: number, at: At, [light, , deep]: readonly string[]) {
+    const text = `＋${points}`, id = --this.mends, [u, v] = this.stage.screen(...at), wide = Math.ceil((lengthOf(text) * 40 + 10) * this.scale), tall = Math.ceil(42 * this.scale);
+    const el = this.add(`<div class="mate-hit mend-hit" style="width:${wide}px;height:${tall}px;color:${light};--stroke:${deep}"><b class="ol">${text}</b></div>`, 1100, () => { this.mates.delete(id); });
+    const mate: Mate = { el, label: text, points, tint: deep!, at, x: u * this.wide - wide / 2, y: v * this.tall - tall / 2, wide, tall, box: [0, 0, 0, 0] };
+    this.mates.set(id, mate); this.settle(id, mate);
+  }
+  /** 首領回血的字用負的編號，和隊友的席位分開。 */
+  private mends = 0;
   loss(points: number, at: At) { this.put(at, 60, 41, 0, true, place => `<b class="ol loss" style="${place}">−${points}</b>`, 1100); }
   held(at: At) { this.put(at, 36, 41, 0, true, place => `<b class="held" style="${place}">${icon('shield')}</b>`, 1000); }
 

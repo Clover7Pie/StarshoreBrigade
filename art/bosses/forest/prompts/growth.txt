@@ -1,0 +1,35 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the stag of image 1 as it grows stronger: sprouts, then vines, then an old tree, then full blossom. Take ONLY the technique, line weight, light direction and the wood, leaf and glow colors from image 1. Do not draw the stag.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a broad crown of foliage for the top of an antler: one wide fan-shaped mass of big pointed spring-green leaves, about twice as wide as high, layered in three clear tone steps, with a jagged pointed outline, flat lower edge with a short piece of wooden branch in the middle of the bottom. No round tree shape.
+2. MIDDLE: one heavy curved branch of the same wood as the antlers with three sharp upward tines and three leaf sprays, growing from a thick cut base at its lower left, sweeping up to the right.
+3. RIGHT: a mantle of thick hanging vines: five strong pointed vine ends of different length with a few big leaves, hanging down from one common straight upper edge.
+
+ROW 2, middle parts
+4. LEFT: one thick green vine wound in a loose spiral around nothing, stretched horizontally, like wrapped around an invisible pole, with four big pointed leaves.
+5. MIDDLE: a cluster of three sharp thorny roots of pale bark that grow upward from one common flat base, slightly curved to the right, the middle one highest.
+6. RIGHT: a big open blossom seen slightly from the side: five broad creamy white pointed petals with pink tips, and in its center a round core of glowing jade green light.
+
+ROW 3, small parts
+7. LEFT: a small spray of five pointed spring-green leaves on a short stem.
+8. MIDDLE: a parasitic seed pod: a plump brown teardrop-shaped wooden pod, pointed end down, two small green leaves on top, a bold glowing jade green spiral crack on its front.
+9. RIGHT: the same kind of blossom as number 6, but small and closed, a pointed bud with pink tip on a short green stem.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between leaves and vines. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A stag, a face, an animal, a pot, ground, grass, a tenth object, objects touching each other, thin tangled twigs, single tiny leaves scattered around, round tree crowns.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

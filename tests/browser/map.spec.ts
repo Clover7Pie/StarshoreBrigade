@@ -42,9 +42,9 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
 });
 
 test('選首領、看資料、出發開戰，返回停在同一隻；回港口正常', async ({ page, site }) => {
-  await enter(page, site, { ...won('crab', 'stone'), story: ['prologue', 'before:crab', 'before:stone'], crab: { seen: true, wins: 3, ore: 3, core: 1, best: 12, fastest: 5, flawless: 2 } });
+  await enter(page, site, { ...won('crab', 'stone', 'forest'), story: ['prologue', 'before:crab', 'before:stone'], crab: { seen: true, wins: 3, ore: 3, core: 1, best: 12, fastest: 5, flawless: 2 } });
   // 一開始是下一站
-  await expect(title(page)).toHaveText('森冠巨鹿');
+  await expect(title(page)).toHaveText('熔獄炎蜥');
   await node(page, 'crab').click();
   await expect(title(page)).toHaveText('潮甲巨蟹');
   await expect(page.locator('.map-affinity')).toContainText('弱點　雷');
@@ -55,7 +55,7 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.locator('.map-wip')).toHaveCount(0);
   // 可以先去調整隊伍
   await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();
-  await node(page, 'forest').click();
+  await node(page, 'lava').click();
   await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
   const listeners = () => page.evaluate(() => (window as unknown as App).starshore.nav.listeners.size), before = await listeners();

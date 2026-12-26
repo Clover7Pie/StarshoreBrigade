@@ -71,6 +71,8 @@ export abstract class Foe {
   abstract evolve(to: number): void;
   /** 身上該掉的零件，沒列的長回來。now 是不演過程，直接擺好。 */
   plates(_off: ReadonlySet<string>, _now = false) { /* 沒有可以打掉的零件 */ }
+  /** 身上的光亮起來，再慢慢退掉。回血時用。 */
+  bloom() { /* 沒有會發光的地方 */ }
   /** 平常用哪個待機動作。 */
   stance(_id: string) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
@@ -126,6 +128,8 @@ class Beast extends Foe {
   rest() { this.swing = null; this.boss.reset(); if (this.idle !== 'idle') this.boss.play(this.idle); }
   private idle = 'idle';
   plates(off: ReadonlySet<string>, now = false) { this.boss.plates(off, now); }
+  bloom() { this.lush = 1; }
+  private lush = 0;
   stance(id: string) {
     if (id === this.idle || !this.motion(id)) return;
     // 正在做別的動作就等它做完，回到待機時再換。
@@ -170,6 +174,7 @@ class Beast extends Foe {
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
   protected step(ms: number) {
     const { swing } = this;
+    if (this.lush > 0) { this.lush = Math.max(0, this.lush - ms / 900); this.boss.bloom = 1.5 * this.lush ** 1.5; }
     if (!swing) { this.boss.advance(ms); this.settle(); return; }
     const { marks, tail } = swing, now = swing.past += ms, n = marks.findIndex(([wall]) => wall > now), [wall, start] = marks.at(n < 0 ? -1 : n - 1)!, next = marks[n];
     const at = next ? start + (next[1] - start) * (now - wall) / (next[0] - wall) : start + (now - wall) * tail;

@@ -1,0 +1,22 @@
+{
+  "id": "scenes/harbor-foe-forest",
+  "use": "出發討伐按鈕、地圖和公告卡上的巨鹿",
+  "scene": "port",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 480,
+      "height": 283
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "巨鹿定稿圖縮小後壓縮",
+    "record": "art/bosses/forest/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

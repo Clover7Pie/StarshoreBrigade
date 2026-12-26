@@ -1,0 +1,23 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-scene.png: background of another stage of the same game: authority ONLY for the painting technique, camera height, amount of detail and light direction. Do not draw floating islands, stone paving, lanterns or a sea of clouds
+
+PURPOSE: key composition of a 2.5D battle stage for an original fantasy RPG. Heroes will stand on the left, a huge dark brown stag on the right, both on the ground in the middle of the picture, so the ground has to be calm and open and the area behind them pale and quiet.
+
+SCENE: a wide clearing inside a primeval forest of gigantic trees, clear morning.
+- GROUND: the lower 43 percent of the picture is one wide, flat, open forest floor seen from low eye level: a broad worn clearing of soft pale moss and short grass in big quiet painted patches, with bare light-brown earth in the middle, a few flat broad roots running in from the left and right edges in correct perspective. Empty middle, nothing standing on it.
+- FAR EDGE of the clearing at 57 percent of the picture height from the top, straight across the whole width: a low irregular line of ferns, round bushes and mossy fallen logs, not higher than one twelfth of the picture height.
+- MIDDLE DISTANCE behind it: the bases of four or five colossal ancient tree trunks with wide spreading roots, each as thick as a house, standing apart: two on the left at 14 and 30 percent of the picture width, one at 70 percent, one at 88 percent. Their trunks run straight up out of the picture. They are pale, misty grey-green and low in contrast. Between 40 and 60 percent of the picture width the forest opens: only luminous pale mist with very faint far trunks, like a bright gate of light.
+- CANOPY: along the top edge a roof of big simple leaf masses, thicker toward the upper left and upper right corners, open in the middle at 45 to 57 percent of the width, where a round piece of light sky is visible.
+- LIGHT: three or four broad soft slanting sunbeams from the upper left fall through the canopy onto the clearing, with simple crisp edges, and a few large light patches on the ground.
+- FRAME: at the outermost left and right edge one dark near tree trunk each with a mossy root and some big ferns, not wider than 6 percent of the picture width.
+
+COLOR
+- Fresh emerald and yellow green, pale mint mist, warm light brown earth, cream sunlight. Bright, friendly, magical, airy. Background lower in contrast and paler than the dark figures that will stand in front of it. Clearly a closed green forest: no blue open sky, no horizon.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents, no photo texture, no 3D render look, no plastic shine. One continuous painting without any seams, patches, rectangles or repeated pieces.
+
+AVOID
+- Any person, animal, monster, building, ruin, bridge, river, waterfall, mushroom houses, lamps, text, letters, numbers, labels, logos, signature, watermark, border, frame. No dense noise of tiny leaves.

@@ -380,7 +380,7 @@ function frostDemo(): Demo {
 function forestDemo(): Demo {
   const ctx = board(forestBattle, 1, [[fire, ice, thunder, fire, dark, ice, dark]], rolls(0, .99));
   const life = gate(2, 'forest') + 20;
-  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 1 } }, { a: '牌上的🌱是種子', b: '把種子消掉的話…' }, waveDamage(bosses.forest));
+  const one = tapBoss(forestBattle, ctx, 0, 3, { boss: { life, form: 1 } }, { a: '纏著藤蔓的牌有種子', b: '把種子消掉的話…' }, waveDamage(bosses.forest));
   const hit = { life: life - one.damage, form: 1 }, healed = { life: life - one.damage + one.heal, form: 1 };
   // 第二顆沒人碰，收招時由規則自己拿掉。
   forestBattle.finish!(ctx);

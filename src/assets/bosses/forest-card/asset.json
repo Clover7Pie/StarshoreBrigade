@@ -1,0 +1,23 @@
+{
+  "id": "bosses/forest-card",
+  "use": "手牌牌面：芽牌（巨鹿第四形態）",
+  "scene": "forest",
+  "boss": "forest",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/forest/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

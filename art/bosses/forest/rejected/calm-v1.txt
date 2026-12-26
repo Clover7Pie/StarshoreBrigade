@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle, position and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again.
+
+TASK: draw exactly the same colossal forest stag as in image 1, same two antlers with the same tines, same bark plates, same moss mantle, same mane, same tail, same four legs, same side view facing LEFT, same scale, hooves, body and antlers at the same position, but peaceful.
+
+CHANGES
+- NO GREEN LIGHT anywhere: the cracks in both antlers and the spiral on the shoulder plate are quiet, narrow, dark brown carved lines.
+- EYE: open, soft and gentle, no glow, no furious slit: a large dark warm brown deer eye with a heavy old eyelid and one small natural highlight, looking calmly forward to the left. The bark brow plate is raised and relaxed, no longer pressed over the eye.
+- MOUTH: closed and relaxed, a long quiet mouth line.
+- EAR: turned forward and relaxed.
+- HEAD: at the same place, the neck relaxed.
+- ANTLERS: the same leaf sprays, and at five or six of them one small simple white five-petal blossom has opened.
+- COLORS: the same colors, slightly warmer and softer, shadows less deep.
+
+MOOD: the very old gentle guardian of the forest that has woken from a bad dream. Clearly alive and awake, dignified, kind. Not dead, not sick, not asleep, not babyish, not grinning.
+
+COUNT: exactly two antlers, exactly four legs (two bright near legs, two dark far legs), one head, one tail, one shoulder plate, five spine plates.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Closed eyes, empty eyes, open mouth, glowing parts, broken parts, limp legs, tears, blush, a human smile, long eyelashes, birds, butterflies, many flowers.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, water, people.

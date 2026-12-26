@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crabBattle } from '../../src/hunt/bosses/crab/battle';
+import { forestBattle } from '../../src/hunt/bosses/forest/battle';
 import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
 import { newCampaign } from '../../src/game/campaign/save';
@@ -60,7 +61,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -83,6 +84,21 @@ describe('設定', () => {
     expect(said).toContain('這裡也有'); expect(said + recap).not.toMatch(/故鄉|[！~～]|認得/);
     expect(lines.at(-1)).toMatchObject({ who: 'chidori' }); expect(lines.at(-1)!.text).toContain('妳是誰');
     expect(find('yozuki').lines[0]!.text).toContain('夜月');
+  });
+  it('巨鹿戰前教的打法和規則一致：拔種子牠會回血，放到收招自己枯', () => {
+    const { lines, recap } = find('before-forest'), said = [...lines.map(({ text }) => text), recap].join('');
+    for (const word of ['種子', '補一次血', '先想清楚', '收招', '枯']) expect(said).toContain(word);
+    const card = (id: number) => ({ id, color: 0 }), rows = [[card(1), card(2), card(3)]] as Parameters<NonNullable<typeof forestBattle.setup>>[0]['rows'], now = { form: 0, rows, flags: {} } as never;
+    forestBattle.setup!(now, () => 0);
+    expect(rows[0]!.filter(({ mark }) => mark)).toHaveLength(1);
+    expect(forestBattle.hit!(now, { cards: rows[0] } as never)).toEqual({ heal: 2 });
+    forestBattle.finish!(now);
+    expect(rows[0]!.some(({ mark }) => mark)).toBe(false);
+  });
+  it('巨鹿戰後：碎片不只一片、有人故意的，接到第二章的三個地方；夜月還沒說她為什麼知道', () => {
+    const { lines, recap } = find('after-forest'), said = lines.map(({ text }) => text).join('') + recap;
+    for (const word of ['第三塊碎片', '有人', '失控', '火山', '雪原', '遺跡']) expect(said).toContain(word);
+    expect(said).not.toMatch(/故鄉|認得/);
   });
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');

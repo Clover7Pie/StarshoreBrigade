@@ -33,6 +33,24 @@ export interface Tip {
   /** 四個人各自的說法。由在場、還站著的夥伴說；一個人出戰時自己說。一句 16 字內。 */
   readonly say: Readonly<Record<Hero, string>>;
 }
+/** 牌上標記的圖。 */
+export interface MarkArt {
+  /** 素材代號。 */
+  readonly image: string;
+  /** 擺在牌的哪裡：[左, 上, 寬, 高]，以整張牌為 100。可以比牌大一點，左右探出去最多 14，才不會碰到隔壁。 */
+  readonly box: readonly [left: number, top: number, wide: number, tall: number];
+  /** 標記自己消失、牌還在手上時，先變枯、掉下去再不見。沒寫就直接拿掉。 */
+  readonly wilt?: true;
+}
+/** 打掉有標記的牌、首領因此回血時怎麼演：東西從那張牌飛到首領身上，到了才亮起來、寫補幾血。 */
+export interface Mend {
+  /** 飛過去的東西，素材代號。也是「＋N」標籤前面的小圖。 */
+  readonly image: string;
+  /** 光的顏色：[亮, 主色, 暗]。 */
+  readonly light: readonly [light: string, main: string, deep: string];
+  /** 到的時候身上散出來的碎片（葉子之類）：[亮, 暗]。 */
+  readonly bits: readonly [string, string];
+}
 /** 特殊機制在畫面上的樣子。全部選填，只看傳進來的戰況，演出途中的戰況也適用。 */
 export interface Mechanic {
   /** 一席一席打掉的零件：掉了就摔到地上，不再成立時長回來。零件要寫進骨架的 `plates`。 */
@@ -49,6 +67,10 @@ export interface Mechanic {
   /** 手牌上緣兩次配對的記號：這一對打下去會怎樣，例如 `['−10%', '＋10%']`。say 是唸給螢幕閱讀器的。 */
   pairs?(state: BattleState, seat: number): { readonly tags: readonly [first: string, second: string]; readonly say: string } | null;
   readonly tips?: readonly Tip[];
+  /** 規則的標記圖示 → 自己的圖。沒寫的照樣直接印圖示。 */
+  readonly marks?: Readonly<Record<string, MarkArt>>;
+  /** 首領會回血時的演出。沒寫就只亮一圈光。 */
+  readonly mend?: Mend;
 }
 export interface BossBattleDef {
   /** 戰場：`src/game/stage/sets/<代號>`，要有 `battle` 鏡位。 */

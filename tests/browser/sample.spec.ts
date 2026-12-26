@@ -141,6 +141,7 @@ test('全新存檔走完整條路：序章、教學戰、港口、再討伐、�
   await start(page, site);
   await port(page);
   await button(page, /^出發討伐/).click();
+  await read(page, 'before-forest');
   await arrived(page, 'battle');
   expect(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.battle.checkpoint())).toContain('"weapon":"crab"');
 });
@@ -177,6 +178,7 @@ test('帶著舊版存檔：開始冒險直接到港口，進度都在，可以�
   await button(page, '回港口').click();
   await port(page);
   await button(page, /^出發討伐/).click();
+  await read(page, 'before-forest');
   await ready(page);
   expect(await path(page)).toEqual(['title', 'port', 'battle']);
   expect(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.battle.checkpoint())).toContain('"weapon":"stone"');

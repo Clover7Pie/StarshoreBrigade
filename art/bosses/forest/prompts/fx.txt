@@ -1,0 +1,36 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: sheet of plant parts of the same boss monster: authority for technique, line weight, light direction and for the colors of wood, leaves, thorns and blossom
+
+PURPOSE: sheet of separate attack effect objects for a forest boss monster of an original fantasy RPG. Each object will be cut out and shoots up out of the ground during attacks. Take the technique and the colors from image 1.
+
+LAYOUT: exactly TEN separate objects on a transparent background, each object complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW, three tall objects, each about half of the picture height, each with a flat lower edge
+1. LEFT: a giant root claw: five massive gnarled pale-bark roots with sharp points that rise from one common flat base and all bend over to the left like the fingers of a grabbing hand.
+2. MIDDLE: a colossal ancient tree that has just burst out of the ground: a very thick twisted trunk with spreading roots at the flat bottom, two heavy raised branches like arms and a broad jagged crown of big pointed spring-green leaves. Narrow bold cracks of glowing jade green light in the trunk.
+3. RIGHT: three thick thorny green vines that shoot up from one flat base and curl over to the left at the top like striking whips, with big thorns and a few big pointed leaves.
+
+MIDDLE ROW, two wide objects
+4. LEFT: a low wall of thorny roots and brambles, about four times as wide as high, all thorns pointing up and to the left, flat lower edge.
+5. RIGHT: a wide crescent shaped gust made of big pointed leaves and bold curved wind strokes in jade green and white, thick in the middle, tapering to a point at both ends, the curve bulging upward.
+
+BOTTOM ROW, five small objects
+6. one single big pointed spring-green leaf, slightly bent.
+7. one single blossom petal, creamy white with a pink tip, slightly bent.
+8. a clod of dark brown earth with a cap of green moss, angular.
+9. a second, flatter clod of dark brown earth with two short broken roots.
+10. a fresh sprout with two big round leaves that breaks out of a little mound of earth, flat lower edge.
+
+RENDERING STYLE: identical technique to the attached pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark outer contour, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes that shift toward dark violet, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable faceted shapes first. Flat clean color areas, NO noise, NO tiny scratches, NO speckles, NO single hairs, NO small loose leaves drawn one by one.
+- Overall impression: overwhelming weight and pressure, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between the legs, below the belly and between the antler tines. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- An animal, a face, eyes in the tree, a pot, a landscape, an eleventh object, objects touching each other, thin tangled twigs, tiny scattered leaves, dust clouds, blur.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
