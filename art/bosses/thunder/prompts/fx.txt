@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: lightning and storm cloud parts of the same boss monster: authority for technique, colors, line weight and outline
+- refs/base-final.png: the boss monster itself, a blue thunder eagle facing LEFT: only for style and for the shape of its feathers. Do not draw the eagle
+
+PURPOSE: sheet of separate hand-drawn special effect pictures for the attacks of the blue thunder eagle of image 2 in an original fantasy RPG. Each picture will be cut out and animated by scaling, turning and moving. Same comic technique as image 1.
+
+LAYOUT: exactly EIGHT separate effects on a transparent background, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW
+1. TOP LEFT, nearly half of the picture height: a THUNDER PILLAR: one mighty vertical lightning strike that comes down from above, thick zigzag trunk with three short side branches, upper end cut off flat, lower end one sharp point. Four times as high as wide.
+2. TOP MIDDLE: a round THUNDER BURST seen from the front: a pure white core, around it a thick cyan ring shape with ten long pointed zigzag spikes that stick out all around, thin violet rim. As wide as high.
+3. TOP RIGHT: a THUNDER RING seen exactly from straight above: a perfectly ROUND closed ring made of one thick zigzag lightning band with small spikes outward, the middle completely EMPTY and transparent. As wide as high.
+
+MIDDLE ROW
+4. LEFT: a GROUND SPLASH OF LIGHTNING: a crown of seven pointed zigzag lightning tongues that shoot up and to both sides out of one flat bottom line, the middle one highest, twice as wide as high, flat lower edge.
+5. RIGHT, over half of the picture width: a STORM GUST: one long horizontal stream of wind and torn storm cloud made of four thick pointed bands that flow toward the LEFT and curl up at their left ends, dark indigo-violet with lilac lights and white rims, about four times as long as high.
+
+BOTTOM ROW
+6. LEFT: a THUNDER FEATHER DART: one single big blade-shaped feather flying horizontally with its sharp tip pointing LEFT, cobalt blue with a snow-white tip, one cyan-white zigzag line along its middle, a short pointed trail of cyan lightning at its right end, five times as long as high.
+7. MIDDLE: a TALON SLASH: three parallel curved crescent cuts, long, pointed at both ends, thick in the middle, sweeping from the upper right down to the lower left, white core and cyan edge.
+8. RIGHT: a small group of three loose FEATHERS, clearly apart from each other but close together: cobalt blue with snow-white tips, each slightly curved in a different direction.
+
+COLORS: LIGHTNING in solid flat color steps: pure white core, bright electric cyan, a thin edge of violet, then the dark outline. No yellow, no gold, no orange, no red, no green.
+
+STYLE OF ALL: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry, flat color steps. The same bold very dark plum outer contour as image 1. Big readable shapes, no tiny sparks.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in the gaps between the lightning spikes and inside the ring. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- An eagle, a claw, a face, an animal, people, a ninth effect, effects touching each other, loose dots scattered around, soft gradients, flames, water drops.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
