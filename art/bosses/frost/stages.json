@@ -4,10 +4,10 @@
   { "id": 2, "name": "冰鏡幻術", "grade": [1, 1.02, 0], "glow": [1.02, 0.3],
     "behind": [ { "p": "cluster", "on": "body", "at": [565, 440], "scale": 0.42, "rot": -12 }, { "p": "mirror", "on": "body", "at": [800, 262], "scale": 0.62, "rot": 8 }, { "p": "chip", "on": "body", "at": [915, 360], "scale": 0.42, "rot": 6 } ],
     "front": [ { "p": "mirror", "on": "body", "at": [40, 400], "scale": 0.6, "rot": -9 }, { "p": "mirror", "on": "body", "at": [1190, 850], "scale": 0.6, "rot": 10 }, { "p": "chip", "on": "body", "at": [1330, 868], "scale": 0.42, "rot": -14 }, { "p": "chip", "on": "body", "at": [60, 540], "scale": 0.3, "rot": -30 } ] },
-  { "id": 3, "name": "九尾吹雪", "grade": [0.97, 1.1, 0.05], "glow": [1.08, 0.6],
+  { "id": 3, "name": "九尾吹雪", "grade": [1, 1.08, 0.02], "glow": [1.08, 0.6],
     "behind": [ { "p": "icicle", "on": "body", "at": [735, 634], "scale": 0.5, "rot": -10 }, { "p": "cluster", "on": "body", "at": [565, 440], "scale": 0.66, "rot": -8 }, { "p": "cluster", "on": "body", "at": [860, 490], "scale": 0.4, "rot": 4 }, { "p": "wind", "on": "body", "at": [1370, 330], "scale": 0.95, "rot": -14 } ],
     "front": [ { "p": "mirror", "on": "body", "at": [40, 400], "scale": 0.6, "rot": -9 }, { "p": "wind", "on": "body", "at": [1235, 850], "scale": 1, "rot": -4 } ] },
-  { "id": 4, "name": "絕對零度", "grade": [0.9, 1.18, 0.14], "glow": [1.18, 1.05],
+  { "id": 4, "name": "絕對零度", "grade": [0.98, 1.14, 0.05], "glow": [1.18, 1.05],
     "behind": [ { "p": "icicle", "on": "body", "at": [735, 632], "scale": 0.62, "rot": -10 }, { "p": "blade", "on": "body", "at": [560, 440], "scale": 0.86, "rot": -12 }, { "p": "blade", "on": "body", "at": [700, 460], "scale": 0.66, "rot": -4 }, { "p": "cluster", "on": "body", "at": [860, 490], "scale": 0.56, "rot": 4 }, { "p": "wind", "on": "body", "at": [1370, 330], "scale": 1.05, "rot": -14 }, { "p": "crown", "on": "head", "at": [215, 440], "scale": 1.02, "rot": -38 } ],
-    "front": [ { "p": "mirror", "on": "body", "at": [8, 404], "scale": 0.62, "rot": -9 }, { "p": "wind", "on": "body", "at": [1235, 850], "scale": 1.08, "rot": -4 } ] }
+    "front": [ { "p": "mirror", "on": "body", "at": [-30, 742], "scale": 0.56, "rot": -12 }, { "p": "wind", "on": "body", "at": [1235, 850], "scale": 1.08, "rot": -4 } ] }
  ] }
