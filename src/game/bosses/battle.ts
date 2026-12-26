@@ -55,6 +55,15 @@ export interface Casing {
   /** 碎片的顏色，由亮到暗五個。 */
   readonly bits: readonly [string, string, string, string, string];
 }
+/** 會帶著牌移動的一段（流沙）：範圍鋪在牌底下，配完第一對，還留在上面的牌往箭頭的方向移一格。箭頭的圖寫在 `marks`，移到哪裡一律讀核心排好的手牌。 */
+export interface Flow {
+  /** 兩個字的名稱，例如「流沙」。 */
+  readonly name: string;
+  /** 規則的標記圖示 → 往哪邊移：-1 往左、1 往右。 */
+  readonly ways: Readonly<Record<string, -1 | 1>>;
+  /** 兩端的坑、文字旁邊的小圖，素材代號。 */
+  readonly pit: string; readonly chip: string;
+}
 /** 會爆開的標記怎麼演。扣幾血一律讀核心的 `markLoss` 和扣血那一步的 `extra`。 */
 export interface Blast {
   /** 唸給螢幕閱讀器和寫在大字上的名稱，兩三個字。 */
@@ -93,6 +102,8 @@ export interface Mechanic {
   readonly tips?: readonly Tip[];
   /** 規則的標記圖示 → 自己的圖。沒寫的照樣直接印圖示。 */
   readonly marks?: Readonly<Record<string, MarkArt>>;
+  /** 有一段牌會被帶著移動。沒寫就沒有。 */
+  readonly flow?: Flow;
   /** 首領會回血時的演出。沒寫就只亮一圈光。 */
   readonly mend?: Mend;
 }

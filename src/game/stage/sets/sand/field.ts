@@ -88,7 +88,7 @@ export function court(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
         float sweep = texture2D(brush, vec2(p.x * .045 + flow * .060, p.y * .16)).r * .6 + texture2D(brush, vec2(p.x * .12 + flow * .115, p.y * .34)).r * .4;
         c = mix(c, mistTint, (.16 + gust * .46) * smoothstep(.50, .68, sweep) * (1. - .5 * sandy)); c = mix(c, veilTint, veil * .20);
         // 日蝕的光映在正前方的石板上
-        vec3 toward = vAt - cameraPosition; float aside = (toward.x / -toward.z - sunAt.x) / (.055 + .05 * sweep); c += rim * exp(-aside * aside) * .13 * smoothstep(.55, 1., eclipse);
+        vec3 toward = vAt - cameraPosition; float aside = (toward.x / -toward.z - sunAt.x) / (.075 + .09 * sweep); c += rim * exp(-aside * aside) * (.05 + .06 * sweep) * smoothstep(.55, 1., eclipse);
         gl_FragColor = vec4(airy(c, vFar * .62) * (1. + flash * .22), 1.);
         #include <colorspace_fragment>
       }`,

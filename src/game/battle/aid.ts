@@ -3,7 +3,7 @@ import { tempo } from '../core/tempo';
 import { standing } from './facts';
 
 /** 援護斬一張牌的結果。欄位和配對的預覽相同，戰況列用同一套畫法。 */
-export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'>;
+export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'> & Partial<Pick<PairPreview, 'moved'>>;
 
 /** 電腦想一步最久要多少規則時間（毫秒），多留一點。還沒出過招的想得比較久，越後面的席位越久。 */
 const oneThought = (seat: number) => Math.max(tempo.think(seat, false), tempo.think(seat, true)) + 100;

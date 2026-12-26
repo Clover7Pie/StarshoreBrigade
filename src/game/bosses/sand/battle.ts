@@ -16,7 +16,9 @@ export default {
   },
   shell: ['#ffd488', '#7a3f4e'], core: ['#fff0f6', '#ff5a9c', '#a81c58'], card: 'bosses/sand-card',
   mechanic: {
-    marks: {},
+    // 沙帶的圖左右各多 7，和隔壁接起來就是一整條
+    marks: { [left]: { image: 'bosses/sand-flow-left', box: [-7, -14, 114, 34.7] }, [right]: { image: 'bosses/sand-flow-right', box: [-7, -14, 114, 34.7] } },
+    flow: { name: '流沙', ways: { [left]: -1, [right]: 1 }, pit: 'bosses/sand-pit', chip: 'bosses/sand-chip' },
     tips: [
       { id: 'flow', when: sandy, say: {
         chidori: '配完第一對，流沙就會動！', homura: '先看流沙會把牌帶去哪！', yukino: '按住牌，看流沙移完的樣子。', yozuki: '流沙會動……先看再配。',

@@ -77,13 +77,16 @@ export class Words {
     this.claim(el, [.4 * this.wide - half, this.ground - 48 * this.scale, .4 * this.wide + half, this.ground]);
   }
   /** 自己這一下打破幾張封住的牌：寫在連數右邊、手牌的上面，不蓋到牌。depth 是這一下的連數，字越大讓得越開。 */
-  thaw({ name }: Casing, count: number, depth: number) {
+  thaw({ name }: Casing, count: number, depth: number) { this.beside(count > 1 ? `${name} ×${count}！` : `${name}！`, 'thaw', depth); }
+  /** 自己的流沙動了：寫在連數右邊、戰況列的上面，不蓋到牌。 */
+  flow(name: string, depth: number) { this.beside(`${name}移動！`, 'thaw flow', depth); }
+  private beside(text: string, look: string, depth: number) {
     this.fx.querySelectorAll<HTMLElement>('.extra').forEach(el => this.drop(el));
-    const text = count > 1 ? `${name} ×${count}！` : `${name}！`, half = lengthOf(text) * 15 * this.scale, beside = .26 * this.wide + ([44, 48, 60, 62, 78, 88, 96, 104][Math.min(8, Math.max(1, depth)) - 1]! + 10) * this.scale + half;
+    const half = lengthOf(text) * 15 * this.scale, beside = .26 * this.wide + ([44, 48, 60, 62, 78, 88, 96, 104][Math.min(8, Math.max(1, depth)) - 1]! + 10) * this.scale + half;
     // 自己的傷害數字先寫了就往連數那邊靠一點，最多靠 22；還碰得到就往上挪一行。
     const box = (x: number, up: number): Box => [x - half - 4, this.ground - (34 + up) * this.scale, x + half + 4, this.ground - up * this.scale], hits = [...this.own].filter(([el]) => el.matches('.damage')).map(([, box]) => box);
     const [x, up] = ([[0, 0], [11, 0], [22, 0], [0, 30]] as const).map(([left, up]) => [beside - left * this.scale, up] as const).find(([x, up]) => !hits.some(hit => touching(box(x, up), hit, 0))) ?? [beside, 0];
-    const el = this.add(`<b class="ol extra thaw" style="left:${x.toFixed(1)}px;margin-bottom:${(up * this.scale).toFixed(1)}px">${text}</b>`, 760, () => this.own.delete(el));
+    const el = this.add(`<b class="ol extra ${look}" style="left:${x.toFixed(1)}px;margin-bottom:${(up * this.scale).toFixed(1)}px">${text}</b>`, 760, () => this.own.delete(el));
     this.claim(el, box(x, up));
   }
   /** 隊友打破封住的牌：碎冰從她身邊散開。跳得太高時往下讓，不蓋到「下一招」的牌子。 */

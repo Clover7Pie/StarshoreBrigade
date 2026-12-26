@@ -34,6 +34,7 @@ import { blastIn } from './show/bombs';
 import { loadCast } from './show/cast';
 import { battleOf } from '../bosses/battle';
 import { Whisper } from './whisper';
+import { flowOf } from './show/flow';
 import type { News } from './show/scenes';
 import { Crewmates } from '../online/mates';
 import { showCrewResults } from '../online/results';
@@ -348,6 +349,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; whisper.hide(); }
     hand.cue(cue);
     actors.cue(cue);
+    if (cue.kind === 'step' && cue.step.kind === 'shift' && cue.entry.type === 'move' && cue.entry.seat === seat && hand.flowed) actors.flow(flowOf(boss)!.name, cue.entry.steps.filter(step => step.kind === 'hit').length);
     if (cue.kind === 'wave' && cue.entry.retry) tempo.stop();
     if (cue.kind === 'wave' || cue.kind === 'act' && cue.entry.act === 'active') keep();
     if (cue.kind === 'wave') {
@@ -359,7 +361,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else if (evolving !== null) say(`${bosses[boss].name}第 ${evolving + 1} 階，${bosses[boss].forms[evolving]!}`);
     else if (cue.kind === 'rest' && cue.entry.seat === seat) {
       const hits = cue.entry.steps.filter(step => step.kind === 'hit').length, now = standing(setup, session.shown, seat);
-      if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。首領剩 ${session.shown.boss} 血`);
+      if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。${hand.flowed ? `${flowOf(boss)!.name}把 ${hand.flowed.count} 張牌往${hand.flowed.way < 0 ? '左' : '右'}帶了一格。` : ''}首領剩 ${session.shown.boss} 血`);
     } else if (cue.kind === 'act' && cue.entry.act === 'aid') notice(`${nameOf(cue.entry.by)}幫${nameOf(cue.entry.seat)}斬了一張`);
     else if (cue.kind === 'act' && cue.entry.seat === seat && (cue.entry.act === 'active' || cue.entry.act === 'ward')) { if (!actors.starring) actors.shout(`${cue.entry.name}！`, 'good'); say(`發動${cue.entry.name}`); }
     hand.dirty = true;

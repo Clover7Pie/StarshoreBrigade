@@ -12,7 +12,7 @@ const body = {
 // 登場：地上旋開一個流沙漩渦，沙柱沖天，帝蠍從沙裡翻上來，八隻腳先後砸在石磚上；沉一下，再舉起雙螯、豎起尾巴示威。
 export default {
   name: '登場', seconds: 3.7, next: 'idle', settle: 0,
-  keys: chain({ lift: [[0, 1300], [.36, 1220], [land, 0, 'fall']] }, still(body, call), body, arm('near', [[land - .1, 14, 12, 18, -10], [land + .12, 12.1, -8, -6, 4, 'out'], [1.6, 3, 2, 4, -4], [2.08, 7.4, -6, -8, 8]]), arm('far', [[land - .1, 10, 10, 12, -10], [land + .13, -8, -6, -6, 4, 'out'], [1.6, 2, 2, 4, -4], [2.08, -5, -4, -6, 8]]), call, home(3.36, call, { 'body.x': -.14, 'body.r': -.1, 'head.r': .1, 'fang-a.r': .08, 'fang-b.r': .08, glow: .1 }),
+  keys: chain({ lift: [[0, 1750], [.36, 1660], [land, 0, 'fall']] }, still(body, call), body, arm('near', [[land - .1, 14, 12, 18, -10], [land + .12, 12.1, -8, -6, 4, 'out'], [1.6, 3, 2, 4, -4], [2.08, 7.4, -6, -8, 8]]), arm('far', [[land - .1, 10, 10, 12, -10], [land + .13, -8, -6, -6, 4, 'out'], [1.6, 2, 2, 4, -4], [2.08, -5, -4, -6, 8]]), call, home(3.36, call, { 'body.x': -.14, 'body.r': -.1, 'head.r': .1, 'fang-a.r': .08, 'fang-b.r': .08, glow: .1 }),
     tail([[0, 'low'], [.5, 'back'], [land, 'high'], [land + .24, 'flop', 'out'], [1.6, 'low'], [2.06, 'cock'], [2.36, 'sky', 'out3'], [2.9, 'high'], [3.7, 'low']]),
     ...['near-1', 'far-1', 'near-2', 'far-2', 'near-3', 'far-3', 'near-4', 'far-4'].map((limb, i) => ({ [`${limb}.y`]: [[0, -70 - i % 3 * 16], [land - .1, -52 - i % 3 * 10], [land + (i >> 1) * .012, 0, 'in'], ...i < 2 ? [[2.1, 0], [2.24, -84 - i * 10, 'out'], [2.94, -90 - i * 10], [3.08, 0, 'in']] as const : [], [3.7, 0]] as const }))),
   moments: [[land, 'land'], [2.24, 'launch'], [2.95, 'recover']],

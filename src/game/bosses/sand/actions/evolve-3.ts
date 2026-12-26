@@ -18,6 +18,6 @@ export default {
   effects: [
     ...impact(plant, [220, 850], .8, { layer: 'back', flat: .3, star: false }), crack(plant, 220, 1.8, 1.1, 916), spout(plant, 210, .7), ...shards(plant, [220, 860], 4, { speed: 1000, size: .46, seed: 61 }), ripple(1.1, 940, .7), ripple(1.36, 940, .9), ...gather(.86, 'gem', 10, 520), flare(1.1, [0, 0], .8, { on: 'gem' }), flare(1.36, [0, 0], 1.1, { on: 'gem' }),
     ...burst(at, 1.2), spout(at + .06, 60, 1.2, { tilt: -10, seconds: 1.1 }), spout(at + .1, 1720, 1.2, { tilt: 10, flip: true, seconds: 1.1 }), twister(at + .1, 200, 1.4, 1.3, -260), twister(at + .16, 1560, 1.5, 1.3, 240, { flip: true }), flare(at + .16, [0, 0], 1.6, { on: 'gem', layer: 'back' }),
-    gust(at + .3, [1400, 200], [-1300, 60], 1.1, { seconds: .95, layer: 'back' }), gust(at + .55, [1300, 560], [-1200, 20], .95, { seconds: .9, extra: true }), puff(at + .3, [900, 260], 1.8, { seconds: 1.3 }), dust(at, 700, -1, 1.2, 910),
+    gust(at + .3, [1400, 200], [-1300, 60], 1.1, { seconds: .95, layer: 'back' }), gust(at + .55, [1300, 560], [-1200, 20], .95, { seconds: .9, extra: true }), dust(at, 700, -1, 1.2, 910),
   ],
 } satisfies BossAction;

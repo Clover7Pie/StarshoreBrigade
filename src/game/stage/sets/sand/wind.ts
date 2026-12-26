@@ -60,8 +60,8 @@ export function gusts(air: Air, look: ShaderMaterial['uniforms']): Mesh<BufferGe
         // 兩股風：上面一股粗、下面一股細，頭尖尾巴散開
         float x = vAt.x * .5 + .5, bend = .34 * sin(x * 4.6 + vSeed * 9.), body = sin(3.1416 * pow(x, .72));
         float a = smoothstep(.30 * body, .06 * body, abs(vAt.y - bend)) + .7 * smoothstep(.13 * body, .02, abs(vAt.y + .46 - bend * .7)) * smoothstep(.1, .35, x) * smoothstep(.95, .7, x);
-        a = min(a, 1.) * smoothstep(0., .18, body) * vShow; if (a < .01) discard;
-        gl_FragColor = vec4(mix(mistTint, vec3(1., .90, .66), .5), 1.);
+        a = min(a, 1.) * smoothstep(0., .18, body) * vShow * .8; if (a < .01) discard;
+        gl_FragColor = vec4(mix(mistTint, vec3(1., .82, .50), .55), 1.);
         #include <colorspace_fragment>
         gl_FragColor = vec4(gl_FragColor.rgb, 1.) * a;
       }`,
