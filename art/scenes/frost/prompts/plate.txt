@@ -1,0 +1,26 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-scene.png: background of another stage of the same game: authority ONLY for the painting technique and the amount of detail. Do not draw floating islands, stone paving, lanterns, waterfalls of water or a sea of clouds
+- refs/style-volcano.png: background of a second stage of the same game: authority ONLY for camera height, the straight far edge of the ground at 57 percent of the picture height, and how a big clear landmark fills the band above it. Do not draw a volcano, lava or warm colors
+
+PURPOSE: backdrop of a 2.5D battle stage for an original fantasy RPG: the heart of a land of ETERNAL ICE under a polar sky. Anybody must recognize it as a spectacular snow and ice land within half a second, even in a small horizontal strip of the picture. Heroes will stand on the left, a huge PALE SILVER-LILAC fox on the right, so everything behind them has to be clearly DARKER and more saturated than the fox: deep blue, indigo and dark teal. White is used only as clear small shapes: snow caps, snow on branches, edges of ice.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 28 PERCENT of the height will be covered by the interface: only sky, stars and the upper part of the aurora there, nothing important.
+- MOST IMPORTANT BAND: between 32 and 63 percent of the height. All landmarks below must be large and clearly readable inside this band.
+- AURORA: two or three broad curtains of polar light with clear painted vertical folds, bright mint-teal at the lower edge, turning to violet above. They sweep across the whole sky in a big S-curve, and their bright lower edges hang low, between 34 and 44 percent of the height, best visible between 44 and 66 percent of the width.
+- MAIN LANDMARK, big and close: a gigantic FROZEN WATERFALL between dark blue rock cliffs, centered at 36 percent of the width, 20 percent of the picture width wide, its upper edge at 34 percent of the height, its foot at 54 percent. It consists of many thick hanging ice columns and icicles of different length like a pipe organ, glowing teal from inside, with pale edges, and rounded frozen steps at the foot. Snow lies on top of the cliffs. The cliffs reach from the left border to 48 percent of the width.
+- CENTER, between 48 and 64 percent of the width: open view to one far pointed snow mountain range, deep blue with crisp pale snow flanks, tops at 42 percent of the height, below the aurora.
+- RIGHT SIDE, from 63 percent to the right border: a dense dark forest of tall narrow fir trees, deep indigo-teal, with heavy snow on the branches as simple clear shapes, tree tops between 33 and 40 percent of the height, larger toward the right border. Dark gaps between the trees, no detail in the middle of the forest.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: a low irregular line of snow drifts and groups of pointed ice crystals, not higher than 4 percent of the picture height, crystals teal with pale edges.
+- GROUND: the lower 43 percent is one wide flat FROZEN LAKE seen from low eye level: smooth dark blue-teal clear ice like glass, with big soft reflections of the aurora in mint and violet, a clear branching network of pale white-blue cracks in correct perspective, large near the viewer and small and flat toward the far edge, and a few flat drifts of blown snow, mostly at the left and right border. The middle stays calm. Nothing stands on the ice.
+- SKY: deep polar twilight: dark indigo at the top, saturated blue-violet lower down, a narrow band of soft rose-lilac light directly above the far mountains, a few clear simple stars.
+
+COLOR: deep indigo, saturated blue, dark teal for about three quarters of the picture; mint-teal and violet light; white only as accents. Magical, spectacular, clear cold air, inviting, not gloomy, not grey, not foggy. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces.
+
+AVOID
+- Empty white snow field, white ground, pale sky, daylight, fog that hides the landmarks, flowing water, sun or moon, foreground objects, falling snow, any person, animal, monster, building, ruin, bridge, lantern, text, letters, numbers, labels, logos, signature, watermark, border, frame. No dense noise of tiny stones.

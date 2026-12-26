@@ -1,0 +1,32 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/plate-final.png: backdrop of the same stage: authority for painting technique, amount of detail, light and the colors of snow, ice, rock and fir trees
+
+PURPOSE: sheet of separate scenery objects for the 2.5D frozen lake battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of or inside the backdrop. Same soft painted anime background technique as image 1, broad simple shapes, NO black outlines.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+LEFT HALF, full height
+1. FAR LEFT, nearly the full picture height: one tall slim snow-covered fir tree, dark blue-green branches with thick lavender-white snow pads, a small mound of snow at its foot, flat bottom.
+2. NEXT TO IT, nearly the full picture height: a tall narrow pillar of dark blue rock with a thick cap of snow, long turquoise icicles hanging from its ledges, frozen ice flowing down one side, flat bottom.
+
+RIGHT HALF, upper part
+3. a large cluster of glowing turquoise ICE CRYSTALS, seven big faceted pointed crystals of different length fanning out from one snow base, brightest at the bottom, flat lower edge.
+
+RIGHT HALF, middle row
+4. a big dark blue boulder with a thick rounded cap of snow and three short icicles, flat lower edge.
+5. a low group of thick broken ICE SLABS pushed up out of the frozen lake, three tilted angular plates with bright turquoise broken edges, flat lower edge.
+
+RIGHT HALF, lower row
+6. a long low snowdrift with a soft wind-shaped crest, about five times as wide as high, flat lower edge.
+7. a small cluster of three short turquoise ice crystals on a little snow, flat lower edge.
+8. three small snow-capped stones close together on one flat lower edge.
+
+COLORS: cool night colors exactly like image 1: deep blue rock, turquoise ice, lavender-white snow with blue-violet shadows.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow on the ground.
+
+AVOID
+- Thick outlines, animals, people, buildings, sky, aurora, ground plane, a ninth object, objects touching each other, loose snow dots scattered around.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

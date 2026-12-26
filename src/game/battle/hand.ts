@@ -1,5 +1,5 @@
 import { audio } from '../audio';
-import type { SeatState, Command } from '../core';
+import { type SeatState, type Command, describeRefusal } from '../core';
 import { html, icon } from '../ui/dom';
 import { battleOf } from '../bosses/battle';
 import { cardImage, layers, mendTag, sealed } from './faces';
@@ -10,6 +10,7 @@ import { type PairBook, standout } from './pairs';
 import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
 import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
+import { casingOf, crack, jolt, linkBody, shaking, shattered, shattering } from './show/casing';
 
 const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
 type Shown = SeatState['hand'][number];
@@ -82,7 +83,7 @@ export class Hand {
   private reset() {
     for (const card of this.cards.values()) card.remove();
     // 換人、換波時，還在往下掉的炸彈不能落在別人的牌上。
-    for (const el of this.el.querySelectorAll('.snuffed')) el.remove();
+    for (const el of this.el.querySelectorAll('.snuffed, .shatter')) el.remove();
     this.cards.clear();
     this.moving = this.blasted = false; this.hint = null; this.active = 0; this.pointer = null;
     this.picker.clear();
@@ -108,7 +109,7 @@ export class Hand {
     else if (cue.kind !== 'control' && cue.kind !== 'end' && cue.entry.type === 'move' && cue.entry.seat === this.seat) {
       if (cue.kind === 'act') { this.hint = null; this.moving = true; }
       if (cue.kind === 'windup') for (const { id } of cue.step.cards) this.cards.get(id)?.classList.add('rise');
-      if (cue.kind === 'step' && cue.step.kind === 'hit') for (const { id } of cue.step.cards) this.burst(id);
+      if (cue.kind === 'step' && cue.step.kind === 'hit') { this.broken = 0; for (const { id } of cue.step.cards) this.burst(id); if (this.broken) audio.play('ice-counter', { level: .8 }); }
       if (cue.kind === 'rest') { this.moving = false; this.fit(); }
       this.dirty = true;
     }
@@ -158,12 +159,38 @@ export class Hand {
     setTimeout(() => el.remove(), snuffing);
   }
 
+  /** 同一刻碎開的第幾張。 */
+  private broken = 0;
+  /** 封住的牌被打掉：冰當場碎開，蓋在牌上面。 */
+  private shatter(card: HTMLElement) {
+    const casing = casingOf(this.host.boss, card.dataset.seal);
+    if (!casing) return;
+    const el = shattered(casing, this.broken++);
+    el.style.translate = card.style.translate;
+    card.querySelector('.seal')?.remove();
+    this.el.append(el);
+    setTimeout(() => el.remove(), shattering + 140);
+  }
+  /** 點了封住的牌：搖一下，說怎麼打破。原本選起來的那張留著。 */
+  private locked(id: number): boolean {
+    const card = this.shown.hand.find(card => card.id === id), el = this.cards.get(id);
+    if (!card?.mark?.locked || !casingOf(this.host.boss, card.mark.icon) || !el) return false;
+    this.host.notice(describeRefusal('card-locked'));
+    el.classList.remove('nope'); el.querySelector('.jolt')?.remove();
+    void el.offsetWidth;
+    const lines = jolt();
+    el.classList.add('nope'); el.append(lines);
+    setTimeout(() => { if (lines.isConnected) el.classList.remove('nope'); lines.remove(); }, shaking);
+    return true;
+  }
+
   private burst(id: number) {
     const card = this.cards.get(id);
     if (!card) return;
-    this.snuff(card);
+    this.snuff(card); this.shatter(card);
     this.cards.delete(id);
-    card.classList.remove('rise');
+    // 還在搖頭的冰封牌也要照樣碎開。
+    card.classList.remove('rise', 'nope'); card.querySelector('.jolt')?.remove();
     card.classList.add('burst');
     card.inert = true;
     setTimeout(() => card.remove(), 320);
@@ -194,12 +221,16 @@ export class Hand {
       const item = known.get(card.id), chain = item?.preview?.chain ?? 0, by = item?.preview?.by ?? 'same';
       const look = ['hc'];
       if (el.classList.contains('rise')) look.push('rise');
+      if (el.classList.contains('nope')) look.push('nope');
       if (card.id === pick) look.push('pick');
       if (picker.mode === 'drag' && card.id === pick) look.push('drag');
       if (plan) look.push(stays!.has(card.id) ? 'dim' : 'gone', ...card.id === target ? ['aim'] : []);
       else if (item) { look.push('lit'); if (item.index === best) look.push('best'); }
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
+      const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = item && !plan ? item.preview?.freed ?? 0 : 0;
+      if (casing) look.push('cased');
+      if (freed) look.push('frees');
       const layer = String(over[index] ?? '');
       if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
@@ -212,18 +243,19 @@ export class Hand {
         el.dataset.seal = seal;
         if (seal) el.append(html(sealed(this.host.boss, seal)));
       }
-      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
+      crack(el, casing, breaking, marks?.[seal]?.image);
+      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}/${freed}/${layout.cw < 50}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
       if (el.dataset.mark !== mark) {
         el.dataset.mark = mark;
         el.querySelectorAll('.link, .art, .mend').forEach(node => node.remove());
         const heal = item && !plan ? item.preview?.heal : mark && plan?.heal;
         if (heal) el.append(html(mendTag(this.host.boss, heal)));
-        if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${chain ? chain + ' 連' : '…'}</span>`));
+        if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${linkBody(this.host.boss, chain, freed, layout.cw)}</span>`));
         if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
       put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
-        !gone && card.mark?.label, card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
-        item && item.index === best && '最高', item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
+        !gone && card.mark?.label, casing && (breaking ? '這一招會破' : '不能直接配'), card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
+        item && item.index === best && '最高', freed && `破冰 ${freed} 張`, item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));
       put(el, 'tabindex', index === this.active ? '0' : '-1');
       put(el, 'data-slot', String(index));
@@ -281,7 +313,7 @@ export class Hand {
       try { el.setPointerCapture(event.pointerId); } catch { /* 指標已經離開，後面會收到取消 */ }
       this.active = this.shown.hand.findIndex(card => card.id === id);
       const why = this.blocked();
-      if (why) this.host.notice(why);
+      if (why) this.host.notice(why); else if (this.locked(id)) return void (this.pointer = null);
       picker.down(id);
     });
     el.addEventListener('pointermove', event => {
@@ -301,9 +333,10 @@ export class Hand {
       }
     });
     el.addEventListener('pointerup', event => {
+      // 點到封住的牌時按下就處理完了，放開後跟著來的點擊也不能再算一次。
+      this.lastUp = performance.now();
       if (event.pointerId !== this.pointer?.id) return;
       this.pointer = null;
-      this.lastUp = performance.now();
       picker.up();
     });
     const stop = (event: PointerEvent) => { if (event.pointerId === this.pointer?.id) this.abort(); };
@@ -316,7 +349,7 @@ export class Hand {
       const card = (event.target as Element).closest<HTMLElement>('.hc');
       if (!card || event.detail && performance.now() - this.lastUp < 600) return;
       const why = this.blocked();
-      if (why) this.host.notice(why);
+      if (why) this.host.notice(why); else if (this.locked(Number(card.dataset.id))) return;
       picker.tap(Number(card.dataset.id));
     });
     el.addEventListener('focusin', event => {

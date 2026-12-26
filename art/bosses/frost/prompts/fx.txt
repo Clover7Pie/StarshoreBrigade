@@ -1,0 +1,31 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: ice, wind and mirror parts of the same boss monster: authority for technique, line weight, ice colors and outline
+- refs/base-final.png: the boss monster itself, a nine-tailed frost fox facing LEFT: only for style and colors. Do not draw it
+
+PURPOSE: sheet of separate hand-drawn special effect pictures for the attacks of the frost fox of image 2 in an original fantasy RPG. Each picture will be cut out and animated by scaling, turning and moving. Same comic technique as image 1.
+
+LAYOUT: exactly EIGHT separate effects on a transparent background, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW
+1. TOP LEFT, over more than half of the picture width: a BLIZZARD BREATH: one long powerful horizontal jet of icy wind and snow. Its narrow pointed origin is at the RIGHT end, it gets steadily wider toward the LEFT and ends at the left in big curling wind tongues. White core along the whole length, pale aqua, turquoise edge, about four times as long as high.
+2. TOP RIGHT: an ICE BURST: nine thick pointed ice crystals of different length that shoot up and to both sides from one flat bottom point like a crown, the middle one highest, wider than high, flat lower edge.
+
+MIDDLE ROW
+3. LEFT: a tall ICE SPIRE: one mighty pointed ice pillar with large facets that has shot straight up out of the ground, four shorter ice spikes around its flat bottom, three times as high as wide.
+4. MIDDLE: a low AVALANCHE WAVE rolling to the LEFT: a long wall of snow with four curling crests that all lean LEFT, a few big ice shards sticking out between the crests, flat lower edge, about three times as wide as high.
+5. RIGHT: a big round FROST EXPLOSION seen from the front: thick billowing ball of snow with rounded lobes, white middle, pale aqua, turquoise outside, eight pointed ice shards sticking out all around.
+
+BOTTOM ROW
+6. LEFT: a flat patch of FROZEN GROUND seen from low eye level: a wide flat splash shape of ice with pointed fingers and three simple white crack lines, five times as wide as high.
+7. MIDDLE: a CLAW SLASH: three parallel curved crescent cuts, long, pointed at both ends, thick in the middle, sweeping from the upper right down to the lower left, white core and bright aqua edge.
+8. RIGHT: a round SNOW PUFF made of six rounded lobes, three clear tone steps: white, pale blue, soft violet-blue shadow at the lower side.
+
+STYLE OF ALL: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry, flat color steps: deep blue-teal in the shadow facets, clear aqua-cyan, almost white highlights. The same bold dark navy-plum outer contour as image 1. Big readable shapes, no tiny snow dots.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in the gaps between ice tips. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID
+- A fox, a face, an animal, people, a ninth effect, effects touching each other, loose snow dots scattered around, soft gradients, flames, water drops.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

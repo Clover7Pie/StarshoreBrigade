@@ -19,6 +19,7 @@ import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
 import { ascend, finish, gemOf, type News, opening, type Troupe } from './scenes';
 import { blastIn, blastOf } from './bombs';
+import { casingIn, casingOf } from './casing';
 import { Seeds } from './seeds';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
@@ -135,6 +136,8 @@ export class Cast implements Actors {
   private tick = 0;
   /** 隊友這一下會拆掉幾顆會爆的標記。命中時牌已經不在手上，所以起手時先記。 */
   private readonly snuffs = new WeakMap<Step, number>();
+  /** 這一下會打破幾張封住的牌。出手前先數好，打中時牌已經不在手上了。 */
+  private readonly thaws = new WeakMap<Step, number>();
 
   constructor(private readonly stage: Stage, readonly effects: Effects, readonly foe: Foe, readonly fighters: readonly Fighter[], readonly ices: readonly (Ice | null)[], readonly bloods: readonly (Blood | null)[], private readonly setup: BattleSetup, private readonly session: BattleSession, readonly special: Special, private me: number, news: News, private readonly nameOf: (seat: number) => string) {
     this.crew = fighters.length;
@@ -169,6 +172,10 @@ export class Cast implements Actors {
     if (cue.kind === 'wave') this.open(cue.entry);
     else if (cue.kind === 'act') this.begin(cue.entry);
     else if (cue.kind === 'windup') {
+      if (casingIn(this.setup.boss)) {
+        const { hand } = this.session.shown.rows[cue.entry.seat]!, broken = cue.step.cards.filter(({ id }) => casingOf(this.setup.boss, hand.find(card => card.id === id)?.mark?.icon)).length;
+        if (broken) this.thaws.set(cue.step, broken);
+      }
       if (cue.entry.seat === this.me) return;
       const { hand } = this.session.shown.rows[cue.entry.seat]!, found = cue.step.cards.filter(({ id }) => blastOf(this.setup.boss, hand.find(card => card.id === id)?.mark?.icon)).length;
       if (found) this.snuffs.set(cue.step, found);
@@ -353,6 +360,12 @@ export class Cast implements Actors {
     if (step.kind === 'team-hit') this.together(step.points);
     if (step.kind === 'roar') { this.stage.shake(1.2, .7); this.effects.add({ shape: 'ring', at: this.foe.where('face'), life: 600, size: 6, core: '#ffffff', tint: '#ff5f6d' }); }
     if (step.kind === 'loss') this.landed(step.losses, step.extra);
+    const thawed = this.thaws.get(step), casing = thawed && casingIn(this.setup.boss);
+    if (casing && entry.type === 'move') {
+      if (entry.seat === this.me) this.words.thaw(casing, thawed, step.kind === 'hit' ? step.depth : 1);
+      // 誰的牌就從誰身邊散開，援護斬也一樣。
+      else for (let i = 0; i < Math.min(thawed, 3); i++) this.words.shatter(casing, i, this.fighters[entry.seat]!.chest);
+    }
     const snuffed = this.snuffs.get(step), look = snuffed && blastIn(this.setup.boss);
     // 從她手邊往下掉，不飄到「下一招」的牌子上。
     if (look) for (let i = 0; i < snuffed; i++) { const [x, y, z] = this.fighters[seat]!.post; this.words.snuff(look, [x - .1 - i * .5, y + .15, z]); }

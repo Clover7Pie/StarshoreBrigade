@@ -109,9 +109,10 @@ function cover({ from, above, feather, poly }) {
 
 // ── 光 ──
 const unit = (v) => Math.min(1, Math.max(0, v));
-/** 會發光的顏色。`glow` 沒寫是藍光；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
+/** 會發光的顏色。`glow` 沒寫是藍光；ice 只算冰最亮的面，公式和 boss.ts 的 ICE 相同；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
 const cyan = B.glow === 'warm'
   ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((r - b) / 255 - .36) / .24) * unit((g / Math.max(r, 3) - .44) / .12) * unit(((r - g) / 255 + .01) / .05); }
+  : B.glow === 'ice' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((Math.min(g, b) - r) / 255 - .4) / .28) * unit((g / 255 - .7) / .2); }
   : (im, i) => im.d[i * 4 + 3] / 255 * unit((Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70);
 /** 發光的地方往外暈開的光，存成很小的一張。 */
 function halo(im) {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 0 64 66" width="132" height="136">
+  <!-- 碎冰 -->
+  <defs><linearGradient id="z" x2=".5" y2="1"><stop stop-color="#e6ffff" stop-opacity=".34"/><stop offset=".55" stop-color="#8fe9ec" stop-opacity=".2"/><stop offset="1" stop-color="#7a6be0" stop-opacity=".42"/></linearGradient></defs>
+  <g stroke="#161c46" stroke-width="5" stroke-linejoin="round"><path d="M8 34 22 6 34 14 30 40 16 46Z" fill="#c9fbf6"/><path d="M36 22 52 10 60 30 46 42 34 38Z" fill="#6fdfe2"/><path d="M22 50 40 46 48 56 32 62Z" fill="#9b86f2"/></g><path d="M12 33 22 11 26 28 18 42ZM39 23 51 15 48 30Z" fill="#fff"/>
+</svg>

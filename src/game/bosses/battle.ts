@@ -43,6 +43,17 @@ export interface MarkArt {
   readonly wilt?: true;
   /** 留到收招會扣血的標記：扣血那一刻在牌上爆開，先打掉就熄滅、掉下去，扣的血也另外標出來。沒寫就都沒有。 */
   readonly blast?: Blast;
+  /** 把整張牌封住的標記：點了會搖一下，這一招打得掉時先裂開，打掉那一刻碎一地。沒寫就都沒有。 */
+  readonly casing?: Casing;
+}
+/** 封住牌的標記怎麼演。會破幾張一律讀核心預覽的 `freed`。 */
+export interface Casing {
+  /** 打破時寫的兩個字，例如「破冰」。 */
+  readonly name: string;
+  /** 快要破的樣子，擺法和 `image` 相同；標籤旁邊的小圖。素材代號。 */
+  readonly crack: string; readonly chip: string;
+  /** 碎片的顏色，由亮到暗五個。 */
+  readonly bits: readonly [string, string, string, string, string];
 }
 /** 會爆開的標記怎麼演。扣幾血一律讀核心的 `markLoss` 和扣血那一步的 `extra`。 */
 export interface Blast {

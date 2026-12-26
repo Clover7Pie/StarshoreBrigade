@@ -5,6 +5,8 @@ import { bosses, cardName, kinds } from './facts';
 import { fortArt } from './fort';
 import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import type { BattleSession } from './session';
+import { battleOf } from '../bosses/battle';
+import { casingOf, crack, linkBody } from './show/casing';
 
 export interface RescueHost {
   readonly boss: Parameters<typeof cardName>[0];
@@ -97,18 +99,21 @@ export class Rescue {
         this.cards.set(card.id, el);
         this.el.append(el);
       }
+      const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = this.book.peek(seat, index)?.freed ?? 0;
+      crack(el, casing, breaking, battleOf(this.host.boss).mechanic?.marks?.[card.mark?.icon ?? '']?.image);
       const chain = chains[index], best = top > 1 && chain === top, [x, y] = slotAt(layout, index);
       el.style.translate = `${x}px ${y}px`;
       el.style.setProperty('--over', String(over[index] ?? ''));
-      el.className = ['hc', card.id === this.pick && 'pick', ...plan ? [stays!.has(card.id) ? 'dim' : 'gone', card.id === shown && 'aim'] : ['lit', best && 'best'], over[index] && 'marked'].filter(Boolean).join(' ');
+      el.className = ['hc', card.id === this.pick && 'pick', ...plan ? [stays!.has(card.id) ? 'dim' : 'gone', card.id === shown && 'aim'] : ['lit', best && 'best'], over[index] && 'marked', casing && 'cased', freed && !plan && 'frees'].filter(Boolean).join(' ');
       const link = el.querySelector<HTMLElement>('.link')!;
-      link.textContent = chain ? chain + ' 連' : '…';
+      const body = linkBody(this.host.boss, chain, plan ? 0 : freed, layout.cw);
+      if (link.dataset.body !== body) { link.dataset.body = body; link.innerHTML = body; }
       link.classList.toggle('hot', !!chain && chain >= 3);
       // 看結果時，正在看的那一張寫首領會回幾血。
       const heal = plan && card.id === shown ? plan.heal ?? 0 : 0;
       if ((el.dataset.heal ?? '0') !== String(heal)) { el.dataset.heal = String(heal); el.querySelector('.mend')?.remove(); if (heal) el.append(html(mendTag(this.host.boss, heal))); }
       el.ariaLabel = [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', card.mark?.label,
-        chain && `斬這張打 ${chain} 連`, best && '最高', heal && `會讓${bosses[this.host.boss].short}回 ${heal} 血`, card.id === this.pick && '已選取，再按一次就斬'].filter(Boolean).join('，');
+        chain && `斬這張打 ${chain} 連`, best && '最高', freed && `破冰 ${freed} 張`, heal && `會讓${bosses[this.host.boss].short}回 ${heal} 血`, card.id === this.pick && '已選取，再按一次就斬'].filter(Boolean).join('，');
       el.ariaPressed = String(card.id === this.pick);
       el.tabIndex = index === this.active ? 0 : -1;
     });

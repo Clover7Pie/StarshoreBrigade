@@ -1,0 +1,20 @@
+{
+  "name": "霜鏡九尾狐",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/frost/tools/cut.mjs 從定稿切出來，被擋住的地方在那裡補色。pin＝附加零件的對準點（0～1），沒寫是底邊中間。glow 是 ice：只有冰最亮的面和眼睛發光。clean＝邊緣已經處理好、不再磨的零件。",
+  "folder": "art-src/bosses/frost",
+  "base": "final/frost-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "ice", "ink": [34, 16, 58], "held": [],
+  "skip": ["eye", "float-a", "float-b", "gust-a", "gust-b"],
+  "clean": ["tail-1", "tail-2", "tail-3", "tail-4", "tail-5", "tip-1", "tip-2", "tip-3", "tip-4", "tip-5", "throat", "jaw", "head", "near-hind-upper", "near-front-upper", "near-ear", "near-front-lower", "near-hind-lower", "far-front-upper", "far-front-lower", "far-hind-upper", "far-hind-lower", "plate"],
+  "glowing": ["head", "eye", "near-hind-upper", "plate", "tip-1", "tip-2", "tip-3", "tip-4", "tip-5"],
+  "sheets": { "growth": "final/growth-clean.png", "wind": "final/wind.png" },
+  "pieces": {
+    "mirror": { "sheet": "growth", "box": [160, 8, 260, 360], "pin": [0.5, 0.5], "density": 0.72 },
+    "crown": { "sheet": "growth", "box": [582, 74, 368, 244], "pin": [0.24, 0.9] },
+    "cluster": { "sheet": "growth", "box": [1050, 34, 410, 300], "pin": [0.28, 0.94], "density": 0.7 },
+    "blade": { "sheet": "growth", "box": [1070, 386, 392, 264], "pin": [0.24, 0.97], "density": 0.9 },
+    "chip": { "sheet": "growth", "box": [176, 728, 232, 238], "pin": [0.5, 0.5], "density": 0.5 },
+    "wind": { "sheet": "wind", "box": [0, 0, 472, 262], "pin": [0.5, 0.5], "density": 0.8 }
+  }
+}

@@ -55,7 +55,7 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.locator('.map-wip')).toHaveCount(0);
   // 可以先去調整隊伍
   await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();
-  await node(page, 'frost').click();
+  await node(page, 'sand').click();
   await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
   const listeners = () => page.evaluate(() => (window as unknown as App).starshore.nav.listeners.size), before = await listeners();

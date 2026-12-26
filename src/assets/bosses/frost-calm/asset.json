@@ -1,0 +1,28 @@
+{
+  "id": "bosses/frost-calm",
+  "use": "戰後對話：恢復平靜的九尾狐",
+  "scene": "story",
+  "boss": "frost",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1000,
+      "height": 667
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 640,
+      "height": 427
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "九尾狐定稿圖縮小後壓縮",
+    "record": "art/bosses/frost/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

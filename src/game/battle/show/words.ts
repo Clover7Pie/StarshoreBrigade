@@ -1,7 +1,8 @@
 import type { Stage } from '../../stage/stage';
-import type { Blast } from '../../bosses/battle';
+import type { Blast, Casing } from '../../bosses/battle';
 import { html, icon } from '../../ui/dom';
 import { blastTag, snuffed, snuffing } from './bombs';
+import { shattered, shattering } from './casing';
 
 type At = readonly [x: number, y: number, z: number];
 type Box = readonly [left: number, top: number, right: number, bottom: number];
@@ -74,6 +75,24 @@ export class Words {
     this.fx.querySelectorAll<HTMLElement>('.extra').forEach(el => this.drop(el));
     const el = this.add(`<b class="ol extra">${text}</b>`, 900, () => this.own.delete(el)), half = lengthOf(text) * 15 * pop * this.scale;
     this.claim(el, [.4 * this.wide - half, this.ground - 48 * this.scale, .4 * this.wide + half, this.ground]);
+  }
+  /** 自己這一下打破幾張封住的牌：寫在連數右邊、手牌的上面，不蓋到牌。depth 是這一下的連數，字越大讓得越開。 */
+  thaw({ name }: Casing, count: number, depth: number) {
+    this.fx.querySelectorAll<HTMLElement>('.extra').forEach(el => this.drop(el));
+    const text = count > 1 ? `${name} ×${count}！` : `${name}！`, half = lengthOf(text) * 15 * this.scale, beside = .26 * this.wide + ([44, 48, 60, 62, 78, 88, 96, 104][Math.min(8, Math.max(1, depth)) - 1]! + 10) * this.scale + half;
+    // 自己的傷害數字先寫了就往連數那邊靠一點，最多靠 22；還碰得到就往上挪一行。
+    const box = (x: number, up: number): Box => [x - half - 4, this.ground - (34 + up) * this.scale, x + half + 4, this.ground - up * this.scale], hits = [...this.own].filter(([el]) => el.matches('.damage')).map(([, box]) => box);
+    const [x, up] = ([[0, 0], [11, 0], [22, 0], [0, 30]] as const).map(([left, up]) => [beside - left * this.scale, up] as const).find(([x, up]) => !hits.some(hit => touching(box(x, up), hit, 0))) ?? [beside, 0];
+    const el = this.add(`<b class="ol extra thaw" style="left:${x.toFixed(1)}px;margin-bottom:${(up * this.scale).toFixed(1)}px">${text}</b>`, 760, () => this.own.delete(el));
+    this.claim(el, box(x, up));
+  }
+  /** 隊友打破封住的牌：碎冰從她身邊散開。跳得太高時往下讓，不蓋到「下一招」的牌子。 */
+  shatter(casing: Casing, order: number, at: At) {
+    const [u, v] = this.stage.screen(...at), el = shattered(casing, order), plate = this.next(), x = (u - order * .05) * this.wide;
+    el.style.left = x.toFixed(1) + 'px'; el.style.top = Math.min(this.ground - 24, x + 34 > plate.left ? Math.max(v * this.tall, plate.bottom + 32) : v * this.tall).toFixed(1) + 'px';
+    this.fx.append(el);
+    const timer = window.setTimeout(() => { el.remove(); this.timers.delete(timer); }, shattering + 140);
+    this.timers.add(timer);
   }
   /** 玩家自己的連數，一次只有一個。 */
   combo(depth: number) {
