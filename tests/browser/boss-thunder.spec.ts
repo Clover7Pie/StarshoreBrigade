@@ -8,7 +8,7 @@ test.describe.configure({ timeout: 180_000, mode: 'parallel' });
 const key = 'starshore.hunt.port.26';
 interface Plan { chain: number; gathered?: { cards: number; full: boolean } }
 interface State { phase: string; wave: number; boss: number; encounter: { flags: Record<string, number> }; rows: { state: string; pairs: number; hand: { id: number }[] }[] }
-interface Seen { jumps: number; mine: number; faces: number; acts: string[]; steps: string[]; clash: number; shouts: string[] }
+interface Seen { jumps: number; mine: number; faces: number; acts: string[]; steps: string[]; clash: number; shouts: string[]; joint: { text: string; left: number; foe: number; acts: string[] }[] }
 interface Bird {
   battle: {
     seat: number; rehearse(change: object): void;
@@ -47,9 +47,15 @@ const pairs = (page: Page) => view(page, w => {
 });
 /** 數橫條跳了幾下、貼了幾次頭像、首領演過哪些動作，還有橫條和「下一招」有沒有相碰。 */
 const spy = (page: Page) => view(page, w => {
-  const seen: Seen = w.seen = { jumps: 0, mine: 0, faces: 0, acts: [], steps: [], clash: 0, shouts: [] }, banner = document.querySelector<HTMLElement>('.banner')!;
+  const seen: Seen = w.seen = { jumps: 0, mine: 0, faces: 0, acts: [], steps: [], clash: 0, shouts: [], joint: [] }, banner = document.querySelector<HTMLElement>('.banner')!;
   new MutationObserver(() => { const jumps = banner.querySelectorAll('.jump').length; seen.jumps += jumps; seen.mine += banner.querySelectorAll('.mine').length; seen.faces += banner.querySelectorAll('.by img').length; }).observe(banner, { childList: true });
-  new MutationObserver(list => { for (const { addedNodes } of list) for (const node of addedNodes) if ((node as HTMLElement).classList?.contains('shout')) seen.shouts.push(node.textContent!); }).observe(document.querySelector('.battle')!, { childList: true, subtree: true });
+  new MutationObserver(list => { 
+    for (const { addedNodes } of list) for (const node of addedNodes) if ((node as HTMLElement).classList?.contains('shout')) seen.shouts.push(node.textContent!);
+    for (const { addedNodes } of list) for (const node of addedNodes) if ((node as HTMLElement).classList?.contains('joint')) {
+      const { foe, fighters } = w.battle.actors as unknown as { foe: { where(mark: string): readonly [number, number, number] }; fighters: { head: readonly [number, number, number]; body: { player: { action: string } } }[] }, stage = w.starshore.stage as unknown as { screen(x: number, y: number, z: number): readonly [number, number] }, box = (node as HTMLElement).getBoundingClientRect();
+      seen.joint.push({ text: node.textContent!, left: box.left / innerWidth, foe: stage.screen(...foe.where('core'))[0], acts: fighters.map(({ body }) => body.player.action) });
+    }
+  }).observe(document.querySelector('.battle')!, { childList: true, subtree: true });
   w.battle.session.on(cue => { if (cue.kind === 'step') seen.steps.push(cue.step!.kind); });
   w.starshore.stage.onFrame(() => {
     const { action } = w.battle.actors.foe.boss.player; if (seen.acts.at(-1) !== action) seen.acts.push(action);
@@ -98,6 +104,10 @@ test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，�
   await expect.poll(() => view(page, w => w.seen.acts.some(act => act === 'fallen-out' || act.startsWith('fallen-evolve'))), { timeout: 30_000 }).toBe(true);
   const seen = await view(page, w => w.seen);
   expect(seen.shouts).toEqual(expect.arrayContaining(['天鵬墜落！', '全隊合擊！']));
+  // 合擊的數字寫在天鵬身上，不在隊伍那一邊；四個人都在揮重劈
+  expect(seen.joint).toHaveLength(1);
+  expect(seen.joint[0]!.text).toBe('合擊28'); expect(seen.joint[0]!.left).toBeGreaterThan(.5); expect(Math.abs(seen.joint[0]!.foe - seen.joint[0]!.left)).toBeLessThan(.2);
+  expect(seen.joint[0]!.acts).toEqual(['heavy', 'heavy', 'heavy', 'heavy']);
   // 隊友同時出招，晚打中的刀不會讓牠飛回去再摔一次
   const before = seen.acts.slice(0, seen.acts.findIndex(act => act === 'fallen-out' || act.startsWith('fallen-evolve')));
   expect(before.filter(act => act === 'fallen-in')).toHaveLength(1); expect(before.slice(before.indexOf('fallen-in')).every(act => act.startsWith('fallen'))).toBe(true);
