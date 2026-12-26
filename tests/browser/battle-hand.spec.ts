@@ -376,3 +376,102 @@ test('牌上的記號消失時，畫面跟著拿掉：流沙移動完，箭頭�
   await expect.poll(async () => (await seals()).drawn, { timeout: 30_000 }).toBe(0);
   for (const id of kept) await expect(page.locator(`.hc[data-id="${id}"]:not(.burst)`)).toHaveCount(1);
 });
+
+/**
+ * 蛛絲戰開場停住時間，把隊友接過來，找一對「消掉之後會牽動我這張牌」的隊友出招。
+ * mine 是會被牽動的牌，other 是和它配得起來、不會跟著消失的另一張。
+ */
+async function webbed(page: Page, site: string, seed: number) {
+  await enter(page, site, seed, 'silk');
+  await canPick(page);
+  await clock(page, false);
+  await record(page);
+  return page.evaluate(() => {
+    const { battle: { session, seat } } = window as unknown as BattleWindow, rows = () => session.battle.state().rows;
+    const { hand } = rows()[seat]!;
+    for (let mate = 0; mate < rows().length; mate++) {
+      if (mate === seat) continue;
+      session.command({ kind: 'takeover', seat: mate });
+      const cards = rows()[mate]!.hand;
+      for (let a = 0; a < cards.length; a++) for (let b = a + 1; b < cards.length; b++) {
+        const left = session.battle.previewPair(mate, a, b)?.hand.map(card => card.id);
+        if (!left) continue;
+        for (const [i, card] of hand.entries()) {
+          if (card.mark?.link === undefined || !cards.some(c => c.mark?.link === card.mark!.link && !left.includes(c.id))) continue;
+          const j = hand.findIndex((_, j) => Math.abs(i - j) > 3 && session.battle.previewPair(seat, i, j));
+          if (j >= 0) return { mine: card.id, other: hand[j]!.id, mate, indices: [a, b] };
+        }
+      }
+    }
+    return null;
+  });
+}
+
+test('拿著或選著的牌被隊友牽動消掉：不誤出招，畫面照常能打', async ({ page, site }, info) => {
+  const finger = touch(info) ? await Touch.on(page) : null;
+  const down = async (at: { x: number; y: number }) => { if (finger) await finger.down(at); else { await page.mouse.move(at.x, at.y); await page.mouse.down(); } };
+  const move = async (to: { x: number; y: number }) => { if (finger) await finger.move(to); else await page.mouse.move(to.x, to.y, { steps: 4 }); };
+  const up = async () => { if (finger) await finger.up(); else await page.mouse.up(); };
+  const card = (id: number) => page.locator(`.hc[data-id="${id}"]`);
+  const holding = (id: number) => expect.poll(async () => (await picker(page)).pick).toBe(id);
+  const nothing = { pick: null, target: null, mode: 'idle' };
+
+  for (const how of ['拖曳中', '已選取', '按著配對的另一張'] as const) {
+    const found = (await webbed(page, site, 2))!;
+    expect(found, how).not.toBeNull();
+    const { mine, other, mate, indices } = found;
+    /** 隊友出招，我的那張立刻不在核心手牌裡。傳回目前為止成立的指令數。 */
+    const pull = async () => {
+      expect(await page.evaluate(({ mate, indices }) => (window as unknown as BattleWindow).battle.session.command({ kind: 'pair', seat: mate, indices }), { mate, indices })).toBe(true);
+      expect(await page.evaluate(mine => {
+        const { battle: { session, seat } } = window as unknown as BattleWindow, { hand } = session.battle.state().rows[seat]!;
+        return hand.some(card => card.id === mine);
+      }, mine)).toBe(false);
+      return sent(page);
+    };
+    let before: number;
+    if (how === '拖曳中') {
+      const from = await spot(page, mine);
+      await down(from);
+      await move({ x: from.x - 60, y: from.y - 80 });
+      await expect(card(mine)).toHaveClass(/drag/);
+      before = await pull();
+      await expect.poll(() => picker(page), { message: how }).toEqual(nothing);
+      // 手還沒放開，牌在畫面上也收掉了；移到另一張上面放開不算出招。
+      await clock(page, true);
+      await expect(card(mine)).toHaveCount(0, { timeout: 30_000 });
+      await move(await spot(page, other));
+      await up();
+    } else if (how === '已選取') {
+      await card(mine).dispatchEvent('click');
+      await holding(mine);
+      before = await pull();
+      await expect.poll(() => picker(page), { message: how }).toEqual(nothing);
+      await clock(page, true);
+      await expect(card(mine)).toHaveCount(0, { timeout: 30_000 });
+      // 原本配得起來的那張，現在點下去只是選起來。
+      await card(other).dispatchEvent('click');
+      await holding(other);
+      await card(other).dispatchEvent('click');
+    } else {
+      await card(mine).dispatchEvent('click');
+      await holding(mine);
+      await down(await spot(page, other));
+      before = await pull();
+      await expect.poll(async () => (await picker(page)).pick === mine, { message: how }).toBe(false);
+      await up();
+      await clock(page, true);
+      await expect(card(mine)).toHaveCount(0, { timeout: 30_000 });
+    }
+    expect(await sent(page), how).toBe(before);
+    await expect(page.locator('.hc.drag, .hc.gone, .hc.aim')).toHaveCount(0);
+    // 沒有卡住：接著照常配下一對。
+    await canPick(page);
+    await clock(page, false);
+    if ((await picker(page)).pick !== null) await page.keyboard.press('Escape');
+    const best = (await bestPair(page))!;
+    await choose(page, best);
+    await expect.poll(() => sent(page), { message: how + '之後出招' }).toBe(before + 1);
+    await clock(page, true);
+  }
+});
