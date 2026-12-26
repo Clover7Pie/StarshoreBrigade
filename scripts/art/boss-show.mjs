@@ -39,11 +39,11 @@ if (S.calm) {
   const whole = clean(load(join(folder, S.calm.file))), { d, w: W, h: H } = whole;
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 2) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const rect = [x0 - pad, y0 - pad, x1 - x0 + 1 + pad * 2, y1 - y0 + 1 + pad * 2], { density = 1, lids = [], paint } = S.calm;
+  const rect = [x0 - pad, y0 - pad, x1 - x0 + 1 + pad * 2, y1 - y0 + 1 + pad * 2], { density = 1, lids = [], paint, bare } = S.calm;
   // 眼皮的顏色：下緣的線、上半、下半。沒寫 paint 就是巨蟹臉上的暗紫
   const [edge, upper, lower] = paint ?? [[30, 12, 28], [70, 42, 66], [86, 54, 80]];
-  // 不能蓋到的眉甲：巨蟹是紅色的，其他首領是偏紫的石頭
-  const brow = paint ? (o) => d[o + 2] > d[o + 1] + 4 && d[o] + d[o + 1] + d[o + 2] > 210 : (o) => d[o] > 120 && d[o + 1] < 100 && d[o + 2] > 50;
+  // 不能蓋到的眉甲：巨蟹是紅色的，其他首領是偏紫的石頭；bare＝臉上沒有眉甲，整塊都塗
+  const brow = bare ? () => false : paint ? (o) => d[o + 2] > d[o + 1] + 4 && d[o] + d[o + 1] + d[o + 2] > 210 : (o) => d[o] > 120 && d[o + 1] < 100 && d[o + 2] > 50;
   add('calm', crop(whole, ...rect), density);
   calm = { art: 'calm', rect, lids: lids.map(({ at: [cx, cy], radius: [rx, ry] }, n) => {
     // 眼皮：把眼睛塗成臉的暗色，只塗原本是眼睛或臉的地方，眉甲不動；下緣畫一道往下彎的線

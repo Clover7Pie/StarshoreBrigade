@@ -156,8 +156,8 @@ export interface BossDef {
   readonly name: string;
   /** 腳底到最高點，公尺。角色約 2.4。 */
   readonly height: number;
-  /** 眼睛和裂縫是什麼光。tint 是暈開的顏色；warm 只有黃到橘的光才寫，圖上那些顏色的地方會發光。藍和綠的光不用寫 warm。整個沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
-  readonly shine?: { readonly tint: string; readonly warm?: true };
+  /** 眼睛和裂縫是什麼光。tint 是暈開的顏色；warm 只有黃到橘的光才寫，圖上那些顏色的地方會發光。ice 是身上有大塊冰的首領才寫，只有冰最亮的面和眼睛會發光。藍和綠的光兩個都不用寫。整個沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
+  readonly shine?: { readonly tint: string; readonly warm?: true; readonly ice?: true };
   readonly rig: BossRig;
   readonly actions: Readonly<Record<string, BossAction>>;
 }

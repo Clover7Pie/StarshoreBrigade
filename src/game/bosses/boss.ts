@@ -72,7 +72,7 @@ export class Boss {
     geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
     const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
     this.mesh = new Mesh(geometry, [
-      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : {}, vertexShader, fragmentShader: paint }),
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : {}, vertexShader, fragmentShader: paint }),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
@@ -230,6 +230,9 @@ const paint = `
       #ifdef WARM
       // 黃到橘才算光：紅色的屋頂、偏綠的青苔、淺色的爪子都要排除。
       float blue = clamp((c.r - c.b - .36) / .24, 0., 1.) * clamp((c.g / max(c.r, .01) - .44) / .12, 0., 1.) * clamp((c.r - c.g + .01) / .05, 0., 1.);
+      #elif defined(ICE)
+      // 冰只有最亮的面和眼睛才算光，暗一階的冰是實體，整塊才不會糊成一片。
+      float blue = clamp((min(c.g, c.b) - c.r - .4) / .28, 0., 1.) * clamp((c.g - .7) / .2, 0., 1.);
       #else
       float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.);
       #endif

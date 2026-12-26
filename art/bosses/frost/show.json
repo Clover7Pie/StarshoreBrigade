@@ -1,0 +1,31 @@
+{
+  "name": "霜鏡九尾狐",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。特效圖由 art-src/bosses/frost/tools/fx.mjs 產生：吐息、冰刺、雪浪、冰爆是新畫的一張，冰鏡、雪花、冰刃和冰塊從附加零件剪，光、雪塵和裂痕是把巨蟹那張換成冰和雪的顏色。calm.paint＝眼皮的顏色：下緣的線、上半、下半；bare＝臉上沒有眉甲，眼皮整塊塗滿。",
+  "folder": "art-src/bosses/frost",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "ice": "final/fx-ice.png", "growth": "final/growth-clean.png", "wind": "final/wind.png", "chunk": "final/parts/plate.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust": {"sheet": "core", "box": [42, 756, 315, 241], "pivot": [0.5, 0.9], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "rock-a": {"sheet": "growth", "box": [1118, 686, 242, 284], "pivot": [0.5, 0.5], "density": 0.6},
+    "rock-b": {"sheet": "chunk", "box": [0, 0, 217, 241], "pivot": [0.5, 0.5], "density": 0.6},
+    "breath": {"sheet": "ice", "box": [15, 18, 955, 278], "pivot": [0.985, 0.63]},
+    "burst": {"sheet": "ice", "box": [1030, 14, 484, 260], "pivot": [0.5, 0.97], "melt": 0.05},
+    "spire": {"sheet": "ice", "box": [56, 314, 266, 374], "pivot": [0.5, 0.98], "melt": 0.04},
+    "wave": {"sheet": "ice", "box": [368, 414, 692, 220], "pivot": [0.5, 0.97], "melt": 0.08},
+    "blast": {"sheet": "ice", "box": [1076, 314, 430, 372], "pivot": [0.5, 0.52]},
+    "frozen": {"sheet": "ice", "box": [16, 812, 574, 146], "pivot": [0.5, 0.5], "density": 0.8},
+    "claw": {"sheet": "ice", "box": [634, 706, 440, 296], "pivot": [0.5, 0.5], "many": true},
+    "puff": {"sheet": "ice", "box": [1134, 712, 316, 292], "pivot": [0.5, 0.5], "density": 0.8},
+    "mirror": {"sheet": "growth", "box": [160, 8, 260, 360], "pivot": [0.5, 0.5], "density": 0.9},
+    "chip": {"sheet": "growth", "box": [176, 728, 232, 238], "pivot": [0.5, 0.5], "density": 0.55},
+    "flake": {"sheet": "growth", "box": [618, 680, 296, 316], "pivot": [0.5, 0.5], "density": 0.5},
+    "blade": {"sheet": "growth", "box": [1070, 386, 392, 264], "pivot": [0.24, 0.97], "melt": 0.05, "density": 0.9},
+    "wind": {"sheet": "wind", "box": [0, 0, 472, 262], "pivot": [0.5, 0.5], "density": 0.8}
+  },
+  "calm": { "file": "final/frost-calm.png", "density": 0.86, "paint": [[52, 26, 84], [226, 204, 244], [236, 218, 250]], "bare": true, "lids": [{ "at": [187, 561], "radius": [36, 25] }] }
+}
