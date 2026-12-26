@@ -72,7 +72,7 @@ export class Boss {
     geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
     const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
     this.mesh = new Mesh(geometry, [
-      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : {}, vertexShader, fragmentShader: paint }),
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : def.shine?.rose ? { ROSE: 1 } : {}, vertexShader, fragmentShader: paint }),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
@@ -196,7 +196,7 @@ export class Boss {
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
     standee.place(x, z, posture.value('lift') * this.scale);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
-    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
+    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
     if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
@@ -233,6 +233,9 @@ const paint = `
       #elif defined(ICE)
       // 冰只有最亮的面和眼睛才算光，暗一階的冰是實體，整塊才不會糊成一片。
       float blue = clamp((min(c.g, c.b) - c.r - .4) / .28, 0., 1.) * clamp((c.g - .7) / .2, 0., 1.);
+      #elif defined(ROSE)
+      // 桃紅的寶石和刻紋才算光：金甲的藍不夠多，藍琉璃的紅不夠多。
+      float blue = clamp((c.r - .72) / .16, 0., 1.) * clamp((c.b - c.g * .62 - .2) / .16, 0., 1.) * clamp((c.b - .38) / .14, 0., 1.);
       #else
       float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.);
       #endif
@@ -240,7 +243,11 @@ const paint = `
       vec3 m = (l + (c - l) * grade.y) * grade.x;
       float dim = grade.z * (1. - l);
       m.r = mix(m.r, m.r * .72 + .055, dim); m.b = mix(m.b, m.b * 1.05 + .102, dim);
+      #ifdef ROSE
+      vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * vec3(1.5, .7, 1.1);
+      #else
       vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * 1.6;
+      #endif
       c = pow(clamp(mix(m, lit, blue), 0., 1.), vec3(2.2));
     }
     gl_FragColor = vec4(c * a, a);

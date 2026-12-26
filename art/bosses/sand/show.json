@@ -1,0 +1,29 @@
+{
+  "name": "金沙帝蠍",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。特效圖由 art-src/bosses/sand/tools/fx.mjs 產生：漩渦、沙柱、沙爆、沙刺、沙暴、尾針的光、夾擊、沙團是新畫的一張，沙浪、石板、日輪、金刺從附加零件剪，光、沙塵和裂痕是把巨蟹那張換成金光和沙的顏色。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/sand",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "sand": "final/fx-sand.png", "growth": "final/growth-sand.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "shard-a": {"sheet": "core", "box": [1235, 790, 180, 118], "pivot": [0.5, 0.5], "density": 0.8},
+    "shard-b": {"sheet": "core", "box": [1374, 834, 116, 76], "pivot": [0.5, 0.5], "density": 0.8},
+    "vortex": {"sheet": "sand", "box": [63, 36, 388, 382], "pivot": [0.505, 0.505]},
+    "twister": {"sheet": "sand", "box": [555, 15, 366, 429], "pivot": [0.46, 0.99]},
+    "blast": {"sheet": "sand", "box": [990, 15, 507, 448], "pivot": [0.51, 0.54], "density": 0.9},
+    "spout": {"sheet": "sand", "box": [17, 456, 535, 272], "pivot": [0.5, 0.97], "melt": 0.05},
+    "gust": {"sheet": "sand", "box": [590, 471, 912, 241], "pivot": [0.5, 0.6]},
+    "sting": {"sheet": "sand", "box": [56, 847, 567, 72], "pivot": [0.5, 0.5], "density": 0.9},
+    "slash": {"sheet": "sand", "box": [671, 748, 430, 254], "pivot": [0.5, 0.5], "many": true, "density": 0.9},
+    "puff": {"sheet": "sand", "box": [1169, 748, 303, 266], "pivot": [0.5, 0.5], "density": 0.8},
+    "wave": {"sheet": "growth", "box": [1033, 414, 496, 282], "pivot": [0.45, 0.97], "melt": 0.08},
+    "sun": {"sheet": "growth", "box": [46, 15, 414, 411], "pivot": [0.5, 0.5]},
+    "tablet": {"sheet": "growth", "box": [121, 745, 216, 250], "pivot": [0.5, 0.5], "density": 0.7},
+    "spike": {"sheet": "growth", "box": [1155, 769, 243, 204], "pivot": [0.35, 0.94], "density": 0.7}
+  },
+  "calm": { "file": "final/sand-calm.png", "density": 0.82, "paint": [[34, 14, 40], [92, 52, 104], [112, 66, 122]], "bare": true, "lids": [{ "at": [524, 647], "radius": [25, 18] }, { "at": [632, 650], "radius": [39, 18] }] }
+}

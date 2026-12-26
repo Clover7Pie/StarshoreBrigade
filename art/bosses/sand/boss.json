@@ -1,0 +1,22 @@
+{
+  "name": "金沙帝蠍",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/sand/tools/cut.mjs 從定稿切出來，被擋住的地方和關節的圓球在那裡補色。pin＝附加零件的對準點（0～1），沒寫是底邊中間。glow 是 rose：只有桃紅的寶石、眼睛、刻紋和鰭上的光會亮，金甲和藍琉璃都不亮。",
+  "folder": "art-src/bosses/sand",
+  "base": "final/sand-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "rose", "ink": [38, 12, 36], "held": [],
+  "skip": ["eye-far", "eye-near", "float-a", "gust-a", "gust-b"],
+  "glowing": ["sting", "head", "eye-far", "eye-near", "body"],
+  "sheets": { "growth": "final/growth-sand.png" },
+  "pieces": {
+    "crown": { "sheet": "growth", "box": [510, 64, 470, 299], "pin": [0.18, 0.95], "density": 0.9 },
+    "sun": { "sheet": "growth", "box": [46, 15, 414, 411], "pin": [0.5, 0.5] },
+    "fin": { "sheet": "growth", "box": [1028, 58, 473, 300], "pin": [0.5, 0.95], "density": 0.8 },
+    "spike": { "sheet": "growth", "box": [1155, 769, 243, 204], "pin": [0.35, 0.94], "density": 0.7 },
+    "tablet": { "sheet": "growth", "box": [121, 745, 216, 250], "pin": [0.5, 0.5], "density": 0.8 },
+    "stream": { "sheet": "growth", "box": [12, 455, 457, 250], "pin": [0.5, 0.5] },
+    "wave": { "sheet": "growth", "box": [1033, 414, 496, 282], "water": true, "pin": [0.5, 0.96] },
+    "pool": { "sheet": "growth", "box": [486, 493, 551, 194], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "dust": { "sheet": "growth", "box": [439, 773, 577, 198], "water": true, "pin": [0.5, 0.94], "density": 0.6 }
+  }
+}
