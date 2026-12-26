@@ -155,7 +155,7 @@ export class Cast implements Actors {
     this.words.lead = () => this.fighters[this.me]!.head;
     this.el = this.words.el; this.el.append(this.titles.el);
     const { name, forms } = bosses[setup.boss];
-    this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); this.words.lower = !!this.kit.mechanic?.gather;
+    this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
     this.troupe = { gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     // 第一波要從畫面外登場，揭開之前先躲好。

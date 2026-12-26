@@ -41,7 +41,9 @@ export class Banner {
     this.el.dataset.kind = skip ? 'skip' : team ? team.done ? 'done' : 'team' : '';
     this.el.classList.toggle('explained', !!own && !skip && own.lead === undefined);
     this.el.classList.toggle('gathers', !skip && team?.lead !== undefined);
-    if (skip) this.el.innerHTML = `${icon('skip')}<b>這波打倒，跳過第四階！</b>`;
+    // 有全隊橫條的首領，「下一招」常常多寫「追加」，最窄的手機要讓出位置。
+    this.el.classList.toggle('brief', skip && !!battleOf(this.setup.boss).mechanic?.gather);
+    if (skip) this.el.innerHTML = `${icon('skip')}<b><span class="pre">這波打倒，</span>跳過第四階！</b>`;
     else if (team?.lead !== undefined) this.gather(team);
     else if (team) this.el.innerHTML = `${icon(team.icon)}<span class="parts">${team.parts.map(part => this.part(part)).join('')}</span><b>${team.text}</b>`;
     else this.el.replaceChildren();
