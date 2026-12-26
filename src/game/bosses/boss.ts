@@ -121,9 +121,9 @@ export class Boss {
   /**
    * 換階的演出：播 `evolve-2`～`evolve-4`，外觀在動作寫的 `morph` 那段時間換到第幾階（0～3，和 `form()` 相同）。
    * 天色不會跟著換，收到 `launch` 時另外呼叫 `stage.phase()`。
+   * 有別種站法的首領，可以用 action 指定那個站法自己的換階動作（例如趴著換階）。
    */
-  evolve(to: number, options?: BossPlay) {
-    const action = `evolve-${to + 1}`;
+  evolve(to: number, options?: BossPlay, action = `evolve-${to + 1}`) {
     if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
     this.play(action, options);
     // 前一次還沒換完就再換，從現在的樣子接著換。

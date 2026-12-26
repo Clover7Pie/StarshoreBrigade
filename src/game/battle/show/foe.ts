@@ -125,29 +125,46 @@ class Beast extends Foe {
     this.boss.play('enter');
     this.pace('enter', [[land, down], [land + 130, down + 130], [roar, shout], [roar + 200, shout + 160], [done, after], [over, end]], 1);
   }
-  rest() { this.swing = null; this.boss.reset(); if (this.idle !== 'idle') this.boss.play(this.idle); }
+  rest() { this.swing = null; this.boss.reset(); if (this.idle !== 'idle') { this.boss.play(this.idle); this.boss.advance(300); } }
+  /** 現在的站法，也是這時候的待機動作。 */
   private idle = 'idle';
+  /** 換階時已經提早離開的站法：戰況還沒說結束之前，不要又換回去。 */
+  private spent: string | null = null;
+  /** 這個站法自己的版本，沒有就用一般的：站法叫 `fallen` 時，受擊先找 `fallen-hurt`。 */
+  private pose(id: string) { const own = `${this.idle}-${id}`; return this.idle !== 'idle' && this.motion(own) ? own : id; }
+  /** 正在從一種站法換到另一種。這段是重頭戲，被打只推一下，不打斷。 */
+  private get shifting() { return /-(in|out|evolve-\d)$/.test(this.boss.player.action); }
   plates(off: ReadonlySet<string>, now = false) { this.boss.plates(off, now); }
   bloom() { this.lush = 1; }
   private lush = 0;
   stance(id: string) {
+    if (id === this.spent) return;
+    this.spent = null;
     if (id === this.idle || !this.motion(id)) return;
-    // 正在做別的動作就等它做完，回到待機時再換。
     const before = this.idle; this.idle = id;
+    // 有過場的馬上演（例如被打下來），正在受擊也直接接過去。
+    const way = id === 'idle' ? `${before}-out` : `${id}-in`;
+    if (this.motion(way)) { this.swing = null; this.boss.play(way); return; }
+    // 沒有的，正在做別的動作就等它做完，回到待機時再換。
     if (this.boss.player.action === before) { this.swing = null; this.boss.play(id); }
   }
-  shatter() { this.swing = null; if (this.motion('broken')) this.boss.play('broken', { ms: this.motion('broken')!.seconds * 620 }); }
+  shatter() {
+    if (this.shifting) return;
+    this.swing = null;
+    if (this.idle !== 'idle' && this.pose('broken') === 'broken' && this.pose('hurt') !== 'hurt') { this.boss.play(this.pose('hurt')); return; }
+    if (this.motion('broken')) this.boss.play('broken', { ms: this.motion('broken')!.seconds * 620 });
+  }
   defeat() {
     if (!this.motion('defeat')) return;
-    const { core, land, calm, fly, home, over } = beats.defeat, end = this.motion('defeat')!.seconds * 1000, out = this.moment('defeat', 'launch', end / 4700), down = this.moment('defeat', 'land', end / 3200), after = this.moment('defeat', 'recover', end / 1500);
-    this.boss.play('defeat');
+    const { core, land, calm, fly, home, over } = beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
+    this.boss.play(id);
     // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
-    this.pace('defeat', [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
+    this.pace(id, [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
   }
   readonly gem = true;
   readonly raise = 0;
   calm() { this.swing = null; if (this.motion('calm')) { this.boss.play('calm'); this.boss.advance(420); } }
-  flinch(ms: number) { this.swing = null; if (this.motion('hurt')) { this.boss.play('hurt', { ms }); this.boss.advance(jump); } }
+  flinch(ms: number) { if (this.shifting) return; this.swing = null; if (this.motion('hurt')) { this.boss.play(this.pose('hurt'), { ms }); this.boss.advance(jump); } }
   reach(form: number) { return this.pick(form).hit[0]; }
   strike(form: number, on: (moment: string) => void) {
     const { name, wind, hit } = this.pick(form);
@@ -156,16 +173,18 @@ class Beast extends Foe {
   }
   private pick(form: number) {
     // 沒寫的招用第一個有命中的動作，還在做的首領也能先進戰鬥看。
-    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, spec = battleOf(this.id).strikes[id], name = spec && motions.has(spec.action) ? spec.action : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
+    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, spec = battleOf(this.id).strikes[id], name = spec && motions.has(spec.action) ? this.pose(spec.action) : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
     const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), { wind, swing } = spec ?? { wind: 520, swing: 150 };
     return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }
   form(to: number) { this.boss.form(to); }
   evolve(to: number) {
     this.swing = null;
-    const id = `evolve-${to + 1}`, { burst, done } = beats.evolve;
+    const id = this.pose(`evolve-${to + 1}`), { burst, done } = beats.evolve;
     if (!this.motion(id)) { this.boss.form(to, burst); return; }
-    this.boss.evolve(to);
+    this.boss.evolve(to, undefined, id);
+    // 別種站法的換階演完就回到一般的樣子。
+    if (id.startsWith(`${this.idle}-`)) { this.spent = this.idle; this.idle = 'idle'; }
     const end = this.motion(id)!.seconds * 1000, change = this.moment(id, 'launch', end / 2500), after = this.moment(id, 'recover', end / 1400);
     // 蓄力很長的換階只看最後一段。動作裡蓋住整隻的白光很快帶過，新的樣子馬上看得到。
     const skip = Math.max(0, change - 1100);
