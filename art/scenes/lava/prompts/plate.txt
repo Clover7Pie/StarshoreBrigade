@@ -1,0 +1,26 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-scene.png: background of another stage of the same game: authority ONLY for the painting technique and the amount of detail. Do not draw floating islands, stone paving, lanterns, waterfalls or a sea of clouds
+- refs/scene-v1.png: first draft of this stage: authority ONLY for camera height, for the straight far edge of the ground at 57 percent of the picture height and for the cool blue-violet basalt color. Everything else is too calm and too empty and has to become clearly volcanic
+
+PURPOSE: backdrop of a 2.5D battle stage for an original fantasy RPG: the living heart of a VOLCANO. Anybody must recognize it as a volcano land within half a second, even in a small strip of the picture. Heroes will stand on the left, a huge ORANGE fire lizard on the right, so the big surfaces (ground, mountain, sky) stay COOL blue-violet and the glowing lava is concentrated in clear, bright, well-placed shapes.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 30 PERCENT of the height will be covered by the interface: only sky and smoke there, nothing important.
+- MAIN MOTIF, big and close: one mighty broad volcano. Its open crater is centered at 31 percent of the width, the crater rim lies at 36 percent of the height, the crater is wide, 13 percent of the picture width, with an irregular broken rim and a deep V-shaped notch at the front. The inside of the crater glows bright golden yellow. The flanks are concave and rugged, dark blue-violet basalt with a few big faceted ridges, reaching from 5 percent to 58 percent of the width at the base. From the notch a broad bright molten lava stream pours down the front, splits into three arms that get wider toward the bottom, and flows into the lava river below.
+- A soft column of violet-grey volcanic smoke with rounded painted cloud shapes rises from the crater and drifts up to the LEFT out of the picture; its underside is lit warm peach by the crater.
+- LAVA RIVER: in front of the foot of the volcano, between 49 and 55 percent of the height, a wide bright river of molten lava, golden yellow with orange edges and a few dark floating crust plates, runs across the whole width of the picture. A soft peach heat haze lies above it at the horizon.
+- RIGHT SIDE behind: dark blue-violet rugged basalt cliffs, from 66 percent to the right border, top at 40 percent of the height, stepped columns, quiet and dark, with exactly two narrow lava falls that pour over the cliff into the river, one at 88 percent and one at 95 percent of the width.
+- Between 47 and 64 percent of the width the view above the river is open: only luminous hazy sky.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: a low irregular dark line of angular basalt and shiny obsidian blocks, not higher than 4 percent of the picture height, so the glowing river stays visible above it; the upper edges of the blocks are rimmed by warm lava light.
+- GROUND: the lower 43 percent is one wide flat open floor of cooled lava, seen from low eye level: big flat angular crust plates like broken slabs in correct perspective, large near the viewer and small and flat toward the far edge, dark slate blue-violet with a few smooth glossy black obsidian patches and wavy ropes of old lava. Between some of the plates run glowing golden-orange cracks: a clear irregular branching network, thin, brightest in the left and right third, with a calmer middle. Nothing stands on the ground.
+- SKY: early morning over a volcano: soft periwinkle violet at the top, turning to pale lilac and then to a warm peach-apricot glow at the horizon, a few long flat bands of violet ash cloud with peach lower edges. No clear blue sky.
+
+COLOR: cool blue-violet and lilac for about three quarters of the picture, glowing golden yellow and orange for the lava. Bright, clean, adventurous, spectacular, inviting, not gloomy, not hell. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean bright hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces. The lava is painted as clear flat shapes with a pale yellow core and orange edge.
+
+AVOID
+- Asphalt look, road markings, plain empty ground, plain blue sky, small distant mountain, eruption fountain, flying rocks, sun or moon, foreground objects, columns at the left or right border in front, any person, animal, monster, building, ruin, bridge, tree, text, letters, numbers, labels, logos, signature, watermark, border, frame. No dense noise of tiny stones.

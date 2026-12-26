@@ -1,0 +1,30 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/plate-final.png: backdrop of the same stage: authority for painting technique, amount of detail, light and the colors of basalt, obsidian, lava and smoke
+
+PURPOSE: sheet of separate scenery objects for the 2.5D volcano battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of or inside the backdrop. Same soft painted anime background technique as image 1, broad simple shapes, NO black outlines.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+LEFT HALF, full height
+1. FAR LEFT, nearly the full picture height: a tall narrow group of hexagonal basalt columns of different height, highest columns on the left, stepping down to the right, dark slate blue-violet, warm lava light on the lower right edges, flat bottom.
+2. NEXT TO IT, nearly the full picture height: a volcanic ERUPTION FOUNTAIN: a tall upright jet of bright molten lava, narrow at the bottom, rising and opening at the top like a fountain or a palm tree, with six to eight thick arcs of lava falling to both sides and rounded lava blobs at their ends. Pale yellow core, golden yellow, orange edge, clear flat painted shapes, NO dark outline. All parts connected to the jet.
+
+RIGHT HALF, upper part
+3. a big billowing volcanic ash cloud, wider than high, rounded painted cloud lumps in violet-grey, its underside lit orange and peach by lava, irregular soft-shaped edge but clearly cut out, all in one piece.
+
+RIGHT HALF, middle row
+4. a cluster of glossy black OBSIDIAN shards, five sharp angular blades of different length standing up from one rock base, violet reflections, orange light along the lower edges, flat lower edge.
+5. a big angular lava boulder of dark basalt with a few glowing golden cracks, flat lower edge.
+
+RIGHT HALF, lower row
+6. a low wide group of broken basalt slabs lying on each other, about four times as wide as high, flat lower edge.
+7. a small steaming lava vent: a low round rock rim like a tiny crater, filled with glowing lava, seen from slightly above, flat lower edge, without steam.
+8. three small angular lava rocks close together on one flat lower edge.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow on the ground.
+
+AVOID
+- Thick outlines, animals, people, plants, buildings, sky, ground plane, a ninth object, objects touching each other, loose sparks scattered around.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.
