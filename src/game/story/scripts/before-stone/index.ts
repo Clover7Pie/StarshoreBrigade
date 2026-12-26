@@ -4,7 +4,7 @@ export default {
   id: 'before-stone', title: '玄龜戰前', event: 'before:stone',
   place: { set: 'stone', shot: 'battle', toward: [0, 3.4, -8], by: .12, seconds: 24, footing: .62, phase: 0 },
   sides: { chidori: 'left', homura: 'right', yukino: 'right' },
-  extra: { boss: 'stone', x: .3, z: -3.4, height: 4.9 },
+  extra: { boss: 'stone', x: 1.05, z: -3.8, height: 4.9 },
   recap: '第一對先敲破岩甲，第二對和追擊才打得痛。',
   lines: [
     { who: 'chidori', face: 'surprised', text: '島在動？……不對，這整座是烏龜！' },
