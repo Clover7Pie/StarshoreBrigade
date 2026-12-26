@@ -61,6 +61,7 @@ export class Route {
   async home() {
     const mine = ++this.turn;
     if (this.moving) await this.moving;
-    if (mine === this.turn) await this.retreat(roomScreen);
+    // 人已經走去別的畫面，就不把他拉回來。
+    if (mine === this.turn && this.nav.path.includes(roomScreen)) await this.retreat(roomScreen);
   }
 }

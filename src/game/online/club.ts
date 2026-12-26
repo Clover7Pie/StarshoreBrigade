@@ -98,6 +98,8 @@ export class Club {
     });
     this.open = mountField(this.route, stage, this.hud);
     this.readSave();
+    // 還在連線就離開大廳：不等了，免得接上之後把人從別的畫面拉回來。
+    nav.onChange(() => { if (this.busy && !nav.path.includes(roomScreen)) this.cancel(); });
     addEventListener('pointermove', event => { if (this.current && !this.battle && !this.transfer) this.link?.moveCursor(event.clientX / innerWidth, event.clientY / innerHeight); });
     document.documentElement.addEventListener('pointerleave', () => { if (this.current) this.link?.moveCursor(null, null); });
     // 離開頁面等同退出房間；房主離開時要通知大廳與其他玩家。

@@ -1,6 +1,7 @@
 // 港口的四棟建築，以及每一棟現在該不該亮「有新東西」的記號。只有資料和計算，不碰畫面。
 import type { Hero } from '../../hunt/heroes';
 import { huntAccess } from '../../hunt/records';
+import { lobbyAvailable } from '../../online/directory';
 import { type BossId, bosses, bossIds } from '../../hunt/roster';
 import { recipe } from '../../hunt/rules';
 import { chapterOf, events, nextBoss } from '../campaign/road';
@@ -20,7 +21,7 @@ export const places: readonly Place[] = [
   { id: 'guild', name: '公會', about: '看委託，整理隊伍', screens: ['guild', 'map', 'formation'] },
   { id: 'forge', name: '工坊', about: '用巨獸的素材打造新劍', screens: ['forge'] },
   { id: 'codex', name: '圖鑑館', about: '翻巨獸資料，重看劇情', screens: ['codex'] },
-  { id: 'dock', name: '碼頭', about: '和朋友連線一起討伐', screens: ['dock', 'room'] },
+  { id: 'dock', name: '碼頭', about: '和朋友連線一起討伐', screens: lobbyAvailable ? ['dock', 'room'] : ['dock'] },
 ];
 export const placeOf = (id: string) => places.find(place => place.id === id);
 

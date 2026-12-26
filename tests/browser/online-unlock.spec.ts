@@ -178,6 +178,30 @@ test('瀏覽器上一頁：房間裡先問、戰鬥中開選單；打過一場�
   await expect.poll(() => screenOf(host), { timeout: 30_000 }).toBe('story');
 });
 
+test('還在連線就按上一頁離開：連線作廢，不會把人從港口拉回來', async ({ player }) => {
+  const host = await player(), guest = await player();
+  await openRoom(host, '房主', { room: '慢慢連' });
+  await seed(guest, { story: ['prologue', 'before:crab'] });
+  // 大廳的加入回應拖住，讓人有時間走掉。
+  let release = () => {};
+  const held = new Promise<void>(done => { release = done; });
+  let asked = 0;
+  await guest.route('**/api/rooms/**', async route => { asked++; await held; await route.continue().catch(() => {}); });
+  await guest.goto('/game.html?debug');
+  await guest.getByRole('button', { name: '開始冒險' }).click();
+  await expect.poll(() => screenOf(guest), { timeout: 20_000 }).toBe('port');
+  await guest.evaluate(() => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open('room'));
+  await expect(rows(guest)).toHaveCount(1, { timeout: 20_000 });
+  await rows(guest).getByRole('button', { name: '加入' }).click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await guest.goBack();
+  await expect.poll(() => screenOf(guest)).toBe('port');
+  release();
+  await guest.waitForTimeout(4000);
+  expect(await screenOf(guest)).toBe('port');
+  await expect(members(host)).toHaveCount(1);
+});
+
 test('房主斷線，接手的人第一次登記失敗：會自己再試，不會把大家丟回大廳', async ({ player }) => {
   test.setTimeout(180_000);
   const [host, one, two] = await fight(player, ['房主', '客1', '客2'], { room: '重試房' });
