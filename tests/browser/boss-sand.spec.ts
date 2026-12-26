@@ -145,6 +145,16 @@ test('第一對打完流沙移一格：半秒內演完，停在核心的牌序�
   expect((await view(page, w => w.seen)).flows).toBe(1);
 });
 
+test('流沙移過之後換人操作再換回來，唸牌的順序仍照牌序', async ({ page, site }) => {
+  await fight(page, site);
+  const best = (await pairs(page)).find(({ order }) => order.some((id, i) => i && id < order[i - 1]!))!;
+  await send(page, best.at);
+  await expect.poll(() => order(page), { timeout: 20_000 }).toEqual(best.order);
+  // 換人操作會把整手牌收掉重拿
+  await view(page, w => { const hand = w.battle.hand as unknown as { reset(): void; dirty: boolean }; hand.reset(); hand.dirty = true; });
+  await expect.poll(() => order(page)).toEqual(await view(page, w => w.battle.session.shown.rows[w.battle.seat]!.hand.map(({ id }) => id)));
+});
+
 test('流沙上只剩一張以下就不會動：不演、不寫大字、預覽也不框', async ({ page, site }) => {
   await fight(page, site, undefined, 2);
   await spy(page);

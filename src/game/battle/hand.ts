@@ -278,6 +278,7 @@ export class Hand {
     const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
     // 爆過的標記不再畫出來。這一波已經結束才接手的，看到的也是爆完的樣子。
     const spent = this.blasted || this.session.shown.phase === 'end' && this.session.shown.boss > 0;
+    const fresh = hand.some(({ id }) => !this.cards.has(id));
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
       const [x, y] = slotAt(layout, index), place = `${x}px ${y}px`;
@@ -327,6 +328,8 @@ export class Hand {
     });
     const ids = new Set(hand.map(card => card.id));
     for (const [id, el] of this.cards) if (!ids.has(id)) { this.cards.delete(id); el.remove(); }
+    // 換人操作時重新拿出來的，可能是流沙移過的牌，不能照代號排。
+    if (fresh) this.line();
     // 打掉的牌若正好拿著鍵盤焦點，交給同一個位置補上來的那張。
     if (this.keys && !this.moving && live && document.activeElement === document.body) this.focusCard(this.active);
   }
