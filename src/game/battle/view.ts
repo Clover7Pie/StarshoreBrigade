@@ -264,7 +264,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, actors.over, rescue.el, tempo.veil, actions.el, tempo.el);
-  if (web) { web.words = actors.words; actors.counted = entry => web.counts(entry); tray.after(web.lines); mates.el.after(web.over); el.classList.toggle('webbed', crew > 1); }
+  if (web) { web.aiding = () => rescue.seat; web.words = actors.words; actors.counted = entry => web.counts(entry); tray.after(web.lines); mates.el.after(web.over); el.classList.toggle('webbed', crew > 1); }
   toast.after(explain.el, whisper.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 

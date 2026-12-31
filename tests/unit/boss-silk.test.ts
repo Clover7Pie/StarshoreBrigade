@@ -4,7 +4,7 @@ import { createBattle, resumeBattle, restoreBattle, type Battle, type BattleSetu
 import { seal } from '../../src/game/core/checkpoint';
 import { battleOf } from '../../src/game/bosses/battle';
 import { AidBook } from '../../src/game/battle/aid';
-import { moreThan, pullsOf, threadsOf, tugOf, webOf } from '../../src/game/battle/show/web';
+import { waitingSaid, moreThan, pullsOf, threadsOf, tugOf, webOf } from '../../src/game/battle/show/web';
 import { plainKnot } from '../../src/game/battle/show/knots';
 import { heroIds, type Hero } from '../../src/hunt/heroes';
 import type { BossId } from '../../src/hunt/roster';
@@ -103,4 +103,11 @@ it('四招、戰場和要用的圖都在；夥伴的話每人一句，不超過 
   expect(set).toBe('silk'); expect(Object.keys(strikes)).toEqual(['silk1', 'silk2', 'silk3', 'silk4']);
   for (const { say } of mechanic!.tips!) for (const hero of heroIds as readonly Hero[]) { expect(say[hero].length).toBeGreaterThan(4); expect(say[hero].length).toBeLessThanOrEqual(16); expect(say[hero]).not.toMatch(/編號|同號|[①②③④]/); }
   for (const id of ['scenes/harbor-foe-silk', 'bosses/silk-calm', 'bosses/silk-card', 'bosses/silk', 'scenes/silk-plate', 'scenes/silk-mask', 'scenes/silk-props']) expect(assets.has(id), id).toBe(true);
+});
+
+it('先記著的牌寫清楚在等誰：替隊友選的時候等的是玩家自己', () => {
+  const nameOf = () => '雪乃';
+  expect(waitingSaid(0, 0, null, nameOf)).toBe('等援護選完，這張就會消');
+  expect(waitingSaid(2, 0, 2, nameOf)).toBe('選完要斬的牌，這張就會消');
+  expect(waitingSaid(2, 0, null, nameOf)).toBe('等雪乃那邊援護完，這張就會消');
 });

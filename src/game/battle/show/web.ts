@@ -61,6 +61,10 @@ export function moreThan(threads: Threads, seat: number, first: number, plan: Pi
   return [...new Set(plan.linked.map(one => one.seat))].filter(other => other !== own && other !== seat);
 }
 
+/** 先記著、還沒消的牌在等什麼。替隊友選的時候等的是玩家自己，不能寫成等隊友。 */
+export const waitingSaid = (seat: number, me: number, aiding: number | null, nameOf: (seat: number) => string) =>
+  aiding === seat && seat !== me ? '選完要斬的牌，這張就會消' : seat === me ? '等援護選完，這張就會消' : `等${nameOf(seat)}那邊援護完，這張就會消`;
+
 const plainText = (text: string) => text.replace(/[&<>"]/g, letter => `&#${letter.charCodeAt(0)};`);
 /** 牌角的絲結怎麼畫、怎麼唸。key 變了才重畫。 */
 export interface Knot { readonly key: string; readonly html: string; readonly say: string }
@@ -72,6 +76,8 @@ interface Pull extends Tug {
   /** wait 等自己那張先消；run 光在跑；due 光到了、等位置；show 正在寫；其他人的跑完就結束。 */
   stage: 'wait' | 'run' | 'due' | 'show' | 'done';
   past: number;
+  /** 等空位時，下一次再找的時間。找一次要整場重量，不能每格都找。 */
+  retry: number;
   board: HTMLElement | null;
   step: number;
 }
@@ -88,7 +94,7 @@ export interface WebView {
   readonly plan: (Pick<PairPreview, 'hand' | 'linked' | 'defeats'>) | null;
 }
 /** 光跑完一條絲、消牌列每一下、最後停留，毫秒。 */
-const running = 380, beat = 170, lasting = 900, waitingFor = 2600, patient = 1500;
+const running = 380, beat = 170, lasting = 900, waitingFor = 2600, patient = 1500, again = 120;
 
 export class Web {
   /** 平常的絲線，在手牌和戰況列後面。 */
@@ -137,7 +143,9 @@ export class Web {
       say: wait ? this.waiting(own.seat) : solo ? place ? `和第 ${place} 張${card}連著` : `和${card}連著` : `連著${this.who(peer.seat)}的${card}` };
   }
   private who(seat: number) { return seat === this.me() ? '你' : this.nameOf(seat); }
-  private waiting(seat: number) { return seat === this.me() ? '等援護選完，這張就會消' : `等${this.nameOf(seat)}選完援護，這張就會消`; }
+  /** 玩家正在替誰選要斬的牌，沒有就是 null。 */
+  aiding: () => number | null = () => null;
+  private waiting(seat: number) { return waitingSaid(seat, this.me(), this.aiding(), this.nameOf); }
   /** 配這一張會多帶動到誰，畫在牌的左下角。 */
   more(first: number, plan: PairPreview | undefined) { return this.crew < 2 ? [] : moreThan(this.threads, this.me(), first, plan); }
   moreMark(seats: readonly number[]) { return `<span class="pull">${seats.map(seat => { const { hero } = this.setup.seats[seat]!; return `<i style="--tint:var(--${tint(hero)})">${face(hero)}</i>`; }).join('')}</span>`; }
@@ -238,7 +246,7 @@ export class Web {
     const tug = tugOf(this.threads, { seat: entry.seat, cards: hitsOf(entry).flatMap(({ cards }) => cards.map(({ id }) => id)) }, id => !core.rows.some(({ hand }) => hand.some(card => card.id === id)));
     if (!tug) return;
     const me = this.me(), mine = tug.from.seat === me || this.pulls.some(pull => pull.mine && pull.to.seat === tug.from.seat);
-    const pull: Pull = { ...tug, entry, mine, stage: 'wait', past: 0, board: null, step: 0 };
+    const pull: Pull = { ...tug, entry, mine, stage: 'wait', past: 0, retry: 0, board: null, step: 0 };
     this.pulls.push(pull);
     if (mine && tug.to.seat !== me) this.moved.push(pull);
     // 被隊友帶動：說清楚是誰。
@@ -264,7 +272,9 @@ export class Web {
         pull.stage = pull.mine && !own ? 'due' : 'done'; pull.past = 0; this.drawn = '';
       } else if (pull.stage === 'due') {
         // 一次最多兩列，而且要有空位；等太久就不寫，傷害從血條看得到。
-        if (this.pulls.filter(({ stage }) => stage === 'show').length < 2 && this.row(pull, pull.past < patient)) { pull.stage = 'show'; pull.past = 0; } else if (pull.past > waitingFor) pull.stage = 'done';
+        const free = pull.past >= pull.retry && this.pulls.filter(({ stage }) => stage === 'show').length < 2;
+        if (free) pull.retry = pull.past + again;
+        if (free && this.row(pull, pull.past < patient)) { pull.stage = 'show'; pull.past = 0; } else if (pull.past > waitingFor) pull.stage = 'done';
       } else if (pull.stage === 'show') {
         const hits = hitsOf(pull.entry), at = Math.min(hits.length, 1 + Math.floor(pull.past / beat));
         if (at !== pull.step) this.count(pull, at);
