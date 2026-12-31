@@ -121,9 +121,9 @@ export class Boss {
   /**
    * 換階的演出：播 `evolve-2`～`evolve-4`，外觀在動作寫的 `morph` 那段時間換到第幾階（0～3，和 `form()` 相同）。
    * 天色不會跟著換，收到 `launch` 時另外呼叫 `stage.phase()`。
+   * 有別種站法的首領，可以用 action 指定那個站法自己的換階動作（例如趴著換階）。
    */
-  evolve(to: number, options?: BossPlay) {
-    const action = `evolve-${to + 1}`;
+  evolve(to: number, options?: BossPlay, action = `evolve-${to + 1}`) {
     if (!this.layout.grades[to]) throw Error(`沒有第 ${to} 階，要在 0～${this.layout.grades.length - 1}`);
     this.play(action, options);
     // 前一次還沒換完就再換，從現在的樣子接著換。
@@ -176,9 +176,11 @@ export class Boss {
   /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`；取了名字的特效（例如飛出來的核心）出現時也查得到。 */
   where(mark: string): Vector3 {
     const posture = this.player.posture(), effect = this.named.get(mark), [x, y] = effect ? [effect.x, effect.y] : posture.mark(mark), { middle, ground } = this.skeleton.rig, { x: ox, z } = this.stand ?? { x: 0, z: 0 };
-    return new Vector3(ox + (x - middle) * this.scale, (ground - y + (effect ? 0 : posture.value('lift'))) * this.scale, z);
+    return new Vector3(ox + (x - middle) * this.scale, (ground - y + (effect ? 0 : posture.value('lift'))) * this.scale - this.sink, z);
   }
 
+  /** 整隻（連特效）往下挪幾公尺。飛著的首領在矮畫面用，頭才不會被血條蓋住。 */
+  sink = 0;
   /** 身上的光另外再亮多少，疊在動作上。回血時由外面給。 */
   bloom = 0;
 
@@ -194,7 +196,7 @@ export class Boss {
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
     if (!this.stand) return;
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
-    standee.place(x, z, posture.value('lift') * this.scale);
+    standee.place(x, z, posture.value('lift') * this.scale - this.sink);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
     if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
     if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });

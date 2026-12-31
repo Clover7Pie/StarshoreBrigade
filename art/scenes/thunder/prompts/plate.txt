@@ -1,0 +1,26 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-ice.png: background of another stage of the same game: authority ONLY for the painting technique, the richness and the amount of detail, camera height, and how a gigantic landmark fills the band above the far edge of the ground. Do not draw ice, snow, aurora, waterfalls or trees of this picture
+- refs/style-desert.png: background of a second stage of the same game: authority ONLY for the straight far edge of the flat ground at 57 percent of the picture height and the clean painted shapes. Do not draw a desert, temples or sand
+
+PURPOSE: backdrop of a 2.5D battle stage for an original fantasy RPG: the flat SUMMIT OF A STORM MOUNTAIN, thousands of meters high, above an endless SEA OF CLOUDS, in the middle of a gigantic thunderstorm. Anybody must recognize "lonely peak high above the clouds in a thunderstorm" within half a second, even in a small horizontal strip of the picture. Heroes will stand on the left, a huge DEEP BLUE and white giant eagle on the right, so the scenery behind the eagle has to be clearly LIGHTER and WARMER than blue: glowing peach and cream clouds.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 28 PERCENT of the height will be covered by the interface: only storm clouds there, nothing important.
+- MOST IMPORTANT BAND: between 32 and 63 percent of the height. All landmarks below must be large and clearly readable inside this band.
+- MAIN LANDMARK, big and close, from 24 to 46 percent of the width: two colossal, steep, needle-shaped ROCK PEAKS that rise out of the sea of clouds, side by side, tops at 31 and 36 percent of the height, sharp dramatic silhouettes with overhanging ledges, a few wind-bent small dark pines on the ledges. A thin old ROPE BRIDGE hangs between them in a clear curve, with a few long torn cloth streamers in faded crimson blowing to the right. One GIANT branching LIGHTNING BOLT, white with an electric violet-cyan rim, strikes from the clouds down onto the higher peak: bold, thick, simple zigzag shape.
+- LEFT BORDER, from 0 to 17 percent: the edge of a dark near cliff wall with layered ledges and one bent pine, in calm shadow colors.
+- CENTER, between 48 and 62 percent of the width: open deep view over the sea of clouds to three small far needle peaks in hazy lilac, bright glow at the horizon.
+- RIGHT SIDE, from 62 percent to the right border: a mighty TOWERING THUNDERHEAD of big round billowing cloud masses, softly glowing in warm cream, peach and rose with lilac shadows, quiet and low in contrast, upper edge above 25 percent of the height. No rock and no lightning in front of it, only at the far right border one dark slim rock ledge.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: the broken CLIFF EDGE of the summit, a low irregular line of cracked stone slabs, not higher than 4 percent of the picture height; directly behind and below it the bright sea of clouds begins, a few tongues of cloud spill over the edge.
+- GROUND: the lower 43 percent is the wide FLAT natural summit plateau seen from low eye level: big worn irregular slabs of slate rock in correct perspective, muted plum-brown and blue-violet, wet from rain with a few calm bright reflections of the sky, thin tufts of silvery grass in the cracks, large near the viewer and flat toward the far edge. The middle stays calm. Nothing stands on the ground.
+- SKY: at the top heavy dramatic storm clouds in deep teal-slate and indigo, big swirling curved shapes; below them a torn-open bright band of warm golden cream and peach evening light directly above the sea of clouds.
+
+COLOR: dark teal-slate storm sky against warm cream-peach light and rose-lilac clouds, plum-brown rock. Magical, spectacular, high and windy, not empty, not grey, not foggy. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces.
+
+AVOID
+- A grey empty rock field, buildings, temples, lanterns, floating islands, stone tiles laid by people, volcano, lava, sea water, waterfall, snow, sun or moon disc, foreground objects, rain that hides the landmarks, any living person, animal, bird, monster, letters, writing, numbers, labels, logos, signature, watermark, border, frame.

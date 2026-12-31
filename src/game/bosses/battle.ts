@@ -23,6 +23,21 @@ export interface Teamwork {
   readonly text: string;
   readonly done: boolean;
   readonly parts: readonly Part[];
+  /** 圖示後面、還差的東西前面的字，例如「還差」。寫了就把每種顏色收成一格：小圖加還差幾張，湊滿打勾。 */
+  readonly lead?: string;
+}
+/** 全隊一起湊顏色，湊滿就把首領打下來。補幾張、會不會湊滿讀核心預覽的 `gathered`。 */
+export interface Gather {
+  /** 規則的名稱、湊滿之後會怎樣，各兩個字，例如「共鳴」「墜落」。 */
+  readonly name: string; readonly fall: string;
+  /** ui 圖示的名稱。 */
+  readonly icon: string;
+  /** 光的顏色：[亮, 主色, 暗]。 */
+  readonly light: readonly [light: string, main: string, deep: string];
+  /** 湊滿的那一刻、收招合力攻擊時喊的字。 */
+  readonly shout: string; readonly finish: string;
+  /** 收招合擊的數字前面寫什麼。 */
+  readonly joint: string;
 }
 /** 夥伴說的一句話。每個存檔只說一次。 */
 export interface Tip {
@@ -99,6 +114,8 @@ export interface Mechanic {
   progress?(state: BattleState, seat: number): Teamwork | null;
   /** 手牌上緣兩次配對的記號：這一對打下去會怎樣，例如 `['−10%', '＋10%']`。say 是唸給螢幕閱讀器的。 */
   pairs?(state: BattleState, seat: number): { readonly tags: readonly [first: string, second: string]; readonly say: string } | null;
+  /** 全隊一起湊顏色。沒寫就沒有。 */
+  readonly gather?: Gather;
   readonly tips?: readonly Tip[];
   /** 規則的標記圖示 → 自己的圖。沒寫的照樣直接印圖示。 */
   readonly marks?: Readonly<Record<string, MarkArt>>;
@@ -112,6 +129,8 @@ export interface BossBattleDef {
   readonly set: string;
   /** 站在戰場上時，腳底到最高點幾公尺。角色 2.4；頭不能碰到血條，也不能擋住玩家。 */
   readonly tall: number;
+  /** 飛著的首領：各種站法的頭頂在整隻的幾成高（0～1，站法的名字同 `mechanic.stance`，打贏後是 `calm`）。矮畫面會把整隻往下挪，頭剛好露在血條下面。沒寫就站在地上不動。 */
+  readonly crown?: Readonly<Record<string, number>>;
   /** 規則裡的招式代號 → 怎麼演。四招都要寫。 */
   readonly strikes: Readonly<Record<string, StrikeSpec>>;
   /** 打中時飛出的碎片是什麼顏色：[亮, 暗]。 */
