@@ -1,5 +1,5 @@
 import type { BossAction } from '../../types';
-import { shards, sparks, wings } from '../moon';
+import { shards, sparks, wings, within } from '../moon';
 
 // 受擊：頭和脖子被打得往上甩，前腳滑退一步，翅膀一縮，再晃晃頭站穩。
 export default {
@@ -13,5 +13,5 @@ export default {
     'far-front.x': [[0, 0], [.01, 0], [.08, 24, 'out3'], [.22, 0]], 'far-front.y': [[0, 0], [.08, -32, 'out3'], [.24, 0, 'in']], 'near-front.y': [[0, 0], [.07, -26, 'out3'], [.22, 0, 'in']],
   },
   moments: [[.52, 'recover']],
-  effects: [...shards(.04, [220, 560], 4, { speed: 800, size: .24, toward: 24, spread: 46, seed: 3, seconds: .6 }), ...sparks(.04, [150, 480], 5, { wide: 90, high: 90, wind: 200, rise: -260, seconds: .6, size: .42, seed: 97, gap: .02 })],
+  effects: within(.9, [...shards(.04, [220, 560], 4, { speed: 800, size: .24, toward: 24, spread: 46, seed: 3, seconds: .6 }), ...sparks(.04, [150, 480], 5, { wide: 90, high: 90, wind: 200, rise: -260, seconds: .6, size: .42, seed: 97, gap: .02 })]),
 } satisfies BossAction;

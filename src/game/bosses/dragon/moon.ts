@@ -59,3 +59,5 @@ export const burst = (at: number, size: number, red = false): EffectSpec[] => [
   ripple(at + .02, 760, size), ...shards(at + .02, [720, 560], 5 + Math.round(size * 3), { layer: 'back', speed: 1350 + 250 * size, size: .4 + .12 * size, spread: 72, seed: 5, seconds: 1.1, wide: 420, dark: red }),
   ...sparks(at + .05, [720, 640], 8 + Math.round(size * 4), { wide: 640, high: 260, rise: -300, seed: 8 }), crack(at + .02, 760, 1.6, 1.3 * size, floor + 10), dust(at + .02, 380, -1, size, floor), dust(at + .02, 1180, 1, size, floor), ...impact(at, [700, 480], 1.1 * size, { layer: 'back', star: false }),
 ];
+/** 收尾：最後幾顆星屑超出動作長度就不放。其他特效超出時照樣報錯，才不會不知不覺少一塊。 */
+export const within = (end: number, list: readonly EffectSpec[]): EffectSpec[] => list.filter(({ art, from, seconds }) => art !== 'spark' || from + seconds <= end);
