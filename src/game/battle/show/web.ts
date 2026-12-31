@@ -198,9 +198,11 @@ export class Web {
         return `<i class="${near ? '' : 'far'} ${lit.has(link) ? 'on' : ''}" data-link="${link}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${wide}px;height:${tall}px;--c:${styleOf(this.look, link)[0]}"><img src="${cardImage(this.setup.boss, end.color)}" alt=""></i>`;
       }), ...pulled ? [`<b class="gain" style="left:${at.x + (at.h < 54 ? 34 : 0)}px;top:${at.y + at.h - 41}px;width:${at.w - (at.h < 54 ? 34 : 0)}px">${pulled.chains.join('＋')}<small> 連</small></b>`] : []];
     });
-    const asked = wait && this.slot(seat) || (wait ? [...this.slots.values()][0] : undefined);
-    if (wait && asked) cells.push(`<p class="web-wait" style="left:${asked.x + asked.w + 16}px;top:${Math.min(asked.y + asked.h / 2 - 14, layout.rail - 74).toFixed(1)}px"><b class="glass"></b>${plainText(this.waiting(seat))}</p>`);
+    // 等著的說明貼在手牌上緣、對著那張牌，讓開左邊「選一張」那句。
+    if (wait) cells.push(`<p class="web-wait" style="top:${(layout.rail - 38).toFixed(1)}px"><b class="glass"></b>${plainText(this.waiting(seat))}</p>`);
     box.innerHTML = cells.join('');
+    const told = box.querySelector<HTMLElement>('.web-wait'), asked = Math.max(0, ...[...this.slots.values()].map(({ x, w }) => x + w)) + 215;
+    if (wait && told) told.style.left = `${Math.max(asked, Math.min(layout.x + slotAt(layout, hand.indexOf(wait))[0] + layout.cw / 2 - told.offsetWidth / 2, this.over.clientWidth - told.offsetWidth - 110)).toFixed(1)}px`;
     // 絲線：從小牌往左、往下走到地面，沿著手牌上緣拉到那張牌的上方再下去，不從人的臉上過。
     const knots = new Map(hand.map(({ id }, index) => { const [x, y] = slotAt(layout, index); return [id, [layout.x + x + layout.cw - 1, layout.y + y + 2] as const]; }));
     let order = 0;

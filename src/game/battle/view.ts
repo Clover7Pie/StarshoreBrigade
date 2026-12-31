@@ -117,7 +117,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
-  }, say);
+    // 預覽正開著就接在後面，不把剛寫的連數和帶動蓋掉
+  }, text => say(spoken ? `${status.textContent}。${text}` : text));
 
   /** 真的下指令。連線時由同步的那一層排進房主的順序。 */
   const perform = (command: Command): boolean => {

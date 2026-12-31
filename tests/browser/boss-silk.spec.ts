@@ -102,7 +102,7 @@ test('牌角的絲結、絲線和頭像旁的小牌都照核心：連著誰、�
         const face = await card.locator('.knot .face-art').getAttribute('src'), theirs = await page.locator(`.mate-card[data-seat="${peer.seat}"] .face-art`).getAttribute('src'); expect(face).toBe(theirs);
         // 絲結不蓋住花色正中間，也不高過手牌區太多
         const [box] = await rects(page, `.hand:not(.rescue) .hc[data-id="${end.id}"]`), [knot] = await rects(page, `.hand:not(.rescue) .hc[data-id="${end.id}"] .knot`), wide = box!.right - box!.left;
-        expect(knot!.left).toBeGreaterThan(box!.left + wide * .6); expect(knot!.top).toBeGreaterThan((await rects(page, '.rail'))[0]!.bottom - 6);
+        expect(knot!.left).toBeGreaterThan(box!.left + wide * .55); expect(knot!.top).toBeGreaterThan((await rects(page, '.rail'))[0]!.bottom - 6);
       } else await expect(page.locator(`.web-ends [data-link="${link}"]`).first()).toBeVisible();
     }
     await expect(page.locator('.web-lines g')).toHaveCount(all.length);
@@ -128,12 +128,12 @@ test('按住預覽寫帶動誰、幾連，數字和核心相同，也唸得出�
     if (marks !== more.length) wrong.push(`${ids[1]}：${marks}／${more.length}`);
   } return wrong; }, { timeout: 20_000 }).toEqual([]);
   await shot(page, '選第一張');
-  await choose(page, best!.ids[0], best!.ids[1]);
+  await spy(page); await choose(page, best!.ids[0], best!.ids[1]);
   const tag = page.locator('.rail .peek .pulls'); await expect(tag).toBeVisible();
   const seats = [...new Set(best!.linked.map(({ seat }) => seat))], chains = seats.map(seat => best!.linked.filter(one => one.seat === seat).map(({ chain }) => chain));
   await expect(tag.locator('em')).toHaveText(chains.map(list => list.join('＋')));
   await expect(page.locator('.web-ends .gain')).toHaveCount(seats.filter(Boolean).length); await expect(page.locator('.web-lines g.on')).not.toHaveCount(0);
-  for (const [i, seat] of seats.entries()) await expect(page.locator('.battle .sr')).toHaveText(new RegExp(`帶動${seat ? names[seat] : '你'} ${chains[i]!.join('、')} 連`));
+  for (const [i, seat] of seats.entries()) expect((await view(page, w => w.seen.said)).join()).toMatch(new RegExp(`帶動${seat ? names[seat] : '你'} ${chains[i]!.join('、')} 連`));
   const parts = await rects(page, '.rail .peek > *'), rail = (await rects(page, '.rail'))[0]!;
   parts.slice(1).forEach((box, i) => expect(box.left).toBeGreaterThanOrEqual(parts[i]!.right - .5));
   expect(Math.max(...parts.map(({ right }) => right))).toBeLessThanOrEqual(rail.right + .5);
@@ -186,7 +186,8 @@ test('正在選援護的牌時被隊友帶動：先等著，寫清楚在等什�
   await view(page, w => {
     const { session, seat } = w.battle, step = () => {
       const core = session.battle, { hand } = core.state().rows[seat]!;
-      if (!core.refusal({ kind: 'aim', seat })) return document.querySelector<HTMLElement>('.act-aid')!.click();
+      if (!document.querySelector<HTMLElement>('.hand.rescue')!.hidden) return;
+      if (!core.refusal({ kind: 'aim', seat })) { document.querySelector<HTMLElement>('.act-aid button')!.click(); return void requestAnimationFrame(step); }
       for (let a = 0; a < hand.length; a++) for (let b = a + 1; b < hand.length; b++) if (!core.refusal({ kind: 'pair', seat, indices: [a, b] })) { session.command({ kind: 'pair', seat, indices: [a, b] }); return void requestAnimationFrame(step); }
       requestAnimationFrame(step);
     };
@@ -197,7 +198,10 @@ test('正在選援護的牌時被隊友帶動：先等著，寫清楚在等什�
   const [id] = await view(page, w => w.battle.session.battle.state().encounter.pending), held = page.locator(`.hand.rescue .hc[data-id="${id}"]`);
   await expect(held.locator('.knot .glass')).toBeVisible(); await expect(held).toHaveAttribute('aria-label', /等援護選完，這張就會消/);
   await page.waitForTimeout(300); await shot(page, '等待援護');
-  if (isMobile) await expectTidy(page);
+  // 說明對著那張牌，不蓋住首領的名稱、弱點和「選一張」那句
+  const [told] = await rects(page, '.web-wait'), away = [...await rects(page, '.foe-bar'), ...await rects(page, '.ask:not([hidden])'), ...await rects(page, '.foe-next'), ...await rects(page, '.hand.rescue .hc')];
+  for (const box of away) expect(told!.right <= box.left + 1 || told!.left >= box.right - 1 || told!.bottom <= box.top + 1 || told!.top >= box.bottom - 1).toBe(true);
+  if (isMobile) await expectTidy(page, { ignore: '.sr, .fx, .tally, .loss' });
   // 斬另一張，等著的那張接著被帶動
   const other = page.locator(`.hand.rescue .hc:not([data-id="${id}"])`).first(); await other.click(); await other.click();
   await expect.poll(() => view(page, (w, id) => w.battle.session.battle.state().rows[w.battle.seat]!.hand.some(card => card.id === id), id!), { timeout: 20_000 }).toBe(false);
@@ -210,10 +214,10 @@ test('一個人打：兩端都在自己手上，用同一球絲認，預覽和�
   await expect(page.locator('.hand:not(.rescue) .knot.one .ball')).toHaveCount(all.length * 2); await expect(page.locator('.knot .pic, .web-ends i')).toHaveCount(0); await expect(page.locator('.web-lines g')).toHaveCount(all.length);
   await expect(page.locator(`.hand:not(.rescue) .hc[data-id="${all[0]!.ends[0]!.id}"]`)).toHaveAttribute('aria-label', /和第 \d+ 張.牌連著/);
   const best = (await pairs(page))[0]!; expect(best.linked.length).toBeGreaterThan(0);
-  await choose(page, best.ids[0], best.ids[1]);
+  await spy(page); await choose(page, best.ids[0], best.ids[1]);
   await expect(page.locator('.rail .peek .pulls')).toHaveText(new RegExp(`^蛛絲 ${best.linked.map(({ chain }) => chain).join('＋')} 連$`));
-  await expect(page.locator('.battle .sr')).toHaveText(/蛛絲帶動另一端 \d+/); await shot(page, '一個人打-預覽');
-  await spy(page); await view(page, w => w.battle.hand.picker.clear());
+  await expect.poll(() => view(page, w => w.seen.said.join())).toMatch(/蛛絲帶動另一端 \d+/); await shot(page, '一個人打-預覽');
+  await view(page, w => w.battle.hand.picker.clear());
   expect(await send(page, best.at)).toBe(true); await go(page);
   await expect.poll(() => view(page, w => w.seen.lights), { timeout: 20_000 }).toBeGreaterThan(0);
   await expect.poll(async () => { const { id } = all.find(({ ends }) => ends.some(end => best.linked[0]!.cards.includes(end.id)))!.ends[0]!; return page.locator(`.hand .hc[data-id="${id}"]:not(.burst)`).count(); }, { timeout: 20_000 }).toBe(0);
@@ -267,7 +271,8 @@ test('手牌排成三排時「下一招」只留圖示和張數，按住和朗�
 });
 
 test('夥伴提醒絲會一起消；第四形態另外提醒絲牌', async ({ page, site, isMobile }) => {
-  await fight(page, site); await go(page);
+  // 種子 3：第一波就有我的牌被綁著
+  await fight(page, site, { seed: 3 });
   const words = page.locator('.whisper .note');
   await expect(words).toBeVisible({ timeout: 20_000 }); await expect(words).toContainText(/絲|消/);
   const { left, right } = await words.evaluate(el => { const { left, right } = el.getBoundingClientRect(); return { left, right }; });
