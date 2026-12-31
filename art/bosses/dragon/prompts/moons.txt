@@ -1,0 +1,29 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: a boss monster of the same game: authority ONLY for the color family of its forehead crescent, for clean shading steps and crisp edges. Do not draw the dragon
+- refs/style-plate.png: the battle stage in which the moons will hang: authority ONLY for the painted light and the night color. Do not draw the landscape
+
+PURPOSE: sheet of moons for an original fantasy RPG. In the battle a gigantic magic moon hangs above the head of a dragon and is smashed by the heroes. The moons will be cut out and shown both small and big, so each needs a clear beautiful simple picture.
+
+LAYOUT: exactly SIX separate objects on a transparent background in two rows of three, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+ROW 1: three perfectly ROUND discs, all exactly the same size, diameter 28 percent of the picture width, centers at 17, 50 and 83 percent of the width, 29 percent of the height
+1. FULL MOON: luminous cream-white to pale champagne gold, a few large simple soft-edged grey-gold seas and exactly five round craters with a clean light rim, light from the upper left, a gentle champagne shadow along the lower right edge, so that it looks like a heavy ball. Magnificent and precious.
+2. FROST MOON: the same ball covered by frost: silver-white and pale slate-blue, large feathery frost patterns that grow inward from the edge like on a window, a few crisp crystal facets, a bright silver rim.
+3. ECLIPSED MOON: the same ball, black and oppressive: almost black plum surface with the same seas and craters faintly visible in dark wine red, a thin blazing CRIMSON to coral rim of light around the whole edge, brightest at the lower right, a few fine glowing crimson cracks near the rim.
+
+ROW 2: broken pieces, each about 20 percent of the picture width
+4. A big thick PIECE OF THE FULL MOON like a third of an orange peel: smooth cream-gold outside with one crater, clean broken facets inside with bright white-gold light.
+5. Three small sharp crystal-clear CHIPS OF THE FULL MOON lying close together as one group, touching each other, cream and gold.
+6. A big thick PIECE OF THE ECLIPSED MOON of the same kind: black-plum outside with crimson rim, inside broken facets that shine white-gold: the true moon was hidden under the black shell.
+
+RENDERING STYLE
+- Clean Japanese-animation game illustration, two or three clear tone steps with crisp edges and a few soft transitions, big readable shapes, a thin clean dark outline in deep plum around every object. No photo texture, no realistic space photograph, no noise, no speckles.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the objects. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- A face in the moon, eyes, animals, dragon, people, clouds, stars, rays, halo, aura or glow outside the discs, a crescent shape, a seventh object, rings around the moons.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

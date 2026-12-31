@@ -1,0 +1,55 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-lava.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, light direction, level of detail and for how four sturdy legs are drawn clearly separated. Do not draw this lizard and take none of its body parts, no orange, no lava, no rocks
+- refs/style-eagle.png: a second boss monster of the same game: authority ONLY for technique and for how white parts are shaded and huge wings are simplified. Do not draw this eagle, no feathers, no beak, no blue plumage
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, neck, both wings, each of the four legs and the tail will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal WHITE MOON DRAGON, a classic western dragon, guardian of a sea cliff at night. A wild noble animal, not humanoid. It stands on FOUR legs. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a winged dragon even as a black shape: horned head on a curved neck, one pair of huge bat-like wings, four strong clawed legs, long tail.
+- Character: elegant, majestic, ancient, a little SAD. It has protected the world for a thousand years and is exhausted now. Beautiful and dignified, the monster that players want to collect most. Never cute, never horror.
+
+HEAD (the focus of the picture)
+- At the left side, center of the head at 17 percent of the picture width and 47 percent of the picture height, about 21 percent of the picture width long, carried LOW and stretched forward to the LEFT. Nothing overlaps it. The whole upper left quarter of the picture stays EMPTY.
+- A long sleek noble dragon head with clean planes: strong snout, mouth slightly OPEN in a low growl, few clean white teeth, dark plum inside with a muted rose tongue. One large narrow eye with glowing pale-gold iris under a smooth brow plate that is drawn slightly UP at the inner end, so that the look is proud but sorrowful.
+- Exactly TWO long smooth horns on the back of the head, swept back to the right in one gentle curve, pale champagne gold, near one in full color, far one in shadow. One short pointed cheek fin of two spikes behind the jaw.
+- THE MOON CROWN: on the forehead stands exactly ONE large upright CRESCENT MOON, both pointed ends turned UP like a bowl or a pair of horns, about 9 percent of the picture width, thick and simple, smooth luminous pale moon-gold with an almost white core. It grows out of the forehead from one small gold base. It is the brightest thing of the whole picture.
+
+NECK AND BODY
+- A strong neck in a clear S-curve from the head up to the shoulders, along its back exactly FIVE large smooth pointed plates like sails in champagne gold, getting bigger toward the shoulder. Throat, chest and belly with broad smooth horizontal belly plates in pale champagne.
+- Deep powerful chest, slim waist, strong hips; the body center at 50 percent of the width and 60 percent of the height, back line at about 45 percent of the height. The skin is SMOOTH pearl white in large areas. Only at three places a small group of three to five big clear scales: on the shoulder, on the hip and on the cheek.
+
+WINGS (count carefully)
+- Exactly TWO wings, one pair, both raised and swept back to the RIGHT, half open like a cloak in the wind. No wing covers the head, the neck, the legs or the tail, and no wing reaches into the left third of the picture.
+- NEAR WING in full color, attached at the shoulder at 44 percent of the width: a strong white upper arm goes up to the right to one clear bent wrist with ONE champagne thumb claw at 57 percent of the width and 12 percent of the height. From the wrist exactly FOUR long smooth finger bones fan out to the right and down to the right. Between them large smooth plain membranes with a scalloped lower edge, tips reaching to 95 percent of the width, the lowest edge at 48 percent of the height.
+- FAR WING behind the body, the same construction, clearly darker in shadow colors, wrist at 42 percent of the width and 10 percent of the height, visible to the left of and behind the near wing.
+- MEMBRANE COLOR: smooth gradient in three clean steps from luminous champagne-cream near the edge to a deep dusky TWILIGHT TEAL near the arm. No pattern, no stars, no veins.
+
+LEGS (count very carefully: FOUR legs)
+- Exactly FOUR legs, all standing flat on the ground, clearly separated from each other with empty background between them. Strong muscular thighs, slender lower legs, one smooth champagne-gold guard plate on every shin, big feet with exactly THREE front toes and one curved champagne claw on every toe.
+- NEAR FRONT LEG in full color: foot at 35 percent of the width. NEAR HIND LEG in full color: foot at 68 percent of the width. Both feet at 94 percent of the height.
+- FAR FRONT LEG in clearly darker shadow color: foot at 24 percent of the width. FAR HIND LEG in shadow color: foot at 56 percent of the width. Both feet at 88 percent of the height.
+
+TAIL
+- One long smooth tail that flows from the hips to the lower RIGHT in one elegant curve, stays below the near wing with a clear empty gap, ends at 95 percent of the width and 74 percent of the height in ONE crescent-shaped champagne blade. Exactly FOUR small gold plates along its upper side.
+
+COLORS: PEARL WHITE with a warm ivory light side; the shadow shapes are cool SLATE-TEAL GREY, deep and rich enough that the white body never looks empty. Horns, plates, claws, crown in LIGHT CHAMPAGNE GOLD, soft and pale, never strong yellow gold. Dusky teal only inside the wings. The only light is pale moon-gold: crescent and eye. No lilac, no violet, no pink, no bright blue, no cyan, no crystals, no red, no orange, no green.
+
+POSE AND LAYOUT
+- Standing its ground, protective, head lowered against the enemy at the left. The figure fills the picture, about 1.5 times as wide as high. One single creature. The WHOLE dragon with wing tips, claws and tail blade lies inside the frame with a clear empty margin of at least 4 percent on all four sides.
+
+COUNT: exactly one head, two horns, one crescent moon, two wings with four finger bones each, four legs with three front toes each, one tail.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: large smooth color areas, each with one clean shadow shape. Flat clean color areas, NO noise, NO scratches, NO speckles, NO tiny scales, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs, under the body, between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Chinese dragon, snake body, wyvern with only two legs, a third wing, five legs, a second head, feathers, fur, mane, whiskers, beard, armor made by people, saddle, clothes, jewelry, robot, screws, fire, breath, ice crystals, a full moon, stars, clouds, blood, gore, skulls, many small scales.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

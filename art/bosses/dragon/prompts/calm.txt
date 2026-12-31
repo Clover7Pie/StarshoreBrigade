@@ -1,0 +1,33 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made the dragon rage has left it. It is alive, healthy, calm and gentle again, tired but relieved. In the game the picture of image 1 changes into the new picture, so body, wings, tail and feet must not move.
+
+TASK: redraw the pearl-white moon dragon of image 1 with the same body, same colors, the same two wings, the same tail and the same FOUR legs at exactly the same places, same scale, same ground line, same view angle facing LEFT. Only the face, the crown and the light change.
+
+CHANGES
+- EYE: the same large eye at the same place, fully open and gentle, natural warm honey-gold iris with a big round dark pupil and one large white highlight, NO glow. A soft, grateful, slightly melancholy look, no tear.
+- BROW: the gold brow is relaxed and raised, no anger.
+- MOUTH: softly CLOSED, one clean line with a faint kind curve at its end, no teeth visible. The lower jaw is up at the upper jaw.
+- THE MOON CROWN: the same crescent at the same place and the same size, now smooth quiet mother-of-pearl in cream with a soft champagne shadow, NO glowing light, no white glare.
+- The two horns, neck plates, shoulder guard and hip guard are unchanged.
+- Exactly THREE small white moonflowers with pale yellow centers and small green leaves rest at the base of the crescent and the horns.
+- NO GLOWING LIGHT anywhere.
+
+MOOD: an ancient guardian who may finally rest. Dignified, kind, moving, likeable.
+
+COUNT: exactly one head, two horns, one crescent, two wings, four legs with three front toes each, one tail with one crescent blade.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: large smooth color areas, each with one clean shadow shape. Flat clean color areas, NO noise, NO scratches, NO speckles, NO tiny scales, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs, under the body, inside the crescent, between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Any shift of body, wings, tail or feet, any change of the leg count, closed eyes, big smile, tears, blush, glowing parts, light aura, eyelashes, a human face, more flowers on the body, violet tint, orange, bright red.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.
