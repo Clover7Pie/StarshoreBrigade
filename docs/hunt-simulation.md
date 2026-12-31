@@ -49,4 +49,12 @@ npm run test:hunt-sim -- --replay reports/hunt-sim/run-XXXXXX/report.json --inde
 npm run test:hunt-sim -- --baseline
 ```
 
+錄檔由凍結的舊版產生，平常不重錄。經決定改過規則的局另存在 `tests/fixtures/battle-baseline/changed.jsonl`，第一行寫明改了哪條規則；目前只有「一個人打月冠白龍，打中一次就破月」的 16 局。之後再改規則時，先把規則和影響範圍寫進 `scripts/hunt-simulation/baseline.mjs` 的 `change`，再執行：
+
+```sh
+npm run test:hunt-sim -- --baseline --record-changed
+```
+
+範圍以外的局有變就不會寫檔。
+
 同一批基準也在單元測試裡（`tests/unit/core-baseline.test.mjs`）。建置清單檢查（`scripts/check-pages.mjs`）會確認公開版本沒有模擬控制入口。

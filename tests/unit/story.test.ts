@@ -155,7 +155,7 @@ describe('設定', () => {
   it('白龍戰前教的打法和規則一致：滿月以後，兩個人各打出 4 連或追擊才打碎月亮', () => {
     const { lines, recap } = find('before-dragon'), said = lines.map(({ text }) => text).join('');
     for (const text of [said, recap]) for (const word of ['兩個人各打出 4 連或追擊', '打碎']) expect(text).toContain(word);
-    const fight = (form: number, ...hits: { seat: number; depth: number; follow?: boolean }[]) => { const ctx = { form, flags: { cracks: 0, broken: 0 } } as never; for (const hit of hits) dragonBattle.hit!(ctx, hit as never); return dragonBattle.finish!(ctx).roar; };
+    const fight = (form: number, ...hits: { seat: number; depth: number; follow?: boolean }[]) => { const ctx = { form, rows: [[], []], flags: { cracks: 0, broken: 0 } } as never; for (const hit of hits) dragonBattle.hit!(ctx, hit as never); return dragonBattle.finish!(ctx).roar; };
     expect(fight(2, { seat: 0, depth: 4 }, { seat: 1, depth: 1, follow: true })).toBe(0);
     expect(fight(2, { seat: 0, depth: 4 }, { seat: 0, depth: 5 })).toBe(3); expect(fight(2, { seat: 0, depth: 3 }, { seat: 1, depth: 4 })).toBe(3);
     expect(fight(1)).toBe(0);

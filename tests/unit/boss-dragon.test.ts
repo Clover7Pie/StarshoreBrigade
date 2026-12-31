@@ -76,9 +76,9 @@ describe('月亮的 3 血和牌角的標記', () => {
       if (!after.boss) return;
       expect(plan.moon?.kind ?? null).toBe(!more ? null : after.brokenBy ? 'break' : 'crack');
       expect(plan.roar ?? 0).toBe(Math.min(roarOf('dragon', after), after.rows.find((_, id) => after.rows[id]!.hand.length !== before.rows[id]!.hand.length)!.health));
-      if (after.rows.length > 1) expect(roarOf('dragon', after)).toBe(after.brokenBy ? 0 : 3); if (plan.moon) seen.add(plan.moon.kind + plan.moon.by);
+      expect(roarOf('dragon', after)).toBe(after.brokenBy ? 0 : 3); if (after.rows.length < 2 && more) seen.add('solo' + after.brokenBy); if (plan.moon) seen.add(plan.moon.kind + plan.moon.by);
     } });
-    expect([...seen]).toEqual(expect.arrayContaining(['crackchain', 'breakchain']));
+    expect([...seen]).toEqual(expect.arrayContaining(['crackchain', 'breakchain', 'solo1P']));
   });
   it('收招前寫的扣血就是真的扣的血，含月亮那 3 血', () => {
     let fallen = 0;
