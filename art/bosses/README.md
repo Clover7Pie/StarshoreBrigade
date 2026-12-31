@@ -121,6 +121,7 @@
 - `glow: "warm"`：身上發的是琥珀色的光，不是藍光。`index.ts` 也要寫 `shine: { tint, warm: true }`。`warm` 選填，藍光、綠光都不用寫，只寫 `tint` 換暈光的顏色（巨鹿是翠玉色）。
 - `glow: "ice"`：身上本來就有大塊青色的冰，只讓眼睛、裂縫和冰最亮的面發光。`index.ts` 也要寫 `shine: { tint, ice: true }`。
 - `glow: "rose"`：發光的是桃紅的寶石和刻紋，金甲和藍琉璃都不會亮。`index.ts` 也要寫 `shine: { tint, rose: true }`。
+- `glow: "lamp"`：身體和發光的地方顏色太近，靠顏色分不出來（白龍的白身體和淡金的月冠）。會亮的零件和附加物列在 `boss.json` 的 `lamps`，其他一律不亮；`index.ts` 也要寫 `shine: { tint, lamp: true }`。每一階的光不同色時再加 `tints: [四個顏色]`，換階時會慢慢過去。
 - 附加零件的 `flat`：平躺在地上的東西（流沙漩渦）上下壓扁幾倍。`pieces` 的 `whole: true` 是腳下的水或沙不要把底部淡掉。
 - `water: false`：腳下沒有水。
 - `held`：哪幾件要畫在特效前面（巨蟹是大鉗）。
