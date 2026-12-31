@@ -1,0 +1,58 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, strong contrast between light and shadow shapes, light direction and level of detail. Do not draw this crab and take none of its body parts, no red, no rocks, no corals
+- refs/style-fox.png: a second boss monster of the same game: authority ONLY for technique, for how fur clumps are drawn and for the clear separation of four legs. Do not draw this fox: no slim muzzle, no big ears, no many tails, no ice, no lilac fur
+
+PURPOSE: final master artwork of the LAST and most important boss monster of an original fantasy RPG. It must be the most beautiful and most impressive monster of the whole game. Head, lower jaw, neck mane, collar, body, each of the four legs and the tail will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal lone WOLF, the ECLIPSE WOLF of a wide moonlit moor. A real four-legged animal, not humanoid. Side view, body turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Recognizable at first glance as a mighty wolf even as a black shape: strong broad muzzle, two upright medium-sized ears, an enormous MANE like black flames around neck and shoulders, deep chest, slim waist, long powerful legs, one huge bushy tail.
+- Character: handsome, proud and LONELY. Once the loyal companion of a girl, lost, caught and changed by strangers. Dangerous now, but under the anger one can see sorrow. Players must fall in love with it and want to save it. Never cute, never horror, never a zombie or demon.
+
+HEAD (the focus of the picture)
+- At the left side, center of the head at 21 percent of the picture width and 40 percent of the picture height, about 24 percent of the picture width, carried a little LOWER than the top of the mane, stretched forward to the left. Nothing overlaps the face; empty background to its left and above it.
+- The head is turned toward the viewer in a clear THREE-QUARTER view, so that BOTH EYES are fully visible, large, slanted and clear.
+- THE TWO EYES HAVE DIFFERENT COLORS, this is the symbol of this monster: the NEAR eye (right one in the picture) shines in brilliant ORANGE-GOLD like the sun, the FAR eye (left one in the picture) shines in brilliant icy SILVER-BLUE like the moon. The inner ends of the brows are drawn slightly UP: fierce but sorrowful.
+- Clear wolf face mask: muzzle, cheeks and eyebrow spots in light ASH-SILVER, forehead, nose bridge and ears in midnight navy. Dark plum nose. Mouth a little OPEN in a low growl, upper and lower jaw two separate shapes, two clean white upper fangs, two short lower fangs, dark plum inside.
+- Exactly TWO ears, upright, pointed, a little laid back, dark outside, dusky slate-rose inside. At the base of the near ear hangs ONE small plain SILVER CRESCENT CLIP, a keepsake from its girl.
+
+MANE
+- An enormous thick mane from the back of the head over neck and shoulders down to the chest, made of about twelve large pointed locks that rise and flow back to the RIGHT like BLACK FLAMES. Ink-navy inside, every lock with a crisp luminous STEEL-BLUE to silver rim on its upper left edge, so that the silhouette shines against a dark sky. Chest ruff in light ash-silver.
+
+COLLAR AND CORE (the thing that does not belong to this animal)
+- Around the lower neck, clearly visible in front of the mane, sits exactly ONE heavy, cold, perfectly machined METAL RING of alien origin, smooth pale platinum-white with dark gunmetal gaps, made of big plain segments, too tight and too heavy for the animal. It is a strange, clean, artificial shape on the wild fur.
+- At the front of the ring, on the chest, at 32 percent of the picture width and 66 percent of the height, three short metal clamps hold ONE round CORE, 7 percent of the picture width: a perfectly BLACK ball surrounded by a thin blazing white-gold ring of light, exactly like a total solar eclipse. Nothing covers it.
+
+BODY
+- Long, athletic, strong. Fur in CHARCOAL to MIDNIGHT NAVY, in three clear steps: ink navy shadow, midnight blue middle tone, steel blue light. A crisp silver-blue rim light runs along the whole back. Belly and inner legs a little lighter ash-grey.
+- Exactly TWO big simple body MARKINGS, drawn like clean painted signs in the fur: on the near SHOULDER one SUN WHEEL, a ring with eight short pointed rays, in glowing ORANGE-GOLD; on the near HIP one CRESCENT MOON in glowing icy SILVER-BLUE. Each about 9 percent of the picture width. From each of them two or three bold tapered lines of the same color run down the leg like flowing light. No other markings.
+
+LEGS (count very carefully: FOUR legs)
+- Exactly FOUR legs, all four visible from the body down to the paws, standing wide apart, clearly separated with empty background between all of them. Long strong wolf legs with clear elbow, knee and hock, short fur flames at the back of the elbows and hocks.
+- TWO NEAR LEGS in full color: near FRONT leg below the shoulder, firmly planted, paw at 41 percent of the width; near HIND leg with a big thigh, paw at 72 percent of the width; both at 94 percent of the height.
+- TWO FAR LEGS in clearly darker shadow color: far FRONT leg stepping forward to the left, paw at 27 percent of the width; far HIND leg in the gap, paw at 60 percent of the width; both at 88 percent of the height.
+- Broad flat paws with exactly FOUR toes each and short smooth pale-silver claws, one on every toe.
+
+TAIL
+- Exactly ONE huge bushy tail, starts at the hip, sweeps to the RIGHT and slightly up in one grand S-curve like a black flame, ends in three pointed locks at 95 percent of the width and 38 percent of the height. The same ink navy with steel-blue rims, the last quarter ash-silver. A clear empty gap between tail and hind leg.
+
+COLORS: ink navy, midnight blue, charcoal, steel blue, ash-silver; platinum-white metal; exactly two light colors: ORANGE-GOLD (near eye, sun wheel) and icy SILVER-BLUE (far eye, crescent), plus the white-gold ring of the core. NO violet or purple fur, no lilac, no pink, no red, no cobalt blue, no yellow armor, no green. The fur must never be one flat black mass: large clear lighter shapes, so that every part can be read on a small phone in front of a dark sky.
+
+POSE AND LAYOUT
+- It stands its ground on a hill, front legs braced, shoulders high, head lowered and looking at the enemy, mane and tail blown to the right by the wind. The figure fills the picture, about 1.6 times as wide as high. One single creature. The WHOLE wolf with ears, mane, tail tips and all paws lies inside the frame with a clear empty margin of at least 4 percent on all four sides.
+
+COUNT: exactly one head, two ears, two eyes in different colors, one collar with one round core, one sun wheel, one crescent marking, one small crescent clip, four legs with four toes each, ONE tail.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, each with one clean shadow shape. Flat clean color areas, NO noise, NO single hairs, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs, under the belly, between tail and body. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- A second tail, a fifth leg, three legs, extra ears, wings, horns, a rider, clothes, saddle, armor plates, spikes on the collar, chain, bones, skull, wounds, scars, stitches, blood, drool, visible ribs, rotting parts, robot body, cables, real fire, orange flames, ice crystals, a sun or moon behind the wolf, floating objects, fox look, cat look, bear look, werewolf, thin outline, sticker look.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

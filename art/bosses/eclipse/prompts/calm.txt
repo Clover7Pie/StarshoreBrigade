@@ -1,0 +1,43 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, fur colors, markings, face mask, crescent earring, line quality and scale
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The metal collar has broken and fallen off, the black core is gone and the anger has left the wolf. It is alive, healthy and unhurt, only very tired. It lies on the ground like a huge gentle dog that has been waiting for years for its girl to come home, and now hears her steps. Players must be moved to tears: tender, lonely, full of trust. NOT frightening in any way.
+
+TASK: draw the wolf of image 1 again, the same animal in the same scale, same side view facing LEFT, now LYING DOWN.
+
+POSE
+- It lies flat and relaxed on its belly, the body stretched along the ground, hind leg folded at its side under the hip, back in one long soft line, highest point of the back at 45 percent of the picture height, belly on the ground at 90 percent of the height.
+- Both FRONT LEGS are stretched forward to the LEFT on the ground, side by side, the near paw in front with four toes.
+- The big HEAD rests with its chin ON the front paws, at the left, center of the head at 20 percent of the picture width and 68 percent of the height, in the same three-quarter view as in image 1, BOTH EYES visible.
+- The one big bushy TAIL lies relaxed on the ground, curved from the hip to the right and forward along the ground, soft, not raised, ash-silver tip.
+- THE NEAR FLANK between shoulder and hip is one large, soft, free area of clean fur, nothing in front of it: later a girl will sit there and lean against the wolf.
+
+FACE
+- EYES: the same places, large, half raised, looking UP to the left with hope. BOTH EYES NOW HAVE THE SAME gentle color, warm honey-AMBER, with a big round dark pupil and one large white highlight, no glow. A moist shine, but no tear.
+- BROWS: the light eyebrow marks softly raised at the inner ends, tender and wistful.
+- EARS: exactly two, soft and lowered, laid back sideways like a dog that is happy and shy. The small silver CRESCENT earring still hangs on the near ear.
+- MOUTH softly CLOSED, one clean line, no teeth visible.
+
+FUR
+- Same charcoal and ink-navy fur, ash-silver face mask, chest ruff and belly. The MANE lies flat and soft down over neck and shoulders, no flame shapes standing up, no wind.
+- NO COLLAR, NO CORE, no metal at all. Around the neck, where the ring was, the fur is only pressed flat in one narrow soft band. No wound, no bare skin.
+- The sun sign on the shoulder and the crescent on the hip are still there but faded to a quiet pale silver-grey, NO glowing, no lines down the legs.
+- Exactly THREE small white moor flowers with green leaves stand at the ground near the front paws.
+
+COUNT: exactly one head, two ears, two eyes, two front legs with visible paws, one visible near hind leg with its paw, ONE tail.
+
+LAYOUT: the figure fills about 88 percent of the picture width and about 55 percent of the height, everything inside the frame with a clear margin.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, each with one clean shadow shape. Flat clean color areas, NO noise, NO single hairs, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps . Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Collar, ring, chain, metal, core, standing pose, sitting pose, open mouth, teeth, anger, closed eyes, two different eye colors, puppy proportions, tears, blush, bandage, wounds, scars, bones, thinness, lifeless look, floating objects, flames, glow, violet fur.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

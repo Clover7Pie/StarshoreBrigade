@@ -1,0 +1,25 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-desert.png: background of another stage of the same game: authority ONLY for the painting technique, the richness, camera height, and for how large landmarks fill the band above the far edge of a flat calm ground. Do not draw sand, temples, columns, statues or orange rock
+- refs/style-cliff.png: background of a second stage of the same game: authority ONLY for clean painted shapes, luminous sky and calm ground. Do not draw cliffs, sea or white rocks and do not use its blue
+
+PURPOSE: backdrop of the LAST battle stage of an original fantasy RPG: an endless open MOOR of tall silver-gold GRASS at dusk, with ancient STANDING STONES that carry carved WOLF SHADOWS, under an enormous sky. Anybody must recognize "wide windswept grassland with mysterious standing stones under a huge evening sky" within half a second, even in a small horizontal strip of the picture. LUMINOUS, wide, lonely and breathtakingly beautiful, never gloomy or black. Heroes will stand on the left, a huge DARK NAVY wolf on the right, so everything behind the wolf has to be BRIGHT and calm: glowing grass and glowing sky.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 20 PERCENT of the height will be covered by the interface: only sky there.
+- MOST IMPORTANT BAND: between 22 and 57 percent of the height. All landmarks below must be large and clearly readable inside this band.
+- SKY from the top down to the horizon at 46 percent of the height: a wide clean gradient, dusky blue-mauve at the top, soft rose in the middle, luminous cream-gold just above the horizon. Long elegant wind-blown clouds with bright golden lower rims, all streaming in a wide gentle arc around one empty glowing place centered at 47 percent of the width and 36 percent of the height, as if the whole sky turned around that place. That place is only bright soft light, EMPTY: no sun disc, no moon is painted, it will be added later.
+- THE GRASS SEA: from the horizon at 46 percent down to the far edge of the battle ground at 57 percent, across the whole width: endless rolling meadows of tall soft grass that bend in the wind, big simple waves in luminous pale gold, honey and silver, the brightest and calmest area on the RIGHT side from 55 to 88 percent of the width. Far away at the horizon two low soft hill lines in hazy mauve.
+- MAIN LANDMARKS, big and close, on the LEFT: exactly THREE tall ancient standing stones at 6, 19 and 33 percent of the width, slightly leaning, simple smooth slabs of warm slate-grey stone with rounded broken tops, tops at 22, 27 and 33 percent of the height, the nearest one biggest, feet in the tall grass. On the bright face of each stone one large simple carved WOLF SILHOUETTE, filled with darker tone: on the first a wolf running to the right below a carved round sun ring; on the second a wolf sitting and howling below a carved crescent; on the third a wolf lying down. Clear shapes like cave paintings, no letters, no other signs.
+- RIGHT BORDER, from 90 to 100 percent: one more big standing stone, seen from its shadow side, cut off by the picture border, without carving, with tall grass at its foot.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: a low irregular line of grass tufts and a few small flat stones, not higher than 4 percent of the picture height.
+- GROUND: the lower 43 percent is a wide FLAT ancient gathering place seen from low eye level: smooth trampled earth with very short soft grass, a few big worn flat stones let into the ground, arranged in wide flat curves, muted warm mauve-brown and dusty olive-gold of middle brightness, a broad soft golden reflection of the sky in the middle, large near the viewer and flat toward the far edge. The middle stays calm. Nothing stands on the ground.
+
+COLOR: luminous cream-gold, honey and silver grass against dusky rose and blue-mauve sky. Rich, clear and bright, not grey, not foggy, not black, not desert orange, not saturated purple, not green. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces.
+
+AVOID
+- A sun disc, a moon, stars, an eclipse, lens flare, trees, forest, mountains with snow, sea, river, desert dunes, wheat ears, flowers in rows, buildings, ruins, temples, columns, graves, crosses, fences, paths, fire, foreground objects, any living person, animal, bird, monster, letters, writing, numbers, labels, logos, signature, watermark, border, frame.

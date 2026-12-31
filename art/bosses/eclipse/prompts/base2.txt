@@ -1,0 +1,36 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/draft.png: approved draft of this wolf: authority for identity, design, view angle, pose, line quality, fur technique, collar, core and colors. Keep all of that. Only the corrections listed below are changed. Its background is transparent
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness and contrast. Do not draw this crab and take none of its body parts, no red, no rocks, no corals
+
+PURPOSE: corrected final master artwork of the LAST and most important boss monster of an original fantasy RPG: the ECLIPSE WOLF, a colossal lone wolf, a real four-legged animal, facing LEFT. It must be the most beautiful monster of the whole game. Head, lower jaw, mane, collar, body, each of the four legs and the tail will be cut out and animated separately later.
+
+TASK: redraw the wolf of image 1 with the same design, same technique, same body and the same place on the canvas, with these corrections.
+
+1. HEAD AND EYES, most important: the head about 18 percent LARGER (it grows to the left and downward, not upward) and turned a little MORE toward the viewer, a clear three-quarter view. BOTH EYES big, clearly visible and nearly the same size, about one third larger than in image 1, with a dark clean outline, a colored iris, a dark pupil and a bright light: the eye on the RIGHT side of the picture ORANGE-GOLD like the sun, the eye on the LEFT side of the picture icy SILVER-BLUE like the moon, not cut off by the nose or the edge of the face.
+2. EXPRESSION: handsome, proud, fierce on the outside and deeply SAD underneath. The inner ends of the light eyebrow marks are raised, the brow is not an evil V. Mouth only slightly open in a low warning growl, the corner of the mouth not pulled up into a grin. The upper and lower jaw stay two separate shapes, two upper fangs, two short lower fangs.
+3. MANE: flatter and longer, it streams back to the RIGHT over the shoulders and back like black flames in the wind, no lock stands up high; its highest point is only a little higher than the tip of the near ear. About eleven big pointed locks with crisp silver-blue rims.
+4. TAIL: exactly ONE single huge tail with ONE closed silhouette, broad in the middle like one big black flame, sweeping right and up, ending in ONE common ash-silver tip made of three short pointed locks close together. In image 1 it looks like two tails, which is WRONG.
+5. KEEPSAKE: on the rim of the near ear hangs a clear small silver CRESCENT MOON, an open sickle with two pointed ends, not a closed ring.
+6. MARKINGS: the sun sign on the shoulder more elegant, like a brush-painted emblem: a ring that is thick on one side and thin on the other with eight slim pointed rays, orange-gold. The crescent on the hip in the same brush style, icy silver-blue. The flowing lines below them stay as in image 1.
+7. FUR COLOR: less blue than image 1: CHARCOAL and INK NAVY with cool steel-grey lights, and brighter silver rim lights along back, mane, ears, tail and legs, so that the dark figure stands out clearly.
+8. LEGS: exactly four, same places as in image 1; the far front leg a little less stretched, its paw at 11 percent of the width. FOUR toes with four pale-silver claws on both near paws, three visible toes on the far paws. Far legs in darker shadow colors. Empty background between all legs.
+
+UNCHANGED: the heavy platinum-white segmented alien METAL COLLAR around the neck, its three upper clamps and one lower clamp and the round black CORE with its thin blazing white-gold ring on the chest, fully visible, nothing in front of it; the ash-silver face mask, chest ruff and belly.
+
+LAYOUT: the whole figure is about 1.65 times as wide as high. One single creature. The WHOLE wolf with ears, mane, tail tip and all paws lies inside the frame with a clear empty margin of at least 4 percent on all four sides.
+
+COUNT: exactly one head, two ears, two eyes in different colors, one collar with one round core, one sun sign, one crescent sign, one small crescent earring, four legs, ONE tail.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, each with one clean shadow shape. Flat clean color areas, NO noise, NO single hairs, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs, under the belly, between tail and body. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Two tails, a fifth leg, extra ears, an evil grin, demon look, small eyes, one eye only, both eyes in the same color, violet fur, bright blue fur, horns, wings, armor, chain, bones, wounds, blood, drool, real fire, ice, floating objects, a sun or moon behind the wolf, glow outside the outline, thin outline.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

@@ -1,0 +1,23 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/plate-final.png: the finished stage into whose sky these objects will be placed: authority for the painting technique and the light. Do not draw the landscape
+
+PURPOSE: sheet of FOUR separate heavenly bodies for the sky of the last battle stage of an original fantasy RPG. They will be cut out one by one and placed very large into the sky of image 1. They have to be majestic and breathtaking.
+
+LAYOUT: exactly FOUR objects on a fully transparent background, two rows of two, all exactly circular in the core and seen from the front, each inside its own quarter of the picture, none touching another, wide empty gaps between them and to the border.
+
+1. UPPER LEFT: THE BLACK SUN, a total solar eclipse: a perfectly round, perfectly smooth flat BLACK-INDIGO disc, diameter 27 percent of the picture width, no texture on it. Around it a thin blazing white ring of light, and outside of it a painted CORONA of long, flowing, pointed flame-like streamers in white, cream and warm GOLD, longer at left and right, elegant like wind-blown silk, in clean flat shapes with crisp edges.
+2. UPPER RIGHT: THE GREAT MOON: a full moon, diameter 30 percent of the picture width, luminous silver-white with big soft simple grey-blue seas and five or six clean craters, painted in two or three clear tones, slightly darker on the lower right side. No corona.
+3. LOWER LEFT: THE SUN WHEEL: a radiant golden sun, a glowing cream-white disc, diameter 18 percent of the picture width, around it one thin separate golden ring and TWELVE long slim pointed golden rays, alternately long and short, like an ancient emblem made of light.
+4. LOWER RIGHT: SUN AND MOON UNITED, the last eclipse: a perfectly round smooth flat BLACK-INDIGO disc, diameter 25 percent of the picture width. Along its LEFT half blazing GOLDEN corona flames like object 1. Around its RIGHT half a big thick luminous SILVER-BLUE CRESCENT that hugs the disc, with flowing silver-blue streamers. At the top and at the bottom gold and silver meet in one bright white sparkle of light.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style, clean flat shapes with crisp edges, two or three clear tone steps, luminous. No black outlines around the light. No photo look, no 3D render, no lens flare, no noise.
+
+BACKGROUND
+- Fully transparent with a real alpha channel, nothing behind the objects: no sky, no stars, no clouds, no dark background, no soft fog between the objects.
+
+AVOID
+- A face in sun or moon, animals, wolf, letters, signs, numbers, a fifth object, planets with rings, loose dots, stars.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.
