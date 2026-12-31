@@ -1,0 +1,28 @@
+{
+  "id": "scenes/silk-plate",
+  "use": "地底洞窟的主景：三朵發光的大菌菇、垂下的蛛絲和露珠、右邊的亮霧和石板地",
+  "scene": "silk",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1670,
+      "height": 941
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1152,
+      "height": 649
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/silk/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

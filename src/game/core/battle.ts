@@ -101,6 +101,8 @@ export type PairPreview = {
   readonly moved?: readonly number[];
   /** 全隊一起湊顏色的首領：這道指令替全隊補了幾張還缺的、會不會因此湊滿。只供顯示；沒有要湊的、已經湊滿、沒補到，或這一下就打倒了都不給。 */
   readonly gathered?: { readonly cards: number; readonly full: boolean };
+  /** 被帶動的那幾次連消，依先後：哪一席、幾連、她依序消掉哪些牌（代號，被帶動的那張在第一下裡）。只供顯示；沒有帶動，或這一下就打倒了都不給。 */
+  readonly linked?: readonly { readonly seat: number; readonly chain: number; readonly cards: readonly number[] }[];
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
   /** 這道指令就會打倒首領。 */
@@ -958,6 +960,10 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
       heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
       ...more > 0 && !had.full && now.boss ? { gathered: { cards: more, full: got.full } } : {},
+      ...now.boss && moves.some(move => move.act === 'linked') ? { linked: moves.filter(move => move.act === 'linked').map(move => {
+        const cuts = move.steps.filter(step => step.kind === 'hit');
+        return { seat: move.seat, chain: cuts.length, cards: cuts.flatMap(cut => cut.cards.map(card => card.id)) };
+      }) } : {},
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
     };
   }

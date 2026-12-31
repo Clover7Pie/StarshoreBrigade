@@ -1,0 +1,28 @@
+{
+  "id": "scenes/silk-mask",
+  "use": "地底洞窟主景的遮罩：蛛網的線、擋在洞口前面的菌菇、洞頂破口的形狀",
+  "scene": "silk",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1113,
+      "height": 627
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 742,
+      "height": 418
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/silk/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

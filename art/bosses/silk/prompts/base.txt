@@ -1,0 +1,48 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, light direction, level of detail and for how clearly separated legs are drawn. Do not draw this crab and take none of its body parts, no bright red, no claws, no rocks, no corals
+- refs/style-scorpion.png: a second boss monster of the same game: authority ONLY for technique and for how polished armor plates are simplified. Do not draw this scorpion, no tail, no pincers, no gold, no blue
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Head, abdomen and every single leg will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+SUBJECT
+- A colossal SPIDER QUEEN, ruler of a glowing cave, designed after a chubby JUMPING SPIDER: one big round friendly-shaped body, short thick strong legs, huge shiny main eyes. An animal, not humanoid, no human face, no human upper body. Side view turned slightly toward the viewer, facing LEFT, low camera.
+- Recognizable at first glance as a spider even as a black shape: head part on the left, big round abdomen raised on the right, eight bent legs.
+- Character: a proud, elegant, mischievous queen, fierce but charming, the kind of monster that players want to collect as a plush or a figure. People who dislike spiders must still find her appealing. NOT realistic, NOT creepy, no hair, no slime.
+
+HEAD PART (the focus of the picture)
+- At the left, center at 25 percent of the picture width and 47 percent of the picture height, about 28 percent of the picture width, a big smooth rounded dome of dark armor, slightly flat in front. Nothing overlaps the face; empty background to its left and above it.
+- FACE turned slightly toward the viewer: exactly TWO huge round glossy main eyes side by side, the near one bigger, deep dark berry color with a bright hot-pink glowing iris ring and one large white highlight each; above each a short bold slanted brow edge of the armor, so she looks proud and angry. Behind the near main eye exactly ONE small round pink side eye. No more eyes on the head.
+- MOUTH: only two short thick rounded ivory fangs, side by side, pointing down, clean and dry. No feelers, no mandibles, nothing dripping.
+- CROWN: from the back of the head dome rises a royal TIARA that is part of her armor: exactly FIVE smooth pointed ivory spikes standing in a row like a crown, the middle one tallest, the row set on one wide ivory band. In the band one small hot-pink gem.
+
+ABDOMEN
+- One very big, smooth, egg-shaped round abdomen at the right, center at 67 percent of the width and 38 percent of the height, about 44 percent of the width and 52 percent of the height, connected to the head part by one short narrow waist. Deep blackberry armor with exactly three large overlapping curved plates along its back, each with a clean ivory lower rim, and one short blunt point at the rear end.
+- THE MAGIC EYE: in the middle of its near side, center at 66 percent of the width and 46 percent of the height, one single LARGE almond-shaped magic eye, 17 percent of the picture width, lying horizontally in a thick ivory frame shaped like two eyelids; inside a brilliant glowing hot-pink iris with a white-pink center and a dark upright slit pupil. This is the main light of the picture. Nothing covers it, no leg in front of it.
+
+LEGS (count very carefully: a spider has EIGHT legs)
+- Exactly EIGHT legs, all attached to the underside of the head part and the waist, none to the abdomen: FOUR NEAR LEGS in full color in front, and FOUR FAR LEGS behind the body in clearly darker shadow color. Every leg is separate from its neighbor with empty background between them, and each one can be followed from the body to its foot.
+- Each leg is short and thick, bent once upward like an arch, made of exactly THREE rounded segments: a chubby thigh, a thick shin, a tapered foot; one smooth ivory ring at the knee and an ivory pointed foot tip. No hair, no thorns.
+- NEAR LEGS, foot tips on the ground at 94 percent of the picture height: leg 1 reaches forward to the left, foot at 16 percent of the width; leg 2 foot at 34 percent; leg 3 foot at 53 percent; leg 4 stretches backward to the right under the abdomen, foot at 78 percent.
+- FAR LEGS, smaller and darker, foot tips at 86 percent of the picture height, visible in the gaps between the near legs: feet at 7, 25, 44 and 66 percent of the width.
+- All legs stay BELOW the magic eye and below the face.
+
+COLORS: rich and saturated. Armor in deep MULBERRY WINE to BLACKBERRY PURPLE-RED with raspberry-magenta lights and dark plum shadows. Trim, crown, rings, fangs and foot tips in warm IVORY-WHITE with pale rose shadows. The only light is brilliant HOT PINK: magic eye, eye rings, gem. No bright red, no orange, no gold, no lilac, no blue, no green.
+
+POSE AND LAYOUT
+- She stands ready to pounce, head a little lowered, abdomen raised like a throne. The figure fills the picture, about 1.5 times as wide as high. One single creature. The WHOLE spider with crown and all foot tips lies inside the frame with a clear empty margin of at least 4 percent on all four sides.
+
+COUNT: exactly one head part, two main eyes, one small side eye, two fangs, five crown spikes, one abdomen with one magic eye, EIGHT legs (four near, four far).
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: smooth rounded armor plates, each with one clean shadow shape. Flat clean color areas, NO noise, NO hair strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, but round, charming and collectible, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs and under the body. Clean anti-aliased edges, no halo, no glow outside the body, no web, no threads, no ground, no ground shadow.
+
+AVOID
+- Human woman, human face, hair, fur, many eyes, realistic spider anatomy, feelers that look like more legs, nine or ten legs, seven legs, legs growing out of the abdomen, crossed legs, long thin legs, slime, drool, blood, gore, skulls, cocoons, robot, screws, clothes, wings, tail, claws.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

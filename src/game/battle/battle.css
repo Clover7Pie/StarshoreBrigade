@@ -80,6 +80,8 @@
 .foe-next .deal-size { display: flex; align-items: center; gap: 4px; font-size: 18px; }
 .foe-next .deal-size i { width: 14px; height: 18px; background: linear-gradient(var(--enamel), var(--enamel-lo)); border: 2px solid var(--brass); box-sizing: border-box; rotate: 8deg; }
 .foe-next .more { display: flex; align-items: center; gap: 2px; font-size: 15px; color: #b1132c; }
+/* 手牌排成三排時只留圖示和張數，首領的頭才露得出來。 */
+.foe-next.short { padding-right: 16px; } .foe-next.short .move-name { display: none; } .foe-next.short .more { font-size: 0; gap: 0; } .foe-next.short .more .ic { font-size: 15px; }
 .foe-deck { right: var(--sr); top: calc(var(--st) + 48px); width: 58px; height: 52px; color: #ffb9a8; }
 .foe-deck .ic { font-size: 40px; margin: 0 auto; --cut: #7a1026; filter: drop-shadow(0 2px 1px #0a103888); }
 .foe-deck b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 16px; line-height: 1.1; text-align: center; }
@@ -161,6 +163,41 @@
 @keyframes gather-mine { 0% { scale: 1; } 18% { scale: 1.4; translate: 0 -2px; box-shadow: 0 0 0 3px #ffd84a, 0 0 18px 6px #ffd84a; } 45% { scale: 1.16; } 100% { scale: 1; } }
 @keyframes gather-done { 0% { scale: .7; } 30% { scale: 1.14; } 100% { scale: 1; } }
 @keyframes gather-by { 0% { scale: 0; } 14% { scale: 1.25; } 24%, 80% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; } }
+
+/* ── 牌和隊友的牌用絲連著（蛛后） ── */
+/* 頭像旁要擺小牌，血條往右讓，不碰到「弱點」。 */
+.battle.webbed .foe-bar { left: calc(var(--sl) + 158px); }
+.web-lines, .web-over { position: absolute; inset: 0; pointer-events: none; } .web-over { z-index: 34; } .web-lines[hidden], .web-over[hidden] { display: none; }
+.web-lines svg, .web-over svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.web-lines path { stroke-width: 2.2; } .web-lines .rim { stroke: var(--ink); stroke-width: 5; opacity: .5; }
+.web-lines .far path { stroke-width: 1.8; } .web-lines .far .rim { stroke-width: 4; opacity: .4; } .web-lines .on path { stroke-width: 4; } .web-lines .on .rim { stroke-width: 8; opacity: .85; }
+.battle:is([data-state=cast], [data-state=end]) .web-lines { opacity: 0; } .web-lines { transition: opacity .25s; }
+.web-ends i { position: absolute; border-radius: 2px; box-shadow: 0 0 0 2px var(--c), 0 0 0 3.5px var(--ink); transition: scale var(--fast) var(--snap); } .web-ends i img { display: block; width: 100%; height: 100%; }
+.web-ends .far { scale: .86; } .web-ends .far img { filter: brightness(.72); } .web-ends .on { z-index: 1; scale: 1.2; box-shadow: 0 0 0 2px var(--c), 0 0 0 3.5px var(--ink), 0 0 9px 4px var(--c); }
+.web-ends .gain { position: absolute; height: 24px; font-size: 22px; line-height: 24px; font-weight: 900; font-style: italic; text-align: center; white-space: nowrap; color: #ffe27a; -webkit-text-stroke: 6px var(--ink); paint-order: stroke; } .web-ends .gain small { font-size: 15px; font-style: normal; color: #fff; }
+.web-wait { position: absolute; display: flex; align-items: center; gap: 6px; height: 28px; margin: 0; padding: 0 12px 0 8px; font-size: 15px; font-weight: 900; white-space: nowrap; color: #fff; background: #3b4263f2; border: 2px solid #aab3d0; box-shadow: 0 0 0 1.5px var(--ink); }
+.glass { display: inline-block; width: 12px; height: 16px; background: linear-gradient(#ffe27a, #ffb52e); clip-path: polygon(0 0, 100% 0, 100% 15%, 62% 50%, 100% 85%, 100% 100%, 0 100%, 0 85%, 38% 50%, 0 15%); animation: glass 1.6s ease-in-out infinite; }
+@keyframes glass { 0%, 60% { rotate: 0deg; } 80%, 100% { rotate: 180deg; } }
+.web-over .glow { stroke-width: 7; } .web-over .tail { stroke: #fff; stroke-width: 5; }
+.web-row { position: absolute; display: flex; align-items: center; gap: 3px; height: 32px; padding: 0 12px 0 5px; isolation: isolate; white-space: nowrap; z-index: 27; animation: web-row .2s var(--snap); }
+.web-row::before, .web-row::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #5c1450; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } .web-row::before { inset: -2px; background: var(--c); }
+@keyframes web-row { from { transform: scale(.7); opacity: 0; } }
+.web-row .who, .peek .pulls .who, .hc .pull i, .hc .knot .pic { display: block; flex: none; box-sizing: border-box; border-radius: 50%; overflow: hidden; background: var(--tint); }
+.web-row .who .face-art, .battle .peek .pulls .who .face-art, .hc .pull .face-art, .hc .knot .pic .face-art { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; scale: 1.2; display: block; }
+.web-row .who { width: 27px; height: 27px; margin-right: 3px; border: 2px solid var(--c); }
+.web-row > img { width: 18px; height: 22px; } .web-row > img.pop { animation: web-pop .34s ease-out both; }
+@keyframes web-pop { 0% { filter: brightness(1); } 30% { filter: brightness(2.4); transform: scale(1.4) rotate(9deg); } 100% { filter: brightness(.55) saturate(.5); transform: none; } }
+.web-row b { margin-left: 4px; font-size: 22px; font-style: italic; font-weight: 900; color: #ffe27a; -webkit-text-stroke: 5px var(--ink); paint-order: stroke; } .web-row u { text-decoration: none; } .web-row small { font-size: 15px; font-style: normal; font-weight: 900; color: #fff; }
+/* 牌角的絲結：上面是對方的頭像，下面是連著的那張牌。 */
+.hc .knot { right: -8px; top: -4px; z-index: 2; width: 20px; display: grid; justify-items: center; font-size: 0; transition: transform var(--fast) var(--snap); }
+.hc .knot .pic { width: 20px; height: 20px; border: 2.5px solid var(--c); box-shadow: 0 0 0 1.5px var(--ink); } .hc .knot .ball { width: 20px; height: 20px; overflow: visible; }
+.hc .knot .suit { width: 14px; height: 17px; margin-top: -2px; border-radius: 2px; box-shadow: 0 0 0 1.5px var(--c), 0 0 0 3px var(--ink); }
+.hc .knot .glass { position: absolute; left: -9px; top: 3px; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.hc.dim .knot { filter: brightness(.6); } .hc.lit .knot { transform: translateY(-3px); } .hc.best .knot { transform: translate(3px, -6px); } .hc.pick .knot, .hc.gone.pick .knot { transform: translate(3px, 2px) rotate(-4deg); }
+.hc.gone .knot { transform: translate(2px, -5px) scale(1.1); } .hc.gone.aim .knot { transform: translate(4px, -8px) scale(1.1); } .hc.drag .knot { transform: translate(var(--dx), var(--dy)) scale(1.06) rotate(-6deg); transition: none; }
+.hc .pull { position: absolute; left: -8px; bottom: 23px; z-index: 4; display: flex; gap: 1px; pointer-events: none; } .hc .pull i { width: 19px; height: 19px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); } .hc .pull i + i { margin-left: -5px; } .hc.best .pull { left: -12px; bottom: 26px; }
+.peek .pulls { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; box-sizing: border-box; padding: 0 9px 0 7px; font-size: 16px; font-weight: 900; white-space: nowrap; color: #fff; background: #8a1c62; border: 2px solid #ffb3dc; box-shadow: 0 0 0 1.5px var(--ink); }
+.peek .pulls .who { width: 23px; height: 23px; box-shadow: 0 0 0 2px var(--c); } .peek .pulls em { font-style: normal; font-size: 19px; color: #ffe27a; } .peek .pulls span + .who { margin-left: 4px; }
 /* 牌角落的小標記：補得到幾張。會湊滿的才用金色寫「墜落！」 */
 .hc .gather { position: absolute; right: 1px; top: 1px; z-index: 3; display: flex; align-items: center; height: 17px; padding: 0 3px 0 1px; font-size: 13px; line-height: 17px; font-weight: 900; color: #fff; background: #4a35c0; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
 .hc .gather .ic { font-size: 13px; color: #d8ccff; }

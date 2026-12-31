@@ -1,0 +1,32 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- plate.png: backdrop of the same stage: authority for painting technique, amount of detail, light and the colors of rock, mushrooms and silk
+
+PURPOSE: sheet of separate scenery objects for the 2.5D cave battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of the backdrop. Same soft painted anime background technique as image 1, broad simple shapes, NO black outlines.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+LEFT HALF, full height
+1. FAR LEFT, nearly the full picture height: one tall cave rock column, wide at the foot and at the top, narrow in the middle, plain faceted dusky violet rock, three tiny amber mushrooms on a ledge, flat bottom, flat top.
+2. NEXT TO IT, three quarters of the picture height: one big friendly mushroom with a wide emerald green cap with pale round spots and a thick curved pale stem, glowing pale yellow-green gills, flat bottom.
+
+RIGHT HALF, upper part
+3. a hanging garland of silk: three thin ivory threads sagging in curves between two points at the same height, with five round shiny dew drops of different size, much wider than high.
+4. next to it a single long stalactite pointing down, violet rock with a warm rose lower edge, flat top.
+
+RIGHT HALF, middle row
+5. a low group of three rounded mossy violet rocks, wider than high, flat lower edge.
+6. a cluster of four small amber glowing mushrooms of different height on a little mound, flat lower edge.
+
+RIGHT HALF, lower row
+7. a long low ridge of rounded cave rocks with soft green glowing moss in the cracks, about five times as wide as high, flat lower edge.
+8. two small smooth stones with one tiny green sprout, one flat lower edge.
+
+COLORS: exactly like image 1: dusky violet rock with warm rose facets, emerald caps, pale yellow-green light, small amber accents, ivory silk.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow on the ground.
+
+AVOID
+- Thick outlines, animals, spiders, people, anything wrapped in silk, sky, ground plane, a ninth object, objects touching each other, loose dots scattered around.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

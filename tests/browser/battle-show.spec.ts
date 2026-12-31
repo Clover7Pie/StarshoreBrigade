@@ -295,7 +295,7 @@ test('進場時有素材沒載到：先載好的首領不會留在舞台上', as
     if (await view(page, w => w.starshore?.stage.current) !== 'reef') return route.continue();
     await new Promise(done => setTimeout(done, 2500)); await route.abort();
   });
-  await page.goto(`${site}&battle=silk&seed=1`);
+  await page.goto(`${site}&battle=dragon&seed=1`);
   await expect(page.getByRole('button', { name: '再試一次' })).toBeVisible({ timeout: 30_000 });
   expect(await view(page, w => w.starshore.stage.standees.size)).toBe(0);
   // 這裡的失敗是故意的。

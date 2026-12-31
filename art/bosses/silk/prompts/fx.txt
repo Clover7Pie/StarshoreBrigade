@@ -1,0 +1,30 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- growth.png: silk and shell parts of the same boss monster: authority for technique, line weight, outline and the ivory and pink silk
+
+PURPOSE: sheet of separate hand-drawn special effect pictures for the silk attacks of a boss monster in an original fantasy RPG. Each picture will be cut out and animated by scaling, turning and moving. Same comic technique as image 1.
+
+LAYOUT: exactly EIGHT separate effects on a transparent background, each complete, none touching another, wide empty gaps of at least 50 pixels between all of them and to the border.
+
+TOP ROW
+1. TOP LEFT: a THROWN SILK NET seen from the front: a wide open round spider web net with bold thick ivory threads, eight spokes, three rings, its rim curling toward the viewer, eight small pink beads as weights on the ends of the spokes. As wide as high.
+2. TOP MIDDLE: a SILK SPLASH IMPACT: a star-shaped burst of ten thick pointed ivory silk tongues that shoot out from the middle on all sides, bright white center, pink inner edges, seen from the front, as wide as high.
+3. TOP RIGHT: a SILK COIL: four thick ivory silk bands wound into one horizontal ring that lies like a hoop, seen slightly from above, wider than high, open in the middle, the band ends curling away.
+
+MIDDLE ROW
+4. LEFT, over half of the picture width: a SILK SHOT: one long horizontal strand of three twisted thick ivory threads with a pink core, flying toward the LEFT, split into five small curling pointed tips at its left end, thin and pointed at its right end, about five times as long as high.
+5. RIGHT: a SILK SLASH: three parallel curved crescent threads, long, pointed at both ends, thick in the middle, sweeping from the upper right down to the lower left, white core and bright pink edge.
+
+BOTTOM ROW
+6. LEFT: a CURTAIN OF FALLING SILK: seven straight vertical thick ivory threads of different length hanging side by side, each pointed at the lower end with one small pink drop, higher than wide, straight upper end.
+7. MIDDLE: a SILK ERUPTION: a crown of seven thick pointed ivory silk ribbons that shoot up and to both sides out of one flat bottom line, the middle one highest, wider than high, flat lower edge, pink on the back of the ribbons.
+8. RIGHT: a soft round PUFF of six rounded lobes of silk fluff, three clear tone steps.
+
+COLORS: solid flat color steps: white highlights, warm ivory, rose-beige shadow, bright magenta-pink only for beads, cores and edges.
+
+STYLE OF ALL: solid, simple, sharply cut shapes like in a comic, NOT transparent, NOT blurry, flat color steps. The same bold very dark plum outer contour as image 1. Big readable shapes, no fine hair threads, no tiny dots.
+
+BACKGROUND: fully transparent, with a real alpha channel, also in all meshes of the net and in the middle of the coil. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow.
+
+AVOID: a spider, legs, a face, an animal, people, anything wrapped in silk, a ninth effect, effects touching each other, loose dots scattered around, soft gradients, slime, drips, text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

@@ -158,8 +158,8 @@ export interface BossDef {
   readonly name: string;
   /** 腳底到最高點，公尺。角色約 2.4。 */
   readonly height: number;
-  /** 眼睛和裂縫是什麼光。tint 是暈開的顏色；warm 只有黃到橘的光才寫，圖上那些顏色的地方會發光。ice 是身上有大塊冰的首領才寫，只有冰最亮的面和眼睛會發光。rose 是桃紅的寶石和刻紋。lamp 不看顏色，只有標了 `lamp` 的零件會亮。tints 是四個階段各自的光色，沒寫就都用 tint。藍和綠的光都不用寫。整個沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
-  readonly shine?: { readonly tint: string; readonly warm?: true; readonly ice?: true; readonly rose?: true; readonly lamp?: true; readonly tints?: readonly [string, string, string, string] };
+  /** 眼睛和裂縫是什麼光。tint 是暈開的顏色；warm 只有黃到橘的光才寫，圖上那些顏色的地方會發光。ice 是身上有大塊冰的首領才寫，只有冰最亮的面和眼睛會發光。rose 是桃紅的寶石和刻紋。berry 是甲殼本身就是莓紅色的首領，只有最亮的桃紅會發光。lamp 不看顏色，只有標了 `lamp` 的零件會亮。tints 是四個階段各自的光色，沒寫就都用 tint。藍和綠的光都不用寫。整個沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
+  readonly shine?: { readonly tint: string; readonly warm?: true; readonly ice?: true; readonly rose?: true; readonly berry?: true; readonly lamp?: true; readonly tints?: readonly [string, string, string, string] };
   readonly rig: BossRig;
   readonly actions: Readonly<Record<string, BossAction>>;
 }
