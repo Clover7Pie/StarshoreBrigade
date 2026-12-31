@@ -5,7 +5,7 @@ export default {
   id: 'after-eclipse', title: '魔狼戰後', event: 'after:eclipse',
   place: { set: 'eclipse', shot: 'battle', toward: [.4, 1.6, -8], by: .16, seconds: 26, footing: .62, phase: 0 },
   sides: { chidori: 'left', homura: 'right', yukino: 'right', yozuki: 'right' },
-  extra: { image: 'bosses/eclipse-calm', x: .7, z: -3.6, height: 2.2, foot: .04 },
+  extra: { image: 'bosses/eclipse-calm', x: .5, z: -2.8, height: 4.2, foot: .04 },
   recap: '項圈碎了，魔狼安靜下來，一直看著夜月。',
   lines: [
     { who: 'yukino', face: 'normal', text: '報告。項圈停了。牠的呼吸……很平穩。' },
