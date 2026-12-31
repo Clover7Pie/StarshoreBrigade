@@ -48,7 +48,7 @@ export class Moon {
   }
   /** 拼回完整的一顆：下一波、重來、換階段時用。0 秒就是立刻。 */
   mend(seconds = .7) {
-    this.queue = [];
+    this.queue = []; this.tweens = this.tweens.filter(({ key }) => key !== 'fall');
     if (this.now.fall > 0) { this.now.fall = 0; this.now.burst = 0; this.now.crack = 0; this.now.here = 0; }
     for (const key of ['crack', 'burst', 'open', 'rays'] as const) this.go(key, 0, seconds, t => t * t * (3 - 2 * t));
     this.go('here', 1, seconds);

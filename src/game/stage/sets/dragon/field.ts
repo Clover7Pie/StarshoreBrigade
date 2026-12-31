@@ -58,8 +58,8 @@ export function vista(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
         c = mix(c, vec3(.82, .91, 1.), rime * .45 * smoothstep(.52, .74, dot(s, vec3(.3, .59, .11))) * smoothstep(${f(brink + .055)}, ${f(brink + .02)}, at.y));
         // 月亮四周的光；打碎的時候一道一道射出去，整片天跟著亮
         vec2 off = (vWay - moonAt) / moonSize; float d = length(off), out_ = max(0., d - 1.), beam = texture2D(brush, vec2(atan(off.y, off.x) * .1592 * 4., .37)).r * .6 + texture2D(brush, vec2(atan(off.y, off.x) * .1592 * 11., .81)).r * .4;
-        float ring = (.62 * exp(-out_ * 1.7) + .28 * exp(-out_ * .55)) * shine * (.97 + .03 * sin(time * .9)) * seen + open * .30 * exp(-d * .16) + rays * smoothstep(.44, .60, beam) * exp(-d * .16) * 1.1 + rays * rays * exp(-d * .45) * 1.3;
-        vec3 beamTint = mix(cool2, halo, exp(-out_ * .45)); c += (1. - min(c, 1.)) * beamTint * clamp(ring, 0., 1.) * mix(.55, 1., step(${f(brink + .02)}, at.y));
+        float ring = (.62 * exp(-out_ * 1.7) + .28 * exp(-out_ * .55)) * shine * (.97 + .03 * sin(time * .9)) * seen + open * .16 * exp(-d * .16) + rays * smoothstep(.44, .60, beam) * exp(-d * .16) * 1.1 + rays * rays * exp(-d * .45) * 1.3;
+        c *= 1. + open * .22; vec3 beamTint = mix(cool2, halo, exp(-out_ * .45)); c += (1. - min(c, 1.)) * beamTint * clamp(ring, 0., 1.) * mix(.55, 1., step(${f(brink + .02)}, at.y));
         gl_FragColor = vec4(c * (1. + flash * .25), 1.);
         #include <colorspace_fragment>
       }`,
