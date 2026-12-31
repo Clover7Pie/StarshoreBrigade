@@ -75,6 +75,9 @@ test('最小的手機：岩甲進度不蓋住下一招的名字，代價的數�
   await expect.poll(() => pair(page), { timeout: 30_000 }).toBe(true);
   await expect.poll(() => view(page, w => w.battle.actors.bared.size), { timeout: 30_000 }).toBe(4);
   await apart();
+  // 隊友打出連擊時「下一招」會多出「追加」；名字最長的第四階也要放得下，不靠剛好遇到
+  await page.locator('.foe-next').evaluate(el => { el.querySelector('b')!.textContent = '不動神山'; const size = el.querySelector('.deal-size')!; if (!size.querySelector('.more')) size.append(Object.assign(document.createElement('span'), { className: 'more', innerHTML: '<svg class="ic"></svg>追加' })); });
+  await apart();
 });
 
 test('換波岩甲全部長回來；第四形態混進岩牌，牌面和說明都換成岩牌', async ({ page, site, isMobile }) => {
