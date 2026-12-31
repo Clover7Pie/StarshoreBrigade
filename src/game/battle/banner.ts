@@ -43,8 +43,8 @@ export class Banner {
     this.el.dataset.kind = skip ? 'skip' : team ? team.done ? 'done' : 'team' : '';
     this.el.classList.toggle('explained', !!own && !skip && own.lead === undefined);
     this.el.classList.toggle('gathers', !skip && team?.lead !== undefined);
-    // 有全隊橫條的首領，「下一招」常常多寫「追加」，最窄的手機要讓出位置。
-    this.el.classList.toggle('brief', skip && !!battleOf(this.setup.boss).mechanic?.gather);
+    // 有全隊橫條的首領，「下一招」常常多寫「追加」、天上還有月亮，最窄的手機要讓出位置。
+    this.el.classList.toggle('brief', skip && !!(battleOf(this.setup.boss).mechanic?.gather ?? battleOf(this.setup.boss).mechanic?.moon));
     if (skip) this.el.innerHTML = `${icon('skip')}<b><span class="pre">這波打倒，</span>跳過第四階！</b>`;
     else if (team?.lead !== undefined) this.gather(team);
     else if (team) {
