@@ -1,0 +1,34 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/down-final.png: the same monster lying stunned on the ground. Authority for identity, every shape, color, line quality, view angle, scale and for the exact position of body, both wings, both feet and tail
+- refs/base-final.png: the same monster flying in its battle state: authority for the design of head, crest and feathers
+
+PURPOSE: peaceful state of the same boss monster for an original fantasy RPG. The dark force that made it rage has left it. It is alive, healthy, calm and gentle again, resting on its mountain. In the game the picture of image 1 changes into the new picture, so body, feet, wings and tail must not move.
+
+TASK: redraw the giant blue and white eagle of image 1 with the same body lying at exactly the same place, the same two feet with the same claws at exactly the same positions, both wings and the tail lying at the same place, same scale, same ground line. Side view facing LEFT. Only the head, the neck, the light and the tidiness of the feathers change.
+
+CHANGES
+- HEAD: lifted up calmly on the raised neck, above the white ruff, looking forward to the left; center of the head at 20 percent of the picture width and 52 percent of the picture height. Same large head, same white face with blue mask stripe, same size as in image 1.
+- EYE: open and awake, soft and wise, no glow: a natural round azure iris with a big dark pupil and one small natural highlight, relaxed upper lid, the brow feather soft and not slanted.
+- BEAK: closed and relaxed, a faint friendly curve at the corner.
+- CREST: three crest feathers lying smoothly back.
+- FEATHERS: all flight feathers lie neat and smooth, no bent tips. The near wing rests loosely on the ground like in image 1.
+- NO GLOWING LIGHT anywhere: the zigzag mark on the shoulder is a quiet pale silver-white pattern of the plumage.
+- Three small white mountain flowers with yellow centers and small green leaves are tucked into the white ruff.
+
+MOOD: a very old, noble guardian of the mountain that has woken from a bad dream. Calm, kind, likeable.
+
+COUNT: exactly one head, one beak, three crest feathers, two wings, four tail feathers, two feet, on each foot three front toes and one back toe with ivory claws.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: feathers are drawn as a few LARGE smooth blade-like pieces with one clean shadow shape each. Flat clean color areas, NO noise, NO tiny feather strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between all feathers, between the talons and between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no clouds, no lightning, no ground, no ground shadow.
+
+AVOID
+- Any shift of body, feet, wings or tail, closed eyes, big smile, glowing parts, long eyelashes, tears, blush, a nest, chicks, a third foot, a third wing, a second head, gold, orange, red.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

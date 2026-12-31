@@ -140,6 +140,8 @@ export class Fighter {
   pose(id: string, ms?: number) { if (!this.down && !this.busy) this.body.play(id, { ms }); }
   /** 最後一刀打完後多久開始跳回去。 */
   retreat(wait: number) { if (Math.abs(this.x - this.stage.across(this.home.across, this.home.z)) > .05 || this.lift > 0) this.back = { x: this.x, z: this.z, lift: this.lift, wait, past: 0, walk: false }; }
+  /** 揮到一半的劍光先收掉，人照樣揮完。 */
+  bare() { this.ribbons = []; }
   /** 不等了，照規則已經輪到下一件事。 */
   finish() { this.plan = null; this.close(); }
 
@@ -148,6 +150,7 @@ export class Fighter {
     // 打完還在首領面前就要架劍或反擊：一邊跳回去一邊做，不會留在那裡。
     // 做完動作才發現站位換過了：跑回去。
     if (!this.plan && !this.back && !this.down && this.body.player.action === 'idle' && this.astray) this.run();
+    if (this.away && (this.away.past += ms) >= this.away.ms) this.away = null;
     const { plan } = this, idle = !plan || !plan.orders && !plan.next && !plan.done && plan.beats[0]!.from > rule;
     if (plan && !idle) { this.follow(plan, rule); if (this.back && !plan.orders) this.leave(this.back, ms); }
     else {
@@ -236,7 +239,11 @@ export class Fighter {
     this.x = back.x + (to - back.x) * t; this.z = back.z + (this.home.z - back.z) * t; this.lift = back.lift * (1 - t) + (back.lift ? .5 * Math.sin(Math.PI * t) : 0);
     if (t >= 1) { this.back = null; this.lift = 0; if (back.walk && this.body.player.action === 'dash') this.body.play('idle'); }
   }
+  /** 首領被打下來時讓開：人先往後跳到 to 的左邊，ms 毫秒後再貼回去。只挪畫面上的位置，出招的時間和打中的地方不變。 */
+  dodge(to: number, ms: number) { this.away = { to, ms, past: 0 }; }
+  private away: { readonly to: number; readonly ms: number; past: number } | null = null;
+  private get aside() { const { away } = this; return !away || this.x <= away.to ? 0 : (this.x - away.to) * smooth(Math.min(1, away.past / 110)) * (1 - smooth(Math.max(0, (away.past - away.ms + 150) / 150))); }
   /** 被打退：先往後滑，再自己站回來。1 是剛被打中。 */
   private shoved = 0;
-  private put() { const t = 1 - this.shoved, off = this.shoved > 0 ? .75 * Math.min(1, t * 7) * (1 - smooth(Math.max(0, (t - .3) / .7))) : 0; this.standee.place(this.x - off, this.z, this.lift); }
+  private put() { const t = 1 - this.shoved, off = this.shoved > 0 ? .75 * Math.min(1, t * 7) * (1 - smooth(Math.max(0, (t - .3) / .7))) : 0; this.standee.place(this.x - off - this.aside, this.z, this.lift); }
 }

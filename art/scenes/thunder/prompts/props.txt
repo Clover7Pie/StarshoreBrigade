@@ -1,0 +1,32 @@
+aspect: landscape 16:9
+transparent: true
+refs:
+- refs/plate-final.png: backdrop of the same stage: authority for painting technique, amount of detail, light and the colors of rock and cloud
+
+PURPOSE: sheet of separate scenery objects for the 2.5D storm mountain battle stage of image 1, an original fantasy RPG. Each object will be cut out and placed as a flat standing picture in front of or inside the backdrop. Same soft painted anime background technique as image 1, broad simple shapes, NO black outlines.
+
+LAYOUT: exactly EIGHT separate objects on a transparent background, each complete, none touching another, wide empty gaps of at least 40 pixels between all of them and to the border.
+
+LEFT HALF, full height
+1. FAR LEFT, nearly the full picture height: one tall slim jagged ROCK NEEDLE, slightly leaning to the right, layered slate-violet stone, one small windswept pine tree growing out of its side near the top, some pale grass at its foot, flat bottom.
+2. NEXT TO IT, two thirds of the picture height: two old weathered wooden BRIDGE POSTS with thick rope tied around them and one long torn crimson cloth ribbon that blows to the RIGHT, standing in a small pile of flat stones, flat bottom.
+
+RIGHT HALF, upper part
+3. a wide low CLIFF LEDGE of three stacked flat slate-violet rock slabs with a little pale windblown grass on top, wider than high, flat lower edge.
+
+RIGHT HALF, middle row
+4. a bent WINDSWEPT PINE TREE on a small rock, all branches blown to the RIGHT, flat lower edge.
+5. a low group of three broken angular rocks, flat lower edge.
+
+RIGHT HALF, lower row
+6. a long low BANK OF CLOUD, soft rounded billows, warm cream lights and lilac shadows, about five times as wide as high, lower edge fading out softly.
+7. a tuft of long pale silver GRASS blown to the RIGHT, flat lower edge.
+8. two small flat stones, one flat lower edge.
+
+COLORS: exactly like image 1: slate-violet and mauve rock with dusky indigo shadows, warm apricot light from the right side, pale silver grass, dark green pine needles.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no glow outside the objects, no ground, no shadow on the ground.
+
+AVOID
+- Thick outlines, animals, people, sky, lightning, ground plane, a ninth object, objects touching each other, loose dots scattered around.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

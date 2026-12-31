@@ -178,8 +178,8 @@ test('四個人都在，點人會做動作、輪流說三句以上', async ({ pa
 
 test('出發討伐帶著主線首領開戰，返回時從碼頭走回港口', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await enter(page, site, { team: 4, crab: rich, stone: rich, forest: rich, lava: rich, frost: rich, sand: rich });
-  const depart = page.getByRole('button', { name: '出發討伐，雷鳴天鵬' });
+  await enter(page, site, { team: 4, crab: rich, stone: rich, forest: rich, lava: rich, frost: rich, sand: rich, thunder: rich });
+  const depart = page.getByRole('button', { name: '出發討伐，幽絲蛛后' });
   await expect(depart).toBeVisible();
   // 沒有新圖的首領先用舊圖，不能空著
   await expect(page.locator('.port-foe svg')).toHaveCount(1);
