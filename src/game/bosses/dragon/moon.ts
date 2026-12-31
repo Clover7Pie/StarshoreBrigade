@@ -4,7 +4,7 @@ import type { Easing, EffectSpec, Key } from '../types';
 
 export { chain, crack, dust, home, impact, walk } from '../moves';
 /** 腳踩的高度；招式打在隊伍那邊的位置。 */
-export const floor = 988, target = -250;
+export const floor = 988, target = -380;
 type Layer = EffectSpec['layer'];
 
 /** 每一節翅膀在「舉高一格」和「全收起來」時轉幾度。四片翼膜以腕部為軸，收起來時一片疊一片。 */

@@ -10,8 +10,9 @@ export default {
   id: 'dragon', name: '月冠白龍', height: 4.15, actions,
   shine: { tint: '#ffe7ae', lamp: true, tints: ['#ffe7ae', '#eef0dc', '#ffdf98', '#ff3a48'] },
   rig: {
-    ground: 988, middle: 770, tall: 922,
-    room: { side: 1420, up: 1980, down: 210 },
+    // 中線放在前半身，整隻就站得靠右一點，月亮才露得出來
+    ground: 988, middle: 640, tall: 922,
+    room: { side: 1540, up: 1980, down: 210 },
     body: { part: 'body', center: [700, 590], radius: [330, 170], shift: [16, 8] },
     // 正數靠近鏡頭。遠側的腳、翅膀和尾巴在身體後面，轉身時往反方向移
     depth: { 'near-front-upper': .9, 'near-hind-upper': .85, 'far-front-upper': -.45, 'far-hind-upper': -.5, neck: .3, 'arm-a': .75, 'far-arm': -.6, 'tail-1': -.25, halo: -.35, 'float-a': 0, 'float-b': 0, 'float-c': 0 },

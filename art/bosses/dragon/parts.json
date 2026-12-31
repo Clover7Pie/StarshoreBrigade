@@ -20,7 +20,7 @@
   {"id":"near-hind-upper","name":"近側後腳 上節","box":[805,492,258,341],"pivot":[915,600],"parent":"body","z":17},
   {"id":"near-hind-lower","name":"近側後腳 下節","box":[866,736,250,261],"pivot":[1008,775],"parent":"near-hind-upper","z":18},
   {"id":"fan-a","name":"近側翼膜 前緣","box":[915,85,598,407],"pivot":[955,130],"parent":"arm-b","z":19},
-  {"id":"fan-b","name":"近側翼膜 外","box":[888,135,566,417],"pivot":[950,150],"parent":"arm-b","z":20},
+  {"id":"fan-b","name":"近側翼膜 外","box":[888,135,566,406],"pivot":[950,150],"parent":"arm-b","z":20},
   {"id":"fan-c","name":"近側翼膜 中","box":[871,147,355,405],"pivot":[945,155],"parent":"arm-b","z":21},
   {"id":"fan-d","name":"近側翼膜 內","box":[647,147,380,423],"pivot":[940,158],"parent":"arm-b","z":22},
   {"id":"arm-b","name":"近側翅臂 前臂","box":[787,61,185,285],"pivot":[858,300],"parent":"arm-a","z":23},

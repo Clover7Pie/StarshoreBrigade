@@ -14,11 +14,14 @@ export const edgeZ = -9.4;
 const edge = eye / (camera - edgeZ), f = (value: number, digits = 4) => value.toFixed(digits);
 
 /** 血條下緣在畫面的哪裡（0 是上緣）：月亮不能再高。鏡頭往下看幾弧度。 */
-const ceiling = .20, pitch = -Math.atan(.0948);
-/** 月亮實際掛在哪裡、多大（都是正切）。手牌排成三排的矮手機，血條離地面很近，月亮就縮小、往下讓，再往左上挪一點，不被龍頭擋住。 */
+const ceiling = .152, pitch = -Math.atan(.0948);
+/**
+ * 月亮實際掛在哪裡、多大（都是正切）：主將的頭和龍頭中間的空天。越寬的螢幕兩邊隔得越開，月亮跟著往右一點。
+ * 手牌排成三排的矮手機，血條離地面很近，月亮縮小、貼在血條下面，蓋到海面也沒關係，要整顆看得到。
+ */
 export function hang({ moonX, moonY, moonR }: Mood, { projectionMatrix: { elements: p } }: PerspectiveCamera) {
-  const top = Math.tan(Math.atan((1 - 2 * ceiling + p[9]!) / p[5]!) + pitch), tall = Math.max(.04, top + edge - .012), size = Math.min(moonR, tall * .40), less = 1 - size / moonR;
-  return { x: moonX - less * .10, y: Math.min(moonY, top - size * .94), size };
+  const top = Math.tan(Math.atan((1 - 2 * ceiling + p[9]!) / p[5]!) + pitch), room = top + edge, size = Math.min(moonR, Math.max(.032, room * .43)), low = Math.min(1, Math.max(0, (.11 - room) / .03)), wide = Math.min(1, Math.max(0, (1 / p[0]! - .5) / .16));
+  return { x: moonX * wide - .006 - .010 * low, y: Math.min(moonY, top - size * .97), size };
 }
 
 const placed = `
@@ -55,8 +58,8 @@ export function vista(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
         c = mix(c, vec3(.82, .91, 1.), rime * .45 * smoothstep(.52, .74, dot(s, vec3(.3, .59, .11))) * smoothstep(${f(brink + .055)}, ${f(brink + .02)}, at.y));
         // 月亮四周的光；打碎的時候一道一道射出去，整片天跟著亮
         vec2 off = (vWay - moonAt) / moonSize; float d = length(off), out_ = max(0., d - 1.), beam = texture2D(brush, vec2(atan(off.y, off.x) * .1592 * 4., .37)).r * .6 + texture2D(brush, vec2(atan(off.y, off.x) * .1592 * 11., .81)).r * .4;
-        float ring = (.62 * exp(-out_ * 1.7) + .28 * exp(-out_ * .55)) * shine * (.97 + .03 * sin(time * .9)) * seen + open * .30 * exp(-d * .16) + rays * smoothstep(.44, .62, beam) * exp(-d * .20) * .9;
-        c += (1. - min(c, 1.)) * halo * halo * clamp(ring, 0., 1.) * mix(.55, 1., step(${f(brink + .02)}, at.y));
+        float ring = (.62 * exp(-out_ * 1.7) + .28 * exp(-out_ * .55)) * shine * (.97 + .03 * sin(time * .9)) * seen + open * .30 * exp(-d * .16) + rays * smoothstep(.44, .60, beam) * exp(-d * .16) * 1.1 + rays * rays * exp(-d * .45) * 1.3;
+        vec3 beamTint = mix(cool2, halo, exp(-out_ * .45)); c += (1. - min(c, 1.)) * beamTint * clamp(ring, 0., 1.) * mix(.55, 1., step(${f(brink + .02)}, at.y));
         gl_FragColor = vec4(c * (1. + flash * .25), 1.);
         #include <colorspace_fragment>
       }`,

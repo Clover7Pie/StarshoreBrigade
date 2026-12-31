@@ -19,8 +19,9 @@ export default {
     progress(state) {
       if (!roaring(state)) return null;
       const { rows, moonHits } = state, done = broken(state), left = Math.min(2, rows.length) - moonHits.length;
-      return { icon: 'moon', done, text: done ? '破月！' : `${rows.length < 2 ? '' : left > 1 ? '兩個人各' : '再一個人'}打 4 連或追擊`,
-        parts: rows.map((_, seat) => ({ kind: 'seat', seat, done: moonHits.includes(seat) })) };
+      return { icon: 'moon', done, text: done ? '破月！' : `${rows.length < 2 ? '' : left > 1 ? '兩人各' : '再一人'} 4 連或追擊`.trim(),
+        // 只列打中的人：整條短一點，才不會蓋住天上的月亮
+        parts: moonHits.map(seat => ({ kind: 'seat', seat, done: true })) };
     },
     tips: [
       { id: 'moon', when: state => roaring(state) && !broken(state) && !state.moonHits.length, say: {

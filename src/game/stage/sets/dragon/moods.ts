@@ -8,7 +8,7 @@ export interface Mood extends Tones {
   cool0: Color; cool1: Color; cool2: Color; warm0: Color; warm1: Color; warm2: Color; keep: number; gain: number;
   /** 海面和地上那條月光大道多亮。 */
   road: number;
-  /** 月亮：往右、往上多少（正切），多大（半徑的正切）。三種樣子各佔多少，crescent 是缺成弦月的程度。 */
+  /** 月亮：寬螢幕往右多少、往上多少（正切），多大（半徑的正切）。三種樣子各佔多少，crescent 是缺成弦月的程度。 */
   moonX: number; moonY: number; moonR: number; full: number; frost: number; dark: number; crescent: number;
   /** 月亮四周的光：顏色和多強。 */
   halo: Color; shine: number;
@@ -30,19 +30,19 @@ const c = (value: string) => new Color(value);
 /** 首領四階：初月、霜月、滿月、月蝕。白龍是珍珠白，所以四階的天和海都比牠深；第四階是暗紅，不走紫色，和天鵬的第四階分開。 */
 export const moods: readonly Mood[] = [
   { cool0: c('#07185c'), cool1: c('#2c5cc0'), cool2: c('#c4d6f8'), warm0: c('#5a5a90'), warm1: c('#e8cc9c'), warm2: c('#fff8e0'), keep: .72, gain: 1, road: .86,
-    moonX: .002, moonY: .078, moonR: .047, full: 1, frost: 0, dark: 0, crescent: 1, halo: c('#cfe0ff'), shine: .42,
+    moonX: .036, moonY: .078, moonR: .047, full: 1, frost: 0, dark: 0, crescent: 1, halo: c('#cfe0ff'), shine: .42,
     motes: .16, moteTint: c('#fff2c4'), sink: -.05, flake: 0, rime: 0, mist: .16, mistTint: c('#9db6ee'),
     haze: c('#8fa8e0'), fog: .004, key: c('#ffffff'), bounce: c('#f0f1fb'), rim: c('#ffe9b0'), rimPower: 1.3, shadeTint: c('#1a1f5c'), shadow: .36, pace: 1 },
   { cool0: c('#0a2a5c'), cool1: c('#3a78b0'), cool2: c('#dceefa'), warm0: c('#5a7ca4'), warm1: c('#cfe0ec'), warm2: c('#ffffff'), keep: .30, gain: 1.03, road: .92,
-    moonX: .002, moonY: .078, moonR: .051, full: 0, frost: 1, dark: 0, crescent: 0, halo: c('#e4f2ff'), shine: .62,
+    moonX: .036, moonY: .078, moonR: .051, full: 0, frost: 1, dark: 0, crescent: 0, halo: c('#e4f2ff'), shine: .62,
     motes: .75, moteTint: c('#eef8ff'), sink: .34, flake: 1, rime: 1, mist: .36, mistTint: c('#c8e2f6'),
     haze: c('#a0c4e4'), fog: .005, key: c('#ffffff'), bounce: c('#eef4fc'), rim: c('#e4f2ff'), rimPower: 1.35, shadeTint: c('#14285c'), shadow: .36, pace: 1.2 },
   { cool0: c('#101c6c'), cool1: c('#3f62cc'), cool2: c('#e6e2fa'), warm0: c('#8a6a78'), warm1: c('#ffd48c'), warm2: c('#fffbe4'), keep: .34, gain: 1.06, road: 1,
-    moonX: .002, moonY: .068, moonR: .074, full: 1, frost: 0, dark: 0, crescent: 0, halo: c('#ffeab0'), shine: .85,
+    moonX: .044, moonY: .068, moonR: .074, full: 1, frost: 0, dark: 0, crescent: 0, halo: c('#ffeab0'), shine: .85,
     motes: .5, moteTint: c('#ffe9a8'), sink: -.22, flake: 0, rime: 0, mist: .18, mistTint: c('#c8caf6'),
     haze: c('#a4b4f0'), fog: .004, key: c('#fffdf6'), bounce: c('#f3f2fd'), rim: c('#ffeab0'), rimPower: 1.45, shadeTint: c('#1c1f68'), shadow: .34, pace: 1.35 },
   { cool0: c('#1e0824'), cool1: c('#722648'), cool2: c('#e8a0a4'), warm0: c('#4c0c2c'), warm1: c('#d8303f'), warm2: c('#f8967e'), keep: .04, gain: .97, road: 1,
-    moonX: .002, moonY: .068, moonR: .078, full: 0, frost: 0, dark: 1, crescent: 0, halo: c('#ff4440'), shine: .82,
+    moonX: .044, moonY: .068, moonR: .078, full: 0, frost: 0, dark: 1, crescent: 0, halo: c('#ff4440'), shine: .82,
     motes: .62, moteTint: c('#ff8a6a'), sink: -.42, flake: 0, rime: 0, mist: .22, mistTint: c('#b4506a'),
     haze: c('#b05070'), fog: .004, key: c('#fff6f0'), bounce: c('#f2d8dc'), rim: c('#ff9080'), rimPower: 1.45, shadeTint: c('#2c0c34'), shadow: .34, pace: 1.7 },
 ];

@@ -83,9 +83,9 @@ export function disc(air: Air, look: ShaderMaterial['uniforms'], moon: Moon) {
         vAt = position.xy; vKind = cell.x; vShow = 1.; vec2 p = position.xy, off = vec2(0.); float size = 1., turn = 0.;
         if (cell.x > .5) {
           float free = max(cell.x < ${f(loose + .5)} ? crack : 0., burst), b = burst; vec2 away = length(cell.yz) > .1 ? cell.yz : vec2(.1, -.9);
-          size = mix(1., .30 + .14 * cell.w, b);
+          size = mix(1., .42 + .20 * cell.w, b);
           // 鬆開的先往外推一點；炸開後散在月亮四周，慢慢浮著
-          off = away * (free * .26 * (1. - b) + b * (1.75 + 1.0 * cell.w)) + vec2(0., b * .10 * sin(time * .8 + cell.x * 2.));
+          off = away * (free * .26 * (1. - b) + b * (1.45 + .75 * cell.w)) + vec2(0., b * .10 * sin(time * .8 + cell.x * 2.));
           turn = free * (cell.w - .5) * .7 + b * ((cell.w - .5) * 5. + .15 * sin(time * .5 + cell.x));
           p = (p - cell.yz) * size + cell.yz * (1. - b);
         } else if (cell.x < -.5) {
