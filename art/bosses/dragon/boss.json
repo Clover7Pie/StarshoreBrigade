@@ -1,0 +1,29 @@
+{
+  "name": "月冠白龍",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/dragon/tools/cut.mjs 從定稿切出來，被擋住的地方在那裡補色；遠側翼膜用近側那四片縮小壓暗，揮翅時才有完整的輪廓。glow 用 lamp：白身體和月冠顏色太近，不看顏色，只有 lamps 列的零件會亮。附加零件的三種顏色（ice 霜、gold 滿月、dusk 月蝕）由 tools/sheets.mjs 產生。",
+  "folder": "art-src/bosses/dragon",
+  "base": "final/dragon-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "lamp", "ink": [40, 22, 44], "held": [],
+  "lamps": ["crown", "eye", "crown-dusk", "eye-dusk", "wheel", "wheel-dusk", "crack-gold", "crack"],
+  "skip": ["eye", "halo", "float-a", "float-b", "float-c"],
+  "clean": ["crown", "fan-a", "fan-b", "fan-c", "fan-d", "far-fan", "near-front-upper", "near-front-lower", "near-hind-upper", "near-hind-lower", "far-front-lower", "far-hind-lower", "arm-a", "head", "tail-2", "neck"],
+  "glowing": ["crown", "eye"],
+  "sheets": { "growth": "final/growth-clean.png", "ice": "final/growth-ice.png", "gold": "final/growth-gold.png", "dusk": "final/growth-dusk.png", "lamp": "final/growth-lamp.png" },
+  "pieces": {
+    "frost": { "sheet": "ice", "box": [1060, 410, 467, 254], "pin": [0.45, 0.97], "density": 0.8 },
+    "ring": { "sheet": "ice", "box": [498, 492, 540, 136], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "ring-gold": { "sheet": "gold", "box": [498, 492, 540, 136], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "ring-dusk": { "sheet": "dusk", "box": [498, 492, 540, 136], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "wheel": { "sheet": "gold", "box": [55, 0, 412, 408], "pin": [0.41, 0.57] },
+    "wheel-dusk": { "sheet": "dusk", "box": [55, 0, 412, 408], "pin": [0.41, 0.57] },
+    "blade": { "sheet": "gold", "box": [542, 58, 465, 328], "pin": [0.18, 0.94], "density": 0.8 },
+    "veil": { "sheet": "gold", "box": [3, 452, 477, 204], "pin": [0.06, 0.55] },
+    "thorn": { "sheet": "growth", "box": [1068, 67, 409, 317], "pin": [0.06, 0.9], "density": 0.8 },
+    "flame": { "sheet": "growth", "box": [514, 735, 509, 228], "pin": [0.04, 0.8] },
+    "crack": { "sheet": "growth", "box": [37, 707, 429, 291] },
+    "crack-gold": { "sheet": "gold", "box": [37, 707, 429, 291] },
+    "crown-dusk": { "sheet": "lamp", "box": [10, 10, 195, 170], "pin": [0.5, 0.5] },
+    "eye-dusk": { "sheet": "lamp", "box": [260, 20, 58, 39], "pin": [0.5, 0.5] }
+  }
+}
