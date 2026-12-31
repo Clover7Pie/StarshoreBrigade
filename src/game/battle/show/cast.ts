@@ -237,7 +237,8 @@ export class Cast implements Actors {
   private wear(only?: number, now = false) {
     const { mechanic } = this.kit, shown = this.steady.read(this.session.shown);
     if (!mechanic) return;
-    const stance = mechanic.stance?.(shown) ?? 'idle', fell = !now && stance !== 'idle' && this.stance === 'idle' && this.boss === 'up';
+    // 同一刀湊滿又打倒：直接演打倒，不先摔下來。
+    const read = mechanic.stance?.(shown) ?? 'idle', stance = !now && !shown.boss && this.stance === 'idle' ? 'idle' : read, fell = !now && stance !== 'idle' && this.stance === 'idle' && this.boss === 'up';
     this.stance = stance;
     this.foe.stance(stance, () => this.crash());
     if (fell) this.topple(only);

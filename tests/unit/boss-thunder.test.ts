@@ -22,17 +22,19 @@ const have = (battle: Battle) => mechanic!.progress!(battle.state(), 0)!.parts.r
 
 describe('預覽說補幾張共鳴、會不會墜落', () => {
   it('和真的打下去一樣；沒補到就不寫', () => {
-    let some = 0, none = 0, falls = 0;
+    let some = 0, none = 0, falls = 0, kills = 0;
     for (let n = 1; n <= 36; n++) {
-      const at = setup(1 + n % 4, n), make = () => n % 3 ? wounded(at, [0, 100, 25][n % 3]! * (1 + n % 4)) : createBattle(at), first = make();
+      const at = setup(1 + n % 4, n), make = () => n % 3 ? wounded(at, n % 9 === 4 ? 2 : [0, 100, 25][n % 3]! * (1 + n % 4)) : createBattle(at), first = make();
       for (const [a, b] of pairs(first, 0).filter((_, i) => i % 5 === n % 5)) {
         const plan = first.previewPair(0, a, b)!, battle = make(), before = have(battle);
         battle.command({ kind: 'pair', seat: 0, indices: [a, b] });
         const more = have(battle) - before, down = !!battle.state().encounter.flags.grounded;
+        // 這一下就打倒了：不會墜落，也沒有合擊，只寫「打倒」。
+        if (!battle.state().boss) { expect(plan.defeats).toBe(true); expect(plan.gathered).toBeUndefined(); if (more > 0) kills++; continue; }
         if (more > 0) { expect(plan.gathered).toEqual({ cards: more, full: down }); some++; if (down) falls++; } else { expect(plan.gathered).toBeUndefined(); none++; }
       }
     }
-    expect(some).toBeGreaterThan(40); expect(none).toBeGreaterThan(0); expect(falls).toBeGreaterThan(0);
+    expect(some).toBeGreaterThan(40); expect(none).toBeGreaterThan(0); expect(falls).toBeGreaterThan(0); expect(kills).toBeGreaterThan(0);
   }, 30_000);
   it('其他首領的預覽從來沒有這一欄', () => {
     for (const boss of ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'dragon'] as const) { const other = createBattle(setup(2, 3, boss)); for (const [a, b] of pairs(other, 0).slice(0, 10)) expect(other.previewPair(0, a, b)!.gathered, boss).toBeUndefined(); expect(gatherOf(boss)).toBeUndefined(); }

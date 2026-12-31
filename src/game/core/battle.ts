@@ -99,7 +99,7 @@ export type PairPreview = {
   readonly freed?: number;
   /** 合攏後又被首領機制帶到別的位置的牌，現在在 `hand` 的第幾張（流沙）。只供顯示；沒有是空的，核心的預覽一律會給。 */
   readonly moved?: readonly number[];
-  /** 全隊一起湊顏色的首領：這道指令替全隊補了幾張還缺的、會不會因此湊滿。只供顯示；沒有要湊的、已經湊滿或沒補到都不給。 */
+  /** 全隊一起湊顏色的首領：這道指令替全隊補了幾張還缺的、會不會因此湊滿。只供顯示；沒有要湊的、已經湊滿、沒補到，或這一下就打倒了都不給。 */
   readonly gathered?: { readonly cards: number; readonly full: boolean };
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
@@ -957,7 +957,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       freed: shut.filter(card => !kept.has(card.id)).length,
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
       heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
-      ...more > 0 && !had.full ? { gathered: { cards: more, full: got.full } } : {},
+      ...more > 0 && !had.full && now.boss ? { gathered: { cards: more, full: got.full } } : {},
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
     };
   }

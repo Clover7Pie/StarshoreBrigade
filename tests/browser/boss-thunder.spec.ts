@@ -124,6 +124,21 @@ test('補到共鳴時橫條跳一下、貼上補的人；湊滿就摔下來，�
   await expect(page.locator('.banner.gathers .need').first()).toBeVisible();
 });
 
+test('同一刀湊滿又打倒：直接演打倒，不先喊墜落、不先摔下來', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await fight(page, site, { boss: 1 }, true);
+  await spy(page);
+  // 剛好湊滿的牌很難遇到，直接讓最後一刀同時湊滿
+  await view(page, w => { const { mechanic } = (w.battle.actors as unknown as { kit: { mechanic: { stance(state: State): string } } }).kit; mechanic.stance = ({ boss }) => boss ? 'idle' : 'fallen'; });
+  await view(page, w => w.battle.session.resume('test'));
+  await send(page, (await pairs(page))[0]!.at);
+  await page.waitForSelector('.battle.won', { timeout: 60_000 });
+  await expect.poll(() => view(page, w => w.seen.acts.some(act => act.endsWith('defeat')))).toBe(true);
+  const { acts, shouts } = await view(page, w => w.seen);
+  expect(acts).toContain('defeat'); expect(acts.filter(act => act.startsWith('fallen'))).toEqual([]);
+  expect(shouts).not.toContain('天鵬墜落！');
+});
+
 test('最窄的手機、第四階、減少動態：四種顏色放得下，不碰到下一招；頭露在血條下面', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '只看小螢幕');
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -68,7 +68,7 @@ export class AidBook {
     const { gather, progress } = battleOf(this.setup.boss).mechanic ?? {};
     if (!gather || !progress) return {};
     const [had, got] = [before, after].map(state => progress(state, 0)), count = (team: typeof had) => (team?.parts ?? []).reduce((sum, part) => sum + (part.kind === 'card' ? Math.min(part.have, part.goal) : 0), 0), cards = count(got) - count(had);
-    return had && got && !had.done && cards > 0 ? { gathered: { cards, full: got.done } } : {};
+    return had && got && !had.done && cards > 0 && after.boss ? { gathered: { cards, full: got.done } } : {};
   }
   /** 花最多 budget 毫秒把整排算完，傳回有沒有新答案。 */
   work(seat: number, count: number, budget: number): boolean {
