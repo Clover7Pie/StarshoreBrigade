@@ -292,13 +292,13 @@ test('白龍破月：橫條標出誰打中了、還差幾人，兩人打中就�
   await begin(page, site, { boss: 'dragon', seed: 7, life: 400 });
   const banner = page.locator('.banner'), seen = new Set<string>();
   await expect(banner).toContainText('兩人各 4 連或追擊');
-  await expect(banner.locator('.who')).toHaveCount(0);
+  await expect(banner.locator('.slot')).toHaveCount(2); await expect(banner.locator('.slot.ok')).toHaveCount(0);
   await clock(page, false);
   await tidy(page);
   expect(await overlaps(page)).toEqual([]);
   for (let step = 0; step < 60; step++) {
     const { hits, broken, done, kind } = await page.evaluate(() => new Promise<{ hits: number[]; broken: boolean; done: number; kind: string }>(done => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const { shown } = (window as unknown as TeamWindow).battle.session, marks = [...document.querySelectorAll('.banner .who')];
+      const { shown } = (window as unknown as TeamWindow).battle.session, marks = [...document.querySelectorAll('.banner .slot')];
       done({ hits: shown.moonHits, broken: !!shown.brokenBy, done: marks.filter(el => el.matches('.ok')).length, kind: document.querySelector<HTMLElement>('.banner')!.dataset.kind! });
     }))));
     expect(done).toBe(hits.length);
