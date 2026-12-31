@@ -20,6 +20,7 @@ import type { BossDef, BossLayout, Moment, ShowLayout } from './types';
  *     boss.form(2);                  // 換到第三階；第二個參數是花多久（毫秒）
  *     boss.evolve(2);                // 換階的演出，外觀會在演出裡換好
  *     boss.plates(new Set(['slab-1'])); // 打掉這幾片，沒列的長回來；要先寫進骨架的 `plates`
+ *     boss.sky(1, 800);              // 天象換成月蝕（0 是日蝕），只有寫了 `signs` 的首領會變
  *     boss.play('defeat');           // 被打倒，播完停在平靜的待機
  *     boss.dispose();
  *
@@ -35,7 +36,13 @@ export class Boss {
   private readonly mesh: Mesh<BufferGeometry, ShaderMaterial[]>;
   private readonly spots: BufferAttribute;
   private readonly cover: BufferAttribute;
-  private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) } };
+  private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) }, sky: { value: new Vector3(1, 0, 1) } };
+  /** 腳底不動，照階段放大整隻。 */
+  private readonly sized = new Group();
+  private size = 1;
+  /** 天象：0 是日蝕、1 是月蝕；正在換的話從哪裡換到哪裡。 */
+  private moon = 0;
+  private turning: { readonly from: number; readonly to: number; readonly ms: number; past: number } | null = null;
   private readonly forms = [1, 0, 0, 0];
   private change: { readonly from: readonly number[]; readonly to: number; readonly ms: number; past: number } | null = null;
   /** 正在演的換階：外觀跟著那個動作的時間換。 */
@@ -56,11 +63,11 @@ export class Boss {
     this.skins = skins(layout, skeleton);
     this.scale = def.height / rig.tall;
     // 全部的層放進同一個網格：順序就是前後，一次畫完；只有投影要換材質。
-    const total = this.skins.reduce((sum, { count }) => sum + count, 0), uv = new Float32Array(total * 2), kind = new Float32Array(total), index: number[] = [], geometry = new BufferGeometry(), starts: number[] = [];
+    const total = this.skins.reduce((sum, { count }) => sum + count, 0), uv = new Float32Array(total * 2), kind = new Float32Array(total), sign = new Float32Array(total), index: number[] = [], geometry = new BufferGeometry(), starts: number[] = [];
     const casts = rig.casts.map(cast => ({ ...cast, first: this.skins.findIndex(({ art }) => cast.parts.includes(art.id)) }));
     const faces = ({ quads }: Skin, start: number) => { for (const [a, b, c, d] of quads) index.push(start + a, start + d, start + b, start + b, start + d, start + c); };
     let at = 0, drawn = 0;
-    for (const skin of this.skins) { starts.push(at); uv.set(skin.uv, at * 2); kind.fill(skin.art.kind === 'glow' ? 1 : skin.art.kind ? 2 : 0, at, at + skin.count); at += skin.count; }
+    for (const skin of this.skins) { starts.push(at); uv.set(skin.uv, at * 2); kind.fill(skin.art.kind === 'glow' ? 1 : skin.art.kind ? 2 : 0, at, at + skin.count); sign.fill(signed(skin.art, rig.eyes), at, at + skin.count); at += skin.count; }
     const group = (material: number) => { if (index.length > drawn) geometry.addGroup(drawn, index.length - drawn, material); drawn = index.length; };
     this.skins.forEach((skin, i) => {
       casts.forEach(({ parts, first }, n) => { if (first !== i) return; group(0); this.skins.forEach((other, k) => { if (parts.includes(other.art.id)) faces(other, starts[k]!); }); group(n + 1); });
@@ -69,16 +76,16 @@ export class Boss {
     group(0);
     this.spots = new BufferAttribute(new Float32Array(total * 3), 3).setUsage(DynamicDrawUsage);
     this.cover = new BufferAttribute(new Float32Array(total), 1).setUsage(DynamicDrawUsage);
-    geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
+    geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setAttribute('sign', new BufferAttribute(sign, 1)).setIndex(index);
     const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
     this.mesh = new Mesh(geometry, [
-      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : def.shine?.rose ? { ROSE: 1 } : {}, vertexShader, fragmentShader: paint }),
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...def.signs ? { tints: { value: [def.signs.sun, def.signs.moon, def.signs.core].map(color => new Color(color)) } } : {}, ...this.look }, defines: def.signs ? { SIGNS: 1 } : def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : def.shine?.rose ? { ROSE: 1 } : {}, vertexShader, fragmentShader: paint }),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
     this.mesh.frustumCulled = false;
-    this.root.add(this.mesh);
-    if (show?.layout.calm) this.root.add((this.calm = new CalmSkin(show.layout, show.layout.calm, rig, show.map)).mesh);
+    this.root.add(this.sized); this.sized.add(this.mesh);
+    if (show?.layout.calm) this.sized.add((this.calm = new CalmSkin(show.layout, show.layout.calm, rig, show.map)).mesh);
     this.resize(def.height);
     this.draw();
   }
@@ -86,8 +93,8 @@ export class Boss {
   /** 交給 `stage.stand()` 的規格。一般用 `join()` 就好。 */
   standing(height = this.def.height) {
     this.resize(height);
-    const { side, up, down } = this.skeleton.rig.room, tall = up + down;
-    return { art: this.root, width: side * 2 * this.scale, height: tall * this.scale, foot: down / tall };
+    const { side, up, down } = this.skeleton.rig.room, tall = up + down, most = this.scale * Math.max(1, ...this.def.sizes ?? []);
+    return { art: this.root, width: side * 2 * most, height: tall * most, foot: down / tall };
   }
   /** 站上場。之後 `advance()` 會自己更新站位，也會跟著舞台的簡化演出和畫質。 */
   join(stage: Stage, { x, z = 0, height = this.def.height }: { readonly x: number; readonly z?: number; readonly height?: number }): Standee {
@@ -146,7 +153,18 @@ export class Boss {
       from.forEach((share, i) => { this.forms[i] = mix(share, i === to ? 1 : 0, k); });
       if (k >= 1) this.change = null;
     }
+    if (this.turning) {
+      const { from, to, ms: span } = this.turning, k = Math.min(1, (this.turning.past += ms) / span);
+      this.moon = mix(from, to, smooth(0, 1, k));
+      if (k >= 1) this.turning = null;
+    }
     if (this.stand) this.follow();
+    this.draw();
+  }
+  /** 天象換了：1 是月蝕、0 是日蝕。輪到的記號亮起來，另一邊暗下去。沒寫時間就立刻換。 */
+  sky(moon: number, ms = 0) {
+    if (ms > 0) { if ((this.turning?.to ?? this.moon) !== moon) this.turning = { from: this.moon, to: moon, ms, past: 0 }; return; }
+    this.turning = null; this.moon = moon;
     this.draw();
   }
   /** 換到第幾階的外觀（0～3）。沒寫時間就立刻換。只換外觀，換階的演出是另一個動作。 */
@@ -176,7 +194,8 @@ export class Boss {
   /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`；取了名字的特效（例如飛出來的核心）出現時也查得到。 */
   where(mark: string): Vector3 {
     const posture = this.player.posture(), effect = this.named.get(mark), [x, y] = effect ? [effect.x, effect.y] : posture.mark(mark), { middle, ground } = this.skeleton.rig, { x: ox, z } = this.stand ?? { x: 0, z: 0 };
-    return new Vector3(ox + (x - middle) * this.scale, (ground - y + (effect ? 0 : posture.value('lift'))) * this.scale - this.sink, z);
+    const scale = this.scale * this.size;
+    return new Vector3(ox + (x - middle) * scale, (ground - y + (effect ? 0 : posture.value('lift'))) * scale - this.sink, z);
   }
 
   /** 整隻（連特效）往下挪幾公尺。飛著的首領在矮畫面用，頭才不會被血條蓋住。 */
@@ -192,14 +211,20 @@ export class Boss {
     this.look.grade.value.set(blend(i => grades[i]!.grade[0]), blend(i => grades[i]!.grade[1]), blend(i => grades[i]!.grade[2]));
     const flare = posture.value('glow') + this.bloom;
     this.look.shine.value.set(Math.max(0, blend(i => grades[i]!.glow[0]) + flare * .45), Math.max(0, blend(i => grades[i]!.glow[1]) + flare * .9));
+    const signs = blend(i => grades[i]!.sign?.[0] ?? 1), rest = blend(i => grades[i]!.sign?.[1] ?? 1), alive = Math.max(0, 1 + Math.min(0, posture.value('glow'))), more = Math.max(0, flare) * .5;
+    // 換過去的那一刻，剛輪到的那一邊閃一下。
+    const spark = this.turning ? Math.sin(Math.PI * Math.min(1, this.turning.past / this.turning.ms)) * .9 : 0, waxing = this.turning ? this.turning.to > this.turning.from : false;
+    this.look.sky.value.set((mix(signs, rest, this.moon) + (waxing ? 0 : spark) + more * (1 - this.moon)) * alive, (mix(rest, signs, this.moon) + (waxing ? spark : 0) + more * this.moon) * alive, (1 + more) * alive);
+    this.size = this.def.sizes ? blend(i => this.def.sizes![i]!) : 1;
+    this.sized.scale.setScalar(this.size);
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
     if (!this.stand) return;
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
-    standee.place(x, z, posture.value('lift') * this.scale - this.sink);
+    standee.place(x, z, posture.value('lift') * this.scale * this.size - this.sink);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
     if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
-    if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
+    if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale * this.size, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
 
@@ -216,20 +241,34 @@ export class Boss {
 /** 零件多久長回來；掉下去多久之後一定已經散掉，毫秒。 */
 const regrow = 420, gone = 60_000;
 
+/** 日月記號在著色器裡的編號：0 不是記號，1 日、2 月、3 核心，4、5 是日、月那邊的眼睛（再暗也看得到）。 */
+const signed = ({ sign, id }: Skin['art'], eyes: readonly string[]) => !sign ? 0 : sign === 'core' ? 3 : (sign === 'sun' ? 1 : 2) + (eyes.some(eye => id.startsWith(eye)) ? 3 : 0);
+
 const vertexShader = `
-  attribute float cover, kind; uniform vec2 shift; varying vec2 vUv; varying float vCover, vKind;
-  void main() { vUv = uv; vCover = cover; vKind = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + shift, 0., 1.); }`;
+  attribute float cover, kind, sign; uniform vec2 shift; varying vec2 vUv; varying float vCover, vKind, vSign;
+  void main() { vUv = uv; vCover = cover; vKind = kind; vSign = sign; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy + shift, 0., 1.); }`;
 // 階段的調色在螢幕色彩下算，和定稿圖的做法相同；輸出線性、乘過透明度的顏色，交給舞台的角色畫布。
 const paint = `
-  uniform sampler2D map; uniform vec3 grade, tint; uniform vec2 shine; varying vec2 vUv; varying float vCover, vKind;
+  uniform sampler2D map; uniform vec3 grade, tint; uniform vec2 shine; varying vec2 vUv; varying float vCover, vKind, vSign;
+  #ifdef SIGNS
+  uniform vec3 sky, tints[3];
+  #endif
   void main() {
     vec4 t = texture2D(map, vUv, -.6); float a = t.a * vCover;
     if (a < .002) discard;
+    #ifdef SIGNS
+    // 日月記號：power 是亮多少，-1 不是記號
+    float side = vSign > 3.5 ? vSign - 3. : vSign, power = side < .5 ? -1. : side < 1.5 ? sky.x : side < 2.5 ? sky.y : sky.z;
+    if (vSign > 3.5) power = max(power, .4);
+    if (vKind > .5 && vKind < 1.5) { gl_FragColor = vec4((side < 1.5 ? tints[0] : side < 2.5 ? tints[1] : tints[2]) * min(.95, a * a * .5 + a * .5) * shine.y * power, 0.); return; }
+    #endif
     if (vKind > .5 && vKind < 1.5) { gl_FragColor = vec4(tint * min(.9, a * a * .5 + a * .5) * shine.y, 0.); return; }
     vec3 c = t.rgb;
     if (vKind < .5) {
       c = pow(c, vec3(1. / 2.2));
-      #ifdef WARM
+      #ifdef SIGNS
+      float blue = 0.;
+      #elif defined(WARM)
       // 黃到橘才算光：紅色的屋頂、偏綠的青苔、淺色的爪子都要排除。
       float blue = clamp((c.r - c.b - .36) / .24, 0., 1.) * clamp((c.g / max(c.r, .01) - .44) / .12, 0., 1.) * clamp((c.r - c.g + .01) / .05, 0., 1.);
       #elif defined(ICE)
@@ -252,6 +291,9 @@ const paint = `
       #endif
       c = pow(clamp(mix(m, lit, blue), 0., 1.), vec3(2.2));
     }
+    #ifdef SIGNS
+    if (power >= 0.) { vec3 on = pow(c, vec3(1. / 2.2)), dull = dot(on, vec3(.3, .59, .11)) * vec3(.6, .62, .74); on = mix(dull, on + (1. - on) * min(.75, max(0., power - 1.)) , min(1., power)); c = pow(on, vec3(2.2)); }
+    #endif
     gl_FragColor = vec4(c * a, a);
   }`;
 const shade = `

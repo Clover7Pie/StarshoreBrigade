@@ -22,11 +22,14 @@ export interface PartArt {
   readonly skin?: true;
   /** 平鋪在地上的水。 */
   readonly flat?: true;
+  /** 跟著天象明暗的記號：日紋、月紋、日輪、月輪；core 是核心的光圈，一直亮著。沒寫就不變。 */
+  readonly sign?: Sign;
   /** 哪幾個階段（0～3）才有。沒寫就一直都有。 */
   readonly forms?: readonly number[];
 }
-/** 一個階段的顏色：[明度, 飽和, 偏紫]，以及裂縫和眼睛的 [亮度, 光暈]。 */
-export interface Grade { readonly name: string; readonly grade: readonly [number, number, number]; readonly glow: readonly [number, number] }
+export type Sign = 'sun' | 'moon' | 'core';
+/** 一個階段的顏色：[明度, 飽和, 偏紫]，以及裂縫和眼睛的 [亮度, 光暈]。`sign` 是日月記號輪到自己、沒輪到時各亮多少，0 是熄掉的灰銀色。 */
+export interface Grade { readonly name: string; readonly grade: readonly [number, number, number]; readonly glow: readonly [number, number]; readonly sign?: readonly [now: number, off: number] }
 /** `src/assets/bosses/<代號>-show/layout.json`：特效和平靜的樣子。由 `scripts/art/boss-show.mjs` 產生，不要手改。 */
 export interface ShowLayout {
   /** 每張圖在圖集的位置（0～1）、原圖的寬高、對準點（0～1），像水一樣會晃的才有 `water`。 */
@@ -158,6 +161,10 @@ export interface BossDef {
   readonly height: number;
   /** 眼睛和裂縫是什麼光。tint 是暈開的顏色；warm 只有黃到橘的光才寫，圖上那些顏色的地方會發光。ice 是身上有大塊冰的首領才寫，只有冰最亮的面和眼睛會發光。rose 是桃紅的寶石和刻紋。藍和綠的光都不用寫。整個沒寫是藍光。素材要用同一種（boss.json 的 `glow`）。 */
   readonly shine?: { readonly tint: string; readonly warm?: true; readonly ice?: true; readonly rose?: true };
+  /** 有日月記號的首領才寫：日、月、核心各是什麼顏色的光。寫了就只有記號會發光，`shine` 只決定閃白的顏色。素材的 boss.json 要寫 `signs`。 */
+  readonly signs?: Readonly<Record<Sign, string>>;
+  /** 每一階是第一階的幾倍大，腳底不動。沒寫就都一樣大。 */
+  readonly sizes?: readonly [number, number, number, number];
   readonly rig: BossRig;
   readonly actions: Readonly<Record<string, BossAction>>;
 }

@@ -1,0 +1,113 @@
+{
+  "name": "蝕日魔狼",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。同一份骨架有兩套頭頸：平常的，和 howl- 開頭、仰頭狼嚎的；平常把狼嚎那套縮到看不見，動作裡互換。切法在 art-src/bosses/eclipse/tools/cut.mjs。signs：會跟著天象明暗的記號（日紋、月紋、眼睛）和核心，各存一張 <零件>.<記號>.png，貼在零件上；零件本身畫的是熄掉的灰銀色。holes：核心中間永遠是黑的，光照不進去。pieces 的 sign 也跟著天象明暗，halo 是背後帶一圈光。",
+  "folder": "art-src/bosses/eclipse",
+  "base": "final/wolf-base.png",
+  "parts": "final/parts",
+  "water": false,
+  "ink": [18, 10, 24],
+  "held": [],
+  "skip": ["orbit-moon", "orbit-sun"],
+  "clean": ["far-hind-lower", "far-hind-upper", "far-front-lower", "far-front-upper", "tail-b", "tail-a", "body", "near-hind-lower", "near-hind-upper", "near-front-lower", "near-front-upper", "howl-chest", "howl-mane", "howl-head", "howl-jaw", "chest", "neck", "collar", "mane-b", "mane-a", "head", "jaw", "eye-far", "eye-near"],
+  "signs": {
+    "near-front-upper": "sun",
+    "near-front-lower": "sun",
+    "near-hind-upper": "moon",
+    "near-hind-lower": "moon",
+    "eye-near": "sun",
+    "eye-far": "moon",
+    "collar": "core",
+    "howl-chest": "core"
+  },
+  "holes": {
+    "collar": [340, 620, 33],
+    "howl-chest": [330, 617, 33]
+  },
+  "sheets": {
+    "growth": "final/growth-parts.png"
+  },
+  "pieces": {
+    "moon": {
+      "sheet": "growth",
+      "box": [20, 20, 373, 367],
+      "pin": [0.5, 0.5],
+      "sign": "moon",
+      "halo": true
+    },
+    "sun": {
+      "sheet": "growth",
+      "box": [413, 20, 395, 385],
+      "pin": [0.49, 0.5],
+      "sign": "sun",
+      "halo": true
+    },
+    "mane": {
+      "sheet": "growth",
+      "box": [828, 20, 493, 316],
+      "pin": [0.04, 0.92]
+    },
+    "gold": {
+      "sheet": "growth",
+      "box": [20, 425, 400, 309],
+      "pin": [0.4, 0.95],
+      "sign": "sun"
+    },
+    "silver": {
+      "sheet": "growth",
+      "box": [440, 425, 380, 279],
+      "pin": [0.35, 0.95],
+      "sign": "moon"
+    },
+    "crest": {
+      "sheet": "growth",
+      "box": [840, 425, 246, 259],
+      "pin": [0.5, 0.92],
+      "sign": "core",
+      "density": 0.8
+    },
+    "cuff": {
+      "sheet": "growth",
+      "box": [20, 754, 387, 233],
+      "pin": [0.46, 0.72],
+      "sign": "sun",
+      "density": 0.7
+    },
+    "cuff-silver": {
+      "sheet": "growth",
+      "box": [427, 754, 387, 233],
+      "pin": [0.46, 0.72],
+      "sign": "moon",
+      "density": 0.7
+    },
+    "cuff-front": {
+      "sheet": "growth",
+      "box": [834, 754, 387, 233],
+      "pin": [0.46, 0.72],
+      "sign": "sun",
+      "density": 0.7
+    },
+    "cuff-silver-front": {
+      "sheet": "growth",
+      "box": [20, 1007, 387, 233],
+      "pin": [0.46, 0.72],
+      "sign": "moon",
+      "density": 0.7
+    },
+    "disc-sun": {
+      "sheet": "growth",
+      "box": [427, 1007, 459, 118],
+      "pin": [0.5, 0.55],
+      "sign": "sun",
+      "water": true,
+      "whole": true
+    },
+    "disc-moon": {
+      "sheet": "growth",
+      "box": [906, 1007, 459, 118],
+      "pin": [0.5, 0.55],
+      "sign": "moon",
+      "water": true,
+      "whole": true
+    }
+  }
+}
