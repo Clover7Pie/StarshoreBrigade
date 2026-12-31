@@ -1,0 +1,28 @@
+{
+  "id": "scenes/eclipse-orbs",
+  "use": "黯月荒原天上的黑日、滿月、日輪和日月合一",
+  "scene": "eclipse",
+  "boss": "eclipse",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1536,
+      "height": 1024
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 900,
+      "height": 600
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/eclipse/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

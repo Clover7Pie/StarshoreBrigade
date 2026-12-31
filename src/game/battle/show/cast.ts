@@ -157,7 +157,7 @@ export class Cast implements Actors {
     const { name, forms } = bosses[setup.boss];
     this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
-    this.troupe = { gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    this.troupe = { closeups: this.kit.closeups, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     // 第一波要從畫面外登場，揭開之前先躲好。
     if (this.fresh) foe.lurk();
   }
@@ -212,7 +212,7 @@ export class Cast implements Actors {
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down';
-    this.steady.reset(); this.wear();
+    this.steady.reset(); this.wear(); this.weather(fresh ? 0 : 800);
     const title = bosses[this.setup.boss].moves[form]!.title;
     if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
     else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
@@ -224,7 +224,7 @@ export class Cast implements Actors {
     for (const ice of this.ices) ice?.clear();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
     if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
-    this.steady.reset(); this.wear(undefined, true);
+    this.steady.reset(); this.wear(undefined, true); this.weather(0);
     if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
     else if (this.boss !== 'down') {
       // 沒看到最後一擊，直接擺成打完的樣子。
@@ -232,6 +232,14 @@ export class Cast implements Actors {
       this.drama.run(finish(this.troupe, { contact: this.face(), sword: this.fighters[this.me]!.sword, points: shown.total, by: undefined }));
       this.drama.skip();
     }
+  }
+  private moon: 0 | 1 | undefined;
+  /** 這一波的天象：戰場、首領身上的記號和聲音同一刻換。 */
+  private weather(ms: number, quiet = false) {
+    const moon = this.kit.mechanic?.sky?.(this.session.shown);
+    if (moon === undefined || moon === this.moon) return;
+    this.moon = moon; this.stage.eclipse(moon, ms / 1000); this.foe.sky(moon, ms);
+    if (ms && !quiet) this.troupe.news.turned?.(moon);
   }
   /** 首領身上跟著戰況變的樣子。只給一席時只看那一席的零件：別人剛開始動手、還沒打中的不能先掉。 */
   private wear(only?: number, now = false) {

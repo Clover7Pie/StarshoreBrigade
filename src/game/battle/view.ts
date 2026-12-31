@@ -6,7 +6,7 @@ import { Actions } from './actions';
 import { AidBook, type AidPreview } from './aid';
 import { Banner } from './banner';
 import { BossBar } from './boss-bar';
-import { audio, battleMusic, bossSounds, cueSounds } from '../audio';
+import { audio, battleMusic, bossSounds, cueSounds, type Note } from '../audio';
 import { debugging } from './debug';
 import { Explain } from './explain';
 import { bosses, heroes, standing } from './facts';
@@ -129,11 +129,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   };
   const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; }, send: perform });
   // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
+  const { voice } = battleOf(boss), sing = (notes: readonly Note[] = []) => { for (const note of notes) audio.play(note.name, note); };
   const news: News = {
     noise: what => { if (what === 'core') audio.play('phase'); else for (const note of bossSounds(boss, what === 'attack' ? form : what)) audio.play(note.name, note); },
     // 外觀、天色、血條上的名稱、聲音和音樂在同一刻換。
-    evolved: to => { form = to; hand.dirty = true; audio.play('phase'); audio.music(battleMusic(to, boss)); },
-    beaten: () => audio.music(null),
+    evolved: to => { form = to; hand.dirty = true; audio.play('phase'); sing(voice?.evolve?.(to)); audio.music(battleMusic(to, boss)); },
+    turned: moon => sing(voice?.sky?.(moon)),
+    beaten: () => { audio.music(null); sing(voice?.last); },
     won: () => audio.music('victory'),
   };
   const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup), banner = new Banner(setup);

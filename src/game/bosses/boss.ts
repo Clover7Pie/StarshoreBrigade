@@ -40,6 +40,9 @@ export class Boss {
   /** 腳底不動，照階段放大整隻。 */
   private readonly sized = new Group();
   private size = 1;
+  /** 這一階的體型是第一階的幾倍；`shrink` 是矮畫面再縮小幾倍，改了下一格就生效。 */
+  grown = 1;
+  shrink = 1;
   /** 天象：0 是日蝕、1 是月蝕；正在換的話從哪裡換到哪裡。 */
   private moon = 0;
   private turning: { readonly from: number; readonly to: number; readonly ms: number; past: number } | null = null;
@@ -215,7 +218,8 @@ export class Boss {
     // 換過去的那一刻，剛輪到的那一邊閃一下。
     const spark = this.turning ? Math.sin(Math.PI * Math.min(1, this.turning.past / this.turning.ms)) * .9 : 0, waxing = this.turning ? this.turning.to > this.turning.from : false;
     this.look.sky.value.set((mix(signs, rest, this.moon) + (waxing ? 0 : spark) + more * (1 - this.moon)) * alive, (mix(rest, signs, this.moon) + (waxing ? spark : 0) + more * this.moon) * alive, (1 + more) * alive);
-    this.size = this.def.sizes ? blend(i => this.def.sizes![i]!) : 1;
+    this.grown = this.def.sizes ? blend(i => this.def.sizes![i]!) : 1;
+    this.size = this.grown * this.shrink;
     this.sized.scale.setScalar(this.size);
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
@@ -224,7 +228,7 @@ export class Boss {
     standee.place(x, z, posture.value('lift') * this.scale * this.size - this.sink);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
     if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
-    if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale * this.size, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
+    if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale * this.size, middle, ground }, { calm: stage.calm, low: stage.level === 'low', moon: this.moon >= .5 });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
 

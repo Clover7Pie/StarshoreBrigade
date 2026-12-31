@@ -4,6 +4,7 @@
 import type { Hero } from '../../hunt/heroes';
 import type { BossId } from '../../hunt/roster';
 import type { BattleState } from '../core/state';
+import type { Note } from '../audio/score';
 
 /** 一招在戰場上怎麼演。 */
 export interface StrikeSpec {
@@ -123,7 +124,20 @@ export interface Mechanic {
   readonly flow?: Flow;
   /** 首領會回血時的演出。沒寫就只亮一圈光。 */
   readonly mend?: Mend;
+  /** 每一波輪流換的天象：0 日蝕、1 月蝕。寫了之後，開波的同一刻戰場、首領身上的記號一起換，約 0.8 秒。沒寫就都不換。 */
+  sky?(state: BattleState): 0 | 1;
 }
+/** 三段大場面各在第幾毫秒發生什麼。只寫和平常不同的，平常的在 `show/foe.ts` 的 `beats`。 */
+export interface Pace {
+  /** land 落地、roar 開始咆哮、done 咆哮完、over 整段動作播完；leave 是咆哮幾毫秒後鏡頭開始回到隊伍。 */
+  readonly enter: { readonly land: number; readonly roar: number; readonly done: number; readonly over: number; readonly leave?: number };
+  /** burst 炸開、換成下一階的樣子，done 站穩；leave 是炸開幾毫秒後鏡頭開始回到隊伍。 */
+  readonly evolve: { readonly burst: number; readonly done: number; readonly leave?: number };
+  /** core 是核心衝出來、land 倒地、calm 平靜下來、fly 核心開始飛向隊伍、home 飛到。 */
+  readonly defeat: { readonly core: number; readonly land: number; readonly calm: number; readonly fly: number; readonly home: number; readonly over: number };
+}
+/** 大場面的鏡頭：frame 是首領身上 2 公尺高的地方放在畫面的 [橫, 直]，by 是推近多少，0～1。 */
+export interface Closeup { readonly frame: readonly [u: number, v: number]; readonly by: number }
 export interface BossBattleDef {
   /** 戰場：`src/game/stage/sets/<代號>`，要有 `battle` 鏡位。 */
   readonly set: string;
@@ -131,6 +145,8 @@ export interface BossBattleDef {
   readonly tall: number;
   /** 飛著的首領：各種站法的頭頂在整隻的幾成高（0～1，站法的名字同 `mechanic.stance`，打贏後是 `calm`）。矮畫面會把整隻往下挪，頭剛好露在血條下面。沒寫就站在地上不動。 */
   readonly crown?: Readonly<Record<string, number>>;
+  /** 站在地上的大傢伙：眉毛在第一階全身的幾成高（0～1）。畫面太矮、眼睛會被血條蓋住時，先往下站半公尺，還不夠再縮小。沒寫就不管。 */
+  readonly brow?: number;
   /** 規則裡的招式代號 → 怎麼演。四招都要寫。 */
   readonly strikes: Readonly<Record<string, StrikeSpec>>;
   /** 打中時飛出的碎片是什麼顏色：[亮, 暗]。 */
@@ -140,6 +156,12 @@ export interface BossBattleDef {
   /** 第五種牌的牌面，素材代號。沒寫就用共用的那一張。 */
   readonly card?: string;
   readonly mechanic?: Mechanic;
+  /** 大場面比平常長的首領，自己的時間。 */
+  readonly pace?: Partial<Pace>;
+  /** 大場面自己的鏡頭：enter 咆哮時、evolve 換階時、defeat 平靜下來之後慢慢靠近牠。沒寫的照平常。 */
+  readonly closeups?: { readonly enter?: Closeup; readonly evolve?: Closeup; readonly defeat?: Closeup };
+  /** 自己的聲音：換階炸開時、最後被打倒時、換天象時。沒寫就只有平常的。 */
+  readonly voice?: { evolve?(to: number): readonly Note[]; readonly last?: readonly Note[]; sky?(moon: 0 | 1): readonly Note[] };
 }
 
 const found = import.meta.glob<BossBattleDef>('./*/battle.ts', { eager: true, import: 'default' });

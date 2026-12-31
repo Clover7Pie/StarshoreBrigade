@@ -6,7 +6,7 @@ import type { Stage } from '../../stage/stage';
 import type { Standee } from '../../stage/standee';
 import type { BossId } from '../../../hunt/roster';
 import { beast, bosses } from '../facts';
-import { battleOf } from '../../bosses/battle';
+import { battleOf, type Pace } from '../../bosses/battle';
 import { foeSpot } from './spots';
 
 /** 命中後先停一下看清楚，再加快收招。 */
@@ -16,12 +16,14 @@ const jump = 42;
 /** 時間對照表：演出過了幾毫秒，動作要播到第幾毫秒。中間照比例，最後一個之後用 tail 倍速播完。 */
 type Marks = readonly (readonly [wall: number, own: number])[];
 /** 大場面各在第幾毫秒發生什麼。特效、鏡頭和大字都照這裡排，換一隻首領也不用改。 */
-export const beats = {
+export const beats: Pace = {
   enter: { land: 360, roar: 800, done: 1330, over: 1750 },
   evolve: { burst: 330, done: 1050 },
   /** core 是核心衝出來、calm 是牠平靜下來、fly 是核心開始飛向隊伍、home 是飛到。 */
   defeat: { core: 780, land: 1120, calm: 1700, fly: 2150, home: 2600, over: 3500 },
-} as const;
+};
+/** 矮畫面時，站在地上的首領最多往下站幾公尺：腳會被手牌的上緣遮到一點，像是站得比較近。 */
+const stoop = .55;
 /** 剪影的顏色。 */
 const shadow = '#120d33';
 /** 場上的首領：有動作的用 `Boss`，還沒畫的用舊版的圖，對外一樣。 */
@@ -41,6 +43,10 @@ export abstract class Foe {
   dark = 0;
   protected constructor(public x: number, readonly z: number, protected readonly stage: Stage) {}
 
+  /** 三段大場面的時刻：自己有寫的照自己的。 */
+  beats = beats;
+  /** 天象換成 0 日蝕、1 月蝕，花幾毫秒。 */
+  sky(_moon: 0 | 1, _ms: number) { /* 身上沒有跟著天象變的記號 */ }
   /** 登場前先躲在畫面外。 */
   abstract lurk(): void;
   /** 登場：從天上砸下來，站穩後咆哮。時刻照 `beats.enter`。 */
@@ -111,6 +117,7 @@ class Beast extends Foe {
   constructor(private readonly boss: Boss, private readonly id: BossId, stage: Stage, x: number) {
     super(x, foeSpot.z, stage);
     this.standee = boss.join(stage, { x, z: foeSpot.z, height: battleOf(id).tall });
+    this.beats = { ...beats, ...battleOf(id).pace };
   }
   /** 正在照時間對照表播的動作：過了幾毫秒、動作時間走到哪裡。 */
   private swing: { readonly id: string; past: number; at: number; readonly marks: Marks; readonly tail: number } | null = null;
@@ -123,7 +130,7 @@ class Beast extends Foe {
   lurk() { if (this.motion('enter')) { this.enter(); this.step(1); } }
   enter() {
     if (!this.motion('enter')) return;
-    const { land, roar, done, over } = beats.enter, end = this.motion('enter')!.seconds * 1000, down = this.moment('enter', 'land', end / 6000), shout = this.moment('enter', 'launch', end / 1700), after = this.moment('enter', 'recover', end / 1300);
+    const { land, roar, done, over } = this.beats.enter, end = this.motion('enter')!.seconds * 1000, down = this.moment('enter', 'land', end / 6000), shout = this.moment('enter', 'launch', end / 1700), after = this.moment('enter', 'recover', end / 1300);
     this.boss.play('enter');
     this.pace('enter', [[land, down], [land + 130, down + 130], [roar, shout], [roar + 200, shout + 160], [done, after], [over, end]], 1);
   }
@@ -142,9 +149,11 @@ class Beast extends Foe {
   private room = Infinity;
   /** 已經被打倒了。 */
   private over = false;
-  fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) this.boss.sink = this.depth(); }
+  fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) { this.boss.shrink = this.fitted(); this.boss.sink = this.depth(); } }
+  /** 站在地上的首領：眉毛要縮小幾倍才露得出血條下面。 */
+  private fitted() { const { brow, tall } = battleOf(this.id); return brow === undefined || this.over ? 1 : Math.min(1, (this.room + stoop) / (brow * tall * this.boss.grown)); }
   /** 現在的站法要往下挪多少，頭頂才在血條下面。 */
-  private depth() { const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
+  private depth() { const { brow, tall } = battleOf(this.id); if (brow !== undefined && !this.over) return Math.min(stoop, Math.max(0, brow * tall * this.boss.grown * this.boss.shrink - this.room)); const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
   /** land 是過場裡著地的那一刻，例如摔在地上。 */
   stance(id: string, land?: () => void) {
     if (id === this.spent) return;
@@ -166,7 +175,7 @@ class Beast extends Foe {
   defeat() {
     if (!this.motion('defeat')) return;
     this.over = true;
-    const { core, land, calm, fly, home, over } = beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
+    const { core, land, calm, fly, home, over } = this.beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
     this.boss.play(id);
     // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
     this.pace(id, [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
@@ -188,9 +197,10 @@ class Beast extends Foe {
     return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }
   form(to: number) { this.boss.form(to); }
+  override sky(moon: 0 | 1, ms: number) { this.boss.sky(moon, ms); }
   evolve(to: number) {
     this.swing = null;
-    const id = this.pose(`evolve-${to + 1}`), { burst, done } = beats.evolve;
+    const id = this.pose(`evolve-${to + 1}`), { burst, done } = this.beats.evolve;
     if (!this.motion(id)) { this.boss.form(to, burst); return; }
     this.boss.evolve(to, undefined, id);
     // 別種站法的換階演完就回到一般的樣子。
@@ -202,7 +212,8 @@ class Beast extends Foe {
   }
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
   protected step(ms: number) {
-    const { swing } = this, deep = this.depth();
+    const { swing } = this, small = this.fitted(), deep = this.depth();
+    if (this.boss.shrink !== small) this.boss.shrink = Math.abs(small - this.boss.shrink) < .002 ? small : this.boss.shrink + (small - this.boss.shrink) * (1 - Math.exp(-ms / 130));
     if (this.boss.sink !== deep) this.boss.sink = Math.abs(deep - this.boss.sink) < .004 ? deep : this.boss.sink + (deep - this.boss.sink) * (1 - Math.exp(-ms / 130));
     if (this.lush > 0) { this.lush = Math.max(0, this.lush - ms / 900); this.boss.bloom = 1.5 * this.lush ** 1.5; }
     if (!swing) { this.boss.advance(ms); this.settle(); return; }
