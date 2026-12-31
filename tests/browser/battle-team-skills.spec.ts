@@ -320,10 +320,10 @@ test('白龍破月：橫條標出誰打中了、還差幾人，兩人打中就�
 test('天鵬共鳴：同一條橫條標出每一色還差幾張', async ({ page, site }) => {
   await begin(page, site, { boss: 'thunder', life: 200 });
   await clock(page, false);
-  const parts = page.locator('.banner .suit');
+  const parts = page.locator('.banner .need');
   await expect(parts).toHaveCount(4);
   expect(await overlaps(page)).toEqual([]);
   await tidy(page);
   await clock(page, true);
-  await expect(page.locator('.banner .suit.ok').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.banner .need.ok, .banner[data-kind=done]').first()).toBeVisible({ timeout: 30_000 });
 });

@@ -1,0 +1,28 @@
+{
+  "id": "scenes/thunder-props",
+  "use": "暴風山巔的尖岩、掛紅布的木樁、岩階、松、石塊、雲和草",
+  "scene": "thunder",
+  "boss": "thunder",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 2008,
+      "height": 884
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1100,
+      "height": 484
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/thunder/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

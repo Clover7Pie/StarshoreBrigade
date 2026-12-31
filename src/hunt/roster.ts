@@ -71,7 +71,7 @@ export const bosses = {
     hint: '全隊合力消齊指定顏色，讓天鵬墜落，收招時追加合擊。',
     forms: ['雷羽', '雷雲', '萬雷', '天罰'],
     moves: [
-      { id: 'thunder1', short: '雷羽', title: '雷羽', line: '金翅捲風，指定 2 色各 1 張' },
+      { id: 'thunder1', short: '雷羽', title: '雷羽', line: '雷翅捲風，指定 2 色各 1 張' },
       { id: 'thunder2', short: '雷雲', title: '雷雲風暴', line: '雙翼引來雷雲，指定 3 色各 1 張' },
       { id: 'thunder3', short: '萬雷', title: '萬雷轟頂', line: '雷光交錯落地，指定 3 色各 2 張' },
       { id: 'thunder4', short: '天罰', title: '天罰神雷', line: '雷環覆蓋山巔，指定 4 色各 2 張並加入羽牌' },

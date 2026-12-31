@@ -1,3 +1,4 @@
+import { battleOf } from '../../src/game/bosses/battle';
 import { describe, expect, test } from 'vitest';
 import { applyChange, type Battle, type BattleSetup, type BattleState, createBattle, resumeBattle } from '../../src/game/core';
 import { seal } from '../../src/game/core/checkpoint';
@@ -38,7 +39,7 @@ describe('全隊合力的橫條', () => {
   test('天鵬：每一色要幾張、消了幾張和核心的說明一致，消齊才算墜落', () => {
     let fallen = 0, waiting = 0;
     for (const life of [undefined, 260]) for (let seed = 1; seed <= 6; seed++) for (const state of wave('thunder', seed, life).states) {
-      const { parts, done } = teamwork('thunder', state)!, { counts, flags } = state.encounter;
+      const { parts, done } = battleOf('thunder').mechanic!.progress!(state, 0)!, { counts, flags } = state.encounter;
       const colors = [0, 1, 2, 3].filter(color => flags.resonanceMask! & 1 << color);
       expect(parts.map(part => part.kind === 'card' && part.color)).toEqual(colors);
       for (const part of parts) if (part.kind === 'card') expect(part.have).toBe(Math.min(part.goal, counts[part.color]!));
@@ -49,7 +50,7 @@ describe('全隊合力的橫條', () => {
   });
 
   test('沒有合力機制的首領沒有橫條', () => {
-    for (const boss of ['crab', 'lava', 'frost', 'forest', 'sand', 'silk', 'stone', 'eclipse'] as const) expect(teamwork(boss, createBattle({ ...defaultSetup, boss }).state())).toBeNull();
+    for (const boss of ['crab', 'lava', 'frost', 'forest', 'sand', 'thunder', 'silk', 'stone', 'eclipse'] as const) expect(teamwork(boss, createBattle({ ...defaultSetup, boss }).state())).toBeNull();
   });
 });
 

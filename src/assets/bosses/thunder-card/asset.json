@@ -1,0 +1,23 @@
+{
+  "id": "bosses/thunder-card",
+  "use": "手牌牌面：羽牌（天鵬第四形態）",
+  "scene": "thunder",
+  "boss": "thunder",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/thunder/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

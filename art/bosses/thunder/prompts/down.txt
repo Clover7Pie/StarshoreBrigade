@@ -1,0 +1,32 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster flying in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: second key pose of the same FLYING boss monster of an original fantasy RPG: it has just been SHOT DOWN out of the sky and lies stunned on the ground. In the game the head, the body, the tail and the feet of image 1 are moved into this pose, so all of them must have exactly the same design and the SAME SIZE as in image 1.
+
+TASK: redraw the giant blue and white eagle of image 1, same side view turned slightly toward the viewer, facing LEFT, same scale, now CRASHED ON ITS BELLY on flat ground.
+
+POSE
+- One horizontal ground line at 90 percent of the picture height. Belly, chin side of the ruff, both wings and tail rest on this line. The whole figure is LOW and WIDE: its highest point (the wrist of the near wing) is at 30 percent of the picture height, its width fills the picture from 5 to 95 percent.
+- HEAD: at the left, center at 20 percent of the width and 66 percent of the height, stretched forward and hanging low, the lower beak just above the ground. Same head, same three crest feathers, but the crest droops limply back and down. Beak slightly open, panting.
+- EYE: no light at all. Half closed, dazed and annoyed: heavy lid, an ordinary azure iris with a small dark pupil, looking a bit cross-eyed at the ground. Funny and likeable, not suffering.
+- BODY: same white ruff and cobalt-blue body, lying flat behind the head, center at 43 percent of the width and 74 percent of the height. The zigzag mark on the shoulder is out: only a dull grey-blue line, no glow.
+- NEAR WING in full color: collapsed. The arm rises from the shoulder to the bent wrist at 60 percent of the width and 32 percent of the height, then the hand part and all the large flight feathers fall down to the RIGHT and lie spread out on the ground like a dropped fan, feather tips touching the ground between 60 and 95 percent of the width. Same feathers with snow-white tips and zigzag edge, same row of azure coverts. Two of the feathers are bent and ruffled.
+- FAR WING, darker, behind the body: stretched out limply to the upper left behind the head and fallen down, its feather tips reach the ground at the far left behind the head, at 5 to 14 percent of the width. It does not cover the head.
+- LEGS: both folded, lying on the ground in front of the belly: the two feet stick out to the front below the ruff between 28 and 50 percent of the width, relaxed open toes, standing clearly apart.
+- TAIL: same four long feathers, flat on the ground to the right under the near wing, tips visible between 70 and 90 percent of the width.
+
+COUNT: exactly one head, one beak, three crest feathers, two wings, four tail feathers, two feet, on each foot three front toes and one back toe with ivory claws.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: feathers are drawn as a few LARGE smooth blade-like pieces with one clean shadow shape each. Flat clean color areas, NO noise, NO tiny feather strokes, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, regal and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also between all feathers, between the talons and between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no clouds, no lightning, no ground, no ground shadow.
+
+AVOID
+- Blood, wounds, bandages, crosses for eyes, tears, dead look, stars or birds around the head, stones, crater, smoke, smaller head, different feathers, a third wing, glowing parts, yellow, gold, orange, red, green.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

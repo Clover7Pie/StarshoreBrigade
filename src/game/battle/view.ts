@@ -98,6 +98,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const find = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
   const toast = find('.toast'), ask = find('.ask'), status = find('.sr'), tray = find('.tray'), probe = find('.probe');
 
+  const noticeTime = 1800;
   let toastTimer = 0;
   const say = (text: string) => { if (status.textContent !== text) status.textContent = text; };
   const notice = (text: string, spoken = text) => {
@@ -105,13 +106,15 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     toast.textContent = text; toast.hidden = false;
     say(spoken);
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => { toast.hidden = true; hand.dirty = true; }, 1800);
+    toastTimer = window.setTimeout(() => { toast.hidden = true; hand.dirty = true; }, noticeTime);
+    // 選著牌時提示框會先收起來，夥伴還是等這句說完再開口。
+    yielding = noticeTime;
   };
 
   // 首領的特殊打法，第一次遇到時由夥伴說一句。說過的記在存檔。
   const told = (id: string) => `boss:${boss}:${id}`;
   const { mechanic } = battleOf(boss);
-  /** 自己這一招演完後，提醒還要等多久才能說，毫秒。 */
+  /** 自己這一招演完、或剛說完為什麼不行，夥伴還要等多久才能說，毫秒。 */
   let yielding = 0;
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
@@ -328,7 +331,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     session.onSync(() => {
       const { shown } = session;
       if (rescue.seat !== null) closeRescue();
-      aimed = null; quiet = cast = 0; wantHint = false; explain.hide();
+      aimed = null; quiet = cast = 0; wantHint = false; explain.hide(); banner.credit(-1);
       ended = shown.phase === 'end'; later.length = 0;
       if (!ended) { summary = null; sheet?.dispose(); sheet = null; session.resume('won'); }
       else if (!shown.boss) session.hold('won');
@@ -348,6 +351,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 開始出招了，提示就收起來，不壓到連數。
     if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; whisper.hide(); }
     hand.cue(cue);
+    if (cue.kind === 'step' && cue.entry.type === 'move') banner.credit(cue.entry.act === 'aid' ? cue.entry.by : cue.entry.seat); else if (cue.kind === 'wave') banner.credit(-1);
     actors.cue(cue);
     if (cue.kind === 'step' && cue.step.kind === 'shift' && cue.entry.type === 'move' && cue.entry.seat === seat && hand.flowed) actors.flow(flowOf(boss)!.name, cue.entry.steps.filter(step => step.kind === 'hit').length);
     if (cue.kind === 'wave' && cue.entry.retry) tempo.stop();

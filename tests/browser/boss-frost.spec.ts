@@ -96,14 +96,17 @@ test('冰封牌有自己的圖；點了會搖頭、說怎麼破冰，原本選�
   await expect(card(page, ice[0]!)).toHaveAttribute('aria-label', /冰封，不能直接配/);
   await choose(page, free);
   await countShakes(page);
-  const spot = (await card(page, ice[0]!).boundingBox())!;
-  await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  // 牌還在往上移時量到的位置會按到別張，hover 會等它停穩
+  await card(page, ice[0]!).hover();
+  // 夥伴的第一句提醒正等著說，不能搶在「為什麼不行」前面
+  await page.evaluate(() => { const all = window as unknown as { said: string[] }, sr = document.querySelector('.battle .sr')!; all.said = []; new MutationObserver(() => all.said.push(sr.textContent!)).observe(sr, { childList: true }); });
   await page.mouse.down();
-  await expect(page.locator('.battle .sr')).toHaveText('不能配，連消或援護斬破冰');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { said: string[] }).said[0])).toBe('不能配，連消或援護斬破冰');
   await shot(page, '點冰封牌');
   expect(await view(page, w => w.battle.hand.picker.pick)).toBe(free);
   // 按久一點才放開也只搖一次
   await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(['不能配，連消或援護斬破冰']);
   await page.mouse.up();
   await expect(card(page, ice[0]!)).not.toHaveClass(/nope/);
   expect(await shakes(page)).toEqual([ice[0]]);

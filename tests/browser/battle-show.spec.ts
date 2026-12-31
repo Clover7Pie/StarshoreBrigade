@@ -262,14 +262,14 @@ const settled = async (page: Page, site: string, query: string, waves: number) =
 };
 interface Act { seat?: number; id?: string; at: number; step?: string; action: string[]; crab?: string; past: number | null; push: number }
 
-test('先反擊再合力攻擊：同一位兩刀都揮得到，最後架住；首領剛好在扣血時打中', async ({ page, site }) => {
+test('先反擊再合力攻擊：反擊那一刀揮得到，接著全隊衝上去重劈，最後架住；首領剛好在扣血時打中', async ({ page, site }) => {
   // 種子 1 的第一波：冰晶反擊、合力攻擊、扣血接在一起，四個人都守住。
   const acts = await settled(page, site, 'thunder&seed=1', 1), at = (step: string) => acts.find(act => act.step === step)!, from = at('gather').at, to = at('loss').at;
   expect(at('counter').action[2]).toBe('slash');
-  expect(at('team-hit').action).toEqual(['slash', 'slash', 'slash', 'slash']);
+  expect(at('team-hit').action).toEqual(['heavy', 'heavy', 'heavy', 'heavy']);
   expect(at('loss').action).toEqual(['guard', 'guard', 'guard', 'guard']);
-  const plays = [0, 1, 2, 3].map(seat => acts.filter(act => act.seat === seat && act.at >= from && act.at <= to && ['slash', 'guard'].includes(act.id!)).map(({ id }) => id));
-  expect(plays).toEqual([['slash', 'guard'], ['slash', 'guard'], ['slash', 'slash', 'guard'], ['slash', 'guard']]);
+  const plays = [0, 1, 2, 3].map(seat => acts.filter(act => act.seat === seat && act.at >= from && act.at <= to && ['slash', 'heavy', 'guard'].includes(act.id!)).map(({ id }) => id));
+  expect(plays).toEqual([['heavy', 'guard'], ['heavy', 'guard'], ['slash', 'heavy', 'guard'], ['heavy', 'guard']]);
   // 前面排了兩段攻擊，首領要等一下才蓄力，不會提早揮完。
   expect(Math.abs(at('loss').past! - 640)).toBeLessThanOrEqual(17);
 });
@@ -295,7 +295,7 @@ test('進場時有素材沒載到：先載好的首領不會留在舞台上', as
     if (await view(page, w => w.starshore?.stage.current) !== 'reef') return route.continue();
     await new Promise(done => setTimeout(done, 2500)); await route.abort();
   });
-  await page.goto(`${site}&battle=thunder&seed=1`);
+  await page.goto(`${site}&battle=silk&seed=1`);
   await expect(page.getByRole('button', { name: '再試一次' })).toBeVisible({ timeout: 30_000 });
   expect(await view(page, w => w.starshore.stage.standees.size)).toBe(0);
   // 這裡的失敗是故意的。

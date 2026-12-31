@@ -1,0 +1,30 @@
+{
+  "name": "雷鳴天鵬",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。特效圖由 art-src/bosses/thunder/tools/fx.mjs 產生：落雷、雷爆、雷圈、雷刺、風、羽箭、爪痕、羽毛是新畫的一張，閃電和電球從附加零件剪，光、沙塵、碎石和裂痕是把巨蟹那張換成青白雷光和灰紫岩石的顏色。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/thunder",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "thunder": "final/fx-thunder.png", "growth": "final/growth-clean.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "puff": {"sheet": "core", "box": [40, 752, 316, 246], "pivot": [0.5, 0.5], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "shard-a": {"sheet": "core", "box": [1235, 790, 180, 118], "pivot": [0.5, 0.5], "density": 0.8},
+    "shard-b": {"sheet": "core", "box": [1374, 834, 116, 76], "pivot": [0.5, 0.5], "density": 0.8},
+    "pillar": {"sheet": "thunder", "box": [129, 13, 231, 438], "pivot": [0.245, 0.985]},
+    "burst": {"sheet": "thunder", "box": [544, 11, 429, 419], "pivot": [0.51, 0.51]},
+    "ring": {"sheet": "thunder", "box": [1058, 11, 418, 408], "pivot": [0.5, 0.505]},
+    "splash": {"sheet": "thunder", "box": [29, 444, 506, 251], "pivot": [0.5, 0.96]},
+    "gust": {"sheet": "thunder", "box": [576, 445, 921, 263], "pivot": [0.5, 0.55]},
+    "dart": {"sheet": "thunder", "box": [29, 812, 597, 128], "pivot": [0.06, 0.52], "density": 0.8},
+    "slash": {"sheet": "thunder", "box": [670, 731, 408, 278], "pivot": [0.5, 0.5], "many": true, "density": 0.9},
+    "plume-a": {"sheet": "thunder", "box": [1162, 749, 255, 115], "pivot": [0.5, 0.5], "density": 0.8},
+    "plume-b": {"sheet": "thunder", "box": [1109, 835, 178, 169], "pivot": [0.5, 0.5], "density": 0.8},
+    "plume-c": {"sheet": "thunder", "box": [1316, 807, 163, 183], "pivot": [0.5, 0.5], "density": 0.8},
+    "bolt": {"sheet": "growth", "box": [1147, 390, 299, 355], "pivot": [0.5, 0.5], "density": 0.8},
+    "ball": {"sheet": "growth", "box": [135, 772, 248, 223], "pivot": [0.5, 0.5], "density": 0.8}
+  },
+  "calm": { "file": "final/thunder-calm.png", "density": 0.82, "paint": [[10, 12, 48], [24, 40, 150], [34, 62, 205]], "bare": true, "lids": [{ "at": [333, 540], "radius": [25, 20] }] }
+}
