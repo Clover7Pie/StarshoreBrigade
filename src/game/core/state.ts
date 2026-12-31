@@ -147,6 +147,11 @@ export function applyChange(state: BattleState, { add, set, rival, seats }: Chan
   return { ...state, ...set, boss: state.boss + (add.boss ?? 0), total: state.total + (add.total ?? 0), rivalCards, rows };
 }
 
+/** 現在就結算的話，沒打斷的咆哮每人扣幾血；沒有咆哮、首領倒下是 0。和核心結算讀同一條規則。 */
+export function roarOf(boss: BossId, { attack, boss: life, encounter }: BattleState): number {
+  if (!life || attack.id !== 'moon') return 0;
+  return commissions.get(boss)!.battle.finish?.({ ...encounter, flags: { ...encounter.flags }, rows: [] })?.roar ?? 0;
+}
 /** 首領機制給人看的說明。只看傳入的戰況，演出途中的戰況也適用。 */
 export function describeMechanic(boss: BossId, { encounter, rows, next }: BattleState) {
   const { battle } = commissions.get(boss)!;

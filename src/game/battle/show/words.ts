@@ -1,7 +1,9 @@
 import type { Stage } from '../../stage/stage';
 import type { Blast, Casing } from '../../bosses/battle';
 import { html, icon } from '../../ui/dom';
+import type { BossId } from '../../../hunt/roster';
 import { blastTag, snuffed, snuffing } from './bombs';
+import { lunarTag } from './lunar';
 import { shattered, shattering } from './casing';
 
 type At = readonly [x: number, y: number, z: number];
@@ -64,6 +66,14 @@ export class Words {
     if (!at) return;
     const [x, y] = this.stage.screen(...at);
     this.here.style.left = (x * 100).toFixed(2) + '%'; this.here.style.top = (y * 100).toFixed(2) + '%';
+  }
+  /** 「破月！」：隊友的字全部收掉，自己的只留不會碰到它的。寫在血條和橫條下面、月亮原本的位置。 */
+  part(text: string) {
+    for (const [seat] of [...this.mates]) this.gone(seat);
+    const half = lengthOf(text) * 20 * this.scale + 10, top = Math.max(.12 * this.tall, 88), x = Math.min(.56 * this.wide, this.next().left - half - 4), box: Box = [x - half, top, x + half, top + 58 * this.scale];
+    for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, other, 2)) this.drop(el);
+    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${x.toFixed(1)}px;top:${top.toFixed(1)}px">${text}</b>`, 1000, () => this.own.delete(el));
+    this.claim(el, box);
   }
   shout(text: string, tone: string) {
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
@@ -132,10 +142,10 @@ export class Words {
   }
   /** 首領回血的字用負的編號，和隊友的席位分開。 */
   private mends = 0;
-  /** 扣血。by 是裡面有幾血是留著的標記爆開造成的：全部都是就只寫那一塊，不然排在下面。 */
-  loss(points: number, at: At, by?: { readonly blast: Blast; readonly burnt: number }) {
+  /** 扣血。by 是裡面有幾血是留著的標記爆開、或月亮砸下來造成的：全部都是就只寫那一塊，不然排在下面。 */
+  loss(points: number, at: At, by?: { readonly blast: Blast; readonly burnt: number } | { readonly moon: BossId; readonly burnt: number }) {
     const all = by?.burnt === points;
-    this.put(at, !by ? 60 : 66, !by || all ? 41 : 60, 0, true, place => `<b class="ol loss" style="${place}">${all ? '' : `−${points}`}${by ? blastTag(by.blast, by.burnt, false) : ''}</b>`, 1100);
+    return this.put(at, !by ? 60 : 66, !by || all ? 41 : 60, 0, true, place => `<b class="ol loss" style="${place}">${all ? '' : `−${points}`}${!by ? '' : 'moon' in by ? lunarTag(by.moon, by.burnt, false) : blastTag(by.blast, by.burnt, false)}</b>`, 1100);
   }
   /** 隊友拆掉一顆：熄掉的標記從她手邊掉下去。 */
   snuff(blast: Blast, at: At) {
@@ -235,7 +245,7 @@ export class Words {
    * 玩家自己的字：一定放在原位，隊友的字讓開。跳得再高也不會跑到血條上面，或壓到「下一招」和右邊的按鈕。
    * wide、tall 是字的大小（像素，放大前），shift 是往旁邊挪多少，rise 是字放在那一點上面，不是正中間。
    */
-  private put(at: At, wide: number, tall: number, shift: number, rise: boolean, make: (place: string) => string, life: number) {
+  private put(at: At, wide: number, tall: number, shift: number, rise: boolean, make: (place: string) => string, life: number): HTMLElement {
     const [u, v] = this.stage.screen(...at), { scale: k } = this, plate = this.next(), half = wide * k * pop / 2, high = tall * k;
     let x = Math.min(.86, Math.max(.05, u)) * this.wide + shift * k;
     const middle = v * this.tall - (rise ? high / 2 : 0);
@@ -255,6 +265,7 @@ export class Words {
     const origin = upward(top) ? ';transform-origin:50% 100%' : '';
     const el = this.add(make(`left:${x.toFixed(1)}px;top:${top.toFixed(1)}px${origin}`), life, () => this.own.delete(el));
     this.claim(el, box(top));
+    return el;
   }
   /** 占住一塊地方，擋到的隊友字馬上換位置。 */
   private claim(el: HTMLElement, box: Box) {

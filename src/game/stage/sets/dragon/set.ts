@@ -23,12 +23,9 @@ const before: readonly Card[] = [
   { piece: 'rocks', x: 8.7, z: 2.3, wide: 2.0 }, { piece: 'grass', x: 6.7, z: 3.6, wide: 1.3 }, { piece: 'chip', x: 5.9, z: 7.2, wide: .8, flip: true }, { piece: 'grass', x: -8.2, z: 2.8, wide: 1.6, flip: true }, { piece: 'chip', x: -4.9, z: 5.2, wide: .8 },
 ];
 
-/** 白龍的戰場多一顆可以打碎的月亮。 */
-export interface MoonStage extends StageSet { readonly moon: Moon }
-
 export default {
   assets: ['scenes/dragon-plate', 'scenes/dragon-moons', 'scenes/dragon-props'],
-  async load(scope): Promise<MoonStage> {
+  async load(scope): Promise<StageSet> {
     const [plate, moonArt, rocks] = await Promise.all(this.assets.map(id => scope.texture(id)));
     const scene = new Scene(), air = new Air(), brush = scope.own(new Brush()), marks = scope.own(prints());
     const { uniforms } = air, time = uniforms.time, mood = new Dial<Mood>(moods[0]!), dark = new Dial<{ amount: number }>({ amount: 0 }), moon = new Moon();

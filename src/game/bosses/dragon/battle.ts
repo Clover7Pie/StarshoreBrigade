@@ -18,10 +18,18 @@ export default {
   mechanic: {
     progress(state) {
       if (!roaring(state)) return null;
-      const { rows, moonHits } = state, done = broken(state), left = Math.min(2, rows.length) - moonHits.length;
+      const { rows, moonHits } = state, done = broken(state), need = Math.min(2, rows.length), left = need - moonHits.length;
       return { icon: 'moon', done, text: done ? '破月！' : `${rows.length < 2 ? '' : left > 1 ? '兩人各' : '再一人'} 4 連或追擊`.trim(),
-        // 只列打中的人：整條短一點，才不會蓋住天上的月亮
-        parts: moonHits.map(seat => ({ kind: 'seat', seat, done: true })) };
+        // 要幾個人就幾格，打中的人依序填進去
+        parts: Array.from({ length: need }, (_, i) => ({ kind: 'slot', seat: moonHits[i] ?? null })), brief: done ? { text: '破月！' } : { text: '4 連', icon: 'chase' } };
+    },
+    moon: {
+      icon: 'moon', crack: { shout: '月亮裂了！', tag: '裂月' }, shatter: { shout: '破月！', tag: '破月' }, light: ['#fffbe6', '#ffd98a', '#7a4a2a'],
+      sounds: {
+        crack: [{ name: 'ice-counter', rate: .9 }, { name: 'rock', rate: 1.4, level: .6 }],
+        shatter: [{ name: 'ice-counter', rate: .7 }, { name: 'blast', rate: .85, level: .8 }, { name: 'gong', rate: 1.4, delay: .05, level: .8 }],
+        crash: [{ name: 'stomp', rate: .65 }, { name: 'blast', rate: .6, level: .9 }, { name: 'rock', rate: .7, delay: .08 }],
+      },
     },
     tips: [
       { id: 'moon', when: state => roaring(state) && !broken(state) && !state.moonHits.length, say: {

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Mesh, type PerspectiveCamera, ShaderMaterial, Vector3 } from 'three';
 import type { Air } from '../../air';
+import type { Point, SkyMoon } from '../../types';
 import { moons } from './atlas';
 import { cutout } from './cards';
 
@@ -23,8 +24,12 @@ export interface MoonState {
 type Key = keyof MoonState;
 const whole: MoonState = { crack: 0, burst: 0, fall: 0, here: 1, rays: 0, open: 0 };
 
-/** 控制月亮的四件事。每件都可以隨時打斷，從當下的樣子接著走。 */
-export class Moon {
+/** 控制月亮的幾件事。每件都可以隨時打斷，從當下的樣子接著走。 */
+export class Moon implements SkyMoon {
+  rate = 1;
+  /** 每格由 `place` 更新。 */
+  spot: Point = [0, 0, -far]; size = 1;
+  get here() { return this.now.here; }
   readonly now: MoonState = { ...whole };
   /** 從炸開算起的秒數，碎屑照它飛。 */
   since = 9;
@@ -46,6 +51,12 @@ export class Moon {
     this.queue = [{ wait: land, run: () => { this.go('burst', 1, seconds * .6); this.go('here', 0, seconds * .7, t => t ** 3); this.burst(seconds * .8); } }];
     this.go('fall', 1, land, t => t ** 2.6);
   }
+  /** 馬上落地碎掉。減少動態時不砸下來，直接在天上碎。 */
+  land(sky = false) {
+    if (this.now.fall >= 1 && this.now.burst > 0) return;
+    this.queue = []; this.tweens = this.tweens.filter(({ key }) => key !== 'fall'); if (!sky) this.now.fall = 1;
+    this.go('burst', 1, .4); this.go('here', 0, .5, t => t ** 3); this.burst(.6);
+  }
   /** 拼回完整的一顆：下一波、重來、換階段時用。0 秒就是立刻。 */
   mend(seconds = .7) {
     this.queue = []; this.tweens = this.tweens.filter(({ key }) => key !== 'fall');
@@ -53,9 +64,10 @@ export class Moon {
     for (const key of ['crack', 'burst', 'open', 'rays'] as const) this.go(key, 0, seconds, t => t * t * (3 - 2 * t));
     this.go('here', 1, seconds);
   }
-  /** 直接擺成某個樣子：0 完整、1 裂一半、2 碎了。重連和重看時用。 */
-  set(state: 0 | 1 | 2) { this.tweens = []; this.queue = []; this.since = 9; Object.assign(this.now, whole, { crack: state > 0 ? 1 : 0, burst: state > 1 ? 1 : 0, open: state > 1 ? 1 : 0 }); }
-  step(delta: number) {
+  /** 直接擺成某個樣子：0 完整、1 裂一半、2 碎了、3 砸下來不見了。重連和重看時用。 */
+  set(state: 0 | 1 | 2 | 3) { this.tweens = []; this.queue = []; this.since = 9; Object.assign(this.now, whole, { crack: state > 0 ? 1 : 0, burst: state > 1 ? 1 : 0, open: state === 2 ? 1 : 0, here: state === 3 ? 0 : 1 }); }
+  step(real: number) {
+    const delta = real * this.rate;
     this.since += delta;
     for (const one of [...this.queue]) if ((one.wait -= delta) <= 0) { this.queue = this.queue.filter(other => other !== one); one.run(); }
     for (const one of [...this.tweens]) { one.at = Math.min(1, one.at + delta / one.seconds); this.now[one.key] = one.from + (one.to - one.from) * one.ease(one.at); if (one.at >= 1) this.tweens = this.tweens.filter(other => other !== one); }
@@ -144,6 +156,7 @@ export function disc(air: Air, look: ShaderMaterial['uniforms'], moon: Moon) {
     sky.set(camera.position.x + at.x * far, camera.position.y + at.y * far, camera.position.z - far);
     u.spot.value.lerpVectors(sky, ground, fall); u.radius.value = at.size * far + (landed - at.size * far) * fall;
     u.crack.value = crack; u.burst.value = burst; u.here.value = here; u.since.value = moon.since; u.falling.value = fall;
+    moon.spot = u.spot.value.toArray(); moon.size = u.radius.value;
     // 掛在天上時在所有東西後面，砸下來時在角色前面
     mesh.renderOrder = fall > .3 ? 3.5 : -4;
     geometry.setDrawRange(0, crack > .001 || burst > .001 || moon.since < 1.4 ? Infinity : 6);

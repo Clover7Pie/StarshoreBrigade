@@ -4,6 +4,7 @@
 import type { Hero } from '../../hunt/heroes';
 import type { BossId } from '../../hunt/roster';
 import type { BattleState } from '../core/state';
+import type { Note } from '../audio/score';
 
 /** 一招在戰場上怎麼演。 */
 export interface StrikeSpec {
@@ -15,7 +16,7 @@ export interface StrikeSpec {
   readonly icon?: string;
 }
 /** 要全隊一起看的進度，畫在血條下面。 */
-export type Part = { readonly kind: 'seat'; readonly seat: number; readonly done: boolean } | { readonly kind: 'card'; readonly color: number; readonly have: number; readonly goal: number };
+export type Part = { readonly kind: 'seat'; readonly seat: number; readonly done: boolean } | { /** 一格空位，有人做到就填上她的頭像。 */ readonly kind: 'slot'; readonly seat: number | null } | { readonly kind: 'card'; readonly color: number; readonly have: number; readonly goal: number };
 export interface Teamwork {
   /** ui 圖示的名稱。 */
   readonly icon: string;
@@ -25,6 +26,8 @@ export interface Teamwork {
   readonly parts: readonly Part[];
   /** 圖示後面、還差的東西前面的字，例如「還差」。寫了就把每種顏色收成一格：小圖加還差幾張，湊滿打勾。 */
   readonly lead?: string;
+  /** 最窄的手機放不下 `text` 時改寫這個：幾個字，後面可以接一個 ui 圖示。沒寫就只剩圖。 */
+  readonly brief?: { readonly text: string; readonly icon?: string };
 }
 /** 全隊一起湊顏色，湊滿就把首領打下來。補幾張、會不會湊滿讀核心預覽的 `gathered`。 */
 export interface Gather {
@@ -106,6 +109,17 @@ export interface Mend {
   /** 到的時候身上散出來的碎片（葉子之類）：[亮, 暗]。 */
   readonly bits: readonly [string, string];
 }
+/** 天上有一顆月亮，幾個人各打中一下就會碎；沒碎就在收招時砸下來。戰場要有 `moon`。誰打中、碎了沒、扣幾血一律讀戰況和核心預覽的 `moon`、`roar`。 */
+export interface MoonRule {
+  /** ui 圖示的名稱。 */
+  readonly icon: string;
+  /** 打裂、打碎的說法：場上的大字、預覽標籤上的兩個字。 */
+  readonly crack: { readonly shout: string; readonly tag: string }; readonly shatter: { readonly shout: string; readonly tag: string };
+  /** 光的顏色：[亮, 主色, 暗]。 */
+  readonly light: readonly [light: string, main: string, deep: string];
+  /** 打裂、打碎、砸到地上的聲音。 */
+  readonly sounds: Readonly<Record<'crack' | 'shatter' | 'crash', readonly Note[]>>;
+}
 /** 特殊機制在畫面上的樣子。全部選填，只看傳進來的戰況，演出途中的戰況也適用。 */
 export interface Mechanic {
   /** 一席一席打掉的零件：掉了就摔到地上，不再成立時長回來。零件要寫進骨架的 `plates`。 */
@@ -123,6 +137,8 @@ export interface Mechanic {
   pairs?(state: BattleState, seat: number): { readonly tags: readonly [first: string, second: string]; readonly say: string } | null;
   /** 全隊一起湊顏色。沒寫就沒有。 */
   readonly gather?: Gather;
+  /** 要打碎的月亮。沒寫就沒有。 */
+  readonly moon?: MoonRule;
   readonly tips?: readonly Tip[];
   /** 規則的標記圖示 → 自己的圖。沒寫的照樣直接印圖示。 */
   readonly marks?: Readonly<Record<string, MarkArt>>;

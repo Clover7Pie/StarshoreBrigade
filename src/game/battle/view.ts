@@ -116,7 +116,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const told = (id: string) => `boss:${boss}:${id}`;
   const { mechanic } = battleOf(boss);
   /** 自己這一招演完、或剛說完為什麼不行，夥伴還要等多久才能說，毫秒。 */
-  let yielding = 0;
+  let yielding = 0, mooned = 0;
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
@@ -137,6 +137,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     noise: what => { if (what === 'core') audio.play('phase'); else for (const note of bossSounds(boss, what === 'attack' ? form : what)) audio.play(note.name, note); },
     // 外觀、天色、血條上的名稱、聲音和音樂在同一刻換。
     evolved: to => { form = to; hand.dirty = true; audio.play('phase'); audio.music(battleMusic(to, boss)); },
+    moon: (what, mine) => { for (const note of mechanic?.moon?.sounds[what] ?? []) audio.play(note.name, { ...note, level: (note.level ?? 1) * (mine ? 1 : .7) }); },
     beaten: () => audio.music(null),
     won: () => audio.music('victory'),
   };
@@ -319,7 +320,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const results = (cue: Extract<Cue, { kind: 'end' }>) => {
     const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, { loss, extraLoss } = shown.rows[seat]!, blast = extraLoss ? blastIn(boss) : undefined;
     // 框內守住、只被留著的標記炸到的，說清楚是哪來的。
-    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? blast && loss === extraLoss ? `${blast.name}炸傷 −${loss}` : `受傷 −${loss}` : '守住了！';
+    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? blast && loss === extraLoss ? `${blast.name}炸傷 −${loss}` : mechanic?.moon && loss === shown.roarLoss ? `月亮砸傷 −${loss}` : `受傷 −${loss}` : '守住了！';
     ended = true;
     // 打倒的大字和音樂由最後一擊的演出放；有人倒下時，戰場上會一直寫著是誰。
     if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
@@ -355,7 +356,10 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   session.on(cue => {
     // 特寫蓋住戰場時，同一刻打中的聲音等畫面回來再放。
-    const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving === null ? cueSounds(cue, seat) : [];
+    const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving !== null || mechanic?.moon && cue.kind === 'step' && cue.step.kind === 'roar' ? [] : cueSounds(cue, seat);
+    // 月亮裂開、碎掉的那一刻，夥伴的泡泡不蓋著。
+    const moon = cue.kind === 'step' && (cue.step.kind === 'hit' || cue.step.kind === 'pursuit') ? cue.step.moon : null;
+    if (moon && mechanic?.moon) { whisper.hide(); toast.hidden = true; mooned = noticeTime; say(moon.kind === 'break' ? `${moon.by}打碎了月亮` : `${moon.by}打裂了月亮，再一個人就能打碎`); }
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
     if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form, boss));
     // 開始出招了，提示就收起來，不壓到連數。
@@ -408,7 +412,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const plan: AidPreview | null = helping !== null ? rescue.plan : pick !== null && target !== null && book.open ? book.read(at(pick), at(target)) : null;
     if (plan || pick !== null) toast.hidden = true;
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
-    if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan, web?.said(whose, plan))); }
+    if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan, web?.said(whose, plan), shown.rows[whose]!.health)); }
     foe.render(shown, form, low);
     banner.render(shown, seat);
     actors.render(shown, seat);
@@ -530,9 +534,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (coming > 0) coming -= gap;
     conclude(gap);
     const lesson = !!coach?.guide.showing;
-    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap);
+    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); mooned = Math.max(0, mooned - gap);
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
-    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
+    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
     if (whisper.showing) whisper.el.style.top = hand.layout.rail - 54 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);

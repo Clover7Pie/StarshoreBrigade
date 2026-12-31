@@ -5,7 +5,7 @@ import { below, type Level, levels, type Quality, sharpness, SlowWatch } from '.
 import { disposeTree, ResourceScope } from './resources';
 import { type Focus, type Push, Rig } from './rig';
 import { Standee, type StandeeSpec } from './standee';
-import type { Shot, StageSet, Walk } from './types';
+import type { Shot, StageSet, Walk, SkyMoon } from './types';
 
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
@@ -126,6 +126,9 @@ export class Stage {
   phase(form: number, seconds = 2.6) { this.set?.body.phase?.(form, seconds); }
   /** 日蝕程度 0～1，null 回到照階段走。 */
   eclipse(amount: number | null, seconds = 2.6) { this.set?.body.eclipse?.(amount, seconds); }
+
+  /** 天上可以打碎的月亮。沒有的場景是 null。 */
+  get moon(): SkyMoon | null { return this.set?.body.moon ?? null; }
 
   // ── 鏡頭小動作，隨時可以打斷，結束後都回到鏡位 ──
   /** 推近世界座標的一點，那一點在畫面上不會移動。 */

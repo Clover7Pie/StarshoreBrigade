@@ -44,7 +44,7 @@
 @keyframes damage { 0% { transform: scale(1.7); opacity: 1; } 7% { transform: scale(1.18); opacity: 1; } 14% { transform: scale(1); } 70% { transform: translateY(-6px); opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
 .fx .shout { left: 56%; top: calc(var(--st) + 48px); translate: -50% 0; font-size: calc(30px * var(--u)); font-style: italic; white-space: nowrap; -webkit-text-stroke-width: 7px; animation: shout 1.5s var(--glide) both; z-index: 31; }
 /* 血條下有進度條時，招式大字讓到它下面。 */
-.battle:has(.banner.explained:not(:empty), .banner.gathers:not(:empty)) .fx .shout:not(.lower) { top: calc(var(--st) + 86px); }
+.battle:has(.banner.explained:not(:empty), .banner.gathers:not(:empty)) .fx .shout:not(.lower, [data-tone=moon]) { top: calc(var(--st) + 86px); }
 .fx .shout.lower { font-size: calc(24px * var(--u)); }
 .fx .shout[data-tone=good] { --stroke: var(--safe-lo); } .fx .shout[data-tone=bad] { --stroke: var(--hurt-lo); } .fx .shout[data-tone=boss] { --stroke: #7a1130; }
 @keyframes shout { 0% { transform: scale(1.7); opacity: 0; } 12% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -211,6 +211,24 @@
 .banner .who > span { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #4b5478; box-shadow: 0 0 0 2px #7d87a8; } .banner .who:not(.ok) .face-art { filter: grayscale(.85) brightness(1.1); opacity: .75; }
 .banner .who.ok > span { background: var(--tint); box-shadow: 0 0 0 2px #fff; } .banner .who .face-art { width: 100%; height: 100%; }
 .banner .suit span { width: 20px; height: 25px; opacity: .62; filter: grayscale(.25); } .banner .suit .got { opacity: 1; filter: none; box-shadow: 0 0 0 2px #fff; } .banner .suit img { display: block; width: 100%; height: 100%; }
+/* 要幾個人就幾格空框，打中的人填進去（破月）。放不下整句的小手機改寫兩個字加圖示 */
+.banner .slot > span { box-sizing: border-box; display: block; width: 25px; height: 25px; border-radius: 50%; overflow: hidden; background: #0d1330; border: 2px dashed #ffd98a; }
+.banner .slot.ok > span { border: 0; background: var(--tint); box-shadow: 0 0 0 2px #fff; } .banner .slot .face-art { width: 100%; height: 100%; }
+.banner .slot.jump { animation: gather-jump .5s var(--snap); } .banner .slot.jump.mine { z-index: 2; animation: gather-mine .75s var(--snap); }
+.banner .tail { display: none; align-items: center; gap: 2px; font-size: 15px; font-weight: 900; text-decoration: none; white-space: nowrap; } .banner .tail .ic { font-size: 17px; color: #ffd98a; }
+@media (max-width: 720px) { .banner .tail { display: inline-flex; } .banner .slot > span { width: 21px; height: 21px; } }
+/* 月亮：牌角和預覽的標記、扣血、嵌在月亮上的頭像、隊友打中過的記號 */
+.hc .gather.lunar { background: #3a2a6e; } .hc .gather.lunar .ic { color: #ffe9a8; } .hc .gather.lunar:not(.full) { padding: 0 2px; }
+.hc .gather.lunar.full, .peek .gather.lunar.full { color: #3a1a10; background: linear-gradient(175deg, #fffbe6, #ffe08a 60%, #ffbf5a); } .hc .gather.lunar.full .ic { color: #7a4a2a; }
+.peek .gather.lunar:not(.full) { background: #3a2a6e; } .peek .gather.lunar:not(.full) .ic { color: #ffe9a8; }
+.blown.lunar { background: #33235f; border-color: #ffd98a; } .blown.lunar .ic { font-size: 1.05em; color: #ffe9a8; }
+.moon-faces { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.moon-faces i { position: absolute; translate: -50% -50%; border-radius: 50%; overflow: hidden; background: var(--tint); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3a2a6e; } .moon-faces i.mine { box-shadow: 0 0 0 2.5px #ffd84a, 0 0 0 4.5px #3a2a6e; }
+.moon-faces .face-art { display: block; width: 100%; height: 100%; } .moon-faces .fresh { animation: gather-jump .45s var(--snap); }
+.moon-faces .fly { animation: moon-fly .46s ease-in both; } @keyframes moon-fly { 25% { scale: 1.35; opacity: 1; } to { scale: .5; opacity: 0; } }
+.moon-word { position: absolute; z-index: 26; font-size: calc(19px * var(--u)); line-height: 1.25; white-space: nowrap; color: #fff6d2; --stroke: #4a2a7a; animation: toast .22s var(--snap); }
+.fx .shout[data-tone=moon] { font-size: calc(42px * var(--u)); color: #fff6c8; --stroke: #6a3a9a; }
+.mate-card .struck { position: absolute; right: 17px; top: -5px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #3a2a6e; box-shadow: 0 0 0 2px #ffd98a; animation: gather-jump .5s var(--snap); } .mate-card .struck[hidden] { display: none; } .mate-card .struck .ic { font-size: 15px; color: #ffe9a8; --cut: #3a2a6e; }
 /* 小手機：首領自己的進度條只留頭像，字給螢幕閱讀器唸，才不會蓋住下一招的名字（夥伴第一次就說明過） */
 @media (max-width: 720px) { .banner.brief { left: calc(var(--sl) + 150px); padding: 0 9px 0 8px; gap: 3px; font-size: 16px; } .banner.brief > .ic { font-size: 20px; } .banner.brief .pre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 720px) { .banner.explained { left: calc(var(--sl) + 150px); padding: 0 9px 0 8px; gap: 4px; } .banner.explained b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

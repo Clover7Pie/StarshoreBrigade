@@ -2,12 +2,17 @@ import { commissions } from '../../hunt/commissions';
 import { formHP, spellAt } from '../../hunt/encounter';
 import { heroes, outside, outsideDamage } from '../../hunt/heroes';
 import { bosses, type BossId, elements } from '../../hunt/roster';
-import type { BattleSetup, BattleState } from '../core';
+import { type BattleSetup, type BattleState, roarOf } from '../core';
 
 // 核心的查詢還沒回答的三件事，集中在這裡直接呼叫規則本身的函式（和核心結算用的是同一份），介面其他地方不碰規則。
 // 核心補上對應查詢後，只要改這個檔案。
 
-export type Standing = { safe: boolean; outside: number; loss: number; markLoss: number };
+export type Standing = { safe: boolean; outside: number; loss: number; markLoss: number; /** 沒破的月亮砸下來先扣幾血。沒有就不給。 */ roar?: number };
+/** 就這樣收招，一共扣幾血、各是哪裡來的。順序和結算相同：先月亮，再框外的牌，最後是留著的標記。 */
+export function bill({ loss, markLoss, roar = 0 }: Pick<Standing, 'loss' | 'markLoss' | 'roar'>, health: number) {
+  const moon = Math.min(roar, health), cards = Math.min(loss, health - moon), mark = Math.min(markLoss, health - moon - cards);
+  return { moon, cards, mark, total: moon + cards + mark };
+}
 /** 就這樣收招會怎樣。算法和 `previewPair` 回報的欄位相同，只是對象是現在的手牌。 */
 export function standing(setup: BattleSetup, state: BattleState, seat: number): Standing {
   const row = state.rows[seat]!, { hero, passive } = setup.seats[seat]!;
@@ -16,7 +21,8 @@ export function standing(setup: BattleSetup, state: BattleState, seat: number): 
   const left = row.hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
   // 首領已經倒下就不再反擊。
   if (!state.boss) return { safe: out === 0, outside: out, loss: 0, markLoss: 0 };
-  return { safe: out === 0, outside: out, loss,
+  const roar = Math.min(row.health, roarOf(setup.boss, state));
+  return { safe: out === 0, outside: out, loss, ...roar ? { roar } : {},
     markLoss: Math.min(row.health - loss, commissions.get(setup.boss)!.battle.danger?.(left) ?? 0) };
 }
 

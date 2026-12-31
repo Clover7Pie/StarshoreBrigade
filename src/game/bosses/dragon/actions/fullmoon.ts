@@ -1,13 +1,8 @@
-import type { BossAction, EffectSpec } from '../../types';
+import type { BossAction } from '../../types';
 import { boom, chain, crack, dust, flare, gather, impact, puff, ripple, shards, sparks, spout, target, walk, waves, wings, within } from '../moon';
 
 const cry = 1, crash = 1.86, hit = 2.02, end = 3.4;
-/** 從天上落下來的月光碎塊：斜斜砸在隊伍那邊。 */
-const meteor = (at: number, x: number, size: number, extra?: true): EffectSpec[] => { const fly = .3, from = at - fly; return [
-  { art: 'chunk', layer: 'front', at: [x + 420, -240], from, seconds: fly, light: true, fly: [-420 / fly, 1150 / fly, 0, 520], ...extra ? { extra } : {}, keys: { s: [[0, size * .7], [fly, size, 'in']] } },
-  boom(at, [x, 900], size * .95, extra ? { extra } : {}), ripple(at, x, size * .5, { extra: true }), ...shards(at, [x, 930], extra ? 2 : 4, { speed: 1050, size: size * .3, spread: 76, seed: Math.round(at * 50), seconds: .75, wide: 90 }),
-]; };
-// 滿月咆哮：前半身整個撐起來、翅膀張到最開，月冠對著滿月長嘯，月光一圈一圈往外盪；接著前腳重重落下，月晶從牠腳邊一路竄到隊伍面前，天上的碎塊跟著砸下來。
+// 滿月咆哮：前半身整個撐起來、翅膀張到最開，月冠對著滿月長嘯，月光一圈一圈往外盪；接著前腳重重落下，月晶從牠腳邊一路竄到隊伍面前。月亮沒破時，由戰場把天上那顆砸下來，這裡不畫碎塊。
 export default {
   name: '滿月咆哮', seconds: end, next: 'idle',
   keys: chain({
@@ -28,7 +23,7 @@ export default {
     ...impact(crash, [470, 965], 1.2, { layer: 'back', flat: .3, star: false }), ripple(crash, 480, 1), crack(crash, 420, 1.5, 1.3, 998), ...shards(crash, [470, 940], 6, { layer: 'back', speed: 1200, size: .4, spread: 74, seed: 43, seconds: .9, wide: 260 }), dust(crash, 300, -1, 1.2, 990), dust(crash, 720, 1, 1.1, 990),
     // 月晶一路竄到隊伍面前
     spout('spire', crash + .02, 240, .7, { tilt: -8 }), spout('burst', crash + .07, 60, .8, { seconds: 1.1 }), spout('spire', crash + .11, -110, 1, { tilt: -10, seconds: 1.2 }), spout('burst', hit, target + 30, 1.2, { seconds: 1.2 }), spout('spire', hit + .04, target - 190, 1.05, { tilt: 8, seconds: 1.1 }), spout('burst', hit + .1, target - 40, .8, { layer: 'front', y: 1014, seconds: 1, extra: true }),
-    flare(hit, [target, 800], 1.8), ...impact(hit, [target, 820], 1.3), ripple(hit, target, 1), ...meteor(hit + .02, target + 20, 1.2), ...meteor(hit + .16, target - 240, .9), ...meteor(hit + .26, target + 230, .85, true),
+    flare(hit, [target, 800], 1.8), ...impact(hit, [target, 820], 1.3), ripple(hit, target, 1), boom(hit + .14, [target - 230, 890], .9), boom(hit + .22, [target + 220, 890], .8, { extra: true }),
     ...sparks(hit + .06, [target, 800], 14, { wide: 420, high: 260, seed: 47, gap: .045 }), puff(hit + .3, [target - 120, 880], 1, { extra: true, drift: -90 }),
   ]),
 } satisfies BossAction;
