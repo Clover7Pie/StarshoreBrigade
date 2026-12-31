@@ -88,7 +88,7 @@ export interface WebView {
   readonly plan: (Pick<PairPreview, 'hand' | 'linked' | 'defeats'>) | null;
 }
 /** 光跑完一條絲、消牌列每一下、最後停留，毫秒。 */
-const running = 380, beat = 170, lasting = 900, waitingFor = 2600;
+const running = 380, beat = 170, lasting = 900, waitingFor = 2600, patient = 1500;
 
 export class Web {
   /** 平常的絲線，在手牌和戰況列後面。 */
@@ -152,7 +152,7 @@ export class Web {
       return solo ? `<span>${this.look.name} ${count}</span>` : `<i class="who" style="--c:${styleOf(this.look, link)[0]};--tint:var(--${tint(hero)})">${face(hero)}</i><span>${brief ? '' : plainText(this.who(other)) + ' '}${count}</span>`;
     });
     const extra = seats.reduce((sum, { chains }) => sum + (chains.length - 1) * 24, 0);
-    return { html: `<span class="pulls">${small || solo ? '' : '帶動'}${each.join('')}</span>`, wide: extra + (solo ? 92 : (small ? 22 : 56) + seats.length * (brief ? 66 : 74 + [...this.who(seats[0]!.seat)].length * 9)) };
+    return { html: `<span class="pulls">${small || solo ? '' : '帶動'}${each.join('')}</span>`, wide: extra - (small && !solo ? 34 : 0) + (solo ? 92 : (small ? 22 : 56) + seats.length * (brief ? 66 : 74 + [...this.who(seats[0]!.seat)].length * 9)) };
   }
   /** 預覽的文字版。 */
   said(seat: number, plan: NonNullable<WebView['plan']>) {
@@ -183,9 +183,9 @@ export class Web {
     if (key === this.drawn) return;
     this.drawn = key;
     this.rail = layout.rail;
-    // 頭像旁的小牌：和正在看的人連著的排前面，別人之間的小一點。
+    // 頭像旁的小牌：和正在看的人連著的靠頭像，絲線從頭像和小牌中間往下走，不從場上的人前面過；別人之間的暗一點。
     const box = this.over.querySelector<HTMLElement>('.web-ends')!, spots = new Map<number, readonly [x: number, y: number]>();
-    let lane = 0;
+    let lane = Infinity;
     const cells = this.crew < 2 ? [] : this.setup.seats.flatMap((_, other) => {
       const at = other === seat ? null : this.slot(other), kept = [...this.threads].flatMap(([link, ends]) => { const end = ends.find(end => end.seat === other); return live && ends.length === 2 && end && this.there(end, state) ? [{ link, end, near: ends.some(end => end.seat === seat) }] : []; });
       if (!at) return [];
@@ -193,15 +193,15 @@ export class Web {
       const low = kept.length > 2 && at.h < 54, wide = low ? 14 : 16, tall = low ? 17 : 20, rows = Math.ceil(kept.length / 2), top = at.y + (at.h - rows * tall - (rows - 1) * 7) / 2;
       const pulled = seats.find(one => one.seat === other);
       return [...kept.map(({ link, end, near }, i) => {
-        const x = at.x + at.w + 19 + i % 2 * (wide + 7), y = top + Math.floor(i / 2) * (tall + 7);
-        spots.set(end.id, [x + wide / 2, y + tall / 2]); lane = Math.max(lane, x + wide + 7);
+        const x = at.x + at.w + 17 + i % 2 * (wide + 7), y = top + Math.floor(i / 2) * (tall + 7);
+        spots.set(end.id, [x + wide / 2, y + tall / 2]); lane = Math.min(lane, x - 8);
         return `<i class="${near ? '' : 'far'} ${lit.has(link) ? 'on' : ''}" data-link="${link}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${wide}px;height:${tall}px;--c:${styleOf(this.look, link)[0]}"><img src="${cardImage(this.setup.boss, end.color)}" alt=""></i>`;
-      }), ...pulled ? [`<b class="gain" style="left:${at.x}px;top:${at.y + at.h - 41}px;width:${at.w}px">${pulled.chains.join('＋')}<small> 連</small></b>`] : []];
+      }), ...pulled ? [`<b class="gain" style="left:${at.x + (at.h < 54 ? 34 : 0)}px;top:${at.y + at.h - 41}px;width:${at.w - (at.h < 54 ? 34 : 0)}px">${pulled.chains.join('＋')}<small> 連</small></b>`] : []];
     });
     const asked = wait && this.slot(seat) || (wait ? [...this.slots.values()][0] : undefined);
     if (wait && asked) cells.push(`<p class="web-wait" style="left:${asked.x + asked.w + 16}px;top:${Math.min(asked.y + asked.h / 2 - 14, layout.rail - 74).toFixed(1)}px"><b class="glass"></b>${plainText(this.waiting(seat))}</p>`);
     box.innerHTML = cells.join('');
-    // 絲線：從小牌往右、往下走到地面，沿著手牌上緣拉到那張牌的上方再下去，不從人的臉上過。
+    // 絲線：從小牌往左、往下走到地面，沿著手牌上緣拉到那張牌的上方再下去，不從人的臉上過。
     const knots = new Map(hand.map(({ id }, index) => { const [x, y] = slotAt(layout, index); return [id, [layout.x + x + layout.cw - 1, layout.y + y + 2] as const]; }));
     let order = 0;
     const paths = shown.map(([link, ends]) => {
@@ -214,8 +214,8 @@ export class Web {
       } else if (mine.length === 1) {
         const own = mine[0]!, peer = ends.find(end => end !== own)!, from = spots.get(peer.id), to = knots.get(own.id)!;
         if (!from) return '';
-        const side = lane + 4 * order, floor = layout.rail - 4 - 5 * order++, bend = Math.min(26, Math.max(4, (floor - from[1]) / 2)), way = Math.sign(to[0] - side) || 1, turn = Math.min(18, Math.abs(to[0] - side) / 2); start = peer.id;
-        d = `M${dot(from)}L${(side - 6).toFixed(1)} ${from[1].toFixed(1)}Q${side.toFixed(1)} ${from[1].toFixed(1)} ${side.toFixed(1)} ${(from[1] + Math.min(6, bend)).toFixed(1)}L${side.toFixed(1)} ${(floor - bend).toFixed(1)}Q${side.toFixed(1)} ${floor.toFixed(1)} ${(side + way * Math.min(turn, bend)).toFixed(1)} ${floor.toFixed(1)}L${(to[0] - way * turn).toFixed(1)} ${floor.toFixed(1)}Q${to[0].toFixed(1)} ${floor.toFixed(1)} ${to[0].toFixed(1)} ${(floor + 14).toFixed(1)}L${dot(to)}`;
+        const side = lane - 4 * order, floor = layout.rail - 4 - 5 * order++, bend = Math.min(26, Math.max(4, (floor - from[1]) / 2)), way = Math.sign(to[0] - side) || 1, turn = Math.min(18, Math.abs(to[0] - side) / 2); start = peer.id;
+        d = `M${dot(from)}L${(side + 6).toFixed(1)} ${from[1].toFixed(1)}Q${side.toFixed(1)} ${from[1].toFixed(1)} ${side.toFixed(1)} ${(from[1] + Math.min(6, bend)).toFixed(1)}L${side.toFixed(1)} ${(floor - bend).toFixed(1)}Q${side.toFixed(1)} ${floor.toFixed(1)} ${(side + way * Math.min(turn, bend)).toFixed(1)} ${floor.toFixed(1)}L${(to[0] - way * turn).toFixed(1)} ${floor.toFixed(1)}Q${to[0].toFixed(1)} ${floor.toFixed(1)} ${to[0].toFixed(1)} ${(floor + 14).toFixed(1)}L${dot(to)}`;
       } else {
         const [a, b] = ends.map(end => spots.get(end.id)); if (!a || !b) return '';
         const out = Math.max(a[0], b[0]) + 14; d = `M${dot(a)}Q${out.toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)} ${dot(b)}`;
@@ -262,7 +262,7 @@ export class Web {
         pull.stage = pull.mine && !own ? 'due' : 'done'; pull.past = 0; this.drawn = '';
       } else if (pull.stage === 'due') {
         // 一次最多兩列，而且要有空位；等太久就不寫，傷害從血條看得到。
-        if (this.pulls.filter(({ stage }) => stage === 'show').length < 2 && this.row(pull)) { pull.stage = 'show'; pull.past = 0; } else if (pull.past > waitingFor) pull.stage = 'done';
+        if (this.pulls.filter(({ stage }) => stage === 'show').length < 2 && this.row(pull, pull.past < patient)) { pull.stage = 'show'; pull.past = 0; } else if (pull.past > waitingFor) pull.stage = 'done';
       } else if (pull.stage === 'show') {
         const hits = hitsOf(pull.entry), at = Math.min(hits.length, 1 + Math.floor(pull.past / beat));
         if (at !== pull.step) this.count(pull, at);
@@ -277,8 +277,10 @@ export class Web {
   }
   private close(pull: Pull) { if (pull.board) { this.words?.unboard('web' + pull.link); pull.board.remove(); pull.board = null; } }
 
-  /** 隊友那邊消了哪些牌、幾連：放在她的頭像右邊，擋到自己的字就往旁邊讓。 */
-  private row(pull: Pull): boolean {
+  /** 消牌列最高擺到哪裡：在「弱點」下面，有「打倒就跳過第四階」那一條時再往下。 */
+  private get high() { const top = Math.min(...[...this.slots.values()].map(({ y }) => y)), banner = this.over.parentElement?.querySelector('.banner'); return top + (banner?.childNodes.length ? 88 : 56); }
+  /** 隊友那邊消了哪些牌、幾連：放在她的頭像右邊。near 是自己的連數還佔著那裡時先不擺，等它收掉。 */
+  private row(pull: Pull, near: boolean): boolean {
     const at = this.slot(pull.to.seat), hits = hitsOf(pull.entry), { hero } = this.setup.seats[pull.to.seat]!, { boss } = this.setup;
     if (!at || !this.words) return true;
     const cards = hits.flatMap(({ cards }, i) => cards.map(({ color }) => ({ color, i }))), narrow = this.over.clientWidth < 700;
@@ -286,7 +288,7 @@ export class Web {
     for (const most of [narrow ? 6 : 9, 4, 0]) {
       const left = cards.length - most, kept = left > 0 ? cards.slice(0, most) : cards;
       const el = html(`<div class="web-row" data-seat="${pull.to.seat}" style="--c:${styleOf(this.look, pull.link)[0]};--tint:var(--${tint(hero)})"><i class="who">${face(hero)}</i>${kept.map(({ color, i }) => `<img data-hit="${i}" src="${cardImage(boss, color)}" alt="">`).join('')}${left > 0 && most ? `<small class="rest">＋${left}</small>` : ''}<b><u>1</u><small> 連</small></b></div>`);
-      if (!this.words.board('web' + pull.link, el, { x: at.x + at.w + 66, y: at.y + at.h / 2 - 16, from: [at.x + at.w + 66, 84] })) continue;
+      if (!this.words.board('web' + pull.link, el, { x: at.x + at.w + 66, y: at.y + at.h / 2 - 16, from: [at.x + at.w + 66, this.high], ...near ? { reach: 110 } : {} })) continue;
       pull.board = el; this.count(pull, 1);
       return true;
     }
@@ -305,7 +307,7 @@ export class Web {
     const index = view.hand.findIndex(({ id }) => id === pull.to.id), x = index < 0 || !spot ? .5 * this.over.clientWidth : view.layout.x + slotAt(view.layout, index)[0];
     const el = html(`<div class="web-row by" style="--c:${styleOf(this.look, pull.link)[0]};--tint:var(--${tint(hero)})"><i class="who">${face(hero)}</i><b><small></small></b></div>`);
     el.querySelector('small')!.textContent = `${this.nameOf(pull.from.seat)}帶動！`;
-    if (this.words.board('web' + pull.link, el, { x: x - 30, y: view.layout.rail - 40, from: [this.lines.clientWidth * .16, 84] })) pull.board = el;
+    if (this.words.board('web' + pull.link, el, { x: x - 30, y: view.layout.rail - 40, from: [this.lines.clientWidth * .16, this.high] })) pull.board = el;
   }
 
   /** 沿著絲跑的光。減少動態時整條亮一下，不移動。 */

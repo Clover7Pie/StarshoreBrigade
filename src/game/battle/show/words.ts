@@ -184,14 +184,15 @@ export class Words {
     mate.box = best;
     mate.el.style.left = best[0].toFixed(1) + 'px'; mate.el.style.top = best[1].toFixed(1) + 'px';
   }
-  /** 別的演出要在場上擺一塊（蛛絲帶動的消牌列）：放在離 (x, y) 最近、不碰到別的字的空位，之後被擋到也會自己讓開。放不下就不擺，傳回 false。 */
-  board(id: string, el: HTMLElement, { x, y, from }: { readonly x: number; readonly y: number; readonly from: readonly [left: number, top: number] }): boolean {
+  /** 別的演出要在場上擺一塊（蛛絲帶動的消牌列）：放在離 (x, y) 最近、不碰到別的字的空位，之後被擋到也會自己讓開。放不下、或離得比 reach 遠就不擺，傳回 false。 */
+  board(id: string, el: HTMLElement, { x, y, from, reach = Infinity }: { readonly x: number; readonly y: number; readonly from: readonly [left: number, top: number]; readonly reach?: number }): boolean {
     this.unboard(id);
     this.fx.append(el);
     const key = this.boards.get(id) ?? 1000 + this.boards.size, mate: Mate = { el, label: null, points: 0, tint: '', at: [0, 0, 0], x, y, from, wide: el.offsetWidth, tall: el.offsetHeight, box: [0, 0, 0, 0] };
     this.boards.set(id, key); this.mates.set(key, mate);
     this.settle(key, mate);
     if (this.mates.get(key) !== mate) return false;
+    if (Math.hypot(mate.box[0] - x, mate.box[1] - y) > reach * this.scale) { this.gone(key); return false; }
     // 隊友的傷害數字讓給它。
     for (const [seat, other] of [...this.mates]) if (seat !== key && touching(other.box, mate.box, 2)) this.settle(seat, other);
     return true;

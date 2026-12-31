@@ -286,12 +286,15 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
   };
 
+  /** 手牌排成三排、戰場剩很矮。照場地量好的那一刻，一波裡不變。 */
+  let low = false;
   const measure = () => {
     if (!el.isConnected || !el.clientWidth) return;
     const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
     const { layout } = hand;
+    if (low !== (low = layout.rows > 2)) hand.dirty = true;
     tempo.veil.style.cssText = `left:${frame.left}px;top:${layout.y - 6}px;width:${layout.right - frame.left}px;height:${layout.h + 12}px`;
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
     const ground = (hand.layout.rail - footGap) / el.clientHeight;
@@ -355,6 +358,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; whisper.hide(); }
     web?.cue(cue);
     hand.cue(cue);
+    // 這一波的牌要多排一排或少排一排：場地、頭像跟著新的高度。
+    if (cue.kind === 'wave' && hand.layout.rows > 2 !== low) measure();
     if (cue.kind === 'step' && cue.entry.type === 'move') banner.credit(cue.entry.act === 'aid' ? cue.entry.by : cue.entry.seat); else if (cue.kind === 'wave') banner.credit(-1);
     actors.cue(cue);
     if (cue.kind === 'step' && cue.step.kind === 'shift' && cue.entry.type === 'move' && cue.entry.seat === seat && hand.flowed) actors.flow(flowOf(boss)!.name, cue.entry.steps.filter(step => step.kind === 'hit').length);
@@ -400,7 +405,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (plan || pick !== null) toast.hidden = true;
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan, web?.said(whose, plan))); }
-    foe.render(shown, form, hand.layout.rows > 2);
+    foe.render(shown, form, low);
     banner.render(shown, seat);
     actors.render(shown, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();

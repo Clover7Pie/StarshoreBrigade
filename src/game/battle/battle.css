@@ -193,9 +193,9 @@
 .hc .knot .pic { width: 20px; height: 20px; border: 2.5px solid var(--c); box-shadow: 0 0 0 1.5px var(--ink); } .hc .knot .ball { width: 20px; height: 20px; overflow: visible; }
 .hc .knot .suit { width: 14px; height: 17px; margin-top: -2px; border-radius: 2px; box-shadow: 0 0 0 1.5px var(--c), 0 0 0 3px var(--ink); }
 .hc .knot .glass { position: absolute; left: -9px; top: 3px; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
-.hc.dim .knot { filter: brightness(.6); } .hc.lit .knot { transform: translateY(-3px); } .hc.best .knot { transform: translate(3px, -6px); } .hc.pick .knot, .hc.gone.pick .knot { transform: translate(3px, -9px) rotate(-4deg); }
+.hc.dim .knot { filter: brightness(.6); } .hc.lit .knot { transform: translateY(-3px); } .hc.best .knot { transform: translate(3px, -6px); } .hc.pick .knot, .hc.gone.pick .knot { transform: translate(3px, 2px) rotate(-4deg); }
 .hc.gone .knot { transform: translate(2px, -5px) scale(1.1); } .hc.gone.aim .knot { transform: translate(4px, -8px) scale(1.1); } .hc.drag .knot { transform: translate(var(--dx), var(--dy)) scale(1.06) rotate(-6deg); transition: none; }
-.hc .pull { position: absolute; left: -8px; bottom: 5px; z-index: 4; display: flex; gap: 1px; pointer-events: none; } .hc .pull i { width: 19px; height: 19px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); } .hc .pull i + i { margin-left: -5px; } .hc.best .pull { left: -13px; bottom: 3px; }
+.hc .pull { position: absolute; left: -8px; bottom: 23px; z-index: 4; display: flex; gap: 1px; pointer-events: none; } .hc .pull i { width: 19px; height: 19px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); } .hc .pull i + i { margin-left: -5px; } .hc.best .pull { left: -12px; bottom: 26px; }
 .peek .pulls { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; box-sizing: border-box; padding: 0 9px 0 7px; font-size: 16px; font-weight: 900; white-space: nowrap; color: #fff; background: #8a1c62; border: 2px solid #ffb3dc; box-shadow: 0 0 0 1.5px var(--ink); }
 .peek .pulls .who { width: 23px; height: 23px; box-shadow: 0 0 0 2px var(--c); } .peek .pulls em { font-style: normal; font-size: 19px; color: #ffe27a; } .peek .pulls span + .who { margin-left: 4px; }
 /* 牌角落的小標記：補得到幾張。會湊滿的才用金色寫「墜落！」 */
