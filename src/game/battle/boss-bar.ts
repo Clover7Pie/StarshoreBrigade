@@ -1,6 +1,7 @@
 import type { BattleState } from '../core';
 import { html, icon } from '../ui/dom';
 import { battleOf } from '../bosses/battle';
+import type { Told } from './explain';
 import { cardImage } from './faces';
 import { bosses, bossHealth, cardName, kindIcon, kinds, nextMove } from './facts';
 
@@ -32,8 +33,10 @@ export class BossBar {
   }
   private find(selector: string) { return this.el.querySelector<HTMLElement>(selector)!; }
 
-  render(state: BattleState, form: number) {
+  /** short 是手牌排成三排、戰場剩很矮：「下一招」只留圖示和張數，首領的頭才露得出來。招式名稱在開場的大字、按住的說明和朗讀文字裡。 */
+  render(state: BattleState, form: number, short = false) {
     this.state = state;
+    this.find('.foe-next').classList.toggle('short', short);
     const next = nextMove(this.boss, state, this.crew);
     const key = [state.boss, state.rivalCards.length, form, next.title, next.size].join();
     if (key === this.key) return;
@@ -53,6 +56,11 @@ export class BossBar {
     this.find('.foe-deck').ariaLabel = `首領的牌陣，存了 ${state.rivalCards.length} 張，點開來看`;
   }
 
+  /** 按住「下一招」時的說明。 */
+  told(): Told {
+    const { title, size, bonus } = nextMove(this.boss, this.state, this.crew);
+    return { name: title, what: `下一招，每人 ${size} 張牌${bonus ? `，含追加 ${bonus} 張` : ''}` };
+  }
   get showing() { return !this.find('.deck-view').hidden; }
   open() {
     const cards = this.state.rivalCards, image = (color: number) => `<img src="${cardImage(this.boss, color)}" alt="">`;

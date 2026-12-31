@@ -92,7 +92,7 @@ export const bosses = {
   silk: {
     name: '幽絲蛛后', short: '蛛后', place: '地底洞窟', weak: fire, resist: dark, fifth: '絲',
     blade: '幽蛛劍', art: '影縛', passive: '命運共鳴', ore: '幽絲', core: '幽蛛核心',
-    hint: '消掉蛛絲一端，隊友的同號牌也會消除，幫對方接出連消。',
+    hint: '消掉連著絲的牌，隊友那一端也會一起消，還能幫她接出連消。',
     forms: ['牽絲', '蛛網', '纏繞', '千絲'],
     moves: [
       { id: 'silk1', short: '牽絲', title: '牽絲', line: '一條蛛絲拉住兩排手牌' },

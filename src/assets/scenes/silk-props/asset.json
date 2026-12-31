@@ -1,0 +1,28 @@
+{
+  "id": "scenes/silk-props",
+  "use": "地底洞窟的岩柱、大菌菇、掛著露珠的絲、鐘乳石、石塊、小菌菇、矮石脊和小石頭",
+  "scene": "silk",
+  "boss": "silk",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1760,
+      "height": 828
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1050,
+      "height": 494
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/silk/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

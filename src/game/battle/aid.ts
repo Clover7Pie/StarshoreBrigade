@@ -1,11 +1,21 @@
 import { type Battle, type BattleSetup, type BattleSnapshot, type PairPreview, restoreBattle } from '../core';
-import type { BattleState } from '../core';
+import type { BattleState, Show } from '../core';
 import { battleOf } from '../bosses/battle';
 import { tempo } from '../core/tempo';
 import { standing } from './facts';
 
 /** 援護斬一張牌的結果。欄位和配對的預覽相同，戰況列用同一套畫法。 */
-export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'> & Partial<Pick<PairPreview, 'moved' | 'gathered'>>;
+export type AidPreview = Pick<PairPreview, 'chain' | 'hand' | 'safe' | 'outside' | 'loss' | 'markLoss' | 'heal' | 'freed' | 'defeats'> & Partial<Pick<PairPreview, 'moved' | 'gathered' | 'linked'>>;
+
+/** 這一斬帶動了誰、各幾連。援護不經過核心的預覽，從同一份演出清單讀。 */
+const tugged = (show: Show, after: BattleState): Pick<AidPreview, 'linked'> => {
+  const linked = show.flatMap(entry => {
+    if (entry.type !== 'move' || entry.act !== 'linked') return [];
+    const cuts = entry.steps.filter(step => step.kind === 'hit');
+    return [{ seat: entry.seat, chain: cuts.length, cards: cuts.flatMap(cut => cut.cards.map(card => card.id)) }];
+  });
+  return linked.length && after.boss ? { linked } : {};
+};
 
 /** 電腦想一步最久要多少規則時間（毫秒），多留一點。還沒出過招的想得比較久，越後面的席位越久。 */
 const oneThought = (seat: number) => Math.max(tempo.think(seat, false), tempo.think(seat, true)) + 100;
@@ -58,7 +68,7 @@ export class AidBook {
       const state = trial.state(), move = show.find(entry => entry.type === 'move');
       const kept = new Set(state.rows[seat]!.hand.map(card => card.id));
       plan = { freed: this.session.battle.state().rows[seat]!.hand.filter(card => card.mark?.locked && !kept.has(card.id)).length, chain: move!.steps.filter(step => step.kind === 'hit').length, hand: state.rows[seat]!.hand, defeats: !state.boss,
-        heal: show.flatMap(entry => entry.type === 'move' ? entry.steps : []).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0), ...standing(this.setup, state, seat), ...this.gathers(this.session.battle.state(), state) };
+        heal: show.flatMap(entry => entry.type === 'move' ? entry.steps : []).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0), ...standing(this.setup, state, seat), ...this.gathers(this.session.battle.state(), state), ...tugged(show, state) };
     }
     this.found.set(index, plan);
     return plan;

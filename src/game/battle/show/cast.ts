@@ -52,6 +52,10 @@ export interface Actors {
   readonly changing: boolean;
   /** 首領已經倒下，不會再有戰鬥了。 */
   readonly won: boolean;
+  /** 別的演出要在場上擺東西時用。 */
+  readonly words: Pick<Words, 'board' | 'unboard' | 'reserve'>;
+  /** 這一招的連數另外有地方寫，場上只寫傷害。 */
+  counted: (entry: Move) => boolean;
   /** 要蓋上結算了，場上的大字讓開。 */
   yield(): void;
   /** 場地中央的大字。 */
@@ -111,7 +115,9 @@ export class Cast implements Actors {
   readonly el: HTMLElement;
   private readonly seeds: Seeds;
   get over() { return this.seeds.el; }
-  private readonly words: Words;
+  readonly words: Words;
+  /** 這一招的連數另外有地方寫（被蛛絲帶動的消牌列），場上只寫傷害。 */
+  counted: (entry: Move) => boolean = () => false;
   private readonly crew: number;
   private readonly titles = new Titles();
   private readonly drama = new Drama();
@@ -409,7 +415,7 @@ export class Cast implements Actors {
     if (this.boss === 'down') return;
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.marks.get(seat) ?? this.face();
     if (blowing.has(step.kind) && this.falls()) this.part();
-    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.say(() => this.words.combo(step.depth)); }
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth && !(entry.type === 'move' && this.counted(entry)) ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.say(() => this.words.combo(step.depth)); }
     // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.say(() => this.words.extra('追擊！')); }
     if (blowing.has(step.kind)) this.wear(entry.type === 'move' ? entry.seat : undefined);

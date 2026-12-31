@@ -6,6 +6,7 @@ import { frostBattle } from '../../src/hunt/bosses/frost/battle';
 import { lavaBattle } from '../../src/hunt/bosses/lava/battle';
 import { sandBattle } from '../../src/hunt/bosses/sand/battle';
 import { thunderBattle } from '../../src/hunt/bosses/thunder/battle';
+import { bindWeb, queueWebTargets } from '../../src/hunt/web-links';
 import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
 import { newCampaign } from '../../src/game/campaign/save';
@@ -65,7 +66,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', 'before-thunder': 'before:thunder', 'after-thunder': 'after:thunder', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', 'before-thunder': 'before:thunder', 'after-thunder': 'after:thunder', 'before-silk': 'before:silk', 'after-silk': 'after:silk', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -154,6 +155,19 @@ describe('設定', () => {
     const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
     for (const word of ['遺跡', '機器', '抽']) expect(said('after-sand')).toContain(word);
     for (const id of ['before-sand', 'after-sand']) expect(said(id), id).not.toMatch(/故鄉|認得|火山|雪原|炎蜥|九尾狐|第.台|又|也有|上次|沒見過|第一次|怎麼知道|左邊那根|嗡嗡|退後/);
+  });
+  it('蛛后戰前教的打法和規則一致：消掉連著絲的牌，另一端也會一起消；也說了能幫隊友接出連消', () => {
+    const { lines, recap } = find('before-silk'), said = lines.map(({ text }) => text).join('');
+    for (const text of [said, recap]) for (const word of ['絲', '連著', '一起消', '隊友', '接出連消']) expect(text).toContain(word);
+    const rows = [[0, 1], [2, 3]].map(ids => ids.map(id => ({ id, color: 0 }))), ctx = { rows, pending: [] as number[] };
+    bindWeb(ctx as never, 1, [0, 0], [1, 1]);
+    const [gone] = rows[0]!.splice(0, 1); queueWebTargets(ctx as never, [gone!]);
+    expect(ctx.pending).toEqual([3]);
+  });
+  it('蛛后戰後在洞窟找到把核心送往黑日的機器；天鵬打過沒有都說得通，也不重複前面說過的話', () => {
+    const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
+    for (const word of ['機器', '核心', '黑日']) expect(said('after-silk')).toContain(word);
+    for (const id of ['before-silk', 'after-silk']) expect(said(id), id).not.toMatch(/故鄉|認得|火山|雪原|遺跡|天鵬|山頂|雷|第.台|又|也有|上次|沒見過|第一次|怎麼知道|左邊那根|嗡嗡|退後|趕時間/);
   });
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');
