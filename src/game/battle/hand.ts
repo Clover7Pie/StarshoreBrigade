@@ -13,6 +13,7 @@ import type { BattleSession, Cue } from './session';
 import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
 import { belts, dive, FlowBed, flowOf, flowTime, mound, slides, type Zone, zoneOf } from './show/flow';
 import { gatherKey, gatherMark, gatherOf, gatherSaid } from './show/gather';
+import type { Web } from './show/web';
 import { casingOf, crack, jolt, linkBody, shaking, shattered, shattering } from './show/casing';
 
 const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
@@ -26,6 +27,8 @@ const wilting = 1000;
 
 export interface HandHost {
   readonly boss: Parameters<typeof cardName>[0]; notice(text: string): void; touched(): void;
+  /** 牌和隊友的牌用絲連著的首領：絲結怎麼畫、會多帶動誰。 */
+  readonly web?: Web | null;
   /** 配好一對時怎麼出招。沒寫就直接下給核心。 */
   send?(command: Command): boolean;
 }
@@ -303,28 +306,31 @@ export class Hand {
       if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
       // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
-      const gone = spent && !!blastOf(this.host.boss, card.mark?.icon), seal = gone ? '' : card.mark?.icon ?? '';
+      const { web } = this.host, knot = web?.knot(card.id);
+      const gone = spent && !!blastOf(this.host.boss, card.mark?.icon), seal = web ? knot?.key ?? '' : gone ? '' : card.mark?.icon ?? '';
       if ((el.dataset.seal ?? '') !== seal) {
         const before = el.querySelector('.seal');
         // 標記自己不見、牌還在手上，就是枯了。
         if (before && !seal && marks?.[el.dataset.seal!]?.wilt) { before.className = 'wilt'; setTimeout(() => before.remove(), wilting); } else before?.remove();
         el.dataset.seal = seal;
-        if (seal) el.append(html(sealed(this.host.boss, seal)));
+        if (seal) el.append(html(knot?.html ?? sealed(this.host.boss, seal)));
       }
       crack(el, casing, breaking, marks?.[seal]?.image);
-      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}/${freed}/${layout.cw < 50}/${gatherKey(gathered || undefined)}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
+      const more = web && item && !plan && pick !== null ? web.more(pick, item.preview) : [];
+      const mark = item && !plan ? `${more.join('+')}/${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}/${freed}/${layout.cw < 50}/${gatherKey(gathered || undefined)}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
       if (el.dataset.mark !== mark) {
         el.dataset.mark = mark;
-        el.querySelectorAll('.link, .art, .mend, .gather').forEach(node => node.remove());
+        el.querySelectorAll('.link, .art, .mend, .gather, .pull').forEach(node => node.remove());
         const heal = item && !plan ? item.preview?.heal : mark && plan?.heal;
         if (heal) el.append(html(mendTag(this.host.boss, heal)));
         if (way && gathered) el.append(html(gatherMark(way, gathered)));
+        if (web && more.length) el.append(html(web.moreMark(more)));
         if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${linkBody(this.host.boss, chain, freed, layout.cw)}</span>`));
         if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
       put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
-        !gone && card.mark?.label, casing && (breaking ? '這一招會破' : '不能直接配'), card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
-        item && item.index === best && '最高', freed && `破冰 ${freed} 張`, way && gathered && gatherSaid(way, gathered), item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
+        web ? knot?.say : !gone && card.mark?.label, casing && (breaking ? '這一招會破' : '不能直接配'), card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
+        item && item.index === best && '最高', freed && `破冰 ${freed} 張`, way && gathered && gatherSaid(way, gathered), web?.moreSaid(more), item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));
       put(el, 'tabindex', index === this.active ? '0' : '-1');
       put(el, 'data-slot', String(index));

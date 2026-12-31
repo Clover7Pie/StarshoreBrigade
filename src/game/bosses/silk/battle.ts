@@ -16,6 +16,7 @@ export default {
   },
   shell: ['#ff9ad6', '#5c1450'], core: ['#fff0fb', '#ff4fc4', '#9c1476'], card: 'bosses/silk-card',
   mechanic: {
+    web: { name: '蛛絲', silk: [['#ff6fb8', ''], ['#49e8a4', '7 4'], ['#ffffff', '2 4'], ['#ff9a4a', '11 3 2 3']] },
     tips: [
       { id: 'web', when: (state, seat) => !alone(state) && tied(state, seat), say: {
         chidori: '連著絲的牌，那邊也會消！', homura: '消這端，另一端也會消！', yukino: '絲連著的牌會一起消。', yozuki: '這條絲……連著我的牌。',

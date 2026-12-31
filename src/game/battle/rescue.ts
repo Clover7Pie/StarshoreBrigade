@@ -7,11 +7,13 @@ import { type Frame, type HandLayout, layoutHand, slotAt } from './layout';
 import type { BattleSession } from './session';
 import { battleOf } from '../bosses/battle';
 import { gatherKey, gatherMark, gatherOf, gatherSaid } from './show/gather';
+import type { Web } from './show/web';
 import { casingOf, crack, linkBody } from './show/casing';
 import { FlowBed, flowOf, zoneOf } from './show/flow';
 
 export interface RescueHost {
   readonly boss: Parameters<typeof cardName>[0];
+  readonly web?: Web | null;
   /** 確定要斬這一張（代號）。 */
   cut(id: number): void;
   changed(): void;
@@ -104,10 +106,12 @@ export class Rescue {
       let el = this.cards.get(card.id);
       if (!el) {
         el = html<HTMLButtonElement>(`<button class="hc" data-id="${card.id}" data-kind="${kinds[card.color]}"><span class="face"><img src="${cardImage(this.host.boss, card.color)}" alt="" draggable="false"></span>${
-          card.mark ? sealed(this.host.boss, card.mark.icon) : ''}<span class="link"></span></button>`);
+          card.mark && !this.host.web ? sealed(this.host.boss, card.mark.icon) : ''}<span class="link"></span></button>`);
         this.cards.set(card.id, el);
         this.sand.rim.isConnected ? this.sand.rim.before(el) : this.el.append(el);
       }
+      const knot = this.host.web?.knot(card.id);
+      if (this.host.web && (el.dataset.seal ?? '') !== (knot?.key ?? '')) { el.dataset.seal = knot?.key ?? ''; el.querySelector('.knot')?.remove(); if (knot) el.append(html(knot.html)); }
       const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = this.book.peek(seat, index)?.freed ?? 0;
       crack(el, casing, breaking, battleOf(this.host.boss).mechanic?.marks?.[card.mark?.icon ?? '']?.image);
       const chain = chains[index], best = top > 1 && chain === top, [x, y] = slotAt(layout, index);
@@ -123,7 +127,7 @@ export class Rescue {
       if ((el.dataset.heal ?? '0') !== String(heal)) { el.dataset.heal = String(heal); el.querySelector('.mend')?.remove(); if (heal) el.append(html(mendTag(this.host.boss, heal))); }
       const gathered = plan ? undefined : this.book.peek(seat, index)?.gathered, way = gathered ? gatherOf(this.host.boss) : undefined, gains = way ? gatherKey(gathered) : '';
       if ((el.dataset.gather ?? '') !== gains) { el.dataset.gather = gains; el.querySelector('.gather')?.remove(); if (way) el.append(html(gatherMark(way, gathered!))); }
-      el.ariaLabel = [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', card.mark?.label,
+      el.ariaLabel = [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', this.host.web ? knot?.say : card.mark?.label,
         chain && `斬這張打 ${chain} 連`, best && '最高', freed && `破冰 ${freed} 張`, way && gatherSaid(way, gathered!), heal && `會讓${bosses[this.host.boss].short}回 ${heal} 血`, card.id === this.pick && '已選取，再按一次就斬'].filter(Boolean).join('，');
       el.ariaPressed = String(card.id === this.pick);
       el.tabIndex = index === this.active ? 0 : -1;

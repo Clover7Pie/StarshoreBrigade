@@ -79,6 +79,13 @@ export interface Flow {
   /** 兩端的坑、文字旁邊的小圖，素材代號。 */
   readonly pit: string; readonly chip: string;
 }
+/** 兩張牌用一條絲連著，消掉一端另一端也會消：牌角畫絲結，寫對方是誰、連著什麼牌，絲拉到隊友的頭像。誰連著誰讀戰況的 `mark.link`，帶動誰、幾連讀核心預覽的 `linked`。 */
+export interface Web {
+  /** 兩個字的名稱，例如「蛛絲」。 */
+  readonly name: string;
+  /** 第 1～4 條的顏色和線的樣子（SVG 的虛線寫法，空字串是實線）。顏色避開四種屬性，樣子也要不同，分不出顏色的人還能看線。 */
+  readonly silk: readonly (readonly [color: string, dash: string])[];
+}
 /** 會爆開的標記怎麼演。扣幾血一律讀核心的 `markLoss` 和扣血那一步的 `extra`。 */
 export interface Blast {
   /** 唸給螢幕閱讀器和寫在大字上的名稱，兩三個字。 */
@@ -121,6 +128,8 @@ export interface Mechanic {
   readonly marks?: Readonly<Record<string, MarkArt>>;
   /** 有一段牌會被帶著移動。沒寫就沒有。 */
   readonly flow?: Flow;
+  /** 牌和牌用絲連著。沒寫就沒有。 */
+  readonly web?: Web;
   /** 首領會回血時的演出。沒寫就只亮一圈光。 */
   readonly mend?: Mend;
 }

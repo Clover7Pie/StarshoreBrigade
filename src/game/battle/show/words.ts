@@ -6,7 +6,7 @@ import { shattered, shattering } from './casing';
 
 type At = readonly [x: number, y: number, z: number];
 type Box = readonly [left: number, top: number, right: number, bottom: number];
-interface Mate { readonly el: HTMLElement; readonly label: string | null; readonly points: number; readonly tint: string; readonly at: At; /** 最想放的地方，左上角。 */ readonly x: number; readonly y: number; readonly wide: number; readonly tall: number; box: Box }
+interface Mate { readonly el: HTMLElement; readonly label: string | null; readonly points: number; readonly tint: string; readonly at: At; /** 最想放的地方，左上角。 */ readonly x: number; readonly y: number; readonly wide: number; readonly tall: number; /** 不能擺到這裡的左邊、上面。 */ readonly from?: readonly [left: number, top: number]; box: Box }
 /** 大字剛出來時放大幾倍、消失前往上飄多少像素。和 battle.css 的 damage 動畫一致。 */
 const pop = 1.7, drift = 12;
 const touching = (a: Box, b: Box, gap: number) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
@@ -36,7 +36,8 @@ export class Words {
   private plate: { readonly text: string; readonly left: number; readonly bottom: number } | null = null;
   private next() {
     this.sign ??= this.el.closest('.battle')?.querySelector('.foe-next') ?? null;
-    const text = this.sign?.textContent ?? '';
+    // 三排牌時招式名稱會收起來，字沒變但牌子變窄，也要重量。
+    const text = (this.sign?.textContent ?? '') + (this.sign?.className ?? '');
     if (this.plate?.text === text) return this.plate;
     // 圖示在牌子的最左邊，整塊靠右對齊，字變多時往左長。
     const plate = this.sign?.querySelector('.big')?.getBoundingClientRect(), { left, top, width } = this.el.getBoundingClientRect(), zoom = width / this.wide || 1;
@@ -172,7 +173,8 @@ export class Words {
     const { wide, tall, x, y } = mate, k = this.scale, plate = this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face()];
     const free = (box: Box) => !(box[2] > plate.left - 4 && box[1] < plate.bottom + 4) && !taken.some(other => touching(box, other, 2));
     let best: Box | null = null, least = Infinity;
-    for (let left = .05 * this.wide; left <= .88 * this.wide - wide; left += 8 * k) for (let top = .165 * this.tall; top <= this.ground - 2 - tall; top += 5 * k) {
+    const [near, high] = mate.from ?? [0, 0];
+    for (let left = Math.max(.05 * this.wide, near); left <= .88 * this.wide - wide; left += 8 * k) for (let top = Math.max(.165 * this.tall, high); top <= this.ground - 2 - tall; top += 5 * k) {
       const box: Box = [left, top, left + wide, top + tall];
       const far = Math.hypot(left - x, (top - y) * 1.4) + (before ? .6 * Math.hypot((before[0] + before[2]) / 2 - left - wide / 2, before[1] - top) : 0);
       if (far < least && free(box)) { least = far; best = box; }
@@ -182,6 +184,26 @@ export class Words {
     mate.box = best;
     mate.el.style.left = best[0].toFixed(1) + 'px'; mate.el.style.top = best[1].toFixed(1) + 'px';
   }
+  /** 別的演出要在場上擺一塊（蛛絲帶動的消牌列）：放在離 (x, y) 最近、不碰到別的字的空位，之後被擋到也會自己讓開。放不下就不擺，傳回 false。 */
+  board(id: string, el: HTMLElement, { x, y, from }: { readonly x: number; readonly y: number; readonly from: readonly [left: number, top: number] }): boolean {
+    this.unboard(id);
+    this.fx.append(el);
+    const key = this.boards.get(id) ?? 1000 + this.boards.size, mate: Mate = { el, label: null, points: 0, tint: '', at: [0, 0, 0], x, y, from, wide: el.offsetWidth, tall: el.offsetHeight, box: [0, 0, 0, 0] };
+    this.boards.set(id, key); this.mates.set(key, mate);
+    this.settle(key, mate);
+    if (this.mates.get(key) !== mate) return false;
+    // 隊友的傷害數字讓給它。
+    for (const [seat, other] of [...this.mates]) if (seat !== key && touching(other.box, mate.box, 2)) this.settle(seat, other);
+    return true;
+  }
+  unboard(id: string) { const key = this.boards.get(id); if (key !== undefined) this.gone(key); }
+  private readonly boards = new Map<string, number>();
+  /** 玩家自己還在出招：先替等一下的連數和「追擊」留好位置，擺在場上的東西才不會一下子跳開。 */
+  reserve(on: boolean) {
+    if (on === this.own.has(this.spare)) return;
+    if (on) this.claim(this.spare, [.26 * this.wide - 110 * this.scale, this.ground - 105 * this.scale, Math.max(.26 * this.wide + 110 * this.scale, .4 * this.wide + 77 * this.scale), this.ground]); else this.own.delete(this.spare);
+  }
+  private readonly spare = document.createElement('i');
   /** 有人倒下：誰倒下了一直寫著，倒下的人頭上掛牌子，直到再試一次。at 是跪下之後頭上的位置。 */
   lost(who: string, places: readonly At[]) {
     this.el.classList.add('lost');
@@ -223,7 +245,7 @@ export class Words {
     top = Math.min(top, this.ground - high - 2);
     const upward = (top: number) => top + high * pop > this.ground, box = (top: number): Box => upward(top) ? [x - half - 3, top - high * (pop - 1) - drift, x + half + 3, top + high] : [x - half - 3, top - drift, x + half + 3, top + high * pop];
     // 附加的傷害排在前一個數字下面。
-    for (const other of this.own.values()) if (touching(box(top), other, 0) && !rise) top = Math.min(this.ground - high, other[1] + drift + (other[3] - other[1] - drift) / pop + 6);
+    for (const [el, other] of this.own) if (el !== this.spare && touching(box(top), other, 0) && !rise) top = Math.min(this.ground - high, other[1] + drift + (other[3] - other[1] - drift) / pop + 6);
     // 招式牌和手牌之間擠不下時，往左移到招式牌外面。
     if (box(top)[2] > plate.left - 4 && box(top)[1] < plate.bottom + 2) x = plate.left - 7 - half;
     // 傷害不壓在玩家臉上，往下讓到胸口以下。

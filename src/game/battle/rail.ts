@@ -9,6 +9,7 @@ import type { HandLayout } from './layout';
 import { blastIn, blastTag } from './show/bombs';
 import { casingIn, freedTag } from './show/casing';
 import { gatherOf, gatherSaid, gatherTag } from './show/gather';
+import type { Web } from './show/web';
 import { flowOf, flowRing, flowSaid, flowTag, zoneOf } from './show/flow';
 
 type Boss = Parameters<typeof cardName>[0];
@@ -23,7 +24,7 @@ export class Rail {
   private readonly part = (name: string) => this.el.querySelector<HTMLElement>('.' + name)!;
   private key = '';
 
-  constructor(private readonly setup: BattleSetup) {}
+  constructor(private readonly setup: BattleSetup, private readonly web: Web | null = null) {}
 
   render(state: BattleState, seat: number, now: Standing, layout: HandLayout, plan: AidPreview | null, aiding: boolean) {
     const row = state.rows[seat]!, playing = state.phase === 'play', loss = now.loss + now.markLoss;
@@ -71,20 +72,20 @@ export class Rail {
     if (!plan) return;
     const { hand, chain, safe } = plan, lost = plan.loss + plan.markLoss, cells = Math.max(hand.length, row.defense);
     // 首領會回血時多一塊標籤。最窄的手機不寫名字，牌才看得清楚。
-    const { heal = 0, freed = 0, moved = [], gathered } = plan, joint = gathered ? gatherOf(this.setup.boss) : undefined, flow = moved.length ? flowOf(this.setup.boss) : undefined, way = zoneOf(this.setup.boss, row.hand)?.way ?? 1, tight = layout.right < 600, casing = freed ? casingIn(this.setup.boss) : undefined, brief = tight && cells > 12, bang = plan.markLoss && !plan.defeats ? blastIn(this.setup.boss) : undefined, room = (casing ? brief ? 68 : 104 : 0) + (heal ? tight ? 62 : 104 : 0) + (flow ? tight ? 42 : 96 : 0) + (bang && plan.loss ? 62 : 0) + (joint ? gathered!.full ? 88 : tight ? 48 : 76 : 0);
+    const { heal = 0, freed = 0, moved = [], gathered } = plan, joint = gathered ? gatherOf(this.setup.boss) : undefined, flow = moved.length ? flowOf(this.setup.boss) : undefined, way = zoneOf(this.setup.boss, row.hand)?.way ?? 1, tight = layout.right < 600, casing = freed ? casingIn(this.setup.boss) : undefined, brief = tight && cells > 12, pulls = this.web?.tag(seat, plan, tight), bang = plan.markLoss && !plan.defeats ? blastIn(this.setup.boss) : undefined, room = (casing ? brief ? 68 : 104 : 0) + (heal ? tight ? 62 : 104 : 0) + (flow ? tight ? 42 : 96 : 0) + (bang && plan.loss ? 62 : 0) + (joint ? gathered!.full ? 88 : tight ? 48 : 76 : 0) + (pulls ? pulls.wide + 12 : 0);
     const width = Math.min(26, (layout.right - 40 - 200 - room) / cells - 2);
     peek.classList.toggle('bad', !safe);
     peek.style.setProperty('--mw', width.toFixed(2) + 'px');
     peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
-      `<i class="${i < row.defense ? 'in' : ''}${flow && moved.includes(i) ? ' moved' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}${flow ? flowRing(way, moved, +width.toFixed(2)) : ''}</span>${flow ? flowTag(flow, tight) : ''}${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}${casing ? freedTag(casing, freed, brief) : ''}${joint ? gatherTag(joint, gathered!, tight) : ''}<span class="fate">${
+      `<i class="${i < row.defense ? 'in' : ''}${flow && moved.includes(i) ? ' moved' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}${flow ? flowRing(way, moved, +width.toFixed(2)) : ''}</span>${flow ? flowTag(flow, tight) : ''}${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}${casing ? freedTag(casing, freed, brief) : ''}${joint ? gatherTag(joint, gathered!, tight) : ''}${pulls?.html ?? ''}<span class="fate">${
       plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `${bang && !plan.loss ? '' : `<em>−${lost}</em>`}${bang ? blastTag(bang, plan.markLoss, !!plan.loss) : ''}` : ''}</span>`;
   }
 
   /** 預覽的文字版。 */
-  static describe(boss: Boss, plan: AidPreview) {
+  static describe(boss: Boss, plan: AidPreview, also = '') {
     const counts = plan.hand.reduce((all, card) => all.set(card.color, (all.get(card.color) ?? 0) + 1), new Map<number, number>());
     const lost = plan.loss + plan.markLoss, blast = plan.markLoss ? blastIn(boss) : undefined, casing = plan.freed ? casingIn(boss) : undefined, flow = flowOf(boss), gather = plan.gathered ? gatherOf(boss) : undefined;
-    return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, casing ? `${casing.name} ${plan.freed} 張` : '', flow && plan.moved ? flowSaid(flow, plan.moved) : '', gather ? gatherSaid(gather, plan.gathered!) : '', [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
+    return [`預覽：打 ${plan.chain} 連，剩 ${plan.hand.length} 張`, casing ? `${casing.name} ${plan.freed} 張` : '', flow && plan.moved ? flowSaid(flow, plan.moved) : '', gather ? gatherSaid(gather, plan.gathered!) : '', also, [...counts].map(([color, n]) => `${cardName(boss, color)} ${n}`).join('、'),
       plan.defeats ? '會打倒首領' : plan.safe ? '守住' : `還差 ${plan.outside} 張守住`, lost ? `收招會扣 ${lost} 血${blast ? `，其中${blast.name} ${plan.markLoss} 血` : ''}` : '', plan.heal ? `${bosses[boss].short}會回 ${plan.heal} 血` : ''].filter(Boolean).join('，');
   }
 }
