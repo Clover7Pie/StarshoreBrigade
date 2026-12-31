@@ -11,7 +11,7 @@ export default {
     { who: 'yukino', face: 'normal', text: '報告。一直替大家擋著黑日的，就是這隻白龍。' },
     { who: 'chidori', face: 'surprised', text: '牠在幫我們？那……牠怎麼瞪著我？' },
     { who: 'yozuki', face: 'closed', text: '……撐太久了。牠自己，也快醒不過來了。' },
-    { who: 'homura', face: 'angry', loud: true, react: { chidori: 'normal' }, text: '月亮要砸下來了！兩個人各打出 4 連或追擊，把它打碎！' },
+    { who: 'homura', face: 'angry', loud: true, react: { chidori: 'normal' }, text: '月亮一圓就會砸下來！兩個人各打出 4 連或追擊，把它打碎！' },
     { who: 'chidori', face: 'angry', react: { homura: 'normal' }, text: '……你擋夠久了。剩下的，換我們來！' },
   ],
 } satisfies Script;
