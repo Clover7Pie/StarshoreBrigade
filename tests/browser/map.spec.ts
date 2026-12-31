@@ -112,8 +112,8 @@ test('舊素材的首領也打得起來', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await enter(page, site, won('eclipse'));
   await expect(page.locator('.map-skip')).toBeHidden();
-  await node(page, 'dragon').click();
+  await node(page, 'eclipse').click();
   await depart(page).click();
   await arrived(page, 'battle');
-  await expect(page.locator('.battle')).toContainText('月冠白龍');
+  await expect(page.locator('.battle')).toContainText('蝕日魔狼');
 });
