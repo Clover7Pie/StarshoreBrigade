@@ -23,7 +23,7 @@ export const beats: Pace = {
   defeat: { core: 780, land: 1120, calm: 1700, fly: 2150, home: 2600, over: 3500 },
 };
 /** 矮畫面時，站在地上的首領最多往下站幾公尺：腳會被手牌的上緣遮到一點，像是站得比較近。 */
-const stoop = .55;
+const stoop = .6;
 /** 剪影的顏色。 */
 const shadow = '#120d33';
 /** 場上的首領：有動作的用 `Boss`，還沒畫的用舊版的圖，對外一樣。 */
@@ -80,7 +80,7 @@ export abstract class Foe {
   /** 身上的光亮起來，再慢慢退掉。回血時用。 */
   bloom() { /* 沒有會發光的地方 */ }
   /** 地面到血條下緣之間有幾公尺高。飛著的首領照這個決定飛多低。 */
-  fit(_room: number) { /* 站在地上的不用動 */ }
+  fit(_room: number, _bar: number) { /* 站在地上的不用動 */ }
   /** 平常用哪個待機動作。 */
   stance(_id: string, _land?: () => void) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
@@ -147,13 +147,15 @@ class Beast extends Foe {
   bloom() { this.lush = 1; }
   private lush = 0;
   private room = Infinity;
+  /** 地面到血條下緣，不算「下一招」。 */
+  private bar = Infinity;
   /** 已經被打倒了。 */
   private over = false;
-  fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) { this.boss.shrink = this.fitted(); this.boss.sink = this.depth(); } }
+  fit(room: number, bar: number) { const first = this.room === Infinity; this.room = room; this.bar = bar; if (first) { this.boss.shrink = this.fitted(); this.boss.sink = this.depth(); } }
   /** 站在地上的首領：眉毛要縮小幾倍才露得出血條下面。 */
-  private fitted() { const { brow, tall } = battleOf(this.id); return brow === undefined || this.over ? 1 : Math.min(1, (this.room + stoop) / (brow * tall * this.boss.grown)); }
+  private fitted() { const { brow, tall } = battleOf(this.id); return brow === undefined || this.over ? 1 : Math.min(1, (this.bar + stoop) / (brow * tall * this.boss.grown)); }
   /** 現在的站法要往下挪多少，頭頂才在血條下面。 */
-  private depth() { const { brow, tall } = battleOf(this.id); if (brow !== undefined && !this.over) return Math.min(stoop, Math.max(0, brow * tall * this.boss.grown * this.boss.shrink - this.room)); const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
+  private depth() { const { brow, tall } = battleOf(this.id); if (brow !== undefined && !this.over) return Math.min(stoop, Math.max(0, brow * tall * this.boss.grown * this.boss.shrink - this.bar)); const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
   /** land 是過場裡著地的那一刻，例如摔在地上。 */
   stance(id: string, land?: () => void) {
     if (id === this.spent) return;

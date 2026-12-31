@@ -38,7 +38,8 @@ export class Boss {
   private readonly cover: BufferAttribute;
   private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) }, sky: { value: new Vector3(1, 0, 1) } };
   /** 腳底不動，照階段放大整隻。 */
-  private readonly sized = new Group();
+  /** 四階體型不同的首領才多包一層，其他的直接掛在 `root`。 */
+  private readonly sized: Group;
   private size = 1;
   /** 這一階的體型是第一階的幾倍；`shrink` 是矮畫面再縮小幾倍，改了下一格就生效。 */
   grown = 1;
@@ -87,7 +88,8 @@ export class Boss {
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
     this.mesh.frustumCulled = false;
-    this.root.add(this.sized); this.sized.add(this.mesh);
+    this.sized = def.sizes ? new Group() : this.root; if (def.sizes) this.root.add(this.sized);
+    this.sized.add(this.mesh);
     if (show?.layout.calm) this.sized.add((this.calm = new CalmSkin(show.layout, show.layout.calm, rig, show.map)).mesh);
     this.resize(def.height);
     this.draw();
@@ -220,7 +222,7 @@ export class Boss {
     this.look.sky.value.set((mix(signs, rest, this.moon) + (waxing ? 0 : spark) + more * (1 - this.moon)) * alive, (mix(rest, signs, this.moon) + (waxing ? spark : 0) + more * this.moon) * alive, (1 + more) * alive);
     this.grown = this.def.sizes ? blend(i => this.def.sizes![i]!) : 1;
     this.size = this.grown * this.shrink;
-    this.sized.scale.setScalar(this.size);
+    if (this.def.sizes) this.sized.scale.setScalar(this.size);
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
     if (!this.stand) return;

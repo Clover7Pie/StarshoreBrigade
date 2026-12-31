@@ -165,9 +165,9 @@ export class Cast implements Actors {
   place(ground: number) {
     this.words.fit(ground * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
-    // 首領站的地方，畫面從上到下是幾公尺；血條和「下一招」佔掉上面那一段。
+    // 首領站的地方，畫面從上到下是幾公尺；血條和「下一招」佔掉上面那一段；後面那個數字只扣血條。
     const { clientWidth: wide, clientHeight: high } = this.el, whole = (this.stage.across(1, foeSpot.z) - this.stage.across(0, foeSpot.z)) * high / wide;
-    this.foe.fit((Math.min(.72, Math.max(.38, ground)) - .015 - Math.max(94 / high, .2)) * whole);
+    this.foe.fit((Math.min(.72, Math.max(.38, ground)) - .015 - Math.max(94 / high, .2)) * whole, (Math.min(.72, Math.max(.38, ground)) - .015 - 58 / high) * whole);
     const me = this.fighters[this.me]!, extra = Math.max(0, this.stage.across(me.home.across, me.home.z) + leap - this.foe.x - me.perch.x);
     for (const fighter of this.fighters) { fighter.foe = this.foe.x; fighter.extra = extra; if (!fighter.acting) fighter.settle(); }
   }
