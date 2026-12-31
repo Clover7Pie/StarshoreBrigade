@@ -1,0 +1,25 @@
+{
+  "name": "雷鳴天鵬",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。同一份骨架有兩套零件：飛行的從本體定稿切，low- 開頭的從墜落定稿切，平常縮到看不見，動作在白光裡互換。切法在 art-src/bosses/thunder/tools/cut.mjs。glow 用 ice：只有眼睛、雷紋和雷電零件最亮的地方會亮。-off 是熄掉的雷電零件，墜落時用。",
+  "folder": "art-src/bosses/thunder",
+  "base": "final/thunder-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "ice", "ink": [10, 12, 48], "held": [],
+  "skip": ["eye", "low-eye", "float-cloud", "float-bolt", "float-ball"],
+  "clean": ["low-body", "low-wing", "low-head", "low-foot"],
+  "glowing": ["eye", "body"],
+  "sheets": { "growth": "final/growth-clean.png", "dark": "final/growth-dark.png" },
+  "pieces": {
+    "drums": { "sheet": "growth", "box": [73, 16, 379, 370], "pin": [0.5, 0.5] },
+    "feather": { "sheet": "growth", "box": [1070, 75, 431, 253], "pin": [0.04, 0.94], "density": 0.8 },
+    "crown": { "sheet": "growth", "box": [575, 77, 376, 247], "pin": [0.03, 0.96], "density": 0.8 },
+    "bolt": { "sheet": "growth", "box": [1147, 390, 299, 355], "pin": [0.5, 0.5] },
+    "cloud": { "sheet": "growth", "box": [28, 428, 457, 270], "pin": [0.45, 0.6] },
+    "whirl": { "sheet": "growth", "box": [529, 491, 547, 164], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "ball": { "sheet": "growth", "box": [135, 772, 248, 223], "pin": [0.5, 0.5], "density": 0.6 },
+    "streamer": { "sheet": "growth", "box": [465, 812, 575, 140], "pin": [0.04, 0.6] },
+    "drums-off": { "sheet": "dark", "box": [73, 16, 379, 370], "pin": [0.5, 0.5], "density": 0.8 },
+    "feather-off": { "sheet": "dark", "box": [1070, 75, 431, 253], "pin": [0.04, 0.94], "density": 0.7 },
+    "crown-off": { "sheet": "dark", "box": [575, 77, 376, 247], "pin": [0.03, 0.96], "density": 0.7 }
+  }
+}

@@ -12,6 +12,7 @@ import { Picker } from './picker';
 import type { BattleSession, Cue } from './session';
 import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
 import { belts, dive, FlowBed, flowOf, flowTime, mound, slides, type Zone, zoneOf } from './show/flow';
+import { gatherKey, gatherMark, gatherOf, gatherSaid } from './show/gather';
 import { casingOf, crack, jolt, linkBody, shaking, shattered, shattering } from './show/casing';
 
 const face = (boss: Parameters<typeof cardImage>[0], color: number) => `<img src="${cardImage(boss, color)}" alt="" draggable="false">`;
@@ -294,6 +295,7 @@ export class Hand {
       else if (item) { look.push('lit'); if (item.index === best) look.push('best'); }
       else if (first >= 0 && card.id !== pick) look.push('dim');
       if (this.hint?.includes(card.id) && !plan) look.push('hint');
+      const gathered = item && !plan && item.preview?.gathered, way = gathered ? gatherOf(this.host.boss) : undefined;
       const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = item && !plan ? item.preview?.freed ?? 0 : 0;
       if (casing) look.push('cased');
       if (freed) look.push('frees');
@@ -310,18 +312,19 @@ export class Hand {
         if (seal) el.append(html(sealed(this.host.boss, seal)));
       }
       crack(el, casing, breaking, marks?.[seal]?.image);
-      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}/${freed}/${layout.cw < 50}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
+      const mark = item && !plan ? `${chain}/${by}/${item.index === best ? 1 : 0}/${item.preview?.heal ?? 0}/${freed}/${layout.cw < 50}/${gatherKey(gathered || undefined)}` : plan?.heal && card.id === target ? `heal/${plan.heal}` : '';
       if (el.dataset.mark !== mark) {
         el.dataset.mark = mark;
-        el.querySelectorAll('.link, .art, .mend').forEach(node => node.remove());
+        el.querySelectorAll('.link, .art, .mend, .gather').forEach(node => node.remove());
         const heal = item && !plan ? item.preview?.heal : mark && plan?.heal;
         if (heal) el.append(html(mendTag(this.host.boss, heal)));
+        if (way && gathered) el.append(html(gatherMark(way, gathered)));
         if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${linkBody(this.host.boss, chain, freed, layout.cw)}</span>`));
         if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
       put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
         !gone && card.mark?.label, casing && (breaking ? '這一招會破' : '不能直接配'), card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
-        item && item.index === best && '最高', freed && `破冰 ${freed} 張`, item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
+        item && item.index === best && '最高', freed && `破冰 ${freed} 張`, way && gathered && gatherSaid(way, gathered), item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));
       put(el, 'tabindex', index === this.active ? '0' : '-1');
       put(el, 'data-slot', String(index));

@@ -64,12 +64,21 @@ export class Words {
     const [x, y] = this.stage.screen(...at);
     this.here.style.left = (x * 100).toFixed(2) + '%'; this.here.style.top = (y * 100).toFixed(2) + '%';
   }
-  shout(text: string, tone: string) { 
+  shout(text: string, tone: string) {
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
     const half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
+    // 血條下多了一條進度，招式名稱往下移會壓在玩家身上：改寫在「下一招」的牌子下面、首領那一邊。
+    if (this.lower && tone === 'boss' && x - half < this.lower * this.wide + 46 * this.scale) {
+      const { bottom } = this.next(), small = lengthOf(text) * 24 * this.scale / 2 + 6, at = Math.min(.9 * this.wide - small, .72 * this.wide), y = bottom + 6;
+      const el = this.add(`<b class="ol shout lower" data-tone="boss" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
+      this.claim(el, [at - small, y, at + small, y + 30 * this.scale]);
+      return;
+    }
     const el = this.add(`<b class="ol shout" data-tone="${tone}" style="left:${x.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
     this.claim(el, [x - half, top, x + half, top + 48 * this.scale]);
   }
+  /** 血條下面有全隊湊顏色的橫條時，玩家站在畫面寬度的幾成；0 是沒有橫條。登場時鏡頭還在動，所以看站位，不看現在的位置。 */
+  lower = 0;
   /** 連數下面補一句，例如追擊。 */
   extra(text: string) {
     this.fx.querySelectorAll<HTMLElement>('.extra').forEach(el => this.drop(el));
@@ -184,6 +193,15 @@ export class Words {
     this.fx.append(line);
     for (const at of places) { const [u, v] = this.stage.screen(...at); this.fx.append(html(`<b class="kneel" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%">倒下</b>`)); }
   }
+  /** 全隊合擊：字和數字一起寫在首領身上，在「下一招」的牌子下面、手牌上面。擠不下就縮小，不會往隊伍那邊移。 */
+  joint(label: string, points: number, at: At) {
+    const [u, v] = this.stage.screen(...at), { bottom } = this.next(), k = this.scale, floor = this.ground - 4, high = Math.min(62 * k, (floor - bottom - 6) / 1.18), size = high / k, wide = (lengthOf(label) * .5 + String(points).length * .66) * high + 8;
+    const x = Math.min(.9 * this.wide - wide / 2, Math.max(.6 * this.wide + wide / 2, u * this.wide)), top = Math.min(floor - high, Math.max(bottom + 4 + high * .16, v * this.tall - high / 2));
+    const el = this.add(`<b class="ol joint" style="left:${x.toFixed(1)}px;top:${top.toFixed(1)}px;--size:${size.toFixed(1)}px"><small>${label}</small>${points}</b>`, 1000, () => this.own.delete(el));
+    this.claim(el, [x - wide / 2, top - high * .16, x + wide / 2, top + high]);
+  }
+  /** 打到首領的字全部收掉，喊的那一句留著。 */
+  sweep() { for (const [seat] of [...this.mates]) this.gone(seat); this.fx.querySelectorAll<HTMLElement>('.damage, .combo-pop, .extra').forEach(el => this.drop(el)); }
   /** 最後一擊：只留下連數，其他的字收掉。 */
   last() { for (const el of [...this.fx.children]) if (!el.matches('.combo-pop')) this.drop(el as HTMLElement); this.mates.clear(); }
   /** 新的一波開始，上一波的字全部收掉。 */
