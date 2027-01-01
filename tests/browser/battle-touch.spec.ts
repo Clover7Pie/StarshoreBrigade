@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { whole } from './player';
 import { arrived, expect, test } from './puppet-site';
 
 // 選到有標記的牌：第一次夥伴說這張會怎樣，之後只有短標籤，都不擋操作；巨蟹第四階提醒潮牌。
@@ -15,7 +16,7 @@ interface Play {
 const view = <T, A = undefined>(page: Page, run: (window: Play, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
 /** known 是之前說過的話。 */
 async function fight(page: Page, site: string, boss: string, known: string[], change?: object, query = '&seed=7') {
-  await page.addInitScript(hints => { if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', JSON.stringify({ version: 26, team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints })); }, known);
+  await page.addInitScript(save => { if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', save); }, whole({ team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints: known }));
   await page.goto(`${site.replace('&puppet=chidori', '')}&battle=${boss}${query}`);
   await arrived(page, 'battle');
   if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
@@ -63,13 +64,14 @@ test('等玩家選追擊或繼續時第一次選到炸彈牌：說明停著讓�
   await expect(ask).toContainText('追擊：補一刀就收招', { timeout: 30_000 });
   await view(page, w => w.battle.session.hold('test'));
   const { bomb } = await cards(page);
-  // 夥伴的話出現、收掉各記一筆
-  await page.evaluate(() => { const el = document.querySelector<HTMLElement>('.whisper')!, log: boolean[] = (window as unknown as { said: boolean[] }).said = []; new MutationObserver(() => { if (log.at(-1) !== !el.hidden) log.push(!el.hidden); }).observe(el, { attributes: true }); });
+  // 夥伴的話出現、收掉、換成別句各記一筆
+  await page.evaluate(() => { const el = document.querySelector<HTMLElement>('.whisper')!, log: string[] = (window as unknown as { said: string[] }).said = []; new MutationObserver(() => { const now = el.hidden ? '' : el.querySelector('.note')!.textContent!; if (log.at(-1) !== now) log.push(now); }).observe(el, { attributes: true, childList: true, subtree: true }); });
   await card(page, bomb).click();
-  await expect(whisper).toBeVisible({ timeout: 10_000 }); await expect(whisper).toContainText('炸彈'); await expect(ask).toBeHidden();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { said: string[] }).said.length), { timeout: 10_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(2000);
-  // 中間沒有閃掉再出來
-  expect(await page.evaluate(() => (window as unknown as { said: boolean[] }).said)).toEqual([true]);
+  // 從頭到尾就是這一句，沒有閃掉，也沒有換成別句
+  const said = await page.evaluate(() => (window as unknown as { said: string[] }).said); expect(said).toHaveLength(1); expect(said[0]).toMatch(/^配掉(這張|它)/);
+  await expect(ask).toBeHidden();
   await expect(whisper).toBeVisible();
   await view(page, w => w.battle.hand.picker.clear());
   await expect(whisper).toBeHidden(); await expect(ask).toContainText('追擊：補一刀就收招');
