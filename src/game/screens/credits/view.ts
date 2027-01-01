@@ -94,7 +94,7 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   function photo(at: number) {
     if (at === shown || !shots[at]) return;
     shown = at;
-    const one = shots[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print">${backdrop(one.id)}${picture(one)}</span><figcaption><b>${one.name}</b><p>${one.text.split(/(?<=。)/).map(text => `<span>${text}</span>`).join('')}</p></figcaption></figure>`);
+    const one = shots[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print">${backdrop(one.id)}${picture(one)}</span><figcaption><b>${one.name}</b><p>${one.text.split(/(?<=[。，])/).map(text => `<span>${text}</span>`).join('')}</p></figcaption></figure>`);
     for (const old of wall.querySelectorAll<HTMLElement>('.film-photo:not(.gone)')) { old.classList.add('gone'); setTimeout(() => old.remove(), calm ? 0 : 700); }
     wall.append(card);
     // 下一張先載好。
