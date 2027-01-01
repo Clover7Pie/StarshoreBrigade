@@ -1,4 +1,4 @@
-import { type Material, type Object3D, SRGBColorSpace, type Texture, TextureLoader, type WebGLRenderer } from 'three';
+import { type Material, type Object3D, SRGBColorSpace, Texture, TextureLoader, type WebGLRenderer } from 'three';
 import { assets, assetUrl } from '../shell/catalog';
 
 interface Disposable { dispose(): void }
@@ -35,6 +35,16 @@ export class ResourceScope {
   own<T extends Disposable>(item: T): T {
     if (this.released) item.dispose(); else this.owned.add(item);
     return item;
+  }
+
+  /** 先把載好的貼圖送進顯示卡，一格一張。`still` 變成 false 就停。 */
+  async upload(still: () => boolean) {
+    for (const item of [...this.owned]) {
+      if (!still()) return;
+      if (!(item instanceof Texture) || !item.image) continue;
+      this.renderer.initTexture(item);
+      await new Promise(requestAnimationFrame);
+    }
   }
 
   release() {

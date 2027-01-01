@@ -34,6 +34,14 @@ describe('世界地圖', () => {
     expect(relapse(save, 'stone')).toBe(false);
   });
 
+  it('結局還等著演的時候，地圖不先說殘留能量復發；看完才說', () => {
+    const waiting = campaign({ ...won(['crab', 'eclipse']), pending: ['after:eclipse', 'ending'] });
+    expect(waiting.pending).toContain('ending');
+    for (const id of bossIds) expect(relapse(waiting, id), id).toBe(false);
+    const told = { ...waiting, pending: [] };
+    expect(relapse(told, 'crab')).toBe(true); expect(relapse(told, 'eclipse')).toBe(true); expect(relapse(told, 'stone')).toBe(false);
+  });
+
   it('舊存檔出發過的首領保持開放', () => {
     expect(stateOf(campaign({ dragon: { seen: true } }), 'dragon')).toBe('open');
   });

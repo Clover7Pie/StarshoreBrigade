@@ -84,12 +84,14 @@
 .foe-next .more { display: flex; align-items: center; gap: 2px; font-size: 15px; color: #b1132c; }
 /* 手牌排成三排時只留圖示和張數，首領的頭才露得出來。 */
 .foe-next.short { padding-right: 16px; } .foe-next.short .move-name { display: none; } .foe-next.short .more { font-size: 0; gap: 0; } .foe-next.short .more .ic { font-size: 15px; }
-/* 窄螢幕：牌子改成兩行、靠到提示鈕原本的位置，首領的臉才露得出來；提示鈕移到牌陣下面。 */
-@media (max-width: 800px) {
+/* 手機（橫放寬 932 以下）：牌子改成兩行、靠到提示鈕原本的位置，首領的臉才露得出來；提示鈕移到牌陣下面。 */
+@media (max-width: 932px) {
   .foe-next { height: 38px; gap: 0; padding: 0 14px 0 48px; flex-direction: column; align-items: flex-start; justify-content: center; }
   .foe-next .big { top: -3px; } .foe-next .move-name { font-size: 14px; line-height: 15px; } .foe-next .deal-size { line-height: 19px; } .foe-next .more { font-size: 0; gap: 0; } .foe-next .more .ic { font-size: 15px; }
 }
-@media (max-width: 800px) and (min-height: 351px) { .foe-next { right: calc(var(--sr) + 62px); } .battle .tools.aux { right: calc(var(--sr) + 6px); top: calc(var(--st) + 102px); } }
+@media (max-width: 932px) and (min-height: 351px) { .foe-next { right: calc(var(--sr) + 62px); } .battle .tools.aux { right: calc(var(--sr) + 6px); top: calc(var(--st) + 102px); } }
+/* 可以收招又還能放主動技時，拇指區會多一格頂到牌陣下面：提示鈕先讓到「下一招」下面。 */
+@media (max-width: 932px) and (min-height: 351px) { .battle:has(.act-more:not(:empty)) .tools.aux { right: calc(var(--sr) + 78px); top: calc(var(--st) + 92px); } }
 .foe-deck { right: var(--sr); top: calc(var(--st) + 48px); width: 58px; height: 52px; color: #ffb9a8; }
 .foe-deck .ic { font-size: 40px; margin: 0 auto; --cut: #7a1026; filter: drop-shadow(0 2px 1px #0a103888); }
 .foe-deck b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 16px; line-height: 1.1; text-align: center; }
@@ -311,6 +313,9 @@
 /* 場地矮：夥伴的話收小、貼著手牌，只蓋到隊伍的腳邊。 */
 @media (max-width: 800px) { .whisper { margin-top: 14px; } .whisper .pic { width: 40px; height: 40px; margin-right: -16px; } .whisper .note { height: 30px; padding: 0 16px 0 24px; font-size: 16px; } }
 @media (max-width: 800px) and (max-height: 350px) { .whisper { left: calc(var(--sl) + 104px); margin-top: 24px; } .whisper .pic { width: 30px; height: 30px; margin-right: -12px; } .whisper .pic::after { border-width: 2px; } .whisper .note { height: 26px; padding: 0 12px 0 18px; font-size: 14px; } }
+/* 最矮的手機排三排牌：只剩「跳過第四階」那一格放得下，話折成兩行，不碰到「下一招」。那一格有橫條時先不說。 */
+.battle.cramped .whisper { margin-top: 2px; max-width: 200px; }
+.battle.cramped .whisper .note { height: 34px; line-height: 16px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 /* 選起有標記的牌：這張會怎樣，幾個字。比提示小一號，貼著戰況列上緣。 */
 .touch { position: absolute; left: calc(var(--sl) + 114px); z-index: 35; display: flex; align-items: center; gap: 5px; box-sizing: border-box; height: 28px; padding: 0 16px 0 13px; white-space: nowrap; font-size: 15px; pointer-events: none; animation: toast .2s var(--snap); }
 /* 連線時隊友牌比較寬。 */

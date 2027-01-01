@@ -18,6 +18,7 @@ import { html, icon } from '../../ui/dom';
 import { faceStyle } from '../forge/face';
 import { accessOf, accessText, chapterNames, firstBoss, freshPassives, memories, type Memory, passivesTold, shelf, type Tale } from './data';
 import { fitted } from './fit';
+import { at, fieldOf } from './place';
 import './codex.css';
 
 /** 首領站的前後位置，和戰前對話相同。 */
@@ -25,9 +26,6 @@ const depth = -3.4;
 /** 規則裡的招式代號和動作檔名稱不同的部分。 */
 const tabs = [['data', '資料'], ['moves', '招式'], ['story', '故事']] as const;
 type Tab = typeof tabs[number][0];
-/** 看完劇情回來要停在原地，所以記在畫面外面。`back` 是「等一下會從劇情回來」，其他時候進來都重新翻到最新的一隻。 */
-const at: { page: 'beasts' | 'stories'; boss: BossId | null; form: number; calm: boolean; tab: Tab; scroll: number; played: string; back: boolean } =
-  { page: 'beasts', boss: null, form: 0, calm: false, tab: 'data', scroll: 0, played: '', back: false };
 
 const count = (value: number | null | undefined, unit: string) => value == null ? '—' : `${value} ${unit}`;
 const facts = (rows: readonly (readonly [string, string])[]) => `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
@@ -62,7 +60,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
 
   let alive = true, shown = false, leaving = false, turn = 0;
 
-  // ── 站在淺灘上的那一隻 ──
+  // ── 站在自己戰場上的那一隻 ──
   const loaded = new Map<BossId, Boss>();
   let live: Boss | null = null, footed = 0;
   const standing = new Map<Boss, ReturnType<Boss['join']>>();
@@ -115,14 +113,34 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   }
   let growing: { readonly from: number; past: number } | null = null;
 
+  /**
+   * 換到這隻的戰場：舊的留著看，新的載好才換，首領同一格站上去。傳回有沒有換。
+   * 一次只載一個；連翻好幾隻時，中間的輪到時已經沒人看，就不載。沒載到就留在原來的場景。
+   */
+  let moving: Promise<unknown> = Promise.resolve();
+  async function travel(id: BossId, boss: Boss): Promise<boolean> {
+    const field = fieldOf(campaign.save, id), wanted = () => alive && !leaving && at.page === 'beasts' && at.boss === id;
+    const job = moving.then(() => field !== null && field !== stage.current && wanted() && stage.swap(field, 'battle', wanted, () => {
+      // 舊場景連同站在上面的首領都收掉了。
+      for (const other of loaded.values()) other.leave();
+      standing.clear();
+      show(boss); fit(); dress(boss, false, true);
+    }));
+    moving = job.catch(() => {});
+    try { return await job; } catch (cause) { console.warn('首領的戰場沒載到', id, cause); return false; }
+  }
+
   async function portrait(animate = false) {
     const mine = ++turn, id = at.boss!, access = accessOf(campaign.save, id);
-    const boss = await model(id);
+    const boss = await model(id), moved = !!boss && alive && mine === turn && await travel(id, boss);
     if (!alive || mine !== turn) return;
     pane.classList.toggle('live', !!boss);
     pane.dataset.access = access;
+    // 大圖換成這一隻了。名字先換，圖要等戰場和動作載好。
+    pane.dataset.shown = id;
     if (boss) {
       picture.innerHTML = '';
+      if (moved) return;
       const fresh = live !== boss;
       show(boss);
       if (fresh) { fit(); dress(boss, false, true); } else dress(boss, animate);
@@ -360,7 +378,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       rack.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       announce();
     },
-    // 下一個畫面可能同在這個淺灘上，先把首領收起來。
+    // 下一個畫面可能同在這個場景裡，先把首領收起來。
     leave() { leaving = true; for (const boss of loaded.values()) reveal(boss, false); },
     dispose() {
       alive = false; turn++;
