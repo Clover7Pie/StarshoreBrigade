@@ -79,7 +79,10 @@ function fonts(entries: readonly AssetEntry[]): Credit[] {
 
 /** 打包時只留遊戲用得到的登記：做法、紀錄和條文的全文留在專案裡，不讓玩家開標題時就下載。名單列出來的要一模一樣。 */
 export function brief(entry: AssetEntry): AssetEntry {
-  if (isAudio(entry) || entry.kind === 'font' || entry.source.kind === 'external' || lettering.test(entry.source.method)) return entry;
+  // 署名那一段已經寫了作品、作者、授權和網址，名單只用它；寫法不同的才要其他欄位。
+  if (isAudio(entry)) return entry.sound.credit.split('；').every(text => signed.test(text))
+    ? { ...entry, source: { kind: entry.source.kind, method: '' }, license: { name: entry.license.name, terms: '' }, sound: { ...entry.sound, title: '', licenseUrl: '' } } as AudioEntry : entry;
+  if (entry.kind === 'font' || entry.source.kind === 'external' || lettering.test(entry.source.method)) return entry;
   return { ...entry, source: { kind: 'original', method: made.exec(entry.source.method)?.[0] ?? '' }, license: { name: entry.license.name, terms: '' } };
 }
 
