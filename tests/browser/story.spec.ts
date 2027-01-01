@@ -5,7 +5,7 @@ import { arrived, expect, stats, test } from './story-site';
 
 interface Look { shown: boolean; there: number; figure: { mood: string; light: number; shut: number; now: number }; root: { visible: boolean; children: { geometry: { attributes: { position: { array: Float32Array } } } }[] } }
 type Tale = {
-  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; paintings: Map<string, { lens: { toArray(): number[] } }>; loaded: Promise<void>; done: Promise<string> };
+  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; paintings: Map<string, { lens: { toArray(): number[] }; advance(ms: number, view: object): void }>; loaded: Promise<void>; done: Promise<string> };
   ending?: string;
   starshore: { stage: { line: number | null; standees: Set<unknown>; camera: { position: { z: number } }; current: string }; nav: { path: string[]; back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
 };
@@ -292,9 +292,9 @@ test('劇情圖的重點不會被右上角的按鈕和對話框擋住，三種�
     await start(page, site + script + '&line=' + from);
     await expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
     const ui = await page.locator('.story-tools .plate, .story-box, .story-name').evaluateAll(all => all.map(el => { const { left, top, right, bottom } = el.getBoundingClientRect(); return [left, top, right, bottom]; }));
-    for (const wait of [0, 4000, 9000]) {
-      await page.waitForTimeout(wait);
-      const lens = await view(page, (w, id) => w.story.paintings.get(id)!.lens.toArray(), id);
+    // 一出來、推到一半、推到底。不用真的等，直接把圖快轉。
+    for (const ms of [0, 5000, 30_000]) {
+      const lens = await view(page, (w, { id, ms, width, height }) => { const painting = w.story.paintings.get(id)!; painting.advance(ms, { width, height, unit: 1, floor: height }); return painting.lens.toArray(); }, { id, ms, width, height });
       for (const [x0, y0, x1, y1] of boxes) {
         const spot = [(x0 - lens[0]!) * lens[2]!, (y0 - lens[1]!) * lens[2]!, (x1 - lens[0]!) * lens[2]!, (y1 - lens[1]!) * lens[2]!] as const, name = `${id} ${width}x${height} [${x0},${y0}]`;
         expect(Math.min(spot[0], spot[1]), name + ' 要在畫面裡').toBeGreaterThanOrEqual(0); expect(spot[2], name).toBeLessThanOrEqual(width);
