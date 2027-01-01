@@ -1,0 +1,26 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/style-ice.png: background of another stage of the same game: authority ONLY for the painting technique, the richness and the amount of detail, camera height, and how a gigantic landmark fills the band above the far edge of the ground. Do not draw ice, snow, aurora, frozen waterfalls or fir trees of this picture and do not use its cyan color
+- refs/style-storm.png: background of a second stage of the same game: authority ONLY for clean painted shapes and for the calm flat ground of big worn slabs. Do not draw its needle peaks, bridge, lightning or orange clouds
+
+PURPOSE: backdrop of a 2.5D battle stage for an original fantasy RPG: a high WHITE SEA CLIFF at NIGHT, flooded by moonlight, above a wide open ocean with one brilliant road of moonlight on the water. Anybody must recognize "white cliffs by the sea in bright moonlight" within half a second, even in a small horizontal strip of the picture. A BRIGHT, LUMINOUS, beautiful night, solemn and quiet, never gloomy or black. Heroes will stand on the left, a huge PEARL-WHITE dragon on the right, so the scenery behind the dragon has to be clearly DARKER than white and calm: deep sapphire sky and sea.
+
+COMPOSITION (percent of picture width from the left, percent of picture height from the top)
+- UPPER 20 PERCENT of the height will be covered by the interface: only night sky there, nothing important.
+- MOST IMPORTANT BAND: between 22 and 57 percent of the height. All landmarks below must be large and clearly readable inside this band.
+- MAIN LANDMARK, big and close, from 13 to 47 percent of the width: a mighty chain of tall, steep, chalk-WHITE CLIFFS that drop straight into the sea, three big cliff heads one behind the other, tops at 24, 30 and 38 percent of the height, moonlit faces in warm cream-white with clean blue-violet shadow planes, dark soft grass on top. The front cliff head ends in one gigantic natural rock formation: a slender rock horn that curves upward like a CRESCENT, at 40 to 46 percent of the width, the symbol of this place. White surf along the foot of the cliffs.
+- THE SEA fills the band behind the far edge of the ground from 40 percent of the width to the right border, horizon line at 43 percent of the height. From the horizon toward the viewer a wide brilliant ROAD OF MOONLIGHT on the water, centered at 53 percent of the width, broad simple horizontal strokes of cream and pale gold on sapphire water, the brightest place of the picture.
+- SKY above the moon road, centered at 53 percent of the width and 28 percent of the height: a large soft luminous glow in pale cream-gold, EMPTY in its middle. The moon itself is NOT painted, it will be added later. A few long thin elegant bands of cloud around the glow with silver-gold rims.
+- RIGHT SIDE, from 62 percent to the right border: quiet deep sapphire to indigo-blue night sky with a few big soft clouds in dusky blue and some clear simple stars, calm sapphire sea with few glints, low in contrast. Only at the far right border, from 91 percent, one dark slim cliff shoulder with a few windblown grasses.
+- LEFT BORDER, from 0 to 9 percent: a near white rock wall in calm blue shadow colors with a small cluster of glowing pale moonflowers.
+- FAR EDGE OF THE BATTLE GROUND at 57 percent of the height, straight across the whole width: the broken cliff edge, a low irregular line of white stones and short silver grass with small white moonflowers, not higher than 4 percent of the picture height; the sea lies far below directly behind it.
+- GROUND: the lower 43 percent is the wide FLAT natural cliff top seen from low eye level: big worn smooth slabs of pale limestone in moonlit dusk colors, muted slate-blue and grey-violet of middle brightness, a broad soft cream reflection of moonlight in the middle, thin silver grass in a few cracks, large near the viewer and flat toward the far edge. The middle stays calm. Nothing stands on the ground.
+
+COLOR: luminous sapphire and royal-blue night against cream-white cliffs and pale champagne-gold moonlight. Rich, clear and bright, not grey, not foggy, not black, not cyan, not purple. Background a little softer in contrast than the figures that will stand in front of it.
+
+RENDERING STYLE
+- Clean hand-painted Japanese-animation style background, broad simple painted shapes with crisp edges, two or three clear tone steps, a few loose brush accents. No black outlines. No photo texture, no 3D render look, no plastic shine. One continuous painting without seams, patches, rectangles or repeated pieces.
+
+AVOID
+- A moon disc, a crescent moon in the sky, sun, sunset, daylight, snow, ice, icebergs, waterfalls, aurora, fir trees, a rock arch, sandy beach, palm trees, corals, ships, lighthouse, buildings, ruins, temples, columns, lanterns, floating islands, foreground objects, any living person, animal, bird, monster, letters, writing, numbers, labels, logos, signature, watermark, border, frame.

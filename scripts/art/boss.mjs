@@ -109,10 +109,11 @@ function cover({ from, above, feather, poly }) {
 
 // ── 光 ──
 const unit = (v) => Math.min(1, Math.max(0, v));
-/** 會發光的顏色。`glow` 沒寫是藍光；ice 只算冰最亮的面，公式和 boss.ts 的 ICE 相同；rose 是桃紅的寶石和刻紋，公式和 ROSE 相同；berry 給莓紅色甲殼的首領，只算最亮的桃紅，公式和 BERRY 相同；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
+/** 會發光的顏色。`glow` 沒寫是藍光；ice 只算冰最亮的面，公式和 boss.ts 的 ICE 相同；rose 是桃紅的寶石和刻紋，公式和 ROSE 相同；berry 給莓紅色甲殼的首領，只算最亮的桃紅，公式和 BERRY 相同；lamp 不看顏色，只有列在 `lamps` 的零件會亮，公式和 LAMP 相同；warm 是黃到橘，公式和 `src/game/bosses/boss.ts` 的 WARM 相同，紅屋頂、青苔、爪子都不算。 */
 const cyan = B.glow === 'warm'
   ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((r - b) / 255 - .36) / .24) * unit((g / Math.max(r, 3) - .44) / .12) * unit(((r - g) / 255 + .01) / .05); }
   : B.glow === 'ice' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit(((Math.min(g, b) - r) / 255 - .4) / .28) * unit((g / 255 - .7) / .2); }
+  : B.glow === 'lamp' ? (im, i) => { const [r, g, , a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit((Math.max(r, g) / 255 - .45) / .3); }
   : B.glow === 'rose' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit((r / 255 - .72) / .16) * unit(((b - g * .62) / 255 - .2) / .16) * unit((b / 255 - .38) / .14); }
   : B.glow === 'berry' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit((r / 255 - .87) / .08) * unit((b / 255 - .6) / .12) * unit(((Math.min(r, b + 31) - g) / 255 - .16) / .16); }
   : (im, i) => im.d[i * 4 + 3] / 255 * unit((Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70);
@@ -173,6 +174,7 @@ function edges(im, th = 2) {
   for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.d[(y * im.w + x) * 4 + 3] > th) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return x1 < 0 ? null : [x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5];
 }
+const lamps = new Set(B.glow === 'lamp' ? B.lamps : []), lamp = (name) => lamps.has(name) ? { lamp: true } : {};
 const layers = [], put = (layer) => layers.push(layer), made = {};
 const glow = (owner, name, im, pivot, more = {}) => put({ id: `${name}-glow`, parent: owner, pivot, kind: 'glow', skin: true, image: add(halo(im), .25), ...more });
 for (const p of order) {
@@ -192,9 +194,19 @@ for (const st of stages) for (const k of ['behind', 'front']) for (const q of st
 const wet = B.water !== false, pool = wet ? add(swash(), .8) : null;
 /** 地上那灘水多大、在哪裡：蓋住這一階所有海水零件的底部。 */
 const pools = { 1: [790, 928, .92, .62], 2: [800, 948, 1.12, .92], 3: [800, 956, 1.2, 1.05], 4: [800, 968, 1.25, 1.2] };
+/** 會亮的附加零件外圍那圈光：四周留白再暈開，跟著同一個根部長出來。 */
+const shines = {}, aura = (q, layer) => {
+  if (!lamps.has(q.p)) return [];
+  const pad = 80, src = piece(q.p);
+  shines[q.p] ??= add(halo(crop(src, -pad, -pad, src.w + pad * 2, src.h + pad * 2)), .25);
+  const [a, b, c, d, e, f] = layer.map;
+  return [{ ...layer, id: `${layer.id}-glow`, kind: 'glow', image: shines[q.p], map: [a, b, c, d, e - (a + c) * pad, f - (b + d) * pad] }];
+};
 const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
   const { box: [, , w, h], water: wet, pin } = B.pieces[q.p];
-  return !!wet !== water || !water && !on.includes(q.on) ? [] : [{ id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, flat: q.flat ? true : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }];
+  if (!!wet !== water || !water && !on.includes(q.on)) return [];
+  const layer = { id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, flat: q.flat ? true : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin), ...lamp(q.p) };
+  return [...aura(q, layer), layer];
 });
 for (const st of stages) {
   const [x, y, kx, ky] = pools[st.id];
@@ -210,16 +222,16 @@ const cracks = (p) => { for (const st of stages) (st.crack ?? []).forEach((q, n)
   drawAffine(im, src, inverse(matrix(q, src.w, src.h, true)), { ss: 2 });
   for (let i = 0; i < N; i++) im.d[i * 4 + 3] *= made[p.id].d[i * 4 + 3] / 255;
   const id = `form${st.id}-${q.p}-crack-${n}`, more = { forms: [st.id - 1] };
-  put({ id, parent: p.id, pivot: q.at, skin: true, image: add(im), ...more });
+  put({ id, parent: p.id, pivot: q.at, skin: true, image: add(im), ...more, ...lamp(q.p) });
   glow(p.id, id, im, q.at, more);
 }); };
 for (const p of order) {
   if (p.id === bigArm) for (const st of stages) for (const layer of extras(st, false, held)) put(layer);
-  put({ id: p.id, name: p.name, parent: p.parent, pivot: p.pivot, image: add(made[p.id]) });
+  put({ id: p.id, name: p.name, parent: p.parent, pivot: p.pivot, image: add(made[p.id]), ...lamp(p.id) });
   if (B.glowing?.includes(p.id)) glow(p.id, p.id, made[p.id], p.pivot);
   cracks(p);
   // 不是水的前景零件（藤蔓、花）長在這一件上面，跟著它動
-  for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water, pin } = B.pieces[q.p]; if (!water && q.on === p.id) put({ id: `form${st.id}-${q.p}-front-${n}`, parent: q.on, pivot: q.at, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin) }); });
+  for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water, pin } = B.pieces[q.p]; if (water || q.on !== p.id) return; const layer = { id: `form${st.id}-${q.p}-front-${n}`, parent: q.on, pivot: q.at, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin), ...lamp(q.p) }; for (const one of [...aura(q, layer), layer]) put(one); });
   for (const c of B.covers ?? []) if (c.above === p.id) put({ id: c.id, name: c.name, parent: c.from, pivot: order.find((q) => q.id === c.from).pivot, skin: true, image: add(cover(c)) });
 }
 for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water } = B.pieces[q.p]; if (water) put({ id: `form${st.id}-${q.p}-front-${n}`, parent: null, pivot: q.at, kind: 'water', forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }); });

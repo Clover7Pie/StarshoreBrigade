@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { checkBaseline, compareBaseline, loadEngine, readManifest, readRecords } from '../../scripts/hunt-simulation/baseline.mjs';
+import { checkBaseline, compareBaseline, loadEngine, readChanged, readManifest, readRecords } from '../../scripts/hunt-simulation/baseline.mjs';
 import { loadCore } from '../../scripts/hunt-simulation/core-host.mjs';
 import { compareOverlap, readOverlap } from '../../scripts/hunt-simulation/overlap.mjs';
 
@@ -24,6 +24,22 @@ describe('與舊版逐局比對', () => {
     expect(result.different).toEqual([]);
     expect(result.problems).toEqual([]);
     expect(result.games).toBe(manifest.games);
+  }, limit);
+
+  // 使用者決定改的規則只有一條：一個人打白龍，打中一次就破月。改到的局另存在 changed.jsonl。
+  // 把這條規則改回去，連這幾局都要和舊版的錄檔完全相同，才證明沒有順便改到別的。
+  test('只有單人白龍的局和舊版不同，而且只差在一次就破月', async () => {
+    const changed = (await readChanged()).records.map(record => record.id);
+    expect(changed).toHaveLength(16);
+    expect(changed.filter(id => !id.includes('/dragon/1p/'))).toEqual([]);
+    const now = await compareBaseline({ compiled, records, jobs, original: true });
+    expect(now.different).toEqual(changed);
+    const solo = /\|\|\w+\.length===1(?=;return \w+\.cracks\|=)/;
+    expect(compiled.logic.match(new RegExp(solo, 'g'))).toHaveLength(1);
+    const before = { ...compiled, logic: compiled.logic.replace(solo, '') };
+    const old = await compareBaseline({ compiled: before, records: records.filter(record => record.input.boss === 'dragon'), jobs, original: true });
+    expect(old.difference?.text ?? '').toBe('');
+    expect(old.different).toEqual([]);
   }, limit);
 
   // 基準只在沒有人出招時下指令。這裡照玩家的實際操作，隊友正在出招時也下指令。

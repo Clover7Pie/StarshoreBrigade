@@ -36,6 +36,8 @@ export class Boss {
   private readonly spots: BufferAttribute;
   private readonly cover: BufferAttribute;
   private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) } };
+  /** 每一階的光色，有寫 `shine.tints` 才有。 */
+  private readonly tints: readonly Color[] | null;
   private readonly forms = [1, 0, 0, 0];
   private change: { readonly from: readonly number[]; readonly to: number; readonly ms: number; past: number } | null = null;
   /** 正在演的換階：外觀跟著那個動作的時間換。 */
@@ -51,6 +53,7 @@ export class Boss {
   private scale: number;
 
   constructor(readonly def: BossDef, private readonly layout: BossLayout, map: Texture, on?: (moment: Moment, action: string, ms: number) => void, private readonly show?: { readonly layout: ShowLayout; readonly map: Texture }) {
+    this.tints = def.shine?.tints?.map(tint => new Color(tint)) ?? null;
     const { rig } = def, skeleton = this.skeleton = new BossSkeleton(layout, rig);
     this.player = new BossPlayer(skeleton, def.actions, on);
     this.skins = skins(layout, skeleton);
@@ -60,7 +63,7 @@ export class Boss {
     const casts = rig.casts.map(cast => ({ ...cast, first: this.skins.findIndex(({ art }) => cast.parts.includes(art.id)) }));
     const faces = ({ quads }: Skin, start: number) => { for (const [a, b, c, d] of quads) index.push(start + a, start + d, start + b, start + b, start + d, start + c); };
     let at = 0, drawn = 0;
-    for (const skin of this.skins) { starts.push(at); uv.set(skin.uv, at * 2); kind.fill(skin.art.kind === 'glow' ? 1 : skin.art.kind ? 2 : 0, at, at + skin.count); at += skin.count; }
+    for (const skin of this.skins) { starts.push(at); uv.set(skin.uv, at * 2); kind.fill(skin.art.kind === 'glow' ? 1 : skin.art.kind ? 2 : skin.art.lamp ? -1 : 0, at, at + skin.count); at += skin.count; }
     const group = (material: number) => { if (index.length > drawn) geometry.addGroup(drawn, index.length - drawn, material); drawn = index.length; };
     this.skins.forEach((skin, i) => {
       casts.forEach(({ parts, first }, n) => { if (first !== i) return; group(0); this.skins.forEach((other, k) => { if (parts.includes(other.art.id)) faces(other, starts[k]!); }); group(n + 1); });
@@ -72,7 +75,7 @@ export class Boss {
     geometry.setAttribute('position', this.spots).setAttribute('uv', new BufferAttribute(uv, 2)).setAttribute('cover', this.cover).setAttribute('kind', new BufferAttribute(kind, 1)).setIndex(index);
     const mixing = { side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendDst: OneMinusSrcAlphaFactor } as const;
     this.mesh = new Mesh(geometry, [
-      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : def.shine?.rose ? { ROSE: 1 } : def.shine?.berry ? { BERRY: 1 } : {}, vertexShader, fragmentShader: paint }),
+      new ShaderMaterial({ ...mixing, blendSrc: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2() }, tint: { value: new Color(def.shine?.tint ?? '#46d7ff') }, ...this.look }, defines: def.shine?.warm ? { WARM: 1 } : def.shine?.ice ? { ICE: 1 } : def.shine?.rose ? { ROSE: 1 } : def.shine?.berry ? { BERRY: 1 } : def.shine?.lamp ? { LAMP: 1 } : {}, vertexShader, fragmentShader: paint }),
       // 只加深已經有圖的地方，不會超出輪廓。
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
@@ -192,13 +195,14 @@ export class Boss {
     this.look.grade.value.set(blend(i => grades[i]!.grade[0]), blend(i => grades[i]!.grade[1]), blend(i => grades[i]!.grade[2]));
     const flare = posture.value('glow') + this.bloom;
     this.look.shine.value.set(Math.max(0, blend(i => grades[i]!.glow[0]) + flare * .45), Math.max(0, blend(i => grades[i]!.glow[1]) + flare * .9));
+    if (this.tints) { const tint = this.mesh.material[0]!.uniforms.tint!.value as Color; tint.setRGB(blend(i => this.tints![i]!.r), blend(i => this.tints![i]!.g), blend(i => this.tints![i]!.b)); }
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
     if (!this.stand) return;
     const { stage, standee, x, z } = this.stand, { middle, ground } = this.skeleton.rig, white = posture.value('flare');
     standee.place(x, z, posture.value('lift') * this.scale - this.sink);
     // 只有用到時才碰立牌的染色，外面拿它閃受擊的白光時不會被蓋掉。
-    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose || this.def.shine?.berry ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
+    if (white > 0 || this.lit) { standee.glow(white * (stage.calm ? .3 : 1), this.def.shine?.warm || this.def.shine?.rose || this.def.shine?.berry || this.def.shine?.lamp ? '#fff3dc' : '#e2f8ff'); this.lit = white > 0; }
     if (this.effects) this.named = this.effects.draw(this.player, this.time, scene.stir, { x, y: standee.root.children[1]!.position.y, z, tall: standee.height, scale: this.scale, middle, ground }, { calm: stage.calm, low: stage.level === 'low' });
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
@@ -241,6 +245,9 @@ const paint = `
       #elif defined(BERRY)
       // 甲殼本身就是莓紅色，只有最亮的桃紅才算光：眼睛、魔眼、寶石和露珠。
       float blue = clamp((c.r - .87) / .08, 0., 1.) * clamp((c.b - .6) / .12, 0., 1.) * clamp((min(c.r, c.b + .12) - c.g - .16) / .16, 0., 1.);
+      #elif defined(LAMP)
+      // 標成光源的零件，除了描邊整片都是光。
+      float blue = vKind < -.5 ? clamp((max(c.r, c.g) - .45) / .3, 0., 1.) : 0.;
       #else
       float blue = clamp((min(c.g, c.b) - c.r - .098) / .275, 0., 1.);
       #endif
@@ -250,6 +257,8 @@ const paint = `
       m.r = mix(m.r, m.r * .72 + .055, dim); m.b = mix(m.b, m.b * 1.05 + .102, dim);
       #if defined(ROSE) || defined(BERRY)
       vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * vec3(1.5, .7, 1.1);
+      #elif defined(LAMP)
+      vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * 1.6 * tint;
       #else
       vec3 lit = c * min(1., shine.x) + (1. - c) * max(0., shine.x - 1.) * 1.6;
       #endif

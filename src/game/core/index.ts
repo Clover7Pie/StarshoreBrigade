@@ -8,5 +8,5 @@ export { describeRefusal, refusalText } from './refusal';
 export type { Refusal } from './refusal';
 export { applyEntry } from './show';
 export type { ActKind, Entry, HuntReport, Show, Step, StepKind } from './show';
-export { applyChange, describeMechanic } from './state';
+export { applyChange, chasing, describeMechanic, roarOf } from './state';
 export type { BattleState, Change, SeatState } from './state';

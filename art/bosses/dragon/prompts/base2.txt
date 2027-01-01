@@ -1,0 +1,63 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/draft.png: approved rough draft of this dragon: authority for the pose, the layout, the color idea, the crescent on the forehead, the crescent tail blade and the number of legs, claws and wings. Its drawing is too plain, too grey and too thin and has to be redrawn with much more refined, powerful design. Its background is transparent, ignore the dark blur around it
+- refs/style-crab.png: a boss monster of the same game: authority ONLY for rendering technique, line weight, color richness, strong contrast between light and shadow shapes, level of detail. Do not draw this crab and take none of its body parts, no red, no rocks, no corals
+- refs/style-eagle.png: a second boss monster of the same game: authority ONLY for technique, for how brilliant WHITE parts get clear colored shadow shapes and how a huge wing is simplified. Do not draw this eagle, no feathers, no beak, no blue plumage
+
+PURPOSE: final master artwork of a boss monster for an original fantasy RPG. Image 1 is only the draft. Redraw the same dragon in the same pose with the level of design, detail, contrast and drawing quality of the monsters in images 2 and 3. Head, neck, both wings, each of the four legs and the tail will be cut out and animated separately later, so every part has to be clearly readable and overlap the others as little as possible.
+
+WHAT TO IMPROVE COMPARED WITH THE DRAFT
+- The draft looks plain, grey and weak like a stock picture. The final must be a breathtaking, luxurious, majestic boss: sculpted sweeping forms, crisp planes, brilliant white lights against deep colored shadow shapes.
+- The outline of the draft is too thin. Use exactly the line weight of images 2 and 3, bolder outer contour, tapered inner lines.
+- The petal-shaped scale patches on shoulder and hip look pasted on. Replace each of them by one large elegant SHOULDER GUARD and one HIP GUARD of exactly three overlapping smooth crescent-shaped pearl plates with a champagne-gold beveled rim, that follow the form of the muscle.
+- The upper arms of the wings are too thin and badly bent. Make them strong and beautifully curved, growing naturally out of the shoulder blade.
+- The legs look like human muscles. Make them dragon legs: strong rounded thighs, slim angular lower legs, big paws.
+- The head is too small and too simple. Make it larger, with a beautiful noble profile, clean facets, a champagne-gold rim along the brow and the jaw.
+
+SUBJECT
+- A colossal WHITE MOON DRAGON, a classic western dragon, guardian of a sea cliff at night. A wild noble animal, not humanoid. FOUR legs on the ground and one pair of wings. Side view turned slightly toward the viewer, facing LEFT, slightly low camera.
+- Character: elegant, majestic, ancient, a little SAD. It has protected the world for a thousand years and is exhausted now. Never cute, never horror.
+
+HEAD (the focus of the picture)
+- At the left side, center of the head at 17 percent of the picture width and 50 percent of the picture height, about 23 percent of the picture width long, stretched forward to the LEFT. Nothing overlaps it. The whole upper left quarter of the picture stays EMPTY.
+- Mouth slightly OPEN in a low growl, few clean white teeth, dark plum inside, muted rose tongue. One large narrow eye with glowing pale-gold iris under a brow that is drawn slightly UP at the inner end: proud but sorrowful. One short cheek fin of two spikes behind the jaw.
+- Exactly TWO long strong smooth horns, swept back to the right in one S-shaped curve, champagne gold with one clean light edge, near one in full color, far one in shadow.
+- THE MOON CROWN: on the forehead exactly ONE large upright CRESCENT MOON, both pointed ends turned UP, 11 percent of the picture width, thick and simple, glowing pale moon-gold with an almost white core and a clean dark outline like all other parts. It grows from a small gold base on the forehead.
+
+NECK AND BODY
+- Strong neck in a clear S-curve, along its back exactly FIVE large smooth curved sail-shaped plates in champagne gold with crisp light and shadow side, getting bigger toward the shoulder. Throat, chest and belly with broad smooth belly plates in pale champagne, each with one clean shadow.
+- Deep proud chest, slim waist, strong hips. Body center at 50 percent of the width and 62 percent of the height. SMOOTH pearl white skin in large areas, no small scales.
+
+WINGS (count carefully)
+- Exactly TWO wings, one pair, both raised and swept back to the RIGHT like a cloak in the wind. No wing covers the head, the neck, the legs or the tail; no wing reaches into the left third of the picture.
+- NEAR WING in full color, attached at the shoulder at 44 percent of the width: strong white upper arm, one clear wrist with ONE champagne thumb claw at 59 percent of the width and 12 percent of the height. From the wrist exactly FOUR long finger bones fan out to the right. Between them large smooth membranes with a scalloped lower edge and pointed tips, reaching to 95 percent of the width, lowest edge at 50 percent of the height.
+- FAR WING behind the body, the same construction with three visible finger bones, clearly darker in shadow colors, wrist at 41 percent of the width and 11 percent of the height.
+- MEMBRANES: rich deep TWILIGHT TEAL near the arm, then a clean middle tone of soft jade-grey, then a luminous champagne-cream band along the edge; crisp steps, one big shadow shape in every field. No pattern.
+
+LEGS (count very carefully: FOUR legs)
+- Exactly FOUR legs, all standing flat on the ground, clearly separated with empty background between them. One smooth champagne-gold guard plate with a pointed upper end on every shin, exactly THREE front toes and one big curved champagne claw on every toe.
+- NEAR FRONT LEG in full color: foot at 32 percent of the width. NEAR HIND LEG in full color: foot at 65 percent of the width. Both at 94 percent of the height.
+- FAR FRONT LEG in clearly darker shadow color: foot at 18 percent of the width. FAR HIND LEG in shadow color: foot at 48 percent of the width. Both at 87 percent of the height.
+
+TAIL
+- One long smooth tail, flows from the hips to the lower RIGHT in one elegant curve below the near wing with a clear empty gap, exactly FOUR small gold plates along its upper side, at the end ONE crescent-shaped champagne blade at 95 percent of the width and 66 percent of the height.
+
+COLORS: brilliant PEARL WHITE with warm ivory lights; shadow shapes in clearly visible SLATE TEAL and deep DUSK TEAL, rich in color, never plain grey. Horns, plates, rims, claws in CHAMPAGNE GOLD with warm honey-brown shadows, soft and noble, not strong yellow. The only light is pale moon-gold: crescent and eye. No lilac, no violet, no pink, no bright blue, no cyan, no crystals, no red, no orange, no green.
+
+POSE AND LAYOUT
+- Standing its ground, protective, head lowered against the enemy at the left. The figure fills the picture, about 1.5 times as wide as high. One single creature. The WHOLE dragon with wing tips, claws and tail blade lies inside the frame with a clear empty margin of at least 3 percent on all four sides.
+
+COUNT: exactly one head, two horns, one crescent moon, two wings, four legs with three front toes each, one tail.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: large smooth color areas, each with one clean shadow shape. Flat clean color areas, NO noise, NO scratches, NO speckles, NO tiny scales, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps between the legs, under the body, inside the crescent, between wings and body. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- Any glow, light aura, blur or shadow outside the outline, clip-art look, sticker look, thin outline, plain grey, Chinese dragon, snake body, wyvern with only two legs, a third wing, five legs, a second head, feathers, fur, mane, whiskers, beard, armor made by people, clothes, jewelry, robot, screws, fire, breath, ice crystals, a full moon, stars, clouds, blood, gore, skulls, many small scales.
+- Text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

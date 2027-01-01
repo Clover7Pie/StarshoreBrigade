@@ -292,7 +292,7 @@ test('進場時有素材沒載到：先載好的首領不會留在舞台上', as
   test.skip(!mouse(info), '和螢幕大小無關，跑一次就好');
   // 場景載好之後才要的圖是隊員的：過一會兒才失敗，這時首領已經載完。
   await page.route(/\.webp$/, async route => {
-    if (await view(page, w => w.starshore?.stage.current) !== 'reef') return route.continue();
+    if (await view(page, w => w.starshore?.stage.current) !== 'dragon') return route.continue();
     await new Promise(done => setTimeout(done, 2500)); await route.abort();
   });
   await page.goto(`${site}&battle=dragon&seed=1`);

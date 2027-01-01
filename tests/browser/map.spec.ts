@@ -55,7 +55,7 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.locator('.map-wip')).toHaveCount(0);
   // 可以先去調整隊伍
   await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();
-  await node(page, 'dragon').click();
+  await node(page, 'eclipse').click();
   await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
   const listeners = () => page.evaluate(() => (window as unknown as App).starshore.nav.listeners.size), before = await listeners();
@@ -112,8 +112,8 @@ test('舊素材的首領也打得起來', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await enter(page, site, won('eclipse'));
   await expect(page.locator('.map-skip')).toBeHidden();
-  await node(page, 'dragon').click();
+  await node(page, 'eclipse').click();
   await depart(page).click();
   await arrived(page, 'battle');
-  await expect(page.locator('.battle')).toContainText('月冠白龍');
+  await expect(page.locator('.battle')).toContainText('蝕日魔狼');
 });

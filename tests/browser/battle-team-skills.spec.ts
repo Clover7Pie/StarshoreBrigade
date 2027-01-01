@@ -291,17 +291,17 @@ test('打到第四階門檻以下：出現跳過提示，合力橫條讓位', as
 test('白龍破月：橫條標出誰打中了、還差幾人，兩人打中就完成', async ({ page, site }) => {
   await begin(page, site, { boss: 'dragon', seed: 7, life: 400 });
   const banner = page.locator('.banner'), seen = new Set<string>();
-  await expect(banner).toContainText('要兩人打 4 連或追擊');
-  await expect(banner.locator('.who')).toHaveCount(4);
+  await expect(banner).toContainText('兩人各 4 連或追擊');
+  await expect(banner.locator('.slot')).toHaveCount(2); await expect(banner.locator('.slot.ok')).toHaveCount(0);
   await clock(page, false);
   await tidy(page);
   expect(await overlaps(page)).toEqual([]);
   for (let step = 0; step < 60; step++) {
-    const { hits, broken, done, kind } = await page.evaluate(() => new Promise<{ hits: number[]; broken: boolean; done: number[]; kind: string }>(done => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const { shown } = (window as unknown as TeamWindow).battle.session, marks = [...document.querySelectorAll('.banner .who')];
-      done({ hits: shown.moonHits, broken: !!shown.brokenBy, done: marks.flatMap((el, seat) => el.matches('.ok') ? [seat] : []), kind: document.querySelector<HTMLElement>('.banner')!.dataset.kind! });
+    const { hits, broken, done, kind } = await page.evaluate(() => new Promise<{ hits: number[]; broken: boolean; done: number; kind: string }>(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const { shown } = (window as unknown as TeamWindow).battle.session, marks = [...document.querySelectorAll('.banner .slot')];
+      done({ hits: shown.moonHits, broken: !!shown.brokenBy, done: marks.filter(el => el.matches('.ok')).length, kind: document.querySelector<HTMLElement>('.banner')!.dataset.kind! });
     }))));
-    expect(done).toEqual([...hits].sort());
+    expect(done).toBe(hits.length);
     expect(kind).toBe(broken ? 'done' : 'team');
     seen.add(`${kind}${hits.length}`);
     if (broken) break;
@@ -313,7 +313,7 @@ test('白龍破月：橫條標出誰打中了、還差幾人，兩人打中就�
     await clock(page, false);
   }
   expect([...seen].sort()).toEqual(['done2', 'team0', 'team1']);
-  await expect(banner).toContainText('破月成功！');
+  await expect(banner).toContainText('破月！');
   expect(await overlaps(page)).toEqual([]);
 });
 

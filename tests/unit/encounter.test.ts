@@ -139,6 +139,19 @@ it('白龍第三、四階要兩排各自破月，同排連消並追擊只算一�
   }
 });
 
+it('一個人出戰白龍，打中一次就破月，不再扣咆哮的 3 血；隊伍出戰仍要兩排', () => {
+  const battle = commissions.get('dragon')!.battle;
+  for (const form of [2, 3]) for (const [kind, depth] of [['first', 4], ['second', 4], ['follow', 1]] as const) {
+    const solo = beginEncounter(battle, form, 1, [team[0].row]), pair = beginEncounter(battle, form, 1, team.map(p => p.row));
+    expect(settleEncounter(battle, solo, [team[0]], 20).roar).toBe(3);
+    expect(applyHit(battle, solo, { seat: 0, ids: [0], depth: 3, kind: 'first' }, 20).crack).toBe(false);
+    expect(settleEncounter(battle, solo, [team[0]], 20).roar).toBe(3);
+    for (const ctx of [solo, pair]) expect(applyHit(battle, ctx, { seat: 0, ids: [1], depth, kind }, 20).crack).toBe(true);
+    expect(settleEncounter(battle, solo, [team[0]], 20)).toMatchObject({ roar: 0, losses: [0] });
+    expect(settleEncounter(battle, pair, team, 20).roar).toBe(3);
+  }
+});
+
 it('反擊與達標合擊先救援，首領仍存活才算不受護盾影響的額外承傷', () => {
   const battle: BossBattle = { finish: () => ({ teamHit: 2, losses: [1, 2] }) };
   const ctx = beginEncounter(battle, 3, 1, team.map(p => p.row));
