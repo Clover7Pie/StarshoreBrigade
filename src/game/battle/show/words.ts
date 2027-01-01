@@ -70,19 +70,22 @@ export class Words {
   /**
    * 「破月！」：全場最大的字，寫在月亮正下方。x 是月亮的中間，low 是月亮上頭像的下緣，face 是頭像含外框多寬。
    * 場地矮、下面寫不大時，字直接寫在月亮的位置，頭像讓到字的兩邊，傳回兩邊頭像的中心。隊友的字全部收掉，自己的只留不會碰到它的。
+   * 寫著的這段時間，後來的連數寫在它左邊，別的字都不把它收掉。box 是整塊占的地方，頭像除外。
    */
-  part(text: string, x: number, low: number, face: number): { readonly left: number; readonly right: number; readonly y: number } | null {
+  part(text: string, x: number, low: number, face: number): { readonly aside: { readonly left: number; readonly right: number; readonly y: number } | null; readonly box: Box } {
     for (const [seat] of [...this.mates]) this.gone(seat);
     const { ceiling } = this, room = this.ground - 2 - low, split = room < 64 * this.scale, size = split ? Math.min(80 * this.scale, this.ground - 2 - ceiling) : Math.min(66 * this.scale, room);
     const y = split ? ceiling + (this.ground - ceiling - size) / 2 : low, half = lengthOf(text) * size / 2 * .94 + (split ? face + 2 : 0);
-    // 自己的連數寫在左邊，留得住就往右讓一點。連數放大的那一瞬間早就過了，只看平常的大小。
-    const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = combo ? (combo[0] + combo[2]) / 2 + (combo[2] - combo[0]) / 2 / pop + 12 * this.scale + half : 0;
+    // 左邊留給自己的連數，接著打出來的也放得下。連數放大的那一瞬間不算，只看平常的大小。
+    const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = .26 * this.wide + (combo ? (combo[2] - combo[0]) / 2 / pop : 66 * this.scale) + 12 * this.scale + half;
     const at = Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 96 * this.scale))), box: Box = [at - half, y, at + half, y + size];
     for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, el.matches('.combo-pop') ? [other[0], other[1], edge - half, other[3]] : other, 0)) this.drop(el);
     const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1300, () => this.own.delete(el));
     this.claim(el, box);
-    return split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2 } : null;
+    return { aside: split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2 } : null, box };
   }
+  /** 「破月！」還寫著。 */
+  private get parted() { return [...this.own.keys()].some(el => el.matches('.shout[data-tone=moon]')); }
   /** 血條、橫條和「下一招」的牌子到哪裡為止。 */
   get ceiling() { return Math.max(88, this.next().bottom) + 4; }
   /** 場上有別的東西（月亮上的頭像）占住一塊，每一種字都讓開。null 是空出來了。 */
@@ -102,6 +105,8 @@ export class Words {
     }
   }
   shout(text: string, tone: string) {
+    // 技能名稱不搶「破月！」的畫面；受傷、首領的招式照樣寫。
+    if (tone === 'good' && this.parted) return;
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
     const half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
     // 血條下多了一條進度，招式名稱往下移會壓在玩家身上：改寫在「下一招」的牌子下面、首領那一邊。
@@ -119,6 +124,7 @@ export class Words {
   lower = 0;
   /** 連數下面補一句，例如追擊。 */
   extra(text: string) {
+    if (this.parted) return;
     this.fx.querySelectorAll<HTMLElement>('.extra').forEach(el => this.drop(el));
     const el = this.add(`<b class="ol extra">${text}</b>`, 900, () => this.own.delete(el)), half = lengthOf(text) * 15 * pop * this.scale;
     this.claim(el, [.4 * this.wide - half, this.ground - 48 * this.scale, .4 * this.wide + half, this.ground]);
@@ -146,7 +152,7 @@ export class Words {
   }
   /** 玩家自己的連數，一次只有一個。 */
   combo(depth: number) {
-    this.fx.querySelectorAll<HTMLElement>('.combo-pop, .shout, .extra').forEach(el => this.drop(el));
+    this.fx.querySelectorAll<HTMLElement>('.combo-pop, .shout:not([data-tone=moon]), .extra').forEach(el => this.drop(el));
     const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 8)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), more = Math.min(3, Math.max(0, depth - 5)), half = (depth >= 5 ? 150 + more * 16 : 110) * this.scale;
     this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 + more * 14 : 105) * this.scale, .26 * this.wide + half, this.ground]);
   }

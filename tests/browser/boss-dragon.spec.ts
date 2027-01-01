@@ -9,7 +9,7 @@ interface Row { health: number; pairs: number; state: string; loss: number; hand
 interface State { phase: string; wave: number; boss: number; roarLoss: number; moonHits: number[]; brokenBy: string; attack: { id: string; form: number }; rows: Row[] }
 interface Plan { chain: number; defeats: boolean; moon?: { kind: string; by: string }; roar?: number }
 interface Box { left: number; right: number; top: number; bottom: number }
-interface Seen { order: string[]; faces: number; mine: number; clash: string[]; skips: number; big: number; small: number; fall: number; open: number; lunar: string[]; loss: string[]; said: string[]; whisper: number; text: string[] }
+interface Seen { order: string[]; faces: number; mine: number; clash: string[]; skips: number; big: number; small: number; fall: number; open: number; lunar: string[]; loss: string[]; said: string[]; whisper: number; text: string[]; /** 一看到「破月！」就接著打這一對。 */ reply?: Pair; both: number }
 interface Dragon {
   battle: {
     seat: number; rehearse(change: object): void; actors: { won: boolean; changing: boolean };
@@ -71,7 +71,7 @@ const ended = (page: Page) => page.waitForFunction(() => (window as unknown as D
 
 /** 月亮上的頭像、大字都只出現一下：每一格都看，互相蓋住就記下來。 */
 const spy = (page: Page) => view(page, w => {
-  const seen: Seen = w.seen = { order: [], faces: 0, mine: 0, clash: [], skips: 0, big: 0, small: 0, fall: 0, open: 0, lunar: [], loss: [], said: [], whisper: 0, text: [] };
+  const seen: Seen = w.seen = { order: [], faces: 0, mine: 0, clash: [], skips: 0, big: 0, small: 0, fall: 0, open: 0, lunar: [], loss: [], said: [], whisper: 0, text: [], both: 0 };
   const sr = document.querySelector('.battle .sr')!; new MutationObserver(() => seen.said.push(sr.textContent!)).observe(sr, { childList: true, characterData: true, subtree: true });
   const fx = document.querySelector<HTMLElement>('.battle .fx')!, zoom = () => fx.getBoundingClientRect().width / fx.offsetWidth;
   // 大字斜著、彈出來時外框會變大：取中心，用平常的大小量
@@ -86,7 +86,7 @@ const spy = (page: Page) => view(page, w => {
     for (const el of [...crack, ...broke]) if (!seen.text.includes(el.textContent!)) seen.text.push(el.textContent!);
     seen.faces = Math.max(seen.faces, faces.length); seen.mine = Math.max(seen.mine, faces.filter(el => el.matches('.mine')).length);
     if (crack.length) { first('crack'); seen.small = Math.max(seen.small, parseFloat(getComputedStyle(crack[0]!).fontSize)); }
-    if (broke.length) { first('break'); seen.big = Math.max(seen.big, parseFloat(getComputedStyle(broke[0]!).fontSize)); }
+    if (broke.length) { first('break'); if (seen.reply) { w.battle.session.command({ kind: 'pair', seat: w.battle.seat, indices: seen.reply }); delete seen.reply; } if (all('.fx .combo-pop').length) seen.both++; seen.big = Math.max(seen.big, parseFloat(getComputedStyle(broke[0]!).fontSize)); }
     const banner = document.querySelector<HTMLElement>('.banner')!;
     if ((crack.length || broke.length) && banner.dataset.kind === 'skip') seen.skips++;
     if ((crack.length || broke.length) && all('.whisper').length) seen.whisper++;
@@ -161,6 +161,15 @@ test('夥伴兩個人搶先破月：看得到是誰，自己照樣能出招', as
   const all = await seen(page); expect([...new Set(all.clash)]).toEqual([]); expect(all).toMatchObject({ mine: 0 });
   expect((await pairs(page)).some(({ plan }) => plan.moon)).toBe(false);
   await canPick(page); expect(await send(page, (await pairs(page))[0]!.at)).toBe(true);
+});
+
+test('破月之後馬上接著打：「破月！」留著，自己的連數寫在旁邊', async ({ page, site }) => {
+  await fight(page, site, { seed: 2, crew: 4, boss: full[4] });
+  const { at } = (await pairs(page))[0]!;
+  await spy(page); await view(page, (w, at) => { w.seen.reply = at; }, at); await go(page);
+  await expect.poll(async () => (await seen(page)).both, { timeout: 30_000 }).toBeGreaterThan(5);
+  await expect(page.locator('.fx .shout[data-tone=moon]')).toHaveCount(0);
+  expect([...new Set((await seen(page)).clash)]).toEqual([]);
 });
 
 test('沒破月：收招時月亮砸下來，每個人多扣 3 血，寫得出是月亮砸的', async ({ page, site }) => {

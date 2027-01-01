@@ -18,6 +18,8 @@ const late = { crack: 150, break: 230 } as const;
 const parting = 500, told = 950;
 /** 碎掉之後頭像還留多久，和 battle.css 的 moon-fly 一致。 */
 const flying = 900;
+/** 「破月！」寫多久，這段時間別的字都讓開。 */
+const shouting = 1300;
 /** 頭像外框多寬，像素。 */
 const ring = 4;
 /** 月亮比牌的傷害早多久落地；在天上往下掉多久。 */
@@ -108,13 +110,13 @@ export class Moonfall {
     this.moon?.shatter(.8); this.pin(seat, true); this.beam(seat, at, mine);
     const old = [...this.faces.values()], { x, y, low, size } = this.seat(); this.faces.clear();
     this.note = 0; words.unboard('moon'); this.host.aside(parting);
-    const aside = words.part(rule.shatter.shout, x, low + 5, size + 2 * ring), half = size / 2 + ring;
+    const { aside, box } = words.part(rule.shatter.shout, x, low + 5, size + 2 * ring), half = size / 2 + ring;
     // 頭像先停一下讓人看清楚，再跟著碎片飛開；字寫在月亮的位置時，一左一右讓到字的兩邊
-    if (aside) words.keep([aside.left - half, aside.y - half, aside.right + half, aside.y + half]);
+    words.keep(aside ? box : [box[0], y - half, box[2], box[3]]); setTimeout(() => { if (!this.faces.size) words.keep(null); }, shouting);
     for (const el of old) {
       const to = aside && (el.dataset.side === '1' ? aside.right : aside.left);
       if (to) { el.style.setProperty('--go', `${(to - size / 2 - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); }
-      el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => { el.remove(); if (!this.faces.size) words.keep(null); }, flying);
+      el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => el.remove(), flying);
     }
     stage.flash(mine ? .34 : .24, .22, light); stage.shake(mine ? 1.9 : 1.4, .6);
     if (mine) effects.hush(.8, 260, stage.screen(...at), main);
