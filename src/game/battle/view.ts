@@ -140,13 +140,15 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     evolved: to => { form = to; hand.dirty = true; audio.play('phase'); sing(voice?.evolve?.(to)); audio.music(battleMusic(to, boss)); },
     turned: moon => sing(voice?.sky?.(moon)),
     moon: (what, mine) => { for (const note of mechanic?.moon?.sounds[what] ?? []) audio.play(note.name, { ...note, level: (note.level ?? 1) * (mine ? 1 : .7) }); },
-    beaten: () => { audio.music(null); sing(voice?.last); },
+    beaten: () => audio.music(null),
+    lament: () => sing(voice?.last?.notes),
     won: () => audio.music('victory'),
   };
   const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup, web), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (online) return; if (open) session.hold('deck'); else session.resume('deck'); });
   explain.attach(foe.el.querySelector<HTMLElement>('.foe-next')!, () => foe.told());
+  explain.attach(foe.sky.el, () => foe.sky.told());
   const send = (command: Command) => {
     const refused = core().refusal(command);
     if (perform(command)) { hand.dirty = true; return true; }
@@ -379,7 +381,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       const { state } = cue.entry;
       summary = null; sheet?.dispose(); sheet = null;
       form = state.attack.form; ended = false; wantHint = false; cast = actors.opening ? Infinity : device.calm ? 200 : castTime;
-      say(`第 ${state.wave} 波，${bosses[boss].name}${state.attack.title}，你有 ${state.rows[seat]!.hand.length} 張牌`);
+      say(`第 ${state.wave} 波，${bosses[boss].name}${state.attack.title}，你有 ${state.rows[seat]!.hand.length} 張牌${foe.sky.announce(state)}`);
     } else if (cue.kind === 'end') results(cue);
     else if (evolving !== null) say(`${bosses[boss].name}第 ${evolving + 1} 階，${bosses[boss].forms[evolving]!}`);
     else if (cue.kind === 'rest' && cue.entry.seat === seat) {

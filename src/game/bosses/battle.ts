@@ -46,8 +46,8 @@ export interface Gather {
 export interface Tip {
   /** 存檔裡的代號，同一隻首領裡不重複。 */
   readonly id: string;
-  /** 什麼時候說。seat 是玩家操作的那一席。前面的先說，一次一句。 */
-  when(state: BattleState, seat: number): boolean;
+  /** 什麼時候說。seat 是玩家操作的那一席，hero 是那一席的人。前面的先說，一次一句。 */
+  when(state: BattleState, seat: number, hero?: Hero): boolean;
   /** 四個人各自的說法。由在場、還站著的夥伴說；一個人出戰時自己說。一句 16 字內。 */
   readonly say: Readonly<Record<Hero, string>>;
 }
@@ -120,6 +120,15 @@ export interface MoonRule {
   /** 打裂、打碎、砸到地上的聲音。 */
   readonly sounds: Readonly<Record<'crack' | 'shatter' | 'crash', readonly Note[]>>;
 }
+/** 一種天象：名稱、哪幾種牌打得更重、多幾 %，和畫面用的圖。 */
+export interface Sky {
+  readonly tone: 'sun' | 'moon'; readonly name: string;
+  readonly colors: readonly number[]; readonly percent: number;
+  /** 小圖、套在牌上的光框，素材代號。 */
+  readonly icon: string; readonly light: string;
+}
+/** 這一波和下一波的天象。 */
+export interface Forecast { readonly now: Sky; readonly next: Sky }
 /** 特殊機制在畫面上的樣子。全部選填，只看傳進來的戰況，演出途中的戰況也適用。 */
 export interface Mechanic {
   /** 一席一席打掉的零件：掉了就摔到地上，不再成立時長回來。零件要寫進骨架的 `plates`。 */
@@ -150,6 +159,8 @@ export interface Mechanic {
   readonly mend?: Mend;
   /** 每一波輪流換的天象：0 日蝕、1 月蝕。寫了之後，開波的同一刻戰場、首領身上的記號一起換，約 0.8 秒。沒寫就都不換。 */
   sky?(state: BattleState): 0 | 1;
+  /** 這一波、下一波哪幾種牌打得更重。寫了之後，首領名字右邊多一條、加強的牌套上光框、預覽寫「威力↑」。打贏之後回傳 null。沒寫就都沒有。 */
+  weather?(state: BattleState): Forecast | null;
 }
 /** 三段大場面各在第幾毫秒發生什麼。只寫和平常不同的，平常的在 `show/foe.ts` 的 `beats`。 */
 export interface Pace {
@@ -185,7 +196,7 @@ export interface BossBattleDef {
   /** 大場面自己的鏡頭：enter 咆哮時、evolve 換階時、defeat 平靜下來之後慢慢靠近牠。沒寫的照平常。 */
   readonly closeups?: { readonly enter?: Closeup; readonly evolve?: Closeup; readonly defeat?: Closeup };
   /** 自己的聲音：換階炸開時、最後被打倒時、換天象時。沒寫就只有平常的。 */
-  readonly voice?: { evolve?(to: number): readonly Note[]; readonly last?: readonly Note[]; sky?(moon: 0 | 1): readonly Note[] };
+  readonly voice?: { evolve?(to: number): readonly Note[]; readonly last?: { /** 被打倒的第幾毫秒，和 `pace.defeat` 同一個時鐘。跳過就不播。 */ readonly at: number; readonly notes: readonly Note[] }; sky?(moon: 0 | 1): readonly Note[] };
 }
 
 const found = import.meta.glob<BossBattleDef>('./*/battle.ts', { eager: true, import: 'default' });

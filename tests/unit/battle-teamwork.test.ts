@@ -51,7 +51,7 @@ describe('全隊合力的橫條', () => {
   });
 
   test('沒有合力機制的首領沒有橫條', () => {
-    for (const boss of ['crab', 'lava', 'forest'] as const) expect(battleOf(boss).mechanic?.progress?.(createBattle({ ...defaultSetup, boss }).state(), 0) ?? null).toBeNull();
+    for (const boss of ['crab', 'lava', 'forest', 'eclipse'] as const) expect(battleOf(boss).mechanic?.progress?.(createBattle({ ...defaultSetup, boss }).state(), 0) ?? null).toBeNull();
   });
 });
 

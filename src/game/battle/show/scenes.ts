@@ -21,6 +21,8 @@ export interface Troupe {
   clear?(seconds: number): void;
   /** 這隻首領自己的鏡頭。 */
   readonly closeups?: BossBattleDef['closeups'];
+  /** 倒下的第幾毫秒發出最後一聲，和 `foe.beats.defeat` 同一個時鐘。沒寫就沒有。 */
+  readonly lament?: number | undefined;
 }
 export interface News {
   /** 首領落地、咆哮、出招打下來，核心衝出來。 */
@@ -33,6 +35,8 @@ export interface News {
   turned?(moon: 0 | 1): void;
   /** 打倒了，音樂先停。 */
   beaten(): void;
+  /** 倒下之前最後一聲。跳過就不會叫到。 */
+  lament?(): void;
   /** 大字出來的那一刻。 */
   won(): void;
 }
@@ -184,6 +188,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
         stage.flash(.2, .16, gem.flash); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), gem.haze);
         if (!foe.gem) hover(troupe, fly - core);
       }],
+      ...troupe.lament === undefined ? [] : [[on(troupe.lament), () => news.lament?.()] as const],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
       [on(soothe), () => { stage.phase(0, 1.1); stage.moon?.mend(1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
       [on(fly) - 120, () => together(troupe, .75)],

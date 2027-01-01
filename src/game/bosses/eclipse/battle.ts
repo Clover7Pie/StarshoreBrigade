@@ -1,8 +1,9 @@
 import { maxCharge } from '../../../hunt/balance';
+import { heroes } from '../../../hunt/heroes';
 import { elements } from '../../../hunt/roster';
 import type { Note } from '../../audio/score';
 import { type BattleState, describeMechanic } from '../../core/state';
-import type { BossBattleDef } from '../battle';
+import type { BossBattleDef, Forecast, Sky } from '../battle';
 
 /** 三次換階的狼嚎，一次比一次低、比一次重；最後一次像兩頭狼一起嚎。 */
 const howls: readonly (readonly Note[])[] = [
@@ -10,9 +11,10 @@ const howls: readonly (readonly Note[])[] = [
   [{ name: 'howl', rate: .82 }, { name: 'gong', rate: .7, delay: .1, level: .7 }],
   [{ name: 'howl', rate: .66 }, { name: 'howl', rate: .99, delay: .12, level: .55 }, { name: 'gong', rate: .5, delay: .1 }],
 ];
+const looks = { 日蝕: { tone: 'sun', icon: 'bosses/eclipse-sun', light: 'bosses/eclipse-sunlight' }, 月蝕: { tone: 'moon', icon: 'bosses/eclipse-moon', light: 'bosses/eclipse-moonlight' } } as const;
 /** 這一波、下一波是哪種天象，哪兩種牌打得更重。一律讀規則核心寫好的預告，不自己算。 */
-export const skies = (state: BattleState) => [...describeMechanic('eclipse', state).forecast.matchAll(/(日蝕|月蝕) (\S+) ＋(\d+)%/g)].map(([, name, colors, percent]) => ({ name: name!, colors: colors!.split('、').map(label => (elements as readonly string[]).indexOf(label)), percent: Number(percent) }));
-const letters = (colors: readonly number[]) => colors.map(color => elements[color]).join('');
+export const skies = (state: BattleState): Sky[] => [...describeMechanic('eclipse', state).forecast.matchAll(/(日蝕|月蝕) (\S+) ＋(\d+)%/g)].map(([, name, colors, percent]) => ({ ...looks[name as keyof typeof looks], name: name!, colors: colors!.split('、').map(label => (elements as readonly string[]).indexOf(label)), percent: Number(percent) }));
+const weather = (state: BattleState): Forecast | null => { const [now, next] = skies(state); return now && next && state.boss > 0 ? { now, next } : null; };
 const moonlit = (state: BattleState) => describeMechanic('eclipse', state).stage === 'moon';
 
 /** 魔狼：單數波日蝕、雙數波月蝕。天空和身上的記號在開波的同一刻一起換。 */
@@ -34,16 +36,13 @@ export default {
   closeups: { enter: { frame: [.6, .56], by: .3 }, evolve: { frame: [.6, .62], by: .16 }, defeat: { frame: [.55, .46], by: .3 } },
   voice: {
     evolve: to => howls[to - 1] ?? [],
-    last: [{ name: 'howl', rate: 1.24, delay: 2.2, level: .4 }],
+    last: { at: 1450, notes: [{ name: 'howl', rate: 1.24, level: .4 }] },
     sky: moon => moon ? [{ name: 'gong', rate: 1.3, level: .55 }, { name: 'wind', rate: 1.15, level: .6 }] : [{ name: 'gong', rate: .85, level: .6 }, { name: 'fire', rate: .8, level: .4 }],
   },
   mechanic: {
     // 打贏之後太陽回來。
     sky: state => state.boss > 0 && moonlit(state) ? 1 : 0,
-    progress(state) {
-      const [now, next] = skies(state);
-      return now && next && state.boss > 0 ? { icon: moonlit(state) ? 'moon' : 'fire', done: false, text: `${letters(now.colors)}威力↑　下波${letters(next.colors)}`, parts: [] } : null;
-    },
+    weather,
     tips: [
       { id: 'moon', when: moonlit, say: {
         chidori: '天變了！換冰和暗威力上升！', homura: '換月蝕了！冰和暗威力上升！', yukino: '月蝕波。冰和暗威力上升。', yozuki: '月蝕……冰和暗，威力上升。',
@@ -51,9 +50,9 @@ export default {
       { id: 'sun', when: state => !moonlit(state), say: {
         chidori: '日蝕時，火和雷威力上升！', homura: '日蝕！火和雷威力上升！', yukino: '日蝕波。火和雷威力上升。', yozuki: '日蝕……火和雷，威力上升。',
       } },
-      // 充能滿了：每個人的屬性不同，只說等對的天象，不替玩家決定。
-      { id: 'keep', when: (state, seat) => state.rows[seat]!.charge >= maxCharge, say: {
-        chidori: '天象對了再放招，更強！', homura: '招式先忍著，等對的天象！', yukino: '建議等對的天象再放招。', yozuki: '招式……等對的天象。',
+      // 充能滿了，這一波沒有加強她的屬性、下一波才有：可以留著。這一波已經對了就不說。
+      { id: 'keep', when: (state, seat, hero) => { const sky = weather(state), { charge } = state.rows[seat]!, element = hero ? heroes[hero].element : -1; return !!sky && charge >= maxCharge && !sky.now.colors.includes(element) && sky.next.colors.includes(element); }, say: {
+        chidori: '招式留到下一波，更強！', homura: '招式先忍著，下一波更猛！', yukino: '建議留到下一波再放招。', yozuki: '招式……留給下一波。',
       } },
       // 第四形態混進第五種牌：不屬於任何天象，但配法和其他牌一樣。
       { id: 'eclipse-card', when: ({ attack: { form }, rows }, seat) => form === 3 && rows[seat]!.hand.some(({ color }) => color === 4), say: {

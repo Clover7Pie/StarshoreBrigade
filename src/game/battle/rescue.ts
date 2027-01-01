@@ -8,6 +8,7 @@ import type { BattleSession } from './session';
 import { battleOf } from '../bosses/battle';
 import { gatherKey, gatherMark, gatherOf, gatherSaid } from './show/gather';
 import { moonKey, moonMark, moonSaid } from './show/lunar';
+import { favored, forecastOf, shine } from './show/weather';
 import type { Web } from './show/web';
 import { casingOf, crack, linkBody } from './show/casing';
 import { FlowBed, flowOf, zoneOf } from './show/flow';
@@ -103,6 +104,7 @@ export class Rescue {
     this.sand.render(layout, zone);
     this.el.classList.toggle('flow-idle', !!zone && zone.from === zone.to);
     const chains = hand.map((_, index) => this.book.peek(seat, index)?.chain), top = Math.max(1, ...chains.map(chain => chain ?? 0)), over = layers(this.host.boss, hand);
+    const sky = forecastOf(this.host.boss, this.session.shown)?.now;
     hand.forEach((card, index) => {
       let el = this.cards.get(card.id);
       if (!el) {
@@ -111,6 +113,7 @@ export class Rescue {
         this.cards.set(card.id, el);
         this.sand.rim.isConnected ? this.sand.rim.before(el) : this.el.append(el);
       }
+      shine(el, sky, card.color);
       const knot = this.host.web?.knot(card.id);
       if (this.host.web && (el.dataset.seal ?? '') !== (knot?.key ?? '')) { el.dataset.seal = knot?.key ?? ''; el.querySelector('.knot')?.remove(); if (knot) el.append(html(knot.html)); }
       const casing = casingOf(this.host.boss, card.mark?.icon), breaking = !!casing && !!plan && !stays!.has(card.id), freed = this.book.peek(seat, index)?.freed ?? 0;
@@ -128,7 +131,7 @@ export class Rescue {
       if ((el.dataset.heal ?? '0') !== String(heal)) { el.dataset.heal = String(heal); el.querySelector('.mend')?.remove(); if (heal) el.append(html(mendTag(this.host.boss, heal))); }
       const gathered = plan ? undefined : this.book.peek(seat, index)?.gathered, way = gathered ? gatherOf(this.host.boss) : undefined, lunar = plan ? undefined : this.book.peek(seat, index)?.moon, gains = way ? gatherKey(gathered) : moonKey(lunar);
       if ((el.dataset.gather ?? '') !== gains) { el.dataset.gather = gains; el.querySelector('.gather')?.remove(); if (way) el.append(html(gatherMark(way, gathered!))); else if (lunar) el.append(html(moonMark(this.host.boss, lunar))); }
-      el.ariaLabel = [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', this.host.web ? knot?.say : card.mark?.label,
+      el.ariaLabel = [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', favored(sky, card.color) && '威力上升', this.host.web ? knot?.say : card.mark?.label,
         chain && `斬這張打 ${chain} 連`, best && '最高', freed && `破冰 ${freed} 張`, way && gatherSaid(way, gathered!), lunar && moonSaid(lunar), heal && `會讓${bosses[this.host.boss].short}回 ${heal} 血`, card.id === this.pick && '已選取，再按一次就斬'].filter(Boolean).join('，');
       el.ariaPressed = String(card.id === this.pick);
       el.tabIndex = index === this.active ? 0 : -1;

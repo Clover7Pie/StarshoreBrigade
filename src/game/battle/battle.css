@@ -239,6 +239,26 @@
 /* 同時有進度條和「追加」時，追加只留箭頭，朗讀文字裡還有。 */
 @media (max-width: 720px) { .battle:has(.banner.explained:not(:empty)) .foe-next { gap: 6px; padding-right: 14px; } .battle:has(.banner.explained:not(:empty)) .foe-next .more { font-size: 0; } .battle:has(.banner.explained:not(:empty)) .foe-next .more .ic { font-size: 15px; } }
 
+/* ── 輪流換的天象（魔狼）：首領名字右邊的一條、牌上的光框、預覽的「威力↑」 ── */
+.sky-bar { top: calc(var(--st) - 7px); z-index: 5; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 12px 0 5px; white-space: nowrap; font-size: 14px; color: #fff; isolation: isolate; }
+.sky-bar[hidden] { display: none; }
+.sky-bar::before, .sky-bar::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.sky-bar::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 60%, var(--brass)); }
+.sky-bar::after { inset: 2px 3px; }
+.sky-bar[data-sky=sun]::after { background: linear-gradient(100deg, #b85a1a, #7c3a3a 48%, #28407f 76%); } .sky-bar[data-sky=moon]::after { background: linear-gradient(100deg, #4f86d8, #37549f 48%, #6e3a3e 80%); }
+.sky-bar b { font-weight: 900; } .sky-bar .name { font-size: 15px; } .sky-bar .later { font-size: 12px; color: #dbe4ff; }
+.sky-bar .orb { flex: none; width: 24px; height: 24px; } .sky-bar .later ~ .orb { width: 18px; height: 18px; }
+.sky-bar .suit { position: relative; flex: none; width: 18px; height: 22px; } .sky-bar .suit img { position: absolute; inset: 0; width: 100%; height: 100%; } .sky-bar .later ~ .suit { width: 15px; height: 18px; }
+.sky-bar .then { flex: none; width: 0; height: 0; margin: 0 -3px 0 4px; border: 5px solid transparent; border-left: 8px solid #ffe08a; }
+.sky-bar.turn { animation: sky-turn .8s var(--snap); transform-origin: 0 50%; } .sky-bar.turn::after { animation: sky-wash .8s ease-out; } .sky-bar.turn b { animation: sky-ink .8s ease-out; }
+@keyframes sky-ink { 0%, 40% { color: var(--ink); } 70% { color: #fff; } } @keyframes sky-turn { 0% { scale: 1; } 22% { scale: 1.12; } 100% { scale: 1; } } @keyframes sky-wash { 0%, 30% { filter: brightness(4); } 100% { filter: none; } }
+:root[data-calm] .sky-bar.turn { animation: none; }
+@media (max-width: 720px) { .sky-bar { gap: 3px; padding: 0 10px 0 4px; font-size: 13px; } .sky-bar .name, .sky-bar .later { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .sky-bar .orb { width: 21px; height: 21px; } .sky-bar .suit { width: 16px; height: 20px; } }
+.hc .shine { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.peek .sky-tag { flex: none; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 29px; padding: 0 8px 0 4px; font-size: 16px; line-height: 25px; font-weight: 900; white-space: nowrap; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); } .peek .sky-tag .orb { width: 22px; height: 22px; }
+.peek .sky-tag[data-sky=sun] { background: linear-gradient(175deg, #e8822a, #b8481a); } .peek .sky-tag[data-sky=moon] { background: linear-gradient(175deg, #4f86e0, #3458b4); }
+.fx .shout .omen { display: inline-flex; align-items: center; gap: .1em; margin-right: .45em; vertical-align: bottom; } .fx .shout .omen .orb { width: 1.15em; height: 1.15em; } .fx .shout .omen[data-sky=sun] { --stroke: #8a3a10; } .fx .shout .omen[data-sky=moon] { --stroke: #24469a; }
+
 /* ── 右上工具：自動、×2、暫停；提示在首領牌陣旁邊 ── */
 .tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
 .tools.aux { right: calc(var(--sr) + 62px); top: calc(var(--st) + 50px); }

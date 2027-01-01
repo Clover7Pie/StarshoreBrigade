@@ -466,7 +466,7 @@ export function eclipseBoost(wave: number) {
 function eclipseDemo(): Demo {
   const step = (wave: number): Frame => {
     const { name, colors } = eclipseBoost(wave), label = colors.map(color => colorName[color]).join('、');
-    return { ms: 2800, say: `第 ${wave} 波${name}：${label}牌打更痛`, foe: {}, tag: `${name}　${label}變強`,
+    return { ms: 2800, say: `第 ${wave} 波${name}：${label}牌威力上升`, foe: {}, tag: `${name}　${label}威力↑`,
       hands: [{ cards: deal([fire, ice, thunder, dark, fire, ice, thunder, dark]), picked: deal([fire, ice, thunder, dark, fire, ice, thunder, dark]).filter(card => colors.includes(card.color)).map(card => card.id) }],
       pop: { text: name + '！' }, still: true };
   };

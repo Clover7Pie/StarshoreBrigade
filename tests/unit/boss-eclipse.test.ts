@@ -6,10 +6,14 @@ import { seal } from '../../src/game/core/checkpoint';
 import { battleOf } from '../../src/game/bosses/battle';
 import { skies } from '../../src/game/bosses/eclipse/battle';
 import eclipse from '../../src/game/bosses/eclipse';
+import { floor } from '../../src/game/bosses/eclipse/wolf';
 import { BossPlayer } from '../../src/game/bosses/player';
 import { BossSkeleton } from '../../src/game/bosses/skeleton';
-import { heroIds, type Hero } from '../../src/hunt/heroes';
+import { heroes, heroIds, type Hero } from '../../src/hunt/heroes';
 import { bossHealth } from '../../src/game/battle/facts';
+import { Drama } from '../../src/game/battle/show/drama';
+import { finish, type Troupe } from '../../src/game/battle/show/scenes';
+import { raised, skyTold } from '../../src/game/battle/show/weather';
 import { elements } from '../../src/hunt/roster';
 import { eclipseBattle } from '../../src/hunt/bosses/eclipse/battle';
 
@@ -28,31 +32,73 @@ describe('天象', () => {
       const state = at(wave, form), [now, next] = skies(state); expect(state.attack.form).toBe(form);
       const real = (wave: number) => eclipseBattle.bonus!({ wave, form } as never, undefined as never, undefined as never).elements!.map((rate, color) => [rate, color] as const).filter(([rate]) => rate);
       expect(now!.colors.map(color => [now!.percent, color])).toEqual(real(wave)); expect(next!.colors).toEqual(real(wave + 1).map(([, color]) => color));
-      const { text } = mechanic!.progress!(state, 0)!;
-      expect(text).toBe(`${now!.colors.map(color => elements[color]).join('')}威力↑　下波${next!.colors.map(color => elements[color]).join('')}`); expect(text).not.toContain('痛');
+      expect(mechanic!.weather!(state)).toEqual({ now, next }); expect([now!.tone, next!.tone]).toEqual(wave % 2 ? ['sun', 'moon'] : ['moon', 'sun']);
+      for (const { icon, light } of [now!, next!]) for (const id of [icon, light]) expect(assets.get(id), id).toBeTruthy();
+      // 按住才看得到幾 %，和規則相同
+      expect(skyTold('eclipse', { now: now!, next: next! })).toEqual({ name: now!.name, what: `${now!.colors.map(color => elements[color] + '牌').join('、')}傷害多 ${now!.percent}%。下一波${next!.name}，換${next!.colors.map(color => elements[color] + '牌').join('、')}` });
     }
   });
   it('單數波天上是日蝕、雙數波是月蝕；打贏之後太陽回來', () => {
     expect([1, 2, 3, 4].map(wave => mechanic!.sky!(at(wave)))).toEqual([0, 1, 0, 1]);
-    expect(mechanic!.sky!({ ...at(2), boss: 0 })).toBe(0); expect(mechanic!.progress!({ ...at(2), boss: 0 }, 0)).toBeNull();
+    expect(mechanic!.sky!({ ...at(2), boss: 0 })).toBe(0); expect(mechanic!.weather!({ ...at(2), boss: 0 })).toBeNull();
   });
-  it('只有魔狼會換天象', () => { for (const boss of ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon'] as const) expect(battleOf(boss).mechanic?.sky, boss).toBeUndefined(); });
+  it('只有魔狼會換天象', () => { for (const boss of ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon'] as const) expect([battleOf(boss).mechanic?.sky, battleOf(boss).mechanic?.weather], boss).toEqual([undefined, undefined]); });
+  it('消掉加強的牌才寫「威力↑」', () => {
+    const sky = skies(at(1))[0]!, hand = [0, 1, 2, 3, 4].map((color, id) => ({ id, color }));
+    expect(hand.filter(card => raised(sky, hand, hand.filter(one => one !== card))).map(({ color }) => color)).toEqual(sky.colors); expect(raised(sky, hand, hand)).toBe(false); expect(raised(undefined, hand, [])).toBe(false);
+  });
 });
 
 it('夥伴的提醒：各種狀況第一次出現都有人說，四個人都有自己的說法，一句 16 字內', () => {
-  const { tips } = mechanic!, said = (state: BattleState) => tips!.filter(tip => tip.when(state, 0)).map(({ id }) => id);
+  const { tips } = mechanic!, said = (state: BattleState, hero: Hero = 'chidori') => tips!.filter(tip => tip.when(state, 0, hero)).map(({ id }) => id);
   expect(said(at(1))).toEqual(['sun']); expect(said(at(2))).toEqual(['moon']);
-  const full = at(1); full.rows[0]!.charge = 20; expect(said(full)).toContain('keep');
+  // 「留到下一波」：充能滿了，而且這一波沒加強她的屬性、下一波才有。和規則的 holdSkill 同一邊；已經輪到她就不說。
+  for (const wave of [1, 2, 3, 4]) for (const hero of heroIds as readonly Hero[]) {
+    const full = at(wave), { element } = heroes[hero]; full.rows[0]!.charge = 20; const now = skies(full)[0]!.colors.includes(element);
+    expect(said(full, hero).includes('keep'), `${wave} ${hero}`).toBe(!now); expect(eclipseBattle.holdSkill!({ wave, form: 0 } as never, element)).toBe(!now);
+    full.rows[0]!.charge = 0; expect(said(full, hero)).not.toContain('keep');
+  }
   const last = at(1, 3); last.rows[0]!.hand[0]!.color = 4; expect(said(last)).toContain('eclipse-card'); last.rows[0]!.hand.forEach(card => { card.color = 0; }); expect(said(last)).not.toContain('eclipse-card');
   for (const { say } of tips!) for (const hero of heroIds as readonly Hero[]) { expect(say[hero]).toBeTruthy(); expect([...say[hero]].length, say[hero]).toBeLessThanOrEqual(16); }
 });
 
 it('三次狼嚎各不相同；大場面的時刻一個接一個', () => {
-  const cries = [1, 2, 3].map(to => JSON.stringify(voice!.evolve!(to))); expect(new Set([...cries, JSON.stringify(voice!.last)]).size).toBe(4);
+  const cries = [1, 2, 3].map(to => JSON.stringify(voice!.evolve!(to))); expect(new Set([...cries, JSON.stringify(voice!.last!.notes)]).size).toBe(4);
   const { enter, evolve, defeat } = pace!, rising = (list: number[]) => expect(list).toEqual([...list].sort((a, b) => a - b));
   rising([enter!.land, enter!.roar, enter!.done, enter!.over]); rising([evolve!.burst, evolve!.done]); rising([defeat!.core, defeat!.land, defeat!.calm, defeat!.fly, defeat!.home, defeat!.over]);
   // 蓄力超過 1 秒玩家會覺得在等。
   for (const { action, wind } of Object.values(strikes)) { expect(wind).toBeLessThan(1000); expect(eclipse.actions[action]).toBeDefined(); }
+});
+
+it('最後一聲狼嚎等演到那一刻才響；跳過、或讀到已經打完的戰況都不會響', () => {
+  /** 什麼都不做的舞台。 */
+  const nothing: unknown = new Proxy(() => {}, { get: (_, name) => name === Symbol.iterator ? function* () { yield 0; yield 0; yield 0; } : name === Symbol.toPrimitive ? () => 0 : nothing, apply: () => nothing });
+  const play = (until: number) => {
+    const heard: number[] = [], drama = new Drama(), fighter = new Proxy({}, { get: (_, name) => name === 'chest' ? [0, 1, 0] : name === 'x' ? 0 : () => {} });
+    const troupe = { stage: nothing, effects: nothing, titles: nothing, foe: new Proxy({}, { get: (_, name) => name === 'beats' ? pace : name === 'where' ? () => [0, 1, 0] : name === 'x' || name === 'z' ? 0 : name === 'gem' ? true : () => {} }), fighters: [fighter], lead: () => fighter, name: '', forms: [], gem: nothing, lament: voice!.last!.at, news: { noise() {}, evolved() {}, beaten() {}, won() {}, formed() {}, lament: () => heard.push(drama.past) } } as unknown as Troupe;
+    drama.run(finish(troupe, { contact: { x: 0, y: 0, z: 0, angle: 0 }, sword: { light: ['', '', ''] }, points: 1 } as never));
+    for (let ms = 0; ms < until; ms += 50) drama.advance(50);
+    if (drama.playing) drama.skip();
+    return heard;
+  };
+  expect(play(0)).toEqual([]); expect(play(1200)).toEqual([]);
+  const [when, ...more] = play(20_000); expect(more).toEqual([]); expect(when).toBeGreaterThan(voice!.last!.at); expect(when).toBeLessThan(voice!.last!.at + 1200);
+  expect(voice!.last!.notes.every(({ delay = 0 }) => !delay)).toBe(true);
+});
+
+it('閃白直接換：黑日、爆炸雲不會先經過灰色；爆炸和煙的底不伸到地面以下', () => {
+  const layout = JSON.parse(readFileSync('src/assets/bosses/eclipse-show/layout.json', 'utf8')) as { arts: Record<string, { size: [number, number] }> };
+  const value = (keys: readonly (readonly [number, number, ...unknown[]])[] | undefined, t: number, rest: number) => { if (!keys) return rest; const i = keys.findIndex(([at]) => at >= t); if (i <= 0) return (i < 0 ? keys.at(-1)! : keys[0]!)[1]; const [a, from] = keys[i - 1]!, [b, to] = keys[i]!; return from + (to - from) * (t - a) / (b - a); };
+  let checked = 0;
+  for (const [name, { effects = [] }] of Object.entries(eclipse.actions)) for (const { art, at: spot, on, seconds, keys } of effects) {
+    if (art !== 'blast' && art !== 'smoke' && art !== 'orb' && art !== 'twin') continue;
+    const { white = [] } = keys ?? {};
+    white.forEach(([t, v], i) => { const before = white[i - 1]; if (before && before[1] !== v) expect(t - before[0], `${name} ${art}`).toBeLessThan(.002); });
+    if (art !== 'blast' && art !== 'smoke' || on) continue;
+    checked++; const [wide, tall] = layout.arts[art]!.size;
+    for (const [t] of keys!.s!) { const turn = value(keys!.r, t, 0) * Math.PI / 180; expect(spot[1] + value(keys!.y, t, 0) + value(keys!.s, t, 1) * Math.hypot(wide / 2 * Math.sin(turn), tall / 2 * Math.cos(turn)), `${name} ${art} ${t}`).toBeLessThan(floor + 24); }
+  }
+  expect(checked).toBeGreaterThan(8);
 });
 
 it('戰場、平靜圖和港口小圖都登記好了', () => {
