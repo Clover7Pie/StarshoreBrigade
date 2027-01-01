@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { createBattle } from '../../src/game/core';
 import { pickUp } from '../../src/game/battle/keeper';
 import { beginHunt, keepWave, markPlayed, recordOutcome } from '../../src/game/campaign/hunt';
-import { chapterOf, isOpen, nextBoss, openBosses, roadOrder } from '../../src/game/campaign/road';
-import type { CampaignSave } from '../../src/game/campaign/save';
+import { chapterOf, events, isOpen, nextBoss, openBosses, roadOrder } from '../../src/game/campaign/road';
+import { type CampaignSave, newCampaign, restoreCampaign } from '../../src/game/campaign/save';
 import { campaignKey, openCampaign } from '../../src/game/campaign/store';
 import { expedition, quarry } from '../../src/game/port/depart';
 import { cardBatch } from '../../src/game/screens/results/data';
 import { stories } from '../../src/game/shell/catalog';
+import { bring } from '../../src/game/summon/bring';
 import type { BossId } from '../../src/hunt/roster';
+import { gist, reached, roads } from '../browser/full-run-saves';
 
 // 每一代舊存檔都從「開啟網頁」走到結局：載入、出發、每波存檔、重新整理接回來、領報酬、播完劇情。
 // 升級時保留了哪些欄位在 campaign.test.ts；壞掉的存檔在 campaign-recovery.test.ts。
@@ -89,4 +91,15 @@ describe.each(generations)('%s', (_, old) => {
     // 舊位置的原文一個字都沒動。
     for (const [key, raw] of Object.entries(old)) if (key !== campaignKey) expect(disk.items.get(key)).toBe(raw);
   });
+});
+
+it.each(Object.entries(roads))('瀏覽器整趟流程的分段存檔「%s」和規則算出來的一樣', (_, order) => {
+  let save: CampaignSave = { ...markPlayed(newCampaign(), 'prologue'), scene: 'port' };
+  for (const boss of order) {
+    const begun = beginHunt(save, boss, 'trip-' + boss);
+    save = recordOutcome(markPlayed(begun.save, 'before:' + boss), begun.trip, { won: true, paid: 3, skip: false, wave: 1, peak: 1, flawless: true }).save;
+    for (const id of save.pending) { const event = events.get(id)!; save = markPlayed(event.type === 'join' ? bring(save, event.hero) : save, id); }
+  }
+  expect(gist(restoreCampaign(reached(order)))).toEqual(gist(save));
+  expect(gist(reached(order))).toEqual(gist(save));
 });
