@@ -95,6 +95,8 @@ test('兩把劍都打得出來：打贏玄龜去鍛造，工坊停在玄武劍',
   await expect(card(page)).toBeVisible();
   await page.locator('.results-ok').click();
   await arrived(page, 'forge');
+  // 焰華說的那句也要拍到。
+  if (process.env.SHOTS) await expect(page.locator('.forge-say')).toBeVisible();
   await shot(page, '6-去鍛造');
   await expect(page.locator('.forge-rail [data-sword=stone]')).toHaveAttribute('aria-pressed', 'true');
   expect(await path(page)).toEqual(['title', 'port', 'forge']);
