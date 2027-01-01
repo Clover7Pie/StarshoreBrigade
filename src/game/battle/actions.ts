@@ -1,5 +1,5 @@
 import { maxCharge } from '../../hunt/balance';
-import { type Battle, type BattleSetup, type BattleState, type Command, describeRefusal, type Refusal, type SeatOptions } from '../core';
+import { type Battle, type BattleSetup, type BattleState, type Command, describeRefusal, type Refusal, roarOf, type SeatOptions } from '../core';
 import { html, icon } from '../ui/dom';
 import type { Explain, Told } from './explain';
 import { bill, heroes, type Standing } from './facts';
@@ -209,7 +209,7 @@ export class Actions {
     if (finish && settle) return aid.keep
       ? { tone: 'keep', icon: 'shield', name: '保留援護', label: '保留援護，隊友直接收招', look: 'keep-aid', what: '這次不援護，隊友直接收招', guard: 600, run: () => send({ kind: 'keep-aid' }) } : null;
     const kind = finish ? 'settle' as const : 'finish' as const, { total: loss, moon } = bill(now, state.rows[seat]!.health), bomb = blastIn(this.setup.boss), run = () => send({ kind, seat });
-    if (!follow) return { tone: 'safe', icon: 'chase', name: '追擊', label: '守住了，追擊並收招', what: moon && !state.moonHits.includes(seat) ? '補一刀打月亮，然後收招' : '補一刀，然後收招', run };
+    if (!follow) return { tone: 'safe', icon: 'chase', name: '追擊', label: '守住了，追擊並收招', what: roarOf(this.setup.boss, state) && !state.moonHits.includes(seat) ? '補一刀打月亮，然後收招' : '補一刀，然後收招', run };
     // 扣完就倒下的，圖案、字樣、外框都和一般扣血不同，不只差在顏色。
     if (loss && loss >= state.rows[seat]!.health) return { tone: 'fatal', icon: 'fall', name: `收招 −${loss}`, label: `收招，會扣 ${loss} 血，會倒下`, what: '現在收招會倒下', fatal: true, run };
     return loss ? { tone: 'hurt', icon: 'end', name: `收招 −${loss}`, label: `收招，會扣 ${loss} 血`, what: now.loss ? '還沒守住，現在收招會受傷' : moon ? '守住了，但月亮會砸下來' : !bomb ? '還沒守住，現在收招會受傷' : `守住了，但留著的${bomb.name}會爆開`, run }

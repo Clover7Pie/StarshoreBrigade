@@ -75,7 +75,8 @@ describe('月亮的 3 血和牌角的標記', () => {
       const more = after.moonHits.length - before.moonHits.length;
       if (!after.boss) return;
       expect(plan.moon?.kind ?? null).toBe(!more ? null : after.brokenBy ? 'break' : 'crack');
-      expect(plan.roar ?? 0).toBe(Math.min(roarOf('dragon', after), after.rows.find((_, id) => after.rows[id]!.hand.length !== before.rows[id]!.hand.length)!.health));
+      const seat = after.rows.findIndex((row, id) => row.hand.length !== before.rows[id]!.hand.length), { health, state, pairs } = after.rows[seat]!;
+      expect(plan.roar ?? 0).toBe(Math.min(roarOf('dragon', after, plan.safe && state === 'free' && pairs === 1 ? seat : undefined), health));
       expect(roarOf('dragon', after)).toBe(after.brokenBy ? 0 : 3); if (after.rows.length < 2 && more) seen.add('solo' + after.brokenBy); if (plan.moon) seen.add(plan.moon.kind + plan.moon.by);
     } });
     expect([...seen]).toEqual(expect.arrayContaining(['crackchain', 'breakchain', 'solo1P']));
@@ -84,6 +85,26 @@ describe('月亮的 3 血和牌角的標記', () => {
     let fallen = 0;
     for (let seed = 1; seed <= 24; seed++) { let paid: number[] = [], want: number[] = []; duel(seed, 1, { pair() {}, end(owed, state) { if (state.boss && state.phase !== 'play') { paid = state.rows.map(row => row.loss); want = owed; if (state.roarLoss) fallen++; } } }); expect(paid).toEqual(want); }
     expect(fallen).toBeGreaterThan(0);
+  });
+  it('守住了、收招前會先追擊的，追擊能破月就不寫月亮那 3 血；改選繼續配對、或追擊只夠打裂時照寫', () => {
+    const open = (crew: number, seed: number) => { const base = setup(crew, seed), at: BattleSetup = { ...base, autoFollow: false, seats: base.seats.map(seat => ({ ...seat, cpu: false })) }; return { at, battle: wounded(at, .45) }; };
+    const owed = (at: BattleSetup, state: BattleState, seat = 0) => bill(standing(at, state, seat), state.rows[seat]!.health);
+    // 配完一對，還沒守住就用護符守住
+    const hold = (battle: Battle, a: number, b: number) => { expect(battle.command({ kind: 'pair', seat: 0, indices: [a, b] }).accepted).toBe(true); battle.advance(20_000); if (!battle.refusal({ kind: 'ward', seat: 0 })) battle.command({ kind: 'ward', seat: 0 }); battle.advance(20_000); return battle.state(); };
+    for (const [seed, a, b, once] of [[121, 4, 17, true], [204, 9, 16, true], [16, 6, 16, false], [37, 5, 12, false]] as const) {
+      const { at, battle } = open(1, seed), plan = battle.previewPair(0, a, b)!;
+      // 一對就守住的，預覽就不寫；還沒守住的照寫
+      expect([plan.safe, plan.roar], `種子 ${seed}`).toEqual(once ? [true, undefined] : [false, 3]);
+      const ready = hold(battle, a, b); expect(ready).toMatchObject({ brokenBy: '', moonHits: [] }); expect(roarOf('dragon', ready)).toBe(3);
+      expect(owed(at, ready).total).toBe(0);
+      const more = open(1, seed).battle; hold(more, a, b); expect(more.command({ kind: 'continue', seat: 0 }).accepted).toBe(true); expect(owed(at, more.state()).moon).toBe(3);
+      expect(battle.command({ kind: 'finish', seat: 0 }).accepted).toBe(true); battle.advance(20_000);
+      expect(battle.state()).toMatchObject({ phase: 'end', roarLoss: 0, moonHits: [0], rows: [{ loss: 0 }] });
+    }
+    const { at, battle } = open(2, 61), state = hold(battle, 7, 16); expect(owed(at, state)).toMatchObject({ moon: 3, total: 3 });
+    // 隊友已經打裂：自己這一刀就打碎；隊友那邊自己還沒守住，照寫
+    const cracked = { ...state, encounter: { ...state.encounter, flags: { ...state.encounter.flags, cracks: 2 } } };
+    expect(owed(at, cracked).moon).toBe(0); expect(owed(at, cracked, 1).moon).toBe(3);
   });
   it('先算月亮，再算牌；血不夠時月亮先扣滿', () => {
     expect(bill({ loss: 2, markLoss: 0, roar: 3 }, 10)).toEqual({ moon: 3, cards: 2, mark: 0, total: 5 }); expect(bill({ loss: 2, markLoss: 0, roar: 3 }, 4)).toEqual({ moon: 3, cards: 1, mark: 0, total: 4 }); expect(bill({ loss: 2, markLoss: 1 }, 10)).toEqual({ moon: 0, cards: 2, mark: 1, total: 3 });

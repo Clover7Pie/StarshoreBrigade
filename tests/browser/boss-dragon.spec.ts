@@ -34,10 +34,10 @@ const state = (page: Page) => view(page, w => w.battle.session.shown);
 /** 一個人、兩個人、四個人時，從首領剩幾血開始是滿月咆哮、月蝕咆哮。第一波的牌只由種子決定。 */
 const full = { 1: 87, 2: 174, 4: 367 } as const, dark = { 1: 39, 2: 77, 4: 163 } as const;
 /** 進場之後規則時間先停著，隊友不會搶先出招。 */
-async function fight(page: Page, site: string, { seed, crew, boss }: { seed: number; crew: 1 | 2 | 4; boss: number }) {
+async function fight(page: Page, site: string, { seed, crew, boss, seats }: { seed: number; crew: 1 | 2 | 4; boss: number; seats?: Record<number, { health: number }> }) {
   await page.goto(`${plain(site)}&battle=dragon&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`);
   await arrived(page, 'battle');
-  await view(page, (w, boss) => { w.battle.rehearse({ boss }); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, boss);
+  await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, { boss, ...seats ? { seats } : {} });
   await arrived(page, 'battle');
   await pause(page);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
@@ -204,6 +204,12 @@ test('沒破月：收招時月亮砸下來，每個人多扣 3 血，寫得出�
   expect(loss[0]).toBe('月亮−3'); expect(loss.some(text => /^月亮−\d+−3$/.test(text))).toBe(true);
 });
 
+test('剩下的血不到 3：月亮砸下來時只寫真的扣的血', async ({ page, site }) => {
+  await fight(page, site, { seed: 5, crew: 2, boss: full[2], seats: { 0: { health: 2 }, 1: { health: 1 } } });
+  await spy(page); await go(page); await finish(page); await ended(page);
+  expect(await state(page)).toMatchObject({ brokenBy: '', roarLoss: 3, rows: [{ loss: 2, health: 0 }, { loss: 1, health: 0 }] });
+  await expect.poll(async () => [...(await seen(page)).lunar].sort().join(), { timeout: 20_000 }).toBe('−1,−2');
+});
 test('一個人出戰：打中一次就破月，收招沒有月亮砸下來，也不扣那 3 血', async ({ page, site }) => {
   await fight(page, site, { seed: 10, crew: 1, boss: full[1] });
   await expect(page.locator('.banner .slot')).toHaveCount(1);

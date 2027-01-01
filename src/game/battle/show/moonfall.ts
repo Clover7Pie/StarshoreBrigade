@@ -42,8 +42,8 @@ export class Moonfall {
   private readonly faces = new Map<number, HTMLElement>();
   private next: { wait: number; readonly run: () => void } | null = null;
   private note = 0;
-  /** 沒破、要砸下來的那一次：每人幾血、掉到哪裡了。 */
-  private fall: { readonly points: number; gone: boolean; landed: boolean } | null = null;
+  /** 沒破、要砸下來的那一次：每一席各扣幾血（剩的血不夠就比較少）、掉到哪裡了。 */
+  private fall: { readonly points: readonly number[]; gone: boolean; landed: boolean } | null = null;
   /** 每一席頭上「月亮 −3」的字，牌的傷害寫出來時換掉。 */
   private bruises: (HTMLElement | null)[] = [];
 
@@ -67,8 +67,8 @@ export class Moonfall {
     this.next?.run(); this.reserve();
     this.next = { wait: late[kind], run: () => { this.next = null; if (kind === 'crack') this.crack(seat); else this.shatter(seat); } };
   }
-  /** 收招時沒破。 */
-  doom(points: number) { this.fall = { points, gone: false, landed: false }; }
+  /** 收招時沒破。points 是每一席被月亮扣的血。 */
+  doom(points: readonly number[]) { this.fall = { points, gone: false, landed: false }; }
   /** left 是牌的傷害還有幾毫秒落下。 */
   close(left: number) {
     const { fall } = this;
@@ -80,7 +80,7 @@ export class Moonfall {
   bruise(seat: number, loss: number) {
     if (!this.fall) return 0;
     if (!this.fall.landed) this.land();
-    const part = Math.min(this.fall.points, loss);
+    const part = Math.min(this.fall.points[seat] ?? 0, loss);
     if (loss > part) { this.bruises[seat]?.remove(); this.bruises[seat] = null; }
     return part;
   }
@@ -139,7 +139,7 @@ export class Moonfall {
     effects.under({ shape: 'ring', at: [x, .06, .4], life: 520, size: 6, flat: .22, core: '#ffffff', tint: main });
     for (let i = 0; i < 10; i++) { const s = (i * .618034 % 1) * 2 - 1; effects.under({ shape: 'puff', at: [x + s * 1.6, .2, .3], life: 560 + 40 * (i % 4), size: .4, fly: [s * 5, 1.1], drag: 3.4, core: light, tint: deep }); }
     this.shards(at, 16, 6.5);
-    fighters.forEach((fighter, seat) => { if (fighter.down) return; fighter.hurt(false); this.bruises[seat] = words.loss(fall.points, fighter.head, { moon: boss, burnt: fall.points }); });
+    fighters.forEach((fighter, seat) => { const points = fall.points[seat] ?? 0; if (fighter.down || !points) return; fighter.hurt(false); this.bruises[seat] = words.loss(points, fighter.head, { moon: boss, burnt: points }); });
     foe.steady();
     this.host.noise('crash', true);
   }

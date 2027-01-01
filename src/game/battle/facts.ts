@@ -2,7 +2,7 @@ import { commissions } from '../../hunt/commissions';
 import { formHP, spellAt } from '../../hunt/encounter';
 import { heroes, outside, outsideDamage } from '../../hunt/heroes';
 import { bosses, type BossId, elements } from '../../hunt/roster';
-import { type BattleSetup, type BattleState, roarOf } from '../core';
+import { type BattleSetup, type BattleState, chasing, roarOf } from '../core';
 
 // 核心的查詢還沒回答的三件事，集中在這裡直接呼叫規則本身的函式（和核心結算用的是同一份），介面其他地方不碰規則。
 // 核心補上對應查詢後，只要改這個檔案。
@@ -21,7 +21,7 @@ export function standing(setup: BattleSetup, state: BattleState, seat: number): 
   const left = row.hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
   // 首領已經倒下就不再反擊。
   if (!state.boss) return { safe: out === 0, outside: out, loss: 0, markLoss: 0 };
-  const roar = Math.min(row.health, roarOf(setup.boss, state));
+  const roar = Math.min(row.health, roarOf(setup.boss, state, chasing(row, out === 0) ? seat : undefined));
   return { safe: out === 0, outside: out, loss, ...roar ? { roar } : {},
     markLoss: Math.min(row.health - loss, commissions.get(setup.boss)!.battle.danger?.(left) ?? 0) };
 }

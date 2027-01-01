@@ -337,7 +337,7 @@ export class Cast implements Actors {
     this.strike = { entry, at: loss.at, long, past: 0, begun: false };
     // 沒破月：天上那顆在牠打中之前先砸下來
     const roar = entry.steps.find(step => step.kind === 'roar');
-    if (roar?.kind === 'roar') this.moon?.doom(roar.points);
+    if (roar?.kind === 'roar') this.moon?.doom(loss.kind === 'loss' ? loss.losses.map(points => Math.min(roar.points, points)) : []);
     this.session.hold(striking);
     // 前面還有反擊、合力攻擊或咆哮時，先照常挨打，剩下的時間剛好夠才開始蓄力。
     if (loss.at - this.session.battle.time <= long) this.wind();

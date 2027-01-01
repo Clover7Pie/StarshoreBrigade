@@ -32,7 +32,7 @@ export const bosses = {
   dragon: {
     name: '月冠白龍', short: '白龍', place: '月冠海崖', weak: fire, resist: thunder, fifth: '星',
     blade: '月華劍', art: '穿月', passive: '月光追擊', ore: '月鱗', core: '月華核心',
-    hint: '咆哮時，兩人各打出 4 連或追擊，就能合力破月；一個人打中一次就破。',
+    hint: '咆哮時，兩人各打出 4 連或追擊，就能合力破月；獨自出戰打中一次就破。',
     forms: ['初月', '霜月', '滿月', '月蝕'],
     moves: [
       { id: 'wind', short: '翼掃', title: '翼掃', line: '上、下兩道風刃' },
