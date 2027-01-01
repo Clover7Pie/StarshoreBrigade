@@ -60,6 +60,8 @@
 .results-unsaved { display: flex; align-items: center; gap: 10px; }
 /* 打贏的內容本來就排滿了，多這一行要收起頭像；小人就站在左邊 */
 .win .results-side:has(.results-unsaved) .results-crew { display: none; }
+.win .results-side:has(.results-unsaved) { gap: 5px; }
+.win .results-side:has(.results-unsaved) .results-shout { font-size: 44px; }
 .results-unsaved .ol { --stroke: var(--hurt-lo); font-size: 17px; }
 
 .results-actions { align-self: stretch; display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px !important; }

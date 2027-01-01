@@ -3,7 +3,10 @@ import type { Page } from '@playwright/test';
 import { runnerImport } from 'vite';
 
 // 遊戲程式用到 Vite 才有的 import.meta.glob，測試程式不能直接匯入，交給 Vite 載。
+// Vite 載的時候會把 NODE_ENV 改成 development，不還原的話，之後測試自己建置的網站會變成開發版（沒有離線功能）。
+const mode = process.env.NODE_ENV;
 const { module: { restoreCampaign } } = await runnerImport<typeof import('../../src/game/campaign/save')>('./src/game/campaign/save.ts', { configFile: false, logLevel: 'error' });
+if (mode === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = mode;
 
 /** 標題的主要按鈕。新玩家是「開始冒險」，有進度的玩家是「繼續冒險」，一律從這裡找。 */
 export const startButton = (page: Page) => page.getByRole('button', { name: /^(開始|繼續)冒險$/ });

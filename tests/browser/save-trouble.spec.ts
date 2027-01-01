@@ -151,3 +151,25 @@ for (const [kind, title] of [['forge', '討伐成功'], ['lose', '有人倒下�
   await sheet.getByRole('button', { name: '回港口' }).click();
   await arrived(page, kind === 'forge' ? 'story' : 'port');
 });
+
+test('打贏時別的分頁先存了：結算給「重新整理」，按了接上最新的進度', async ({ page, site }) => {
+  await put(page, { [key]: whole(fine) });
+  // 第一次寫入時，別的分頁剛好先存了一份
+  await page.addInitScript(([key, other]) => {
+    const write = Storage.prototype.setItem;
+    let first = true;
+    Storage.prototype.setItem = function (name: string, text: string) {
+      if (name !== key || document.readyState === 'loading') return write.call(this, name, text);
+      if (first) { first = false; write.call(this, name, other!); }
+      throw Error('滿了');
+    };
+  }, [key, whole({ ...fine, team: 1 })]);
+  await page.goto(`${site}&results=forge&save`);
+  const sheet = page.getByRole('dialog', { name: '討伐成功' });
+  await expect(page.locator('.results[data-armed]')).toBeVisible({ timeout: 60_000 });
+  await expect(sheet.getByRole('alert')).toContainText('這次的進度存不起來');
+  for (const [width, height] of [[667, 375], [844, 390], [568, 320]] as const) { await page.setViewportSize({ width, height }); await expectTidy(page, { ignore: '.battle > :not(.results)' }); }
+  await sheet.getByRole('button', { name: '重新整理' }).click();
+  await arrived(page, 'port');
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).team, key)).toBe(1);
+});
