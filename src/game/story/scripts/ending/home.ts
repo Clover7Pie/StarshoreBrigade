@@ -25,6 +25,6 @@ export default {
     { who: 'yozuki', face: 'happy', text: '……我說，不走。飯糰還沒吃完。' },
     { who: 'homura', face: 'happy', loud: true, text: '哈哈哈！小閃電，這次別放到發霉啊！' },
     { who: 'chidori', face: 'angry', react: { yozuki: 'closed' }, text: '才不會！好了快走，信都遲到了！' },
-    { picture: 'departure', text: '星岸破魔團，今天也出發了。' },
+    { picture: 'departure', hold: 2.5, text: '星岸破魔團，今天也出發了。' },
   ],
 } satisfies Script;

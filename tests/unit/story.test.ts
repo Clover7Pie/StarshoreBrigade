@@ -263,6 +263,11 @@ describe('說話的節奏', () => {
     for (let i = 0; i < 400; i++) teller.advance(50);
     expect([teller.phase, teller.skipped]).toEqual(['done', false]);
   });
+  it('寫了 hold 的句子，自動播放時多停那幾秒；用點的不受影響', () => {
+    const [line] = script.lines, wait = (hold?: number) => { const teller = new Teller({ ...script, lines: [{ ...line!, hold }, line!] }); teller.auto = true; teller.tap(); let ms = 0; while (!teller.index) { teller.advance(50); ms += 50; } return ms; };
+    expect(wait(2) - wait()).toBe(2000);
+    const teller = new Teller({ ...script, lines: [{ ...line!, hold: 9 }, line!] }); teller.tap(); teller.tap(); expect(teller.index).toBe(1);
+  });
   it('略過先看前情，再按一次才結束；結束後怎麼按都不動', () => {
     const teller = new Teller(script);
     teller.skip();

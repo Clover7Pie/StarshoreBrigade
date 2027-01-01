@@ -58,7 +58,7 @@ export class Teller {
         this.shown++;
       }
       this.finish();
-    } else if (this.phase === 'waiting' && this.auto && this.spent >= restMs(this.line.text)) this.next();
+    } else if (this.phase === 'waiting' && this.auto && this.spent >= restMs(this.line.text) + (this.line.hold ?? 0) * 1000) this.next();
   }
 
   private open() { this.shown = 0; this.spent = 0; this.phase = 'typing'; if (this.calm) this.finish(); }

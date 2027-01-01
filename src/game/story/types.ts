@@ -13,6 +13,8 @@ export interface Line {
   readonly picture?: string | null;
   /** 從這一句開始，劇情圖推近到 `pictures/<代號>.ts` 寫的 `close`。換圖就取消。 */
   readonly close?: boolean;
+  /** 自動播放時，這一句多停幾秒，讓人把圖看完。 */
+  readonly hold?: number;
   /** 大喊：對話框和鏡頭會震一下。 */
   readonly loud?: boolean;
   /** 從這一句開始慢慢換成場景的第幾種天色。不寫就維持原樣，一開場用 `place.phase`。 */
