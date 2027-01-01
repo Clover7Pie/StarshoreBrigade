@@ -1,9 +1,10 @@
+import { foeImage } from '../../bosses/picture';
 import { type CpuStyle, cpuStyles } from '../../../hunt/cpu-styles';
 import { type Hero, heroes } from '../../../hunt/heroes';
 import { type BossId, bosses } from '../../../hunt/roster';
 import type { Weapon } from '../../../hunt/rules';
 import { audio } from '../../audio';
-import { beast, kindIcon, kinds } from '../../battle/facts';
+import { kindIcon, kinds } from '../../battle/facts';
 import { type Body, loadBody } from '../../battle/show/flat';
 import { skillText } from '../../battle/skills';
 import { type CampaignSave, defaultCostume } from '../../campaign/save';
@@ -66,7 +67,7 @@ const kept: { hero: Hero | null; tab: Tab } = { hero: null, tab: 'blade' };
 
 export async function openFormation({ nav, stage, scope, layer, device }: ScreenContext): Promise<ScreenView> {
   const campaign = openCampaign(), asked = formationRequest(), boss = asked?.boss ?? quarry(campaign.save), foe = affinity(boss);
-  const forged = swordIds(), foeImage = assets.get('scenes/harbor-foe-' + boss), below = nav.path.at(-2);
+  const forged = swordIds(), below = nav.path.at(-2);
   let at = Math.max(0, kept.hero ? campaign.save.party.indexOf(kept.hero) : 0), tab: Tab = kept.tab, peek: string | null = null, alive = true;
 
   const el = html(`<div class="fm">
@@ -76,7 +77,7 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
       <button class="plate plate-icon fm-back" aria-label="${below === 'map' ? '回地圖' : below === 'port' ? '回港口' : '返回'}">${icon('back')}</button>
       <h1 class="plate fm-title"><b>編成</b></h1>
     </div>
-    <p class="note fm-foe" aria-label="${bosses[boss].name}，弱點${foe.weak.name}，抗性${foe.resist.name}"><span class="fm-beast">${foeImage ? `<img src="${assetUrl(foeImage, 'full')}" alt="" draggable="false">` : beast(boss, 0)}</span><b>${bosses[boss].short}</b><span>弱點</span>${medal(foe.weak.element)}<span>抗性</span>${medal(foe.resist.element)}</p>
+    <p class="note fm-foe" aria-label="${bosses[boss].name}，弱點${foe.weak.name}，抗性${foe.resist.name}"><span class="fm-beast">${foeImage(boss)}</span><b>${bosses[boss].short}</b><span>弱點</span>${medal(foe.weak.element)}<span>抗性</span>${medal(foe.resist.element)}</p>
     <section class="fm-card" aria-live="polite"></section>
     <div class="fm-spots" role="group" aria-label="站位">${Array.from({ length: mostSeats }, (_, i) => `<div class="fm-spot" data-spot="${i}"></div>`).join('')}</div>
     <div class="fm-bar"><div class="fm-size" role="group" aria-label="出戰人數"><span class="ol">人數</span>${[2, 3, 4].map(n => `<button class="plate" data-size="${n}">${n}</button>`).join('')}</div>

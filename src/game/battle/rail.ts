@@ -11,6 +11,7 @@ import { casingIn, freedTag } from './show/casing';
 import { gatherOf, gatherSaid, gatherTag } from './show/gather';
 import { lunarTag, moonOf, moonSaid, moonTag } from './show/lunar';
 import type { Web } from './show/web';
+import { forecastOf, raised, raisedTag } from './show/weather';
 import { flowOf, flowRing, flowSaid, flowTag, zoneOf } from './show/flow';
 
 type Boss = Parameters<typeof cardName>[0];
@@ -73,12 +74,12 @@ export class Rail {
     if (!plan) return;
     const { hand, chain, safe } = plan, { total: lost, moon: fallen, cards: struck } = bill(plan, row.health), cells = Math.max(hand.length, row.defense);
     // 首領會回血時多一塊標籤。最窄的手機不寫名字，牌才看得清楚。
-    const { heal = 0, freed = 0, moved = [], gathered } = plan, joint = gathered ? gatherOf(this.setup.boss) : undefined, flow = moved.length ? flowOf(this.setup.boss) : undefined, way = zoneOf(this.setup.boss, row.hand)?.way ?? 1, tight = layout.right < 600, casing = freed ? casingIn(this.setup.boss) : undefined, brief = tight && cells > 12, pulls = this.web?.tag(seat, plan, tight), bang = plan.markLoss && !plan.defeats ? blastIn(this.setup.boss) : undefined, room = (casing ? brief ? 68 : 104 : 0) + (heal ? tight ? 62 : 104 : 0) + (flow ? tight ? 42 : 96 : 0) + (bang && plan.loss || fallen ? 62 : 0) + (plan.moon ? plan.moon.kind === 'break' ? 88 : 80 : 0) + (joint ? gathered!.full ? 88 : tight ? 48 : 76 : 0) + (pulls ? pulls.wide + 12 : 0);
+    const { heal = 0, freed = 0, moved = [], gathered } = plan, joint = gathered ? gatherOf(this.setup.boss) : undefined, flow = moved.length ? flowOf(this.setup.boss) : undefined, way = zoneOf(this.setup.boss, row.hand)?.way ?? 1, tight = layout.right < 600, casing = freed ? casingIn(this.setup.boss) : undefined, brief = tight && cells > 12, pulls = this.web?.tag(seat, plan, tight), sky = forecastOf(this.setup.boss, state)?.now, up = raised(sky, row.hand, hand), bang = plan.markLoss && !plan.defeats ? blastIn(this.setup.boss) : undefined, room = (casing ? brief ? 68 : 104 : 0) + (heal ? tight ? 62 : 104 : 0) + (flow ? tight ? 42 : 96 : 0) + (bang && plan.loss || fallen ? 62 : 0) + (plan.moon ? plan.moon.kind === 'break' ? 88 : 80 : 0) + (joint ? gathered!.full ? 88 : tight ? 48 : 76 : 0) + (pulls ? pulls.wide + 12 : 0) + (up ? 92 : 0);
     const width = Math.min(26, (layout.right - 40 - 200 - room) / cells - 2);
     peek.classList.toggle('bad', !safe);
     peek.style.setProperty('--mw', width.toFixed(2) + 'px');
     peek.innerHTML = `<b class="ol combo">${chain}<small> 連</small></b><span class="minis">${Array.from({ length: cells }, (_, i) =>
-      `<i class="${i < row.defense ? 'in' : ''}${flow && moved.includes(i) ? ' moved' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}${flow ? flowRing(way, moved, +width.toFixed(2)) : ''}</span>${flow ? flowTag(flow, tight) : ''}${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}${casing ? freedTag(casing, freed, brief) : ''}${joint ? gatherTag(joint, gathered!, tight) : ''}${plan.moon ? moonTag(this.setup.boss, plan.moon) : ''}${pulls?.html ?? ''}<span class="fate">${
+      `<i class="${i < row.defense ? 'in' : ''}${flow && moved.includes(i) ? ' moved' : ''}">${hand[i] ? mini(this.setup.boss, hand[i]!.color) : ''}</i>`).join('')}${flow ? flowRing(way, moved, +width.toFixed(2)) : ''}</span>${flow ? flowTag(flow, tight) : ''}${heal ? mendTag(this.setup.boss, heal, tight ? '' : bosses[this.setup.boss].short) : ''}${casing ? freedTag(casing, freed, brief) : ''}${joint ? gatherTag(joint, gathered!, tight) : ''}${plan.moon ? moonTag(this.setup.boss, plan.moon) : ''}${pulls?.html ?? ''}${up ? raisedTag(sky!) : ''}<span class="fate">${
       plan.defeats ? icon('swords') + '打倒！' : safe ? icon('shield') + '守住！' : icon('heart')}${lost && !plan.defeats ? `${(bang || fallen) && !struck ? '' : `<em>−${lost}</em>`}${bang ? blastTag(bang, plan.markLoss, !!plan.loss) : ''}${fallen ? lunarTag(this.setup.boss, fallen, !!struck) : ''}` : ''}</span>`;
   }
 

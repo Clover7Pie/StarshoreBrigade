@@ -1,13 +1,13 @@
+import { foeImage } from '../../bosses/picture';
 import { heroes } from '../../../hunt/heroes';
 import { type BossId, bosses } from '../../../hunt/roster';
 import { audio } from '../../audio';
-import { beast, kindIcon, kinds } from '../../battle/facts';
+import { kindIcon, kinds } from '../../battle/facts';
 import { nextBoss, road, roadOrder } from '../../campaign/road';
 import { openCampaign } from '../../campaign/store';
 import { missingOffline, onOffline } from '../../offline/client';
 import { expedition } from '../../port/depart';
 import { homeButton } from '../../port/home';
-import { assets, assetUrl, bosses as bossModels } from '../../shell/catalog';
 import { settings } from '../../shell/settings';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { openHunt } from '../../story/before';
@@ -37,12 +37,6 @@ function forgetOnLeave(nav: ScreenContext['nav']) {
   });
 }
 
-/** 新素材（會動的模型）做好的首領才不標「畫面製作中」。 */
-const unfinished = (boss: BossId) => !bossModels.has(boss);
-function figure(boss: BossId): string {
-  const image = assets.get('scenes/harbor-foe-' + boss);
-  return image ? `<img src="${assetUrl(image, 'full')}" alt="" draggable="false">` : beast(boss, 0);
-}
 const lockIcon = '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="8" d="M19 30V21a13 13 0 0 1 26 0v9"/><rect fill="currentColor" x="11" y="28" width="42" height="30" rx="4"/></svg>';
 
 export async function openMap({ nav, device }: ScreenContext): Promise<ScreenView> {
@@ -63,7 +57,7 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
     ${chapterSigns.map(({ chapter, name }) => `<span class="map-chapter ch${chapter}" data-chapter="${chapter}"><b>${chapterNames[chapter]}</b><span>${name}</span></span>`).join('')}
     <div class="map-isles" role="group" aria-label="討伐地點">${roadOrder.map(id => `<button class="map-node" data-boss="${id}">
       <i class="map-ring" aria-hidden="true"></i><i class="map-beam" aria-hidden="true"></i>
-      <span class="map-figure" aria-hidden="true">${figure(id)}</span><i class="map-mist" aria-hidden="true"></i>
+      <span class="map-figure" aria-hidden="true">${foeImage(id)}</span><i class="map-mist" aria-hidden="true"></i>
       <span class="map-name">${bosses[id].short}</span><span class="map-flag" aria-hidden="true"></span></button>`).join('')}</div>
     <h1 class="map-title plate">${icon('map')}<b>世界地圖</b></h1>
     <section class="map-panel" aria-label="首領資料"></section>
@@ -87,7 +81,7 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
       node.setAttribute('aria-pressed', String(id === picked));
       const flag = missing ? '未下載' : state === 'beaten' ? '✓' : state === 'locked' ? lockIcon : id === next ? '下一站' : '新';
       node.querySelector('.map-flag')!.innerHTML = flag;
-      node.setAttribute('aria-label', `${bosses[id].name}，${state === 'locked' ? '未開放，' + lockText(save, id) : state === 'beaten' ? '已討伐' : '可以討伐'}${missing ? '，還沒下載完，現在不能出發' : ''}${unfinished(id) ? '，畫面製作中' : ''}`);
+      node.setAttribute('aria-label', `${bosses[id].name}，${state === 'locked' ? '未開放，' + lockText(save, id) : state === 'beaten' ? '已討伐' : '可以討伐'}${missing ? '，還沒下載完，現在不能出發' : ''}`);
     }
     for (const path of el.querySelectorAll<SVGPathElement>('.map-routes path')) {
       const from = path.dataset.from as BossId, to = path.dataset.to as BossId;
@@ -105,8 +99,8 @@ export async function openMap({ nav, device }: ScreenContext): Promise<ScreenVie
   function draw() {
     const save = campaign.save, id = picked, boss = bosses[id], locked = veiled.has(id) || stateOf(save, id) === 'locked';
     const head = `<header><h2>${boss.name}</h2><p>${placeLine(id)}${!locked && relapse(save, id) ? '<b class="map-relapse">　殘留能量復發</b>' : ''}</p></header>`;
-    const art = `<div class="map-portrait ch${road[id].chapter}${locked ? ' hidden-beast' : ''}">${figure(id)}
-      ${locked ? `<i class="map-bigLock">${lockIcon}</i>` : ''}${unfinished(id) ? '<em class="map-wip">畫面製作中</em>' : ''}</div>`;
+    const art = `<div class="map-portrait ch${road[id].chapter}${locked ? ' hidden-beast' : ''}">${foeImage(id)}
+      ${locked ? `<i class="map-bigLock">${lockIcon}</i>` : ''}</div>`;
     if (locked) {
       // 正在亮起的首領已經開放了，不寫條件，也不給跳走的按鈕。
       const opening = veiled.has(id), next = opening ? null : nextBoss(save);

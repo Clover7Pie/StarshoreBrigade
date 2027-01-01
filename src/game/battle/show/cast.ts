@@ -12,7 +12,7 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
-import { battleOf, type Gather } from '../../bosses/battle';
+import { battleOf, type Gather, skyAfter } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Steady } from './gather';
 import { Ice } from './ice';
@@ -26,6 +26,7 @@ import { Seeds } from './seeds';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
 import { Titles } from './titles';
+import { forecastOf } from './weather';
 import { Words } from './words';
 
 /** 場上的演員和特效。只看演出清單和規則時間，不改戰況。 */
@@ -166,7 +167,7 @@ export class Cast implements Actors {
     const { name, forms } = bosses[setup.boss];
     this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
-    this.troupe = { gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    this.troupe = { calmSky: () => skyAfter(setup.boss, !!news.ended?.()), closeups: this.kit.closeups, lament: this.kit.voice?.last?.at, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     const rule = this.kit.mechanic?.moon;
     this.moon = rule ? new Moonfall({ rule, boss: setup.boss, crew: setup.seats.map(({ hero }) => hero), stage, effects, words: this.words, foe, fighters, me: () => this.me, color: seat => this.tint(seat), aside: ms => { this.aside = Math.max(this.aside, ms); }, noise: (what, mine) => news.moon?.(what, mine) }) : null;
     if (this.moon) this.el.prepend(this.moon.el);
@@ -177,9 +178,9 @@ export class Cast implements Actors {
   place(ground: number) {
     this.words.fit(ground * this.el.clientHeight);
     this.foe.x = this.stage.across(foeSpot.across, foeSpot.z);
-    // 首領站的地方，畫面從上到下是幾公尺；血條和「下一招」佔掉上面那一段。
+    // 首領站的地方，畫面從上到下是幾公尺；血條和「下一招」佔掉上面那一段；後面那個數字只扣血條。
     const { clientWidth: wide, clientHeight: high } = this.el, whole = (this.stage.across(1, foeSpot.z) - this.stage.across(0, foeSpot.z)) * high / wide;
-    this.foe.fit((Math.min(.72, Math.max(.38, ground)) - .015 - Math.max(94 / high, .2)) * whole);
+    this.foe.fit((Math.min(.72, Math.max(.38, ground)) - .015 - Math.max(94 / high, .2)) * whole, (Math.min(.72, Math.max(.38, ground)) - .015 - 58 / high) * whole);
     const me = this.fighters[this.me]!, extra = Math.max(0, this.stage.across(me.home.across, me.home.z) + leap - this.foe.x - me.perch.x);
     for (const fighter of this.fighters) { fighter.foe = this.foe.x; fighter.extra = extra; if (!fighter.acting) fighter.settle(); }
   }
@@ -224,10 +225,10 @@ export class Cast implements Actors {
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down'; this.moon?.open(fresh);
-    this.steady.reset(); this.wear();
-    const title = bosses[this.setup.boss].moves[form]!.title;
-    if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
-    else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
+    this.steady.reset(); this.wear(); this.weather(fresh ? 0 : 800);
+    const title = bosses[this.setup.boss].moves[form]!.title, sky = forecastOf(this.setup.boss, state)?.now, call = () => this.words.shout(title, 'boss', sky);
+    if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, call));
+    else { if (fresh) this.foe.rest(); call(); }
   }
   sync() {
     const { shown } = this.session, over = !shown.boss || shown.rows.some(row => !row.health), form = shown.phase === 'end' && !over ? shown.next.form : shown.attack.form, fresh = this.boss === 'new';
@@ -236,7 +237,7 @@ export class Cast implements Actors {
     for (const ice of this.ices) ice?.clear();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
     if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
-    this.steady.reset(); this.wear(undefined, true); this.moon?.sync(shown, shown.phase === 'end' && shown.roarLoss > 0);
+    this.steady.reset(); this.wear(undefined, true); this.weather(0); this.moon?.sync(shown, shown.phase === 'end' && shown.roarLoss > 0);
     if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
     else if (this.boss !== 'down') {
       // 沒看到最後一擊，直接擺成打完的樣子。
@@ -244,6 +245,14 @@ export class Cast implements Actors {
       this.drama.run(finish(this.troupe, { contact: this.face(), sword: this.fighters[this.me]!.sword, points: shown.total, by: undefined }));
       this.drama.skip();
     }
+  }
+  private sky: 0 | 1 | undefined;
+  /** 這一波的天象：戰場、首領身上的記號和聲音同一刻換。 */
+  private weather(ms: number, quiet = false) {
+    const moon = this.kit.mechanic?.sky?.(this.session.shown);
+    if (moon === undefined || moon === this.sky) return;
+    this.sky = moon; this.stage.eclipse(moon, ms / 1000); this.foe.sky(moon, ms);
+    if (ms && !quiet) this.troupe.news.turned?.(moon);
   }
   /** 首領身上跟著戰況變的樣子。只給一席時只看那一席的零件：別人剛開始動手、還沒打中的不能先掉。 */
   private wear(only?: number, now = false) {

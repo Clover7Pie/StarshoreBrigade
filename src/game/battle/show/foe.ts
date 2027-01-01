@@ -1,12 +1,11 @@
 import type { Vector3 } from 'three';
-import { bossIds, loadBoss } from '../../bosses/load';
+import { loadBoss } from '../../bosses/load';
 import type { Boss } from '../../bosses/boss';
 import type { ResourceScope } from '../../stage/resources';
 import type { Stage } from '../../stage/stage';
 import type { Standee } from '../../stage/standee';
 import type { BossId } from '../../../hunt/roster';
-import { beast, bosses } from '../facts';
-import { battleOf } from '../../bosses/battle';
+import { battleOf, type Pace, strikeOf } from '../../bosses/battle';
 import { foeSpot } from './spots';
 
 /** 命中後先停一下看清楚，再加快收招。 */
@@ -16,15 +15,17 @@ const jump = 42;
 /** 時間對照表：演出過了幾毫秒，動作要播到第幾毫秒。中間照比例，最後一個之後用 tail 倍速播完。 */
 type Marks = readonly (readonly [wall: number, own: number])[];
 /** 大場面各在第幾毫秒發生什麼。特效、鏡頭和大字都照這裡排，換一隻首領也不用改。 */
-export const beats = {
+export const beats: Pace = {
   enter: { land: 360, roar: 800, done: 1330, over: 1750 },
   evolve: { burst: 330, done: 1050 },
   /** core 是核心衝出來、calm 是牠平靜下來、fly 是核心開始飛向隊伍、home 是飛到。 */
   defeat: { core: 780, land: 1120, calm: 1700, fly: 2150, home: 2600, over: 3500 },
-} as const;
+};
+/** 矮畫面時，站在地上的首領最多往下站幾公尺：腳會被手牌的上緣遮到一點，像是站得比較近。 */
+const stoop = .6;
 /** 剪影的顏色。 */
 const shadow = '#120d33';
-/** 場上的首領：有動作的用 `Boss`，還沒畫的用舊版的圖，對外一樣。 */
+/** 場上的首領：動作交給 `Boss`，這裡管站位、受擊和大場面的時刻。 */
 export abstract class Foe {
   /** 受擊的位移和抖動，公尺。 */
   private push = 0;
@@ -41,6 +42,10 @@ export abstract class Foe {
   dark = 0;
   protected constructor(public x: number, readonly z: number, protected readonly stage: Stage) {}
 
+  /** 三段大場面的時刻：自己有寫的照自己的。 */
+  beats = beats;
+  /** 天象換成 0 日蝕、1 月蝕，花幾毫秒。 */
+  sky(_moon: 0 | 1, _ms: number) { /* 身上沒有跟著天象變的記號 */ }
   /** 登場前先躲在畫面外。 */
   abstract lurk(): void;
   /** 登場：從天上砸下來，站穩後咆哮。時刻照 `beats.enter`。 */
@@ -74,7 +79,7 @@ export abstract class Foe {
   /** 身上的光亮起來，再慢慢退掉。回血時用。 */
   bloom() { /* 沒有會發光的地方 */ }
   /** 地面到血條下緣之間有幾公尺高。飛著的首領照這個決定飛多低。 */
-  fit(_room: number) { /* 站在地上的不用動 */ }
+  fit(_room: number, _bar: number) { /* 站在地上的不用動 */ }
   /** 平常用哪個待機動作。 */
   stance(_id: string, _land?: () => void) { /* 只有一種站法 */ }
   /** 身上的一點，公尺。核心離開身體之後，`core` 是飛在外面的那一顆。 */
@@ -106,11 +111,12 @@ export abstract class Foe {
   }
 }
 
-class Beast extends Foe {
+export class Beast extends Foe {
   private readonly standee: Standee;
   constructor(private readonly boss: Boss, private readonly id: BossId, stage: Stage, x: number) {
     super(x, foeSpot.z, stage);
     this.standee = boss.join(stage, { x, z: foeSpot.z, height: battleOf(id).tall });
+    this.beats = { ...beats, ...battleOf(id).pace };
   }
   /** 正在照時間對照表播的動作：過了幾毫秒、動作時間走到哪裡。 */
   private swing: { readonly id: string; past: number; at: number; readonly marks: Marks; readonly tail: number } | null = null;
@@ -123,7 +129,7 @@ class Beast extends Foe {
   lurk() { if (this.motion('enter')) { this.enter(); this.step(1); } }
   enter() {
     if (!this.motion('enter')) return;
-    const { land, roar, done, over } = beats.enter, end = this.motion('enter')!.seconds * 1000, down = this.moment('enter', 'land', end / 6000), shout = this.moment('enter', 'launch', end / 1700), after = this.moment('enter', 'recover', end / 1300);
+    const { land, roar, done, over } = this.beats.enter, end = this.motion('enter')!.seconds * 1000, down = this.moment('enter', 'land', end / 6000), shout = this.moment('enter', 'launch', end / 1700), after = this.moment('enter', 'recover', end / 1300);
     this.boss.play('enter');
     this.pace('enter', [[land, down], [land + 130, down + 130], [roar, shout], [roar + 200, shout + 160], [done, after], [over, end]], 1);
   }
@@ -140,11 +146,15 @@ class Beast extends Foe {
   bloom() { this.lush = 1; }
   private lush = 0;
   private room = Infinity;
+  /** 地面到血條下緣，不算「下一招」。 */
+  private bar = Infinity;
   /** 已經被打倒了。 */
   private over = false;
-  fit(room: number) { const first = this.room === Infinity; this.room = room; if (first) this.boss.sink = this.depth(); }
+  fit(room: number, bar: number) { const first = this.room === Infinity; this.room = room; this.bar = bar; if (first) { this.boss.shrink = this.fitted(); this.boss.sink = this.depth(); } }
+  /** 站在地上的首領：眉毛要縮小幾倍才露得出血條下面。 */
+  private fitted() { const { brow, tall } = battleOf(this.id); return brow === undefined || this.over ? 1 : Math.min(1, (this.bar + stoop) / (brow * tall * this.boss.grown)); }
   /** 現在的站法要往下挪多少，頭頂才在血條下面。 */
-  private depth() { const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
+  private depth() { const { brow, tall } = battleOf(this.id); if (brow !== undefined && !this.over) return Math.min(stoop, Math.max(0, brow * tall * this.boss.grown * this.boss.shrink - this.bar)); const crown = battleOf(this.id).crown?.[this.over ? 'calm' : this.idle]; return crown === undefined ? 0 : Math.max(0, crown * battleOf(this.id).tall - this.room); }
   /** land 是過場裡著地的那一刻，例如摔在地上。 */
   stance(id: string, land?: () => void) {
     if (id === this.spent) return;
@@ -166,7 +176,7 @@ class Beast extends Foe {
   defeat() {
     if (!this.motion('defeat')) return;
     this.over = true;
-    const { core, land, calm, fly, home, over } = beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
+    const { core, land, calm, fly, home, over } = this.beats.defeat, id = this.pose('defeat'), end = this.motion(id)!.seconds * 1000, out = this.moment(id, 'launch', end / 4700), down = this.moment(id, 'land', end / 3200), after = this.moment(id, 'recover', end / 1500);
     this.boss.play(id);
     // 動作自己的白光（一開頭、核心衝出來時）很快帶過，外面已經有閃光了。核心飛向隊伍由外面接手，動作裡那一段跳過去。
     this.pace(id, [[1, 230], [core, out], [core + 70, out + 290], [land, down], [calm - 220, down + (after - down) * .66], [calm, after - 350], [fly, end - 1600], [fly + 1, end - 1000], [over, end]], 1);
@@ -183,14 +193,15 @@ class Beast extends Foe {
   }
   private pick(form: number) {
     // 沒寫的招用第一個有命中的動作，還在做的首領也能先進戰鬥看。
-    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, spec = battleOf(this.id).strikes[id], name = spec && motions.has(spec.action) ? this.pose(spec.action) : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
+    const { motions } = this.boss.player, spec = strikeOf(this.id, form), name = spec && motions.has(spec.action) ? this.pose(spec.action) : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
     const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), { wind, swing } = spec ?? { wind: 520, swing: 150 };
     return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }
   form(to: number) { this.boss.form(to); }
+  override sky(moon: 0 | 1, ms: number) { this.boss.sky(moon, ms); }
   evolve(to: number) {
     this.swing = null;
-    const id = this.pose(`evolve-${to + 1}`), { burst, done } = beats.evolve;
+    const id = this.pose(`evolve-${to + 1}`), { burst, done } = this.beats.evolve;
     if (!this.motion(id)) { this.boss.form(to, burst); return; }
     this.boss.evolve(to, undefined, id);
     // 別種站法的換階演完就回到一般的樣子。
@@ -202,7 +213,8 @@ class Beast extends Foe {
   }
   where(mark: 'core' | 'face') { const { x, y, z }: Vector3 = this.boss.where(mark); return [x, y, z] as const; }
   protected step(ms: number) {
-    const { swing } = this, deep = this.depth();
+    const { swing } = this, small = this.fitted(), deep = this.depth();
+    if (this.boss.shrink !== small) this.boss.shrink = Math.abs(small - this.boss.shrink) < .002 ? small : this.boss.shrink + (small - this.boss.shrink) * (1 - Math.exp(-ms / 130));
     if (this.boss.sink !== deep) this.boss.sink = Math.abs(deep - this.boss.sink) < .004 ? deep : this.boss.sink + (deep - this.boss.sink) * (1 - Math.exp(-ms / 130));
     if (this.lush > 0) { this.lush = Math.max(0, this.lush - ms / 900); this.boss.bloom = 1.5 * this.lush ** 1.5; }
     if (!swing) { this.boss.advance(ms); this.settle(); return; }
@@ -228,80 +240,10 @@ class Beast extends Foe {
     this.lit = glow > 0;
   }
   private lit = false;
-  private base: readonly [x: number, y: number] | null = null;
   /** 整隻被壓扁一下、往後仰，腳底不動。疊在任何動作上，趴著被打也看得到反應。 */
   private squash(bump: number) {
-    const { root } = this.boss, k = bump < .02 ? 0 : bump;
-    if (!k && !this.base) return;
-    this.base ??= [root.scale.x, root.scale.y];
-    root.scale.x = this.base[0] * (1 + .035 * k); root.scale.y = this.base[1] * (1 - .06 * k); root.rotation.z = -.035 * k;
-    if (!k) this.base = null;
-  }
-}
-
-type Act = 'enter' | 'broken' | 'defeat' | 'strike' | 'evolve';
-const bounce = (t: number) => t < 0 || t > 1 ? 0 : Math.sin(t * Math.PI * 2.5) * (1 - t) ** 2;
-/** 還沒有動作的首領：舊版的四張圖，整張移動、壓扁和歪斜。 */
-class Sketch extends Foe {
-  private now = 0;
-  private next = 0;
-  private act: { readonly id: Act; readonly long: number; readonly hit: number; past: number; readonly on?: (moment: string) => void; sent: boolean } | null = null;
-  constructor(private readonly forms: readonly Standee[], stage: Stage, x: number) { super(x, foeSpot.z, stage); this.form(0); }
-  private start(id: Act, long: number, hit = Infinity, on?: (moment: string) => void) { if (this.act?.id === 'evolve') this.form(this.next); this.act = { id, long, hit, past: 0, on, sent: false }; }
-  lurk() { this.enter(); this.show(0, 0, shadow, 0); }
-  enter() { this.start('enter', beats.enter.over); }
-  rest() { if (this.act?.id === 'evolve') this.form(this.next); this.act = null; }
-  shatter() { this.start('broken', 900); }
-  defeat() { this.start('defeat', beats.defeat.over, beats.defeat.calm, () => this.form(0)); }
-  readonly gem = false;
-  readonly raise = .1;
-  calm() { this.act = null; this.form(0); }
-  flinch() { /* 位移、抖動和閃白就是反應 */ }
-  reach() { return 640; }
-  strike(_: number, on: (moment: string) => void) { this.start('strike', 1200, 640, on); }
-  form(to: number) { this.now = this.next = to; this.forms.forEach((standee, i) => { standee.root.visible = i === to; }); }
-  evolve(to: number) { this.start('evolve', beats.evolve.done, beats.evolve.burst, () => this.form(to)); this.next = to; }
-  where(mark: 'core' | 'face') {
-    // 核心衝出來之後停在牠的左上方。
-    if (mark === 'core' && this.act?.id === 'defeat' && this.act.past >= beats.defeat.core) return [this.x - 1.5, 3.3, this.z] as const;
-    return [this.x, mark === 'core' ? 2.4 : 1.8, this.z] as const;
-  }
-  dispose() { for (const standee of this.forms) this.stage.dismiss(standee); }
-  protected step(ms: number) {
-    const { act } = this;
-    if (!act) return;
-    act.past += ms;
-    if (!act.sent && act.past >= act.hit) { act.sent = true; act.on?.('hit'); }
-    if (act.past >= act.long) { act.on?.('recover'); if (this.act === act) this.act = null; }
-  }
-  protected show(shift: number, glow: number, color: string, bump: number) {
-    const { act } = this, past = act?.past ?? 0;
-    // 高矮、胖瘦、往前後歪幾弧度，都以腳底為準。
-    let x = this.x + shift, y = 0, tall = 1 - .06 * bump, wide = 1 + .035 * bump, lean = .035 * bump, light = 0, tint = '#ffffff';
-    if (act?.id === 'enter') {
-      const { land, roar, done } = beats.enter, after = (past - land) / 420, shout = Math.min(1, Math.max(0, (past - roar) / 90)) * Math.min(1, Math.max(0, (done + 160 - past) / 220));
-      y = past < land ? 7.4 * (1 - (past / land) ** 2) : 0;
-      tall += -.2 * bounce(after) + .09 * shout; wide += .13 * bounce(after) + .05 * shout; lean += .07 * shout;
-      if (shout > 0 && !this.stage.calm) x += .035 * Math.sin(past * .11) * shout;
-    }
-    if (act?.id === 'strike') { const u = past / act.hit; x += u < 1 ? .55 * Math.sin(Math.min(1, u * 1.15) * Math.PI * .5) - 2.4 * Math.max(0, (u - .8) / .2) ** 2 : -1.85 * (1 - Math.min(1, (past - act.hit) / 500)) ** 2; y += u < 1 ? .5 * Math.max(0, Math.sin(u * Math.PI)) : 0; }
-    if (act?.id === 'broken') tall -= .08 * Math.sin(Math.min(1, past / 900) * Math.PI);
-    if (act?.id === 'evolve') {
-      // 往下縮、越縮越亮，換好圖的那一刻整隻彈起來。
-      const { burst } = beats.evolve, u = past / burst, after = (past - burst) / 620;
-      if (u < 1) { tall -= .16 * u; wide += .06 * u; light = (this.stage.calm ? .3 : .8) * u ** 2; } else { tall += .2 * (1 - Math.min(1, after * 1.4)) ** 2 + .08 * bounce(after); wide += .07 * (1 - Math.min(1, after)) ** 2; light = (this.stage.calm ? .2 : .75) * Math.max(0, 1 - after * 3); }
-    }
-    if (act?.id === 'defeat') {
-      // 掀起來、核心離開、趴下去，光洗過之後慢慢站穩。
-      const { core, land, calm } = beats.defeat, up = Math.min(1, past / 160), drop = Math.min(1, Math.max(0, (past - core) / (land - core))), rise = Math.min(1, Math.max(0, (past - calm) / 520));
-      lean += .16 * up * (1 - drop) - .1 * drop * (1 - rise); y = .5 * Math.sin(Math.min(1, past / core) * Math.PI); tall -= .2 * drop ** 2 * (1 - rise) + .07 * bounce((past - land) / 420); wide += .06 * drop * (1 - rise);
-      if (past < core && !this.stage.calm) x += .05 * Math.sin(past * .09);
-      if (past < calm) { light = .42 * drop; tint = shadow; } else { light = (this.stage.calm ? .3 : .8) * Math.max(0, 1 - (past - calm) / 420); tint = '#e2f8ff'; }
-    }
-    const standee = this.forms[this.now]!, { root } = standee, c = Math.cos(lean), s = Math.sin(lean);
-    standee.place(x, this.z, y).glow(glow || light, glow ? color : tint);
-    root.scale.set(wide, tall, 1); root.rotation.z = -lean;
-    root.position.set(x - (c * x * wide + s * y * tall), y - (-s * x * wide + c * y * tall), 0);
+    const k = bump < .02 ? 0 : bump;
+    this.boss.squash = k; this.boss.root.rotation.z = -.035 * k;
   }
 }
 
@@ -311,21 +253,6 @@ class Sketch extends Foe {
  */
 export async function loadFoe(scope: ResourceScope, stage: Stage, id: BossId): Promise<() => Foe> {
   const x = 3.8;
-  if (bossIds().includes(id)) { const boss = await loadBoss(scope, id); return () => new Beast(boss, id, stage, x); }
-  const forms = await Promise.all([0, 1, 2, 3].map(async form => {
-    const source = beast(id, form), holder = document.createElement('div');
-    holder.innerHTML = source;
-    const svg = holder.querySelector('svg')!, { width, height } = svg.viewBox.baseVal, image = new Image();
-    // 舊圖把地面的影子畫在一起，跳起來會跟著飛上天。拿掉，影子由舞台另外畫。
-    for (const item of svg.querySelectorAll('ellipse')) if (Number(item.getAttribute('cy')) >= 280 && Number(item.getAttribute('ry')) <= 30) item.remove();
-    svg.querySelector('.dragon > path[fill="#163259"]')?.remove();
-    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', String(width * 2)); svg.setAttribute('height', String(height * 2));
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = width * 2; canvas.height = height * 2;
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas;
-  }));
-  return () => new Sketch(forms.map(art => stage.stand({ art, height: battleOf(id).tall * .92, foot: .06 })), stage, x);
+  const boss = await loadBoss(scope, id);
+  return () => new Beast(boss, id, stage, x);
 }

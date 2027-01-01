@@ -5,11 +5,15 @@ import type { Told } from './explain';
 import { cardImage } from './faces';
 import { bosses, bossHealth, cardName, kindIcon, kinds, nextMove } from './facts';
 
+import { SkyBar } from './show/weather';
+
 type Boss = keyof typeof bosses;
 
 /** 上方的首領資訊：血條與四階門檻、下一招、牌陣。 */
 export class BossBar {
   readonly el: HTMLElement;
+  /** 名字右邊的天象。沒有天象的首領一直是收起來的。 */
+  readonly sky: SkyBar;
   private readonly full: number;
   private key = '';
   private state!: BattleState;
@@ -28,6 +32,8 @@ export class BossBar {
       <button class="foe-deck">${icon('deck')}<b class="ol"></b></button>
       <div class="deck-view" role="dialog" aria-label="首領的牌陣" hidden><div class="deck-sheet"><h2></h2><div class="deck-count"></div><div class="deck-cards"></div>
         <button class="deck-close plate" aria-label="關閉">${icon('close')}</button></div></div></div>`);
+    this.sky = new SkyBar(boss);
+    this.find('.foe-bar').after(this.sky.el);
     this.find('.foe-deck').onclick = () => this.open();
     this.find('.deck-view').onclick = event => { if (!(event.target as Element).closest('.deck-sheet') || (event.target as Element).closest('.deck-close')) this.close(); };
   }
@@ -37,6 +43,7 @@ export class BossBar {
   render(state: BattleState, form: number, short = false) {
     this.state = state;
     this.find('.foe-next').classList.toggle('short', short);
+    if (this.sky.render(state)) this.place();
     const next = nextMove(this.boss, state, this.crew);
     const key = [state.boss, state.rivalCards.length, form, next.title, next.size].join();
     if (key === this.key) return;
@@ -45,7 +52,8 @@ export class BossBar {
     bar.style.setProperty('--gone', left * 100 + '%');
     bar.ariaValueNow = String(state.boss);
     bar.ariaValueText = `${state.boss}，第 ${form + 1} 階，共 4 階`;
-    this.find('.foe-name small').textContent = forms[form]!;
+    this.find('.foe-name small').textContent = battleOf(this.boss).mechanic?.weather ? `第${'一二三四'[form]}階` : forms[form]!;
+    this.place();
     this.el.querySelectorAll('.gate').forEach((gate, i) => gate.classList.toggle('past', form > i));
     const flag = this.find('.foe-next');
     flag.ariaLabel = `${name}下一招：${next.title}，每人 ${next.size} 張牌${next.bonus ? `，含追加 ${next.bonus} 張` : ''}`;
@@ -54,6 +62,13 @@ export class BossBar {
     this.find('.deal-size').innerHTML = `<i></i>${next.size}${next.bonus ? `<span class="more">${icon('chase')}追加</span>` : ''}`;
     this.find('.foe-deck b').textContent = String(state.rivalCards.length);
     this.find('.foe-deck').ariaLabel = `首領的牌陣，存了 ${state.rivalCards.length} 張，點開來看`;
+  }
+
+  /** 天象緊接在名字後面。名字多長要等字畫出來才知道。 */
+  private place() {
+    if (this.sky.el.hidden) return;
+    const bar = this.find('.foe-bar'), name = this.find('.foe-name');
+    this.sky.el.style.left = bar.offsetLeft + name.offsetLeft + name.offsetWidth + 10 + 'px';
   }
 
   /** 按住「下一招」時的說明。 */

@@ -1,0 +1,9 @@
+{
+  "id": "bosses/eclipse",
+  "use": "蝕日魔狼的零件、四階段附加物",
+  "scene": "battle",
+  "kind": "image",
+  "files": {"full":{"file":"full.webp","width":2048,"height":2456},"small":{"file":"small.webp","width":1024,"height":1228},"layout":{"file":"layout.json"}},
+  "source": {"kind":"original","method":"本機 Codex 內建生圖，用 scripts/art/boss.mjs 補零件、排成圖集後壓縮","record":"art/bosses/eclipse/record.json"},
+  "license": {"name":"專案自製","terms":"專案自行生成與加工，供本遊戲使用與散布"}
+}

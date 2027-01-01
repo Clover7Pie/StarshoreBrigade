@@ -14,6 +14,7 @@ import { blastOf, blown, booming, snuffed, snuffing } from './show/bombs';
 import { belts, dive, FlowBed, flowOf, flowTime, mound, slides, type Zone, zoneOf } from './show/flow';
 import { gatherKey, gatherMark, gatherOf, gatherSaid } from './show/gather';
 import { moonKey, moonMark, moonSaid } from './show/lunar';
+import { favored, forecastOf, shine } from './show/weather';
 import type { Web } from './show/web';
 import { casingOf, crack, jolt, linkBody, shaking, shattered, shattering } from './show/casing';
 
@@ -283,6 +284,7 @@ export class Hand {
     const { marks } = battleOf(this.host.boss).mechanic ?? {}, over = layers(this.host.boss, hand);
     // 爆過的標記不再畫出來。這一波已經結束才接手的，看到的也是爆完的樣子。
     const spent = this.blasted || this.session.shown.phase === 'end' && this.session.shown.boss > 0;
+    const sky = forecastOf(this.host.boss, this.session.shown)?.now;
     const fresh = hand.some(({ id }) => !this.cards.has(id));
     hand.forEach((card, index) => {
       const el = this.cards.get(card.id) ?? this.make(card);
@@ -304,6 +306,7 @@ export class Hand {
       if (casing) look.push('cased');
       if (freed) look.push('frees');
       const layer = String(over[index] ?? '');
+      shine(el, sky, card.color);
       if (layer) { look.push('marked'); if (el.style.getPropertyValue('--over') !== layer) el.style.setProperty('--over', layer); }
       put(el, 'class', look.join(' '));
       // 記號會在牌還在手上時消失（流沙移動後、枯萎、破冰），每次都照現在的樣子。
@@ -330,7 +333,7 @@ export class Hand {
         if (mark && !plan) el.append(html(`<span class="link ${chain >= 3 ? 'hot' : ''}">${linkBody(this.host.boss, chain, freed, layout.cw)}</span>`));
         if (mark && !plan && by !== 'same') el.append(html(`<span class="art" data-by="${by}">${icon(by === 'sword' ? 'sword' : 'thunder')}</span>`));
       }
-      put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外',
+      put(el, 'aria-label', [cardName(this.host.boss, card.color), `第 ${index + 1} 張，共 ${hand.length} 張`, index < defense ? '框內' : '框外', favored(sky, card.color) && '威力上升',
         web ? knot?.say : !gone && card.mark?.label, casing && (breaking ? '這一招會破' : '不能直接配'), card.id === pick && '已選取', item && (chain ? `可以配，打 ${chain} 連` : '可以配'), item && byPower[by] && '靠' + byPower[by],
         item && item.index === best && '最高', freed && `破冰 ${freed} 張`, way && gathered && gatherSaid(way, gathered), lunar && moonSaid(lunar), web?.moreSaid(more), item?.preview?.heal && `會讓${bosses[this.host.boss].short}回 ${item.preview.heal} 血`, first >= 0 && !item && card.id !== pick && '不能配', this.hint?.includes(card.id) && '提示'].filter(Boolean).join('，'));
       put(el, 'aria-pressed', String(card.id === pick));

@@ -1,5 +1,6 @@
 import { DoubleSide, MathUtils, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from 'three';
 import { type Air, airy } from '../../air';
+import { sight } from '../../ground';
 import { cutout } from './cards';
 import { toned } from './moods';
 
@@ -97,8 +98,8 @@ export function floor(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
       ${placed} ${toned} ${airy} uniform sampler2D brush, prints; uniform vec3 shadeTint, rim, mistTint; uniform float shadow, mist, flow, eclipse, open, flash, time; varying vec3 vAt; varying float vFar;
       void main() {
         // 定稿的鏡位看過去是圖上的哪裡；太靠近鏡頭的地方圖上沒有，停在最下緣
-        float away = max(${f(camera, 1)} - vAt.z, 4.6); vec2 p = vAt.xz, at = plated(spotted(vec2(vAt.x, -${f(eye, 1)}) / away));
-        at.y = clamp(at.y, .004, ${f(1 - (brink + 3) / size[1])});
+        vec2 p = vAt.xz, at = plated(spotted(${sight(camera, eye)}));
+        at.y = min(at.y, ${f(1 - (brink + 3) / size[1])});
         // 地上濕的地方，倒影輕輕搖
         float ripple = texture2D(brush, vec2(p.x * .10, p.y * .22 + flow * .02)).r - .5; at.x += ripple * .006 * smoothstep(1., -8., p.y);
         vec3 c = toned(texture2D(plate, at).rgb); c *= mix(1., breathe(p.x * .28, time) - .12, lush);

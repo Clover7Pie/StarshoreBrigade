@@ -1,0 +1,37 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster in its battle state. Authority for identity, every shape, color, line quality, view angle and scale
+
+PURPOSE: sheet of separate growth parts for the same boss monster of an original fantasy RPG. The parts will be cut out one by one and attached to the dark ECLIPSE WOLF of image 1 as it grows stronger: first a ring of moonlight and a longer mane, then a ring of sunlight and black flames, at last sun and moon together. Take ONLY the technique, line weight, light direction and the colors from image 1. Do not draw the wolf.
+
+LAYOUT: exactly NINE separate objects on a transparent background in three rows of three, each object complete, none touching another, wide empty gaps of at least 60 pixels between all of them and to the border.
+
+ROW 1, big parts
+1. LEFT: a MOON RING seen exactly from the front: a large elegant halo in the shape of one very wide CRESCENT, thick at the lower right, its two long pointed ends almost meeting at the upper left, luminous icy SILVER-BLUE with an almost white inner edge and steel-blue shadow side. The middle completely EMPTY and transparent.
+2. MIDDLE: a SUN RING seen exactly from the front, the same size: a large ring, thinner than the moon ring, blazing ORANGE-GOLD with an almost white inner edge, on its outer side exactly TWELVE curved flame-shaped rays, alternately long and short, all bent in the same direction. The middle completely EMPTY and transparent.
+3. RIGHT: a MANE OF BLACK FLAMES: SEVEN very long pointed flame-like fur locks growing from one common base at the lower left, all streaming to the RIGHT and slightly up in elegant S-curves like in a strong wind, the middle ones longest. Ink navy and charcoal like the mane in image 1, every lock with a crisp bright silver-blue rim.
+
+ROW 2, black fire
+4. LEFT: a tall cluster of BLACK FIRE that rises from a flat base: five big flame tongues, all leaning back to the RIGHT, solid ink-navy body, each with one bright ORANGE-GOLD inner edge line and golden tip.
+5. MIDDLE: a tall cluster of BLACK FIRE of the same kind but a different shape with four tongues leaning to the RIGHT, solid ink-navy body, each with one bright icy SILVER-BLUE inner edge line and silver-blue tip.
+6. RIGHT: a FLAME CUFF for an ankle: a wide ring of small black flames as if it lies around a leg, seen from the side, the flames streaming up and to the RIGHT, ink navy with orange-gold edges.
+
+ROW 3
+7. LEFT: a flat ECLIPSE DISC lying on the ground, seen from low eye level: a wide flat ellipse, five times as wide as high, a smooth ink-black shadow surface, its LEFT half bordered by a blazing orange-gold band with small flame tips, its RIGHT half bordered by a luminous silver-blue band with small flame tips.
+8. MIDDLE: a CREST for the forehead: a small upright emblem of THREE pointed black flame horns side by side, the middle one tallest, ink black with a white-gold glowing outline, in the lower middle one small round BLACK SUN with a thin blazing white-gold ring.
+9. RIGHT: the BROKEN METAL COLLAR of image 1, cracked open and empty, fallen to the ground and lying flat, seen from low eye level: exactly TWO curved segmented platinum-white pieces close together with a clean jagged break between them, one of them with the empty clamps. No core in it, no light.
+
+COLORS: ink navy, charcoal, steel blue, silver-blue, orange-gold, white-gold, platinum-white like in image 1. LIGHT: solid flat color steps. No violet, no pink, no red, no green, no bright cobalt blue. Everything solid, NOT transparent inside, NOT blurry. Same thick very dark plum outer contour as image 1.
+
+RENDERING STYLE: identical technique to the attached monster pictures, so that all monsters clearly come from the same game
+- Clean anime cel shading, thick very dark plum outer contour of even strength around the whole figure, bold tapered inner lines. Deep three-step cel shading with large clear shadow shapes, crisp highlights on the upper left edges. Light from the upper left front.
+- Big readable shapes first: fur is drawn as large pointed clumps with clean edges, each with one clean shadow shape. Flat clean color areas, NO noise, NO single hairs, NO scratches, NO speckles, NO soft airbrush, NO photo reflections.
+- Overall impression: heavy, noble and powerful, polished mobile RPG boss quality.
+
+BACKGROUND
+- Fully transparent, with a real alpha channel, also in all gaps inside both rings, between the flames and between the locks. Clean anti-aliased edges, no halo, no glow outside the body, no ground, no ground shadow.
+
+AVOID
+- A wolf, a face, an animal, eyes, people, clouds, stars, letters, a tenth object, objects touching each other, loose dots or sparks scattered around, any light aura outside the outline, soft gradients.
+- Text, letters, numbers, labels, logos, signature, watermark, border, grid lines, frames.

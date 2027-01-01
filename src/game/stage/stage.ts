@@ -193,6 +193,13 @@ export class Stage {
     return at[0] + (look[0] - at[0]) * (at[2] - z) / (at[2] - look[2]) + (fraction * 2 - 1) * Math.tan(fov * Math.PI / 360) * this.camera.aspect * (at[2] - z);
   }
 
+  /** 地面 z 處離地 y 公尺的地方，比腳底線（z=0 的地面）高出畫面的幾成，照沒有推近時的鏡位算。 */
+  above(y: number, z = 0): number {
+    const { at, look, fov } = this.base ?? this.find(this.shot), pitch = Math.atan2(at[1] - look[1], at[2] - look[2]), sin = Math.sin(pitch), cos = Math.cos(pitch);
+    const rise = (y: number, z: number) => ((y - at[1]) * cos + (at[2] - z) * sin) / ((at[2] - z) * cos - (y - at[1]) * sin);
+    return (rise(y, z) - rise(0, 0)) / (2 * Math.tan(fov * Math.PI / 360));
+  }
+
   /** 世界座標的一點現在在畫面的哪裡，0～1，左上角是原點。含推近和震動。 */
   screen(x: number, y: number, z = 0): readonly [x: number, y: number] {
     this.camera.updateMatrixWorld();

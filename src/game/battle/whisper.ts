@@ -20,7 +20,7 @@ export class Whisper {
   /** 現在有空位可以說話時每格呼叫。 */
   look(state: BattleState, seat: number) {
     if (this.tip || !this.tips.length) return;
-    const tip = this.tips.find(tip => !this.memory.knows(tip.id) && tip.when(state, seat));
+    const tip = this.tips.find(tip => !this.memory.knows(tip.id) && tip.when(state, seat, this.crew[seat]!));
     if (!tip) return;
     // 站著的夥伴來說，一個人出戰就自己說。
     const who = state.rows.findIndex((row, id) => id !== seat && row.health > 0), hero = this.crew[who < 0 ? seat : who]!, text = tip.say[hero];

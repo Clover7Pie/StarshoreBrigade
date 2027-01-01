@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { heroIds } from '../../src/hunt/heroes';
 import { recordOutcome, beginHunt } from '../../src/game/campaign/hunt';
 import { newCampaign, restoreCampaign, type CampaignSave } from '../../src/game/campaign/save';
+import { events } from '../../src/game/campaign/road';
 import { expedition } from '../../src/game/port/depart';
 import { people } from '../../src/game/portrait/load';
 import { stories } from '../../src/game/shell/catalog';
 import type { Navigator } from '../../src/game/shell/navigator';
-import { staged, summonOf } from '../../src/game/screens/results/flow';
+import { staged, storyOf, summonOf } from '../../src/game/screens/results/flow';
 import { bring, fighting } from '../../src/game/summon/bring';
 import { joiningOf, openSummon, replayJoining, summoning } from '../../src/game/summon/flow';
 import { beats, frameAt, settled } from '../../src/game/summon/timeline';
@@ -77,6 +78,9 @@ describe('誰有加入演出', () => {
   it('其他人照舊用公告卡', () => {
     expect(staged({ id: 'join:homura', type: 'join', hero: 'homura' })).toBe(false);
     expect(staged({ id: 'unlock:stone', type: 'unlock', boss: 'stone' })).toBe(false);
+  });
+  it('每隻首領的戰前、戰後都有劇本，公告卡不用替它們準備內容', () => {
+    for (const event of events.values()) if (event.type === 'before' || event.type === 'after') { expect(staged(event)).toBe(true); expect(stories.has(storyOf(event)!), event.id).toBe(true); }
   });
   it('重看：有演出才開，疊在原本的畫面上；抽卡可以直接交自己的內容', () => {
     const nav = { path: ['title', 'port'], open: vi.fn(), replace: vi.fn() };

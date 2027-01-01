@@ -7,7 +7,10 @@ import { Lag, lagStep } from './lag';
 import type { BossPosture, BossSkeleton } from './skeleton';
 import type { BossDef, Moment } from './types';
 
-export type BossPlay = Pick<PlayOptions, 'ms' | 'on'>;
+export interface BossPlay extends Pick<PlayOptions, 'ms' | 'on'> {
+  /** 直接擺成這個動作的樣子，不從前一個姿勢慢慢接過來。時間停著的畫面（簡化演出的圖鑑）要用，不然會一直停在前一個姿勢。 */
+  readonly cut?: boolean;
+}
 interface Run {
   readonly motion: Motion; readonly start: number; readonly rate: number;
   /** 接上前一個姿勢用的差值，會慢慢歸零；span 是花多久（毫秒）。 */
@@ -49,7 +52,7 @@ export class BossPlayer {
   set sway(amount: number) { this.lag.amount = Math.min(1, Math.max(0, amount)); }
 
   /** 從現在的姿勢接到這個動作。動作還沒播完也可以打斷。ms 是整個動作要多久。 */
-  play(id: string, { ms, on }: BossPlay = {}) {
+  play(id: string, { ms, on, cut }: BossPlay = {}) {
     const motion = this.motions.get(id);
     if (!motion) throw Error('沒有這個動作：' + id);
     if (this.run.motion.effects.length && this.clock < this.run.start + this.length) this.trail = [...this.trail, { run: this.run, at: this.clock }];
@@ -57,7 +60,8 @@ export class BossPlayer {
     // 連續打斷太多次時，先收掉片數最少的，大浪不會突然不見。
     while (this.trail.length > trails) { const least = Math.min(...this.trail.map(({ run }) => run.motion.effects.length)), drop = this.trail.find(({ run }) => run.motion.effects.length === least); this.trail = this.trail.filter(one => one !== drop); }
     const gap = this.pose(), to = motion.sample(0), rate = ms !== undefined ? motion.seconds * 1000 / Math.max(1, ms) : 1;
-    if (motion.spec.settle === 0) { this.run = { motion, start: this.clock, rate, gap: null, span: 0, on, sent: 0 }; this.lag.reset(this.skeleton.solve(this.pose())); return; }
+    if (cut) this.trail = [];
+    if (cut || motion.spec.settle === 0) { this.run = { motion, start: this.clock, rate, gap: null, span: 0, on, sent: 0 }; this.lag.reset(this.skeleton.solve(this.pose())); return; }
     for (let i = 0; i < gap.length; i++) gap[i]! -= to[i]!;
     // 崩落記的是過了幾秒，慢慢接回去會變成倒著播，掉在地上的尖刺飛回身上。
     gap[this.skeleton.channels.get('shed')!] = 0;

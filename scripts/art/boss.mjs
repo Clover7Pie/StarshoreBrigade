@@ -118,9 +118,9 @@ const cyan = B.glow === 'warm'
   : B.glow === 'berry' ? (im, i) => { const [r, g, b, a] = im.d.subarray(i * 4, i * 4 + 4); return a / 255 * unit((r / 255 - .87) / .08) * unit((b / 255 - .6) / .12) * unit(((Math.min(r, b + 31) - g) / 255 - .16) / .16); }
   : (im, i) => im.d[i * 4 + 3] / 255 * unit((Math.min(im.d[i * 4 + 1], im.d[i * 4 + 2]) - im.d[i * 4] - 25) / 70);
 /** 發光的地方往外暈開的光，存成很小的一張。 */
-function halo(im) {
+function halo(im, bright = cyan) {
   const o = make(im.w, im.h), all = new Float32Array(im.w * im.h), lit = make(im.w, im.h);
-  for (let i = 0; i < all.length; i++) lit.d[i * 4 + 3] = (all[i] = cyan(im, i)) * 255;
+  for (let i = 0; i < all.length; i++) lit.d[i * 4 + 3] = (all[i] = bright(im, i)) * 255;
   const [x0, y0, w, h] = edges(lit).map((v, k) => v + (k < 2 ? -66 : 132)), g = new Float32Array(w * h), at = (i) => { const x = x0 + i % w, y = y0 + ((i / w) | 0); return x >= 0 && y >= 0 && x < im.w && y < im.h ? y * im.w + x : -1; };
   for (let i = 0; i < g.length; i++) g[i] = at(i) < 0 ? 0 : all[at(i)];
   const a = blur1(g, w, h, 7), b = blur1(g, w, h, 22);
@@ -189,6 +189,21 @@ for (const p of order) {
   if (B.flats?.[p.id]) shade(im, B.flats[p.id]);
   if (B.extend?.[p.id]) { wipe(); extend(im, B.extend[p.id]); }
 }
+/** 整張都算光：日月記號、日輪月輪。 */
+const whole = (im, i) => im.d[i * 4 + 3] / 255;
+/** 日月記號：零件旁邊的 <零件>.<記號>.png，貼在零件上，另外帶一圈光。`holes` 是光照不到的圓洞（核心中間）。 */
+const sign = (p) => {
+  const key = B.signs?.[p.id];
+  if (!key) return;
+  const im = make(W, H), src = load(join(folder, B.parts, `${p.id}.${key}.png`)), [x, y] = p.box;
+  for (let j = 0; j < src.h; j++) for (let i = 0; i < src.w; i++) if (x + i < W && y + j < H) im.d.set(src.d.subarray((j * src.w + i) * 4, (j * src.w + i) * 4 + 4), ((y + j) * W + x + i) * 4);
+  put({ id: `${p.id}-${key}`, parent: p.id, pivot: p.pivot, skin: true, sign: key, image: add(im) });
+  const light = halo(im, whole), hole = B.holes?.[p.id];
+  if (hole) for (let i = 0; i < N; i++) light.d[i * 4 + 3] *= ss(hole[2] - 2, hole[2] + 3, Math.hypot(i % W - hole[0], ((i / W) | 0) - hole[1]));
+  put({ id: `${p.id}-${key}-glow`, parent: p.id, pivot: p.pivot, kind: 'glow', skin: true, sign: key, image: add(light, .25) });
+};
+/** 附加零件背後的一圈光：四周多留 70 像素。 */
+const halos = {}, ring = (name) => halos[name] ??= (() => { const { box: [bx, by, w, h] } = B.pieces[name], from = piece(name), im = make(w + 140, h + 140); for (let j = 0; j < h; j++) im.d.set(from.d.subarray(j * w * 4, (j + 1) * w * 4), ((j + 70) * im.w + 70) * 4); return add(halo(im, (q, i) => { const o = i * 4; return q.d[o + 3] / 255 * ss(110, 200, Math.max(q.d[o], q.d[o + 1], q.d[o + 2])); }), .25); })();
 const drawn = {};
 for (const st of stages) for (const k of ['behind', 'front']) for (const q of st[k] ?? []) drawn[q.p] ??= add(B.pieces[q.p].water && q.p !== 'ripple' && !B.pieces[q.p].whole ? melt(piece(q.p), q.p === 'chop' ? .62 : .84) : piece(q.p), B.pieces[q.p].density ?? 1);
 const wet = B.water !== false, pool = wet ? add(swash(), .8) : null;
@@ -204,9 +219,10 @@ const shines = {}, aura = (q, layer) => {
 };
 const extras = (st, water, on) => (st.behind ?? []).flatMap((q, n) => {
   const { box: [, , w, h], water: wet, pin } = B.pieces[q.p];
+  const { sign, halo: lit } = B.pieces[q.p], own = { parent: water ? null : q.on, pivot: q.at, ...sign ? { sign } : {}, forms: [st.id - 1] }, map = matrix(q, w, h, false, pin);
   if (!!wet !== water || !water && !on.includes(q.on)) return [];
-  const layer = { id: `form${st.id}-${q.p}-${n}`, parent: water ? null : q.on, pivot: q.at, kind: water ? 'water' : undefined, flat: q.flat ? true : undefined, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin), ...lamp(q.p) };
-  return [...aura(q, layer), layer];
+  const layer = { id: `form${st.id}-${q.p}-${n}`, ...own, kind: water ? 'water' : undefined, flat: q.flat ? true : undefined, image: drawn[q.p], map, ...lamp(q.p) };
+  return [...aura(q, layer), ...lit && !water ? [{ id: `form${st.id}-${q.p}-aura-${n}`, ...own, kind: 'glow', image: ring(q.p), map: [...map.slice(0, 4), map[4] - 70 * (map[0] + map[2]), map[5] - 70 * (map[1] + map[3])] }] : [], layer];
 });
 for (const st of stages) {
   const [x, y, kx, ky] = pools[st.id];
@@ -229,9 +245,10 @@ for (const p of order) {
   if (p.id === bigArm) for (const st of stages) for (const layer of extras(st, false, held)) put(layer);
   put({ id: p.id, name: p.name, parent: p.parent, pivot: p.pivot, image: add(made[p.id]), ...lamp(p.id) });
   if (B.glowing?.includes(p.id)) glow(p.id, p.id, made[p.id], p.pivot);
+  sign(p);
   cracks(p);
   // 不是水的前景零件（藤蔓、花）長在這一件上面，跟著它動
-  for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water, pin } = B.pieces[q.p]; if (water || q.on !== p.id) return; const layer = { id: `form${st.id}-${q.p}-front-${n}`, parent: q.on, pivot: q.at, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin), ...lamp(q.p) }; for (const one of [...aura(q, layer), layer]) put(one); });
+  for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water, pin, sign: mark } = B.pieces[q.p]; if (water || q.on !== p.id) return; const layer = { id: `form${st.id}-${q.p}-front-${n}`, parent: q.on, pivot: q.at, ...mark ? { sign: mark } : {}, forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h, false, pin), ...lamp(q.p) }; for (const one of [...aura(q, layer), layer]) put(one); });
   for (const c of B.covers ?? []) if (c.above === p.id) put({ id: c.id, name: c.name, parent: c.from, pivot: order.find((q) => q.id === c.from).pivot, skin: true, image: add(cover(c)) });
 }
 for (const st of stages) (st.front ?? []).forEach((q, n) => { const { box: [, , w, h], water } = B.pieces[q.p]; if (water) put({ id: `form${st.id}-${q.p}-front-${n}`, parent: null, pivot: q.at, kind: 'water', forms: [st.id - 1], image: drawn[q.p], map: matrix(q, w, h) }); });
@@ -259,7 +276,7 @@ saveWebp(join(path, 'full.webp'), bleedColor(clone(atlas), 12, 9), 90);
 saveWebp(join(path, 'small.webp'), bleedColor(half(atlas), 12, 5), 90);
 const lines = (value) => '{\n' + Object.entries(value).map(([k, v]) => `  ${JSON.stringify(k)}: ${Array.isArray(v) && typeof v[0] === 'object' ? '[\n    ' + v.map((q) => JSON.stringify(q)).join(',\n    ') + '\n  ]' : JSON.stringify(v)}`).join(',\n') + '\n}\n';
 const layout = layers.map(({ image, map, ...rest }) => { const { rect, x, y, w, h } = items[image]; return { ...rest, rect, at: [x / width, y / height, w / width, h / height].map((v) => round(v, 6)), ...map ? { map: map.map((v) => round(v, 4)) } : {} }; });
-writeFileSync(join(path, 'layout.json'), lines({ name: B.name, canvas: [W, H], grades: stages.map(({ name, grade, glow }) => ({ name, grade, glow })), parts: layout }));
+writeFileSync(join(path, 'layout.json'), lines({ name: B.name, canvas: [W, H], grades: stages.map(({ name, grade, glow, sign }) => ({ name, grade, glow, ...sign ? { sign } : {} })), parts: layout }));
 writeFileSync(join(path, 'asset.json'), lines({
   id: `bosses/${id}`, use: `${B.name}的零件、四階段附加物${wet ? '與腳下的海水' : ''}`, scene: 'battle', kind: 'image',
   files: { full: { file: 'full.webp', width, height }, small: { file: 'small.webp', width: width >> 1, height: height >> 1 }, layout: { file: 'layout.json' } },

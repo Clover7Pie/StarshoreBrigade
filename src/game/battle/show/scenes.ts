@@ -4,7 +4,8 @@ import type { Stage } from '../../stage/stage';
 import type { SwordArt } from '../../puppet/types';
 import type { Scene } from './drama';
 import type { Contact, Fighter } from './fighter';
-import { beats, type Foe } from './foe';
+import type { BossBattleDef } from '../../bosses/battle';
+import type { Foe } from './foe';
 import type { Titles } from './titles';
 
 export interface Troupe {
@@ -16,6 +17,14 @@ export interface Troupe {
   readonly gem: Gem;
   /** 聲音和音樂由介面放。 */
   readonly news: News;
+  /** 天色平靜下來時，天象也一起恢復，花幾秒。 */
+  clear?(seconds: number): void;
+  /** 打倒後天空停在第幾階。 */
+  calmSky(): number;
+  /** 這隻首領自己的鏡頭。 */
+  readonly closeups?: BossBattleDef['closeups'];
+  /** 倒下的第幾毫秒發出最後一聲，和 `foe.beats.defeat` 同一個時鐘。沒寫就沒有。 */
+  readonly lament?: number | undefined;
 }
 export interface News {
   /** 首領落地、咆哮、出招打下來，核心衝出來。 */
@@ -24,10 +33,16 @@ export interface News {
   moon?(what: 'crack' | 'shatter' | 'crash', mine: boolean): void;
   /** 換到第幾階的樣子，和天色同一刻。 */
   evolved(to: number): void;
+  /** 天象換成 0 日蝕、1 月蝕，和天色同一刻。 */
+  turned?(moon: 0 | 1): void;
   /** 打倒了，音樂先停。 */
   beaten(): void;
+  /** 倒下之前最後一聲。跳過就不會叫到。 */
+  lament?(): void;
   /** 大字出來的那一刻。 */
   won(): void;
+  /** 結局看過了沒。 */
+  ended?(): boolean;
 }
 /** 核心各處的顏色。原本是藍的；首領在自己的 `battle.ts` 寫了 `core` 就照牠的三個顏色配。 */
 const blue = { main: '#58d8ff', face: '#8fe8ff', deep: '#1f7fe0', shade: '#2a8fe8', pale: '#9befff', rays: '#8fe4ff', haze: '#bff0ff', flash: '#d8f6ff' };
@@ -61,7 +76,7 @@ function rattle({ effects }: Troupe, x: number, z: number, n: number, high: numb
 const hush = 280;
 /** 登場：地面震動 → 剪影砸下來 → 咆哮、名牌 → 鏡頭回到隊伍。done 是可以開打了。 */
 export function opening(troupe: Troupe, done: () => void): Scene {
-  const { stage, foe, titles, news, name, forms } = troupe, { land, roar } = beats.enter, down = hush + land, shout = hush + roar, leave = shout + 720;
+  const { stage, foe, titles, news, name, forms } = troupe, { land, roar, leave: stay = 720 } = foe.beats.enter, { frame = [.58, .43 - foe.raise], by = .52 - foe.raise * .7 } = troupe.closeups?.enter ?? {}, down = hush + land, shout = hush + roar, leave = shout + stay;
   return {
     name: 'opening', bare: [0, leave + 60], long: leave + 420,
     // 還沒砸下來之前，牠停在畫面外。
@@ -81,7 +96,7 @@ export function opening(troupe: Troupe, done: () => void): Scene {
       }],
       [shout, () => {
         foe.dark = 0; foe.jolt(0, 0, .5);
-        stage.focus({ to: [foe.x - .5, 2.2, foe.z], frame: [.58, .43 - foe.raise], by: .52 - foe.raise * .7, lean: -.03, seconds: .09 }); news.noise('roar');
+        stage.focus({ to: [foe.x - .5, 2.2, foe.z], frame, by, lean: -.03, seconds: .09 }); news.noise('roar');
         stage.flash(.16, .12, '#ff9a8c'); stage.shake(1.1, .7);
         const [x, y, z] = foe.where('face');
         troupe.effects.hush(.6, 380, stage.screen(x, y, z), '#ff5f6d');
@@ -101,14 +116,14 @@ export function opening(troupe: Troupe, done: () => void): Scene {
 
 /** 換階：光往核心縮 → 炸開，外觀和天色一起變 → 名稱大字。burst 只能做一次，由外面擋。 */
 export function ascend(troupe: Troupe, to: number, burst: () => void): Scene {
-  const { stage, effects, foe, titles, name, forms } = troupe, { burst: at } = beats.evolve, [core, tint] = heats[to]!, leave = at + 860;
+  const { stage, effects, foe, titles, name, forms } = troupe, { burst: at, leave: stay = 860 } = foe.beats.evolve, { frame = [.6, .45], by } = troupe.closeups?.evolve ?? {}, [core, tint] = heats[to]!, leave = at + stay;
   return {
     name: 'evolve', bare: [0, leave + 40], long: leave + 260,
     beats: [
       [0, () => {
         foe.evolve(to);
         const [x, y, z] = foe.where('core');
-        stage.focus({ to: [foe.x - .4, 2, foe.z], frame: [.6, .45], by: .26, seconds: at / 1000 });
+        stage.focus({ to: [foe.x - .4, 2, foe.z], frame, by: by === undefined ? .26 : by * .7, seconds: at / 1000 });
         effects.hush(.8, at + 60, stage.screen(x, y, z), core, .22);
         for (let i = 0; i < 34; i++) { const a = i * 2.4, far = 3 + 1.4 * Math.abs(spread(i * 1.7)), wait = i * 7 % 150, life = at - wait; effects.add({ shape: 'spark', at: [x + Math.cos(a) * far, y + Math.sin(a) * far * .8, z + .1], life, wait, size: .055, long: 9, fly: [-Math.cos(a) * far * 1000 / life, -Math.sin(a) * far * 800 / life], core, tint }); }
       }],
@@ -117,7 +132,7 @@ export function ascend(troupe: Troupe, to: number, burst: () => void): Scene {
         const [x, y, z] = foe.where('core');
         blast(troupe, [x, y, z], core, tint, 1.25); dust(troupe, foe.x, foe.z, 11); rattle(troupe, foe.x, foe.z, 16, 6);
         stage.flash(.3, .14, tint); stage.shake(1.4, .6);
-        stage.focus({ to: [foe.x - .4, 2, foe.z], frame: [.6, .45], by: .42, lean: -.035, seconds: .06 });
+        stage.focus({ to: [foe.x - .4, 2, foe.z], frame, by: by ?? .42, lean: -.035, seconds: .06 });
         titles.form(to + 1, forms[to]!, name, stage.calm);
       }],
       [leave - 130, () => { stage.home(.42, true); titles.leave(); }],
@@ -143,7 +158,7 @@ function together({ stage, foe, lead }: Troupe, seconds: number) { stage.focus({
 /** 最後一擊：定格 → 慢動作 → 核心衝出來 → 巨獸平靜 → 核心飛向隊伍 → 歡呼、大字。簡化演出時不定格、不放慢。 */
 export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, points, by }: LastBlow): Scene {
   const { stage, effects, foe, fighters, titles, news, name, gem } = troupe, { calm } = stage, { light } = sword, delay = calm ? 60 : late, on = (at: number) => delay + at;
-  const { core, land, calm: soothe, fly, home, over } = beats.defeat, cheered = new Set<Fighter>();
+  const { core, land, calm: soothe, fly, home, over } = foe.beats.defeat, near = troupe.closeups?.defeat, cheered = new Set<Fighter>();
   // 玩家先歡呼，其他人一個接一個。
   const order = [troupe.lead(), ...fighters.filter(fighter => fighter !== troupe.lead())], cheer = (fighter: Fighter) => { if (!cheered.has(fighter)) { cheered.add(fighter); fighter.cheer(); } };
   let told = false;
@@ -177,8 +192,9 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
         stage.flash(.2, .16, gem.flash); stage.shake(1.2, .55); effects.hush(.55, 260, stage.screen(...foe.where('core')), gem.haze);
         if (!foe.gem) hover(troupe, fly - core);
       }],
+      ...troupe.lament === undefined ? [] : [[on(troupe.lament), () => news.lament?.()] as const],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
-      [on(soothe), () => { stage.phase(0, 1.1); stage.moon?.mend(1.1); }],
+      [on(soothe), () => { stage.phase(troupe.calmSky(), 1.1); stage.moon?.mend(1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
       [on(fly) - 120, () => together(troupe, .75)],
       [on(fly), () => gift(troupe, home - fly)],
       [on(home), () => {
@@ -193,7 +209,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
     ],
     end(skipped) {
       if (!skipped) return;
-      foe.calm(); stage.phase(0, .4); stage.moon?.mend(.4); order.forEach(cheer); together(troupe, .2); win(true);
+      foe.calm(); stage.phase(troupe.calmSky(), .4); stage.moon?.mend(.4); troupe.clear?.(.4); order.forEach(cheer); together(troupe, .2); win(true);
     },
   };
 }

@@ -1,0 +1,23 @@
+{
+  "id": "bosses/eclipse-card",
+  "use": "手牌牌面：蝕牌（魔狼第四形態）",
+  "scene": "eclipse",
+  "boss": "eclipse",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/eclipse/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

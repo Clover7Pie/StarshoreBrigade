@@ -1,0 +1,23 @@
+{
+  "id": "bosses/eclipse-moon",
+  "use": "天象小圖：月蝕（橫條、預覽）",
+  "scene": "eclipse",
+  "boss": "eclipse",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "icon.svg",
+      "width": 128,
+      "height": 128
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/eclipse/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

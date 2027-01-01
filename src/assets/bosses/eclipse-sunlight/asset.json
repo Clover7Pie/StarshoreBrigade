@@ -1,0 +1,23 @@
+{
+  "id": "bosses/eclipse-sunlight",
+  "use": "被日蝕強化的牌：日光牌框，疊在牌面上",
+  "scene": "eclipse",
+  "boss": "eclipse",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "frame.svg",
+      "width": 172,
+      "height": 210
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/eclipse/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}

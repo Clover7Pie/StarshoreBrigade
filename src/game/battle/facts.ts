@@ -43,4 +43,3 @@ export type Kind = typeof kinds[number];
 export const kindIcon = { fire: 'fire', ice: 'ice', thunder: 'thunder', dark: 'dark', fifth: 'tide' } as const satisfies Record<Kind, string>;
 export const cardName = (boss: BossId, color: number) => (['火', '冰', '雷', '暗'][color] ?? bosses[boss].fifth) + '牌';
 export { bosses, elements, heroes };
-export const beast = (boss: BossId, form: number) => commissions.bossPortrait(boss, form);

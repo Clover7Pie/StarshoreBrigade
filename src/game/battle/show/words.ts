@@ -1,9 +1,10 @@
 import type { Stage } from '../../stage/stage';
-import type { Blast, Casing } from '../../bosses/battle';
+import type { Blast, Casing, Sky } from '../../bosses/battle';
 import { html, icon } from '../../ui/dom';
 import type { BossId } from '../../../hunt/roster';
 import { blastTag, snuffed, snuffing } from './bombs';
 import { lunarTag } from './lunar';
+import { skyIcon } from './weather';
 import { shattered, shattering } from './casing';
 
 type At = readonly [x: number, y: number, z: number];
@@ -110,20 +111,21 @@ export class Words {
       el.dataset.calm = '1'; this.own.set(el, [x - half, low - high, x + half, low]);
     }
   }
-  shout(text: string, tone: string) {
+  /** sky 是這一波的天象：寫在招式名稱前面，同一行。字變長，留在原位會壓到隊伍的臉，一律寫到「下一招」的牌子下面。 */
+  shout(text: string, tone: string, sky?: Sky) {
     // 技能名稱不搶「破月！」的畫面；受傷、首領的招式照樣寫。
     if (tone === 'good' && this.parted) return;
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
-    const half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
+    const body = sky ? `<span class="omen" data-sky="${sky.tone}">${skyIcon(sky)}${sky.name}</span>${text}` : text, long = lengthOf(text + (sky ? `　${sky.name}　` : '')), half = long * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
     // 血條下多了一條進度，招式名稱往下移會壓在玩家身上：改寫在「下一招」的牌子下面、首領那一邊。
     // 月亮上有頭像時也一樣，不然會蓋住頭像。
-    if (this.kept || this.lower && tone === 'boss' && x - half < this.lower * this.wide + 46 * this.scale) {
-      const { bottom } = this.next(), small = lengthOf(text) * 24 * this.scale / 2 + 6, at = Math.min(.9 * this.wide - small, Math.max(.72 * this.wide, this.kept ? this.kept[2] + small + 8 : 0)), y = bottom + 6;
-      const el = this.add(`<b class="ol shout lower" data-tone="${tone}" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
+    if (sky || this.kept || this.lower && tone === 'boss' && x - half < this.lower * this.wide + 46 * this.scale) {
+      const { bottom } = this.next(), small = long * 24 * this.scale / 2 + 6, at = Math.min(.9 * this.wide - small, Math.max((sky ? .9 : .72) * this.wide, this.kept ? this.kept[2] + small + 8 : 0)), y = bottom + 6;
+      const el = this.add(`<b class="ol shout lower" data-tone="${tone}" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px">${body}</b>`, 1500, () => this.own.delete(el));
       this.claim(el, [at - small, y, at + small, y + 30 * this.scale]);
       return;
     }
-    const el = this.add(`<b class="ol shout" data-tone="${tone}" style="left:${x.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
+    const el = this.add(`<b class="ol shout" data-tone="${tone}" style="left:${x.toFixed(1)}px">${body}</b>`, 1500, () => this.own.delete(el));
     this.claim(el, [x - half, top, x + half, top + 48 * this.scale]);
   }
   /** 血條下面有全隊湊顏色的橫條時，玩家站在畫面寬度的幾成；0 是沒有橫條。登場時鏡頭還在動，所以看站位，不看現在的位置。 */

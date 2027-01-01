@@ -1,0 +1,28 @@
+{
+  "id": "scenes/eclipse-props",
+  "use": "黯月荒原的石塊、長草和石板",
+  "scene": "eclipse",
+  "boss": "eclipse",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 752,
+      "height": 220
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 480,
+      "height": 140
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，去背、重組後壓縮",
+    "record": "art/scenes/eclipse/record.json"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

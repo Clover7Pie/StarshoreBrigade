@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PerspectiveCamera, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Motion } from '../../src/game/bosses/action';
-import { battleOf } from '../../src/game/bosses/battle';
+import { fitted } from '../../src/game/screens/codex/fit';
+import { battleIds, battleOf, strikeOf } from '../../src/game/bosses/battle';
 import { Boss } from '../../src/game/bosses/boss';
 import { EffectMesh } from '../../src/game/bosses/effect-mesh';
 import { type BossPlay, BossPlayer } from '../../src/game/bosses/player';
@@ -11,7 +12,8 @@ import { skins } from '../../src/game/bosses/skins';
 import type { BossAction, BossDef, BossLayout, EffectSpec, Moment, Point, ShowLayout } from '../../src/game/bosses/types';
 import type { Spot } from '../../src/game/puppet/skeleton';
 import { budgets } from '../../src/game/shell/asset-rules';
-import type { BossId } from '../../src/hunt/roster';
+import { type BossId, bossIds } from '../../src/hunt/roster';
+import { assets } from '../../src/game/shell/catalog';
 // @ts-expect-error 素材工具是純 JavaScript，沒有型別
 import { bossProblems, showProblems } from '../../scripts/art/boss-check.mjs';
 
@@ -35,6 +37,11 @@ const listen = (player: BossPlayer, action: string, step: number, options: BossP
   return { heard, total };
 };
 const crab = bosses.find(({ id }) => id === 'crab')!;
+
+it('十隻首領的動作、戰鬥資料、小圖都有', () => {
+  expect(bosses.map(({ id }) => id).sort()).toEqual([...bossIds].sort()); expect(battleIds().sort()).toEqual([...bossIds].sort());
+  for (const id of bossIds) expect(assets.get('scenes/harbor-foe-' + id), id).toBeDefined();
+});
 
 const big = ['claws', 'surf', 'eddy', 'breaker'], evolves = ['evolve-2', 'evolve-3', 'evolve-4'];
 it('有巨蟹，十三個動作都在，每個都有中文名字', () => {
@@ -191,6 +198,35 @@ describe.each(bosses)('$id', ({ id, def, layout, skeleton, show, make }) => {
       }
     }
   });
+});
+
+for (const { id, def, layout, show } of bosses) it(`${id} 放進圖鑑的框：時間停著也直接平靜，四階都量得到最寬最高`, () => {
+  const boss = new Boss(def, layout, new Texture(), undefined, { layout: show!, map: new Texture() }), calm = () => boss.player.posture().value('calm');
+  for (const form of [0, 1, 2, 3]) {
+    boss.reset(); if (form) { boss.form(form - 1); boss.evolve(form); boss.advance(form * 400); } else boss.advance(500);
+    boss.reset(); boss.form(0); boss.play('calm', { cut: true }); boss.advance(0);
+    expect(calm(), `從第 ${form + 1} 階`).toBe(1); expect(boss.player.shows.every(({ motion }) => motion.id === 'calm')).toBe(true);
+  }
+  // 換過的樣子不影響量到的大小，量了也不會改掉現在的樣子
+  const all = boss.reaches(); expect(calm()).toBe(1); expect(all).toHaveLength(4);
+  for (const { left, right, up } of all) { expect(up).toBeGreaterThan(.8); expect(up).toBeLessThan(2.2); expect(Math.min(left, right)).toBeGreaterThan(.3); }
+  // 放進大小不同的框：每一階都完整，第一階不會太小，越後面越高
+  for (const [tall, room] of [[3, 6], [4, 4], [3, 9]] as const) {
+    const { height, stature, shift } = fitted(all, tall, room), tops = all.map(({ up }, i) => up * height * stature[i]!);
+    all.forEach(({ left, right, up }, i) => { const size = height * stature[i]!; expect(up * size).toBeLessThanOrEqual(tall * .951); expect(left * size - shift).toBeLessThanOrEqual(room * .476); expect(right * size + shift).toBeLessThanOrEqual(room * .476); });
+    // 框太窄時，第一階最多放大到左右頂滿
+    if ((all[0]!.left + all[0]!.right) * height * stature[0]! < room * .94) expect(tops[0]! / tops[3]!).toBeGreaterThan(.74); expect(stature[3]).toBe(1);
+    if (id === 'eclipse' && room > 4) { expect(tops[0]! / tops[3]!).toBeLessThan(.8); for (const i of [1, 2, 3]) expect(tops[i]! - tops[i - 1]!).toBeCloseTo((tops[3]! - tops[0]!) / 3, 5); }
+  }
+});
+
+it('每一階的招式都找得到自己的動作，四招不重複', () => {
+  for (const { id, def } of bosses) {
+    const acts = [0, 1, 2, 3].map(form => strikeOf(id as BossId, form)!.action);
+    expect(new Set(acts).size, id).toBe(4); for (const act of acts) expect(def.actions[act], `${id} ${act}`).toBeDefined();
+  }
+  // 白龍第三、四招在規則裡是同一個代號，也要演成不一樣的
+  expect([0, 1, 2, 3].map(form => strikeOf('dragon', form)!.action)).toEqual(['sweep', 'breath', 'fullmoon', 'eclipse']);
 });
 
 describe('大招、換階和被打倒', () => {

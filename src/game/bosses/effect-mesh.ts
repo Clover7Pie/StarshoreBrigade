@@ -8,7 +8,7 @@ import type { EffectSpec, ShowLayout } from './types';
 const layers = ['back', 'front'] as const;
 /** 特效畫在哪：首領的站位、立牌多高、一像素幾公尺、腳底和中央的像素。 */
 export interface Place { readonly x: number; readonly y: number; readonly z: number; readonly tall: number; readonly scale: number; readonly middle: number; readonly ground: number }
-export interface Mood { readonly calm: boolean; readonly low: boolean }
+export interface Mood { readonly calm: boolean; readonly low: boolean; /** 現在是月蝕：特效圖集裡有同名加上 `-moon` 的，就換成那一張。 */ readonly moon?: boolean }
 
 export class EffectMesh {
   readonly meshes: readonly Mesh<BufferGeometry, ShaderMaterial>[];
@@ -51,7 +51,7 @@ export class EffectMesh {
       if (spec.id) named.set(spec.id, now);
       if (now.a <= 0 || now.cut >= 1) continue;
       const layer = layers.indexOf(spec.layer);
-      this.write(layer, count[layer]!++, now, spec, Math.max(now.cut, gone), time, stir, place);
+      this.write(layer, count[layer]!++, now, spec, Math.max(now.cut, gone), time, stir, place, mood.moon);
     }
     this.meshes.forEach((mesh, i) => {
       mesh.visible = count[i]! > 0 || !mesh.userData.warm;
@@ -65,8 +65,8 @@ export class EffectMesh {
   }
   dispose() { for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); } this.meshes[0]!.material.dispose(); }
 
-  private write(layer: number, slot: number, now: EffectNow, spec: EffectSpec, cut: number, time: number, stir: number, { y, scale, middle, ground }: Place) {
-    const art = this.show.arts[now.art]!, { position, uv, local, look } = this.meshes[layer]!.geometry.attributes as Record<string, BufferAttribute>, at = slot * corners, [u, v, w, h] = art.at;
+  private write(layer: number, slot: number, now: EffectNow, spec: EffectSpec, cut: number, time: number, stir: number, { y, scale, middle, ground }: Place, moon = false) {
+    const art = (moon ? this.show.arts[now.art + '-moon'] : undefined) ?? this.show.arts[now.art]!, { position, uv, local, look } = this.meshes[layer]!.geometry.attributes as Record<string, BufferAttribute>, at = slot * corners, [u, v, w, h] = art.at;
     lay(now, spec, art, time, stir, this.spots, this.local, 0);
     for (let j = 0, i = 0; j <= cells; j++) for (let k = 0; k <= cells; k++, i++) {
       position!.setXYZ(at + i, (this.spots[i * 2]! - middle) * scale, (ground - this.spots[i * 2 + 1]!) * scale - y, 0);
