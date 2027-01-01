@@ -3,6 +3,7 @@ import { bosses } from '../../../hunt/roster';
 import { audio } from '../../audio';
 import { chapterOf, partnerOrder, roadOrder } from '../../campaign/road';
 import { openCampaign } from '../../campaign/store';
+import type { Box, PortraitLayout, Spot } from '../../portrait/types';
 import { assets, assetUrl } from '../../shell/catalog';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
@@ -26,9 +27,18 @@ function entry({ role, name, url, by, license, licenseUrl, note }: Credit): stri
 const people = (title: string, list: readonly (readonly [string, string])[]) =>
   `<section class="film-cast"><h2>${title}</h2><ul>${list.map(([role, name]) => `<li><span>${role}</span><b>${name}</b></li>`).join('')}</ul></section>`;
 
-function picture({ hero, boss }: Photo): string {
-  const art = hero ? assets.get('faces/' + hero) : assets.get(`bosses/${boss}-calm`) ?? assets.get(`story/${boss}-calm`);
-  return art ? assetUrl(art, hero ? 'full' : 'small') : '';
+const layouts = import.meta.glob<PortraitLayout>('../../../assets/portraits/*/layout.json', { eager: true, import: 'default' });
+function source({ hero, boss }: Photo): string {
+  const art = hero ? assets.get('portraits/' + hero) : assets.get(`bosses/${boss}-calm`) ?? assets.get(`story/${boss}-calm`);
+  return art ? assetUrl(art, 'small') : '';
+}
+/** 相片裡的圖。人物從大立繪的拼圖剪上半身，換上開心的表情，不另外出圖。 */
+function picture(photo: Photo): string {
+  const href = source(photo), layout = photo.hero && layouts[`../../../assets/portraits/${photo.hero}/layout.json`];
+  if (!layout) return `<img src="${href}" alt="" draggable="false">`;
+  const { body, face, sheet: [wide, tall] } = layout, [x, y, w, h] = face.box;
+  const cut = ([left, top, width, height]: Box, [at, down]: Spot) => `<svg x="${left}" y="${top}" width="${width}" height="${height}" viewBox="${at} ${down} ${width} ${height}"><image href="${href}" width="${wide}" height="${tall}" preserveAspectRatio="none"/></svg>`;
+  return `<svg viewBox="${x + w / 2 - 480} ${Math.max(body.box[1], y - 150)} 960 580" preserveAspectRatio="xMidYMin slice">${cut(body.box, body.at)}${cut([x, y, w, h], face.moods.happy.open)}</svg>`;
 }
 
 export function openCredits({ nav, stage }: ScreenContext): ScreenView {
@@ -60,14 +70,12 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   function photo(at: number) {
     if (at === shown || !album[at]) return;
     shown = at;
-    const one = album[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print ${one.hero ? 'who' : ''} p-${one.id}"><img alt="" draggable="false"></span><figcaption><b>${one.name}</b><span>${one.text}</span></figcaption></figure>`);
-    const img = card.querySelector('img')!;
+    const one = album[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print ${one.hero ? 'who' : ''} p-${one.id}">${picture(one)}</span><figcaption><b>${one.name}</b><p>${one.text.split(/(?<=。)/).map(text => `<span>${text}</span>`).join('')}</p></figcaption></figure>`);
     for (const old of wall.querySelectorAll<HTMLElement>('.film-photo:not(.gone)')) { old.classList.add('gone'); setTimeout(() => old.remove(), calm ? 0 : 700); }
-    img.src = picture(one);
     wall.append(card);
     // 下一張先載好。
     const after = album[at + 1];
-    if (after) new Image().src = picture(after);
+    if (after) new Image().src = source(after);
   }
 
   // ── 自己往上捲；玩家碰了就讓他自己捲，停手一下再接著走 ──
@@ -85,6 +93,8 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
     const ms = Math.min(100, now - (last || now));
     last = now;
     if (!calm && !el.closest('[inert]')) {
+      // 位置不是自己捲到的：按了 End、Tab 到某個連結，或拖了捲軸。從那裡接著走。
+      if (wait <= 0 && Math.abs(roll.scrollTop - spot) > 4) pause();
       if (wait > 0 || held.down) { if (!held.down) wait -= ms; spot = roll.scrollTop; }
       else { spot = Math.min(roll.scrollHeight - roll.clientHeight, spot + speed * ms / 1000); roll.scrollTop = spot; }
     }

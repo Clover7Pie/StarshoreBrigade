@@ -215,7 +215,7 @@ describe('設定', () => {
   });
   it('結局交代日蝕、魔狼、那群人、殘留能量復發、夜月的去留；略過的人看前情也知道', () => {
     const first = find('ending'), home = first.then!, said = [...first.lines, ...home.lines].map(({ text }) => text).join('');
-    for (const word of ['黑日……裂開了', '太陽出來了', '靠在夜月腳邊', '不會走散了', '那群人', '把機器拆光', '把偷的光還回去', '殘留能量', '復發', '是我家', '不走', '雲全散了']) expect(said).toContain(word);
+    for (const word of ['黑日……裂開了', '太陽出來了', '夜月腳邊，把頭靠上去', '不會走散了', '那群人', '把機器拆光', '把偷的光還回去', '殘留能量', '復發', '是我家', '不走', '雲全散了']) expect(said).toContain(word);
     expect(home.recap).toBe(first.recap);
     for (const word of ['日蝕結束', '狼回到夜月身邊', '留下來', '殘留能量', '復發']) expect(first.recap).toContain(word);
     // 黑日的天色在對話中放晴，兩幕都是。
