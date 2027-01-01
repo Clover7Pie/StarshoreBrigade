@@ -1,4 +1,4 @@
-import type { BrowserContext, LaunchOptions } from '@playwright/test';
+import type { BrowserContext, LaunchOptions, Page } from '@playwright/test';
 
 // 測試怎麼畫 3D 畫面。Windows 本機用顯示卡；雲端沒有顯示卡，用軟體畫，戰場一格要將近一秒。
 // 本機設 SOFT=1 就和雲端一樣用軟體畫。
@@ -13,12 +13,10 @@ export const drawing = (options: LaunchOptions): LaunchOptions => ({ ...options,
  * 要在開頁面之前呼叫。`every` 是隔幾毫秒畫一次，0 是每格都畫、只減少像素。
  * 真的要讀 3D 畫面顏色的測試用 `test.use({ thrifty: false })` 關掉；看得出大概顏色就好的用 `'small'`。
  */
-export const saveDrawing = (context: BrowserContext, every = 500) => soft ? context.addInitScript(every => {
+export const saveDrawing = async (context: BrowserContext, every = 500) => { if (!soft) return; await quiet(context); await context.addInitScript(every => {
   const stage = (gl: WebGL2RenderingContext) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.isConnected;
   // 只有舞台會問這個值；網頁本身的縮放不變，版面不會跑掉。
   Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => .25 });
-  // 軟體畫沒有平行編譯著色器，three 每次都會提一句。和遊戲無關，不算主控台的警告。
-  const warn = console.warn; console.warn = (...args: unknown[]) => { if (!String(args[0]).includes('KHR_parallel_shader_compile')) warn.apply(console, args); };
   let last = -Infinity, open = true;
   // 比舞台早登記，所以每一格都先跑。
   requestAnimationFrame(function beat(now) { requestAnimationFrame(beat); open = now - last >= every; if (open) last = now; });
@@ -31,6 +29,46 @@ export const saveDrawing = (context: BrowserContext, every = 500) => soft ? cont
     // 畫到貼圖上的是之後要用的東西，照畫。
     (gl as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) { if (open || elsewhere.has(this) || !stage(this)) real.apply(this, args); };
   }
-}, every) : Promise.resolve();
+}, every); };
+/** 軟體畫沒有平行編譯著色器，three 每次都會提一句。和遊戲無關，不算主控台的警告。 */
+export const quiet = (context: BrowserContext) => soft ? context.addInitScript(() => {
+  const warn = console.warn; console.warn = (...args: unknown[]) => { if (!String(args[0]).includes('KHR_parallel_shader_compile')) warn.apply(console, args); };
+}) : Promise.resolve();
 /** 沒有顯示卡時等久一點。 */
 export const patient = (ms: number, slower = 4) => soft ? ms * slower : ms;
+
+type Wait = { timeout?: number };
+/** 一組函式裡只要有帶 timeout 的，就照機器放慢。 */
+const stretch = <T extends object>(target: T, slower: number): T => new Proxy(target, {
+  get(from, name) {
+    const value = Reflect.get(from, name, from) as unknown;
+    if (name === 'not' || name === 'resolves' || name === 'rejects') return stretch(value as object, slower);
+    if (typeof value !== 'function') return value;
+    return (...args: unknown[]) => {
+      const last = args.at(-1) as Wait | undefined, longer = last && typeof last === 'object' && typeof last.timeout === 'number' ? [...args.slice(0, -1), { ...last, timeout: last.timeout * slower }] : args;
+      return (value as (...args: unknown[]) => unknown).apply(from, longer);
+    };
+  },
+});
+/** 測試自己寫的等待時間，在沒有顯示卡的機器上一律放長。只有等多久變了，要等到什麼不變。 */
+export const patientExpect = <T extends (...args: never[]) => object>(expect: T, slower = 3): T => soft ? new Proxy(expect, {
+  apply: (from, self, args) => stretch(Reflect.apply(from, self, args) as object, slower),
+  get(from, name) {
+    const value = Reflect.get(from, name, from) as unknown;
+    if (name !== 'poll') return value;
+    return (read: unknown, options?: Wait) => (value as (...args: unknown[]) => unknown).call(from, read, options?.timeout ? { ...options, timeout: options.timeout * slower } : options);
+  },
+}) : expect;
+/** 同上，給頁面自己的等待。 */
+export const patientPage = (page: Page, slower = 3) => {
+  if (!soft) return page;
+  type Waits = Record<string, (...args: unknown[]) => unknown>;
+  // 等待的選項放在最後一個：waitForFunction 是第三個，waitForSelector 是第二個。
+  for (const [name, at] of [['waitForFunction', 2], ['waitForSelector', 1]] as const) {
+    const waits = page as unknown as Waits, real = waits[name]!;
+    waits[name] = (...args) => { const options = args[at] as Wait | undefined; if (options?.timeout) args[at] = { ...options, timeout: options.timeout * slower }; return real.apply(page, args); };
+  }
+  return page;
+};
+/** 測試自己訂的時限也放長。 */
+export const patientTest = <T extends { setTimeout(ms: number): void }>(test: T, slower = 3): T => { const set = test.setTimeout; if (soft) test.setTimeout = ms => set(ms * slower); return test; };

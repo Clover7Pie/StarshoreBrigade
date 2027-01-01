@@ -1,14 +1,15 @@
 import type { Page } from '@playwright/test';
 import { arrived, expect } from './shell-site';
+import { patientTest } from './drawing';
 import { test as viewer } from './puppet-site';
 import type { Beat } from '../../src/game/tutorial/lessons';
 
 export { arrived, expect };
 /** 含檢視頁的建置，和角色檢視頁用同一種。網址只留到 debug，後面自己接 lesson。 */
-export const test = viewer.extend<{ base: string }>({ base: async ({ site }, use) => use(site.replace(/&puppet=.*/, '')) });
+export const test = patientTest(viewer.extend<{ base: string }>({ base: async ({ site }, use) => use(site.replace(/&puppet=.*/, '')) }));
 
 interface Guide { clock: number; cue: { line: { gesture: string } }; step(gap: number): void }
-export type TutorialWindow = { coach: { guide: Guide; tutor: { finished: boolean; knows(lesson: string): boolean }; hear(cue: object): void }; battle: { session: { holding(why: string): boolean; speed: number }; hand: { picker: { pick: number | null } } } };
+export type TutorialWindow = { coach: { guide: Guide; tutor: { finished: boolean; knows(lesson: string): boolean }; hear(cue: object): void }; battle: { session: { holding(why: string): boolean; hold(why: string): void; resume(why: string): void; speed: number }; hand: { picker: { pick: number | null } } } };
 
 /** 打開檢視頁，等那一則出現。 */
 export async function lesson(page: Page, base: string, beat: Beat) {

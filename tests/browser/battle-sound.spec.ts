@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { type BattleWindow, canPick, enter, rehearse } from './battle-hand';
+import { type BattleWindow, canPick, enter, pickStill, rehearse } from './battle-hand';
 import { expect, test } from './shell-site';
 
 type SoundWindow = BattleWindow & { heard: string[]; audio: { play(name: string, options?: object): void; status(): { wanted: string | null } } };
@@ -11,10 +11,11 @@ const listen = (page: Page) => page.evaluate(() => {
 });
 const heard = (page: Page) => page.evaluate(() => (window as unknown as SoundWindow).heard);
 const music = (page: Page) => page.evaluate(() => (window as unknown as SoundWindow).audio.status().wanted);
-const strike = (page: Page) => page.evaluate(() => {
-  const { session, book, seat } = (window as unknown as SoundWindow).battle;
-  return session.command({ kind: 'pair', seat, indices: book.best() });
-});
+/** 等最好的一組算好，當場打出去。隊友出招會讓答案重算，所以查和打要在同一格。 */
+const strike = (page: Page) => expect.poll(() => page.evaluate(() => {
+  const { session, book, seat } = (window as unknown as SoundWindow).battle, indices = book.best();
+  return !!indices && session.command({ kind: 'pair', seat, indices });
+})).toBe(true);
 
 test('進戰鬥換戰鬥音樂；選牌、揮劍、連消都有聲音', async ({ page, site }) => {
   await enter(page, site);
@@ -25,17 +26,17 @@ test('進戰鬥換戰鬥音樂；選牌、揮劍、連消都有聲音', async ({
   await first.click();
   // 隊友可能同時出招，夾著他們的聲音。
   await expect.poll(() => heard(page)).toContain('select');
-  await expect.poll(() => page.evaluate(() => (window as unknown as SoundWindow).battle.book.best() ?? null)).not.toBeNull();
-  expect(await strike(page)).toBe(true);
+  await strike(page);
   await expect.poll(() => heard(page)).toEqual(expect.arrayContaining(['slash', 'match']));
 });
 
 test('打倒首領換成勝利的音樂', async ({ page, site }) => {
   await enter(page, site);
   await rehearse(page, { boss: 1 });
-  await canPick(page);
-  await expect.poll(() => page.evaluate(() => (window as unknown as SoundWindow).battle.book.best() ?? null)).not.toBeNull();
+  // 首領只剩 1 血，先停住規則時間，隊友才不會搶先打倒。
+  await pickStill(page);
   await strike(page);
+  await page.evaluate(() => (window as unknown as SoundWindow).battle.session.resume('test'));
   await expect.poll(() => music(page), { timeout: 20_000 }).toBe('music-victory');
 });
 

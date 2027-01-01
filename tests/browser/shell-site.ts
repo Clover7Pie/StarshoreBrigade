@@ -1,18 +1,24 @@
-import { type Page, test as base } from '@playwright/test';
+import { expect as plainExpect, type Page, test as base } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
-import { drawing, saveDrawing } from './drawing';
+import { drawing, patient, patientExpect, patientPage, patientTest, quiet, saveDrawing } from './drawing';
 import { whole } from './player';
 
 // 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
-export const test = base.extend<{ errors: string[]; thrifty: boolean | 'small' }, { site: string }>({
+export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean | 'small' }, { site: string }>({
   // 怎麼畫 3D 畫面見 drawing.ts。測試都不依賴畫面速度。
   launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
   /** 沒有顯示卡時省著畫。真的要讀 3D 畫面顏色的測試設成 false，只看大概顏色的設成 'small'。 */
   thrifty: [true, { option: true }],
-  context: async ({ context, thrifty }, use) => { if (thrifty) await saveDrawing(context, thrifty === 'small' ? 0 : undefined); await use(context); },
+  context: async ({ context, thrifty }, use, info) => {
+    // 檔案開頭訂的時限在這裡放長，測試裡自己訂的見 patientTest。
+    info.setTimeout(patient(info.timeout, 2));
+    await (thrifty ? saveDrawing(context, thrifty === 'small' ? 0 : undefined) : quiet(context));
+    await use(context);
+  },
+  page: async ({ page }, use) => use(patientPage(page)),
   site: [async ({}, use) => {
     const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
     await build({ logLevel: 'error', build: { outDir } });
@@ -29,8 +35,8 @@ export const test = base.extend<{ errors: string[]; thrifty: boolean | 'small' }
     await use(errors);
     base.expect(errors).toEqual([]);
   }, { auto: true }],
-});
-export { expect } from '@playwright/test';
+}));
+export const expect = patientExpect(plainExpect);
 
 /** 等到某個畫面進場完成、可以操作。 */
 export const arrived = (page: Page, id: string) => page.waitForFunction(id => document.documentElement.dataset.screen === id, id, { timeout: 25_000 });

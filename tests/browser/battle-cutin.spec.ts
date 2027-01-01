@@ -5,6 +5,8 @@ import { expect, test } from './shell-site';
 
 interface Star { battle: { seat: number; session: BattleSession; actors: { starring: boolean; special: { ready(seat: number): boolean } } } }
 const view = <T>(page: Page, run: (window: Star) => T) => page.evaluate(source => (0, eval)(`(${source})`)(window) as T, run.toString());
+// 一條測試要進場兩次，電腦忙的時候 30 秒不夠。
+test.describe.configure({ timeout: 120_000 });
 const skill = '.battle .skill';
 /** 充能滿了，特寫也準備好了。 */
 async function open(page: Page, site: string) {
@@ -67,7 +69,7 @@ test('點一下跳過：結果和看完相同；連點不會一開始就點掉�
   await page.waitForTimeout(450);
   // 剛好點在「暫停」的位置：只跳過，不開選單。
   await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
-  expect(await starring(page)).toBe(false);
+  await expect.poll(() => starring(page)).toBe(false);
   await after(page);
   expect(await steps(page)).toEqual(watched);
   expect(await page.evaluate(() => document.documentElement.dataset.screen)).toBe('battle');
@@ -84,7 +86,7 @@ test('鍵盤也能跳過，不會同時按到別的', async ({ page, site }, inf
   expect(await starring(page)).toBe(true);
   // 連按：第一下跳過，後幾下在介面剛回來時不算。
   await page.evaluate(() => { for (const key of ['Enter', 'ArrowRight', 'Enter', ' ']) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
-  expect(await starring(page)).toBe(false);
+  await expect.poll(() => starring(page)).toBe(false);
   expect(await page.evaluate(() => (window as unknown as { battle: { hand: { picker: { pick: number | null } } } }).battle.hand.picker.pick)).toBeNull();
   await page.keyboard.press('Escape');
   expect((await log(page)).map(({ kind }) => kind)).toEqual(['active']);

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { patient } from './drawing';
 import { whole } from './player';
 import { arrived, expect, test } from './puppet-site';
 
@@ -38,7 +39,7 @@ test('第一次選到炸彈牌：夥伴說一句，說著的時候照樣能配�
   await expect(words).toBeVisible({ timeout: 10_000 }); await expect(words).toContainText('炸彈');
   await expect(tag).toBeHidden();
   // 看夠久就算說過；放下再選，夥伴不再說，只有短標籤
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(patient(2500));
   await view(page, w => w.battle.hand.picker.clear());
   await expect(page.locator('.whisper')).toBeHidden({ timeout: 10_000 });
   await card(page, bomb).click();

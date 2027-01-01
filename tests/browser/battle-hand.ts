@@ -20,7 +20,17 @@ export async function enter(page: Page, site: string, seed = 20261224, boss = 'c
   await page.goto(`${site}&battle=${boss}&seed=${seed}`);
   await arrived(page, 'battle');
 }
-export const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
+export const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]:not(.deaf)', { timeout: 60_000 });
+
+/** 一輪到能選牌的那一格就停住規則時間，隊友不會搶先出招。登場要靠時間演完，所以不能更早停。 */
+export async function pickStill(page: Page) {
+  await page.waitForFunction(() => {
+    if (document.querySelector<HTMLElement>('.battle')?.dataset.state !== 'pick') return false;
+    (window as unknown as BattleWindow).battle.session.hold('test');
+    return true;
+  }, null, { timeout: 60_000 });
+  await canPick(page);
+}
 
 /** 從指定的首領血量與牌陣張數重新開場。 */
 export async function rehearse(page: Page, change: { boss?: number; rival?: number }) {
@@ -83,6 +93,8 @@ export const picker = (page: Page) => page.evaluate(() => {
 export const bestPair = (page: Page): Promise<[number, number] | null> => page.waitForFunction(() => {
   const { session, seat, book } = (window as unknown as BattleWindow).battle;
   if (!book.open) return 'closed';
+  // 登場或特寫剛收掉的那一下，按下去還不算。
+  if (document.querySelector('.battle.deaf')) return false;
   const best = book.best(), { hand } = session.battle.state().rows[seat]!;
   return best === undefined ? false : best === null ? 'none' : best.map(i => hand[i]!.id);
 }, null, { timeout: 60_000 }).then(async handle => { const value = await handle.jsonValue(); return Array.isArray(value) ? value as [number, number] : null; });

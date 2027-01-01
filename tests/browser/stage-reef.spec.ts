@@ -2,8 +2,8 @@ import { inflateSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 import { arrived, expect, stats, test } from './shell-site';
 
-// 要讀 3D 畫面的顏色，不能省著畫。
-test.use({ thrifty: false });
+// 要讀 3D 畫面的顏色，每格都要畫；比的是大塊的顏色，像素少一點沒關係。
+test.use({ thrifty: 'small' });
 
 interface ReefStage {
   quality: string; calm: boolean; readonly level: string;
@@ -163,13 +163,15 @@ test('簡化演出沒有震動、晃動和閃光，推近後回到原位', async
     const { stage } = (window as unknown as Reef).starshore, start = stage.camera.position.toArray();
     let far = 0, roll = 0;
     stage.shake(1.5, .5); stage.flash(.8, .5);
-    const lit = (stage as unknown as { burst: { left: number } | null }).burst;
+    const lit = (stage as unknown as { burst: { left: number } | null }).burst, on = () => !!lit && lit.left > 0;
+    let flashed = on();
     for (let i = 0; i < 24; i++) {
       await new Promise(requestAnimationFrame);
+      flashed ||= on();
       far = Math.max(far, Math.hypot(...stage.camera.position.toArray().map((value, i) => value - start[i]!)));
       roll = Math.max(roll, Math.abs(stage.camera.rotation.z));
     }
-    return { far, roll, flashed: !!lit && lit.left > 0 };
+    return { far, roll, flashed };
   });
   await act(page, stage => { stage.calm = false; });
   const lively = await watch();

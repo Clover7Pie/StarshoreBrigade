@@ -71,9 +71,10 @@ jobs:
           path: dist
           include-hidden-files: true
 
-  # 完整瀏覽器測試分成 16 份同時跑，每份都測上面建置的同一份網站；任何一份沒過就不發布。
+  # 完整瀏覽器測試分成單人和連線兩組，各拆 12 份同時跑，每份都測上面建置的同一份網站；任何一份沒過就不發布。
+  # 連線測試一條就開二到四個遊戲頁，所以一次只跑一條。
   browser:
-    name: 瀏覽器驗收 ${{ matrix.part }}／16
+    name: 瀏覽器驗收 ${{ matrix.group.name }} ${{ matrix.part }}／12
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -81,9 +82,12 @@ jobs:
       # 一份失敗時其他份照樣跑完，一次看到所有問題。
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        group:
+          - { name: 單人, files: 'browser.(?!online-)', workers: 2 }
+          - { name: 連線, files: 'browser.online-', workers: 1 }
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     concurrency:
-      group: browser-${{ matrix.part }}-${{ github.ref }}
+      group: browser-${{ matrix.group.name }}-${{ matrix.part }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,7 +107,7 @@ jobs:
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Chromium 滑鼠與觸控模擬
-        run: npm run test:browser -- --retries=1 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/16
+        run: npm run test:browser -- '${{ matrix.group.files }}' --workers=${{ matrix.group.workers }} --retries=1 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/12
 
   deploy:
     name: 發布到 GitHub Pages

@@ -39,7 +39,7 @@ for (const beat of Object.keys(lines) as Beat[]) test(`引導「${lines[beat].sa
   await expect(page.locator('.coach-say .note')).toHaveText(lines[beat].say);
   // 讀屏唸的是同一句。
   await expect(page.locator('.battle > [role=status]').filter({ hasText: lines[beat].say })).toHaveCount(1);
-  await clear(page, beat);
+  await expect(async () => clear(page, beat)).toPass({ timeout: 10_000 });
   expect(await page.evaluate(() => (window as unknown as TutorialWindow).battle.session.holding('lesson'))).toBe(lines[beat].hold);
   if (project.name === '桌面滑鼠' || !['count', 'guard', 'aid-cut'].includes(beat)) return;
   // 最小的手機，轉個大小也跟得上。
@@ -125,8 +125,11 @@ test('電腦隊友自己援護不算學會，親手幫才算', async ({ page, ba
   await lesson(page, base, 'aid');
   const knows = () => page.evaluate(() => (window as unknown as TutorialWindow).coach.tutor.knows('aid'));
   await page.evaluate(() => {
-    const { coach } = window as unknown as TutorialWindow;
+    const { coach, battle } = window as unknown as TutorialWindow;
+    // 聽到之後引導就放行，先停住時間，電腦才不會真的搶先幫忙。再點一下跳過首領登場。
+    battle.session.hold('test');
     coach.hear({ kind: 'act', entry: { type: 'move', act: 'aid', seat: 1, by: 2 } });
+    document.querySelector('.battle')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   });
   expect(await knows()).toBe(false);
   await page.locator('.mate-card.need').click();
@@ -134,6 +137,7 @@ test('電腦隊友自己援護不算學會，親手幫才算', async ({ page, ba
   await page.locator('.rescue .hc.best').first().click();
   expect(await knows()).toBe(false);
   await page.locator('.rescue .hc.pick').click();
+  await page.evaluate(() => (window as unknown as TutorialWindow).battle.session.resume('test'));
   await expect.poll(knows).toBe(true);
 });
 

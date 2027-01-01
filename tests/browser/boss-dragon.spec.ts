@@ -10,7 +10,7 @@ interface Row { health: number; pairs: number; state: string; loss: number; hand
 interface State { phase: string; wave: number; boss: number; roarLoss: number; moonHits: number[]; brokenBy: string; attack: { id: string; form: number }; rows: Row[] }
 interface Plan { chain: number; defeats: boolean; moon?: { kind: string; by: string }; roar?: number }
 interface Box { left: number; right: number; top: number; bottom: number }
-interface Seen { order: string[]; faces: number; mine: number; clash: string[]; skips: number; big: number; small: number; fall: number; open: number; lunar: string[]; loss: string[]; said: string[]; whisper: number; text: string[]; /** 一看到「破月！」就接著打這一對。 */ reply?: Pair; both: number }
+interface Seen { order: string[]; faces: number; mine: number; clash: string[]; skips: number; big: number; small: number; fall: number; open: number; lunar: string[]; loss: string[]; said: string[]; whisper: number; text: string[]; /** 一看到「破月！」就接著打這一對。 */ reply?: Pair; /** 「破月！」和自己的連數一起看得到多久（毫秒）。 */ both: number }
 interface Dragon {
   battle: {
     seat: number; rehearse(change: object): void; actors: { won: boolean; changing: boolean };
@@ -80,14 +80,16 @@ const spy = (page: Page) => view(page, w => {
   const box = (el: HTMLElement): Box => { const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, k = zoom() / 2, wide = el.offsetWidth * k, tall = el.offsetHeight * k; return { left: x - wide, right: x + wide, top: y - tall, bottom: y + tall }; };
   const hit = (a: Box, b: Box, slack: number) => a.left < b.right - slack && a.right > b.left + slack && a.top < b.bottom - slack && a.bottom > b.top + slack;
   const first = (name: string) => { if (!seen.order.includes(name)) seen.order.push(name); };
+  let before = performance.now();
   const look = () => {
     requestAnimationFrame(look);
+    const now = performance.now(), gap = now - before; before = now;
     const all = (css: string) => [...document.querySelectorAll<HTMLElement>(css)].filter(el => el.checkVisibility({ visibilityProperty: true }) && Number(getComputedStyle(el).opacity) > .35);
     const faces = all('.moon-faces i'), crack = all('.moon-word'), broke = all('.fx .shout[data-tone=moon]'), calm = (el: HTMLElement) => size(el) < 1.1;
     for (const el of [...crack, ...broke]) if (!seen.text.includes(el.textContent!)) seen.text.push(el.textContent!);
     seen.faces = Math.max(seen.faces, faces.length); seen.mine = Math.max(seen.mine, faces.filter(el => el.matches('.mine')).length);
     if (crack.length) { first('crack'); seen.small = Math.max(seen.small, parseFloat(getComputedStyle(crack[0]!).fontSize)); }
-    if (broke.length) { first('break'); if (seen.reply) { w.battle.session.command({ kind: 'pair', seat: w.battle.seat, indices: seen.reply }); delete seen.reply; } if (all('.fx .combo-pop').length) seen.both++; seen.big = Math.max(seen.big, parseFloat(getComputedStyle(broke[0]!).fontSize)); }
+    if (broke.length) { first('break'); if (seen.reply) { w.battle.session.command({ kind: 'pair', seat: w.battle.seat, indices: seen.reply }); delete seen.reply; } if (all('.fx .combo-pop').length) seen.both += gap; seen.big = Math.max(seen.big, parseFloat(getComputedStyle(broke[0]!).fontSize)); }
     const banner = document.querySelector<HTMLElement>('.banner')!;
     if ((crack.length || broke.length) && banner.dataset.kind === 'skip') seen.skips++;
     if ((crack.length || broke.length) && all('.whisper').length) seen.whisper++;
@@ -185,7 +187,7 @@ test('破月之後馬上接著打：「破月！」留著，自己的連數寫�
   await fight(page, site, { seed: 2, crew: 4, boss: full[4] });
   const { at } = (await pairs(page))[0]!;
   await spy(page); await view(page, (w, at) => { w.seen.reply = at; }, at); await go(page);
-  await expect.poll(async () => (await seen(page)).both, { timeout: 30_000 }).toBeGreaterThan(5);
+  await expect.poll(async () => (await seen(page)).both, { timeout: 30_000 }).toBeGreaterThan(90);
   await expect(page.locator('.fx .shout[data-tone=moon]')).toHaveCount(0);
   expect([...new Set((await seen(page)).clash)]).toEqual([]);
 });

@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import type { CDPSession, Page } from '@playwright/test';
 import type { BossId } from '../../src/hunt/roster';
+import { patient } from './drawing';
 import { atPort, begin, carry, choose, story } from './full-run';
 import { arrived, expect, stats, test } from './shell-site';
 
@@ -18,7 +19,7 @@ const facilities = (page: Page, name: RegExp) => page.getByRole('navigation', { 
 async function used(page: Page, cdp: CDPSession) {
   // 港口的人和狼要載完才算數：連續一秒不變。
   let last = '', same = 0, now = await stats(page);
-  while (same < 4) { await page.waitForTimeout(250); now = await stats(page); const text = `${now.textures}/${now.geometries}`; same = text === last ? same + 1 : 0; last = text; }
+  while (same < patient(4)) { await page.waitForTimeout(250); now = await stats(page); const text = `${now.textures}/${now.geometries}`; same = text === last ? same + 1 : 0; last = text; }
   for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
   const { metrics } = await cdp.send('Performance.getMetrics'), value = (name: string) => metrics.find(one => one.name === name)!.value;
   return { textures: now.textures, geometries: now.geometries, heap: value('JSHeapUsedSize') / 2 ** 20, nodes: value('Nodes'), listeners: value('JSEventListeners') };

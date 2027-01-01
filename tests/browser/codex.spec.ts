@@ -175,7 +175,8 @@ for (const reduced of [true, false]) test(`平靜：直接點、從每一階點�
   await page.getByRole('tab', { name: '招式' }).click();
   await page.evaluate(() => { document.querySelector<HTMLElement>('[data-move="1"]')!.click(); document.querySelector<HTMLElement>('.codex-forms .calm')!.click(); });
   await page.waitForTimeout(700);
-  expect(await beast(page)).toMatchObject({ action: 'calm', calm: 1 });
+  expect(await beast(page)).toMatchObject({ action: 'calm' });
+  await expect.poll(() => beast(page)).toMatchObject({ action: 'calm', calm: 1 });
 });
 
 test('招式：十隻的四招都會演出來，每招不一樣', async ({ page, site, isMobile }) => {

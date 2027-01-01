@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { type BrowserContext, type Page, test as base } from '@playwright/test';
-import { drawing, patient, saveDrawing } from './drawing';
+import { type BrowserContext, expect as plainExpect, type Page, test as base } from '@playwright/test';
+import { drawing, patient, patientExpect, patientPage, patientTest, saveDrawing } from './drawing';
 import { createServer } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { lobbyResponse, RoomDirectory } from '../../worker/rooms';
@@ -73,7 +73,7 @@ async function startSite() {
   return { url, signal: signal.port, reset: () => { lobby.directory = localDirectory(); }, close: async () => { await vite.close(); await signal.close(); } };
 }
 
-export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: string; signal: number; reset(): void } }>({
+export const test = patientTest(base.extend<{ player: () => Promise<Page> }, { site: { url: string; signal: number; reset(): void } }>({
   // 戰鬥畫面是 3D 的，怎麼畫見 drawing.ts。
   launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
   site: [async ({}, use) => {
@@ -93,11 +93,11 @@ export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: 
       contexts.push(context);
       // 一條測試同時開好幾個遊戲頁，畫得更省。
       await saveDrawing(context, 1500);
-      const page = await context.newPage();
+      const page = patientPage(await context.newPage());
       page.setDefaultTimeout(patient(8000, 6));
       return page;
     });
     for (const context of contexts) await context.close();
   },
-});
-export { expect } from '@playwright/test';
+}));
+export const expect = patientExpect(plainExpect);

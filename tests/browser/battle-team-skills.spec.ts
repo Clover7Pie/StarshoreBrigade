@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { bestPair, Touch } from './battle-hand';
 import { begin, clock, log, options, playPair, state, type TeamWindow } from './battle-team';
+import { patient } from './drawing';
 import { expectTidy } from './shell-audit';
 import { expect, test } from './shell-site';
 
@@ -29,8 +30,7 @@ const overlaps = (page: Page) => page.evaluate(() => {
 });
 
 test('主動技和護符不能用：看得出來，點下去說原因，不出招；充能滿了就能放', async ({ page, site }) => {
-  await begin(page, site);
-  await clock(page, false);
+  await begin(page, site, { still: true });
   await expect(page.locator(skill)).toHaveAttribute('data-look', 'off');
   await expect(page.locator(skill)).toHaveAccessibleName(/^主動技迅雷斬，斬掉一張雷牌.*不能用：能量還沒滿$/);
   await press(page, skill);
@@ -46,8 +46,7 @@ test('主動技和護符不能用：看得出來，點下去說原因，不出�
   await tidy(page);
   expect(await overlaps(page)).toEqual([]);
 
-  await begin(page, site, { seats: { 0: { charge: 20 } } });
-  await clock(page, false);
+  await begin(page, site, { seats: { 0: { charge: 20 } }, still: true });
   await expect(page.locator(skill)).toHaveAttribute('data-look', 'on');
   await page.locator(skill).click();
   expect(await kinds(page)).toEqual(['active']);
@@ -57,8 +56,7 @@ test('主動技和護符不能用：看得出來，點下去說原因，不出�
 });
 
 test('四個角色的主動技圖示、名稱、說明都對，接手後換成她的', async ({ page, site }) => {
-  await begin(page, site);
-  await clock(page, false);
+  await begin(page, site, { still: true });
   const names = ['迅雷斬', '爆炎斬', '冰晶護盾', '狂暴'];
   for (const seat of [1, 2, 3, 0]) {
     await page.waitForTimeout(450);
@@ -70,8 +68,7 @@ test('四個角色的主動技圖示、名稱、說明都對，接手後換成�
 });
 
 test('按住看一句說明，放開不出招；滑鼠停留和鍵盤也看得到', async ({ page, site }, info) => {
-  await begin(page, site, { seats: { 0: { charge: 20 } } });
-  await clock(page, false);
+  await begin(page, site, { seats: { 0: { charge: 20 } }, still: true });
   const at = await middle(page, skill), note = page.locator(told);
   if (touch(info)) {
     const finger = await Touch.on(page);
@@ -88,7 +85,7 @@ test('按住看一句說明，放開不出招；滑鼠停留和鍵盤也看得�
   } else {
     await page.mouse.move(at.x, at.y);
     await expect(note).toHaveText('迅雷斬斬掉一張雷牌，能連消就連消');
-    await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up();
+    await page.mouse.down(); await page.waitForTimeout(patient(500)); await page.mouse.up();
     expect(await kinds(page)).toEqual([]);
     await page.mouse.move(at.x - 400, 100);
     await expect(note).toBeHidden();
@@ -123,8 +120,7 @@ test('護符：差幾張時用掉，防禦框變大，之後標成已用掉', as
 
 test('點過不能用的按鈕再把滑鼠移開，原因照樣會自己收掉', async ({ page, site }, info) => {
   test.skip(touch(info), '滑鼠');
-  await begin(page, site);
-  await clock(page, false);
+  await begin(page, site, { still: true });
   await press(page, '.ward');
   await expect(page.locator(told)).toBeVisible();
   await page.mouse.move(400, 100);
@@ -133,8 +129,7 @@ test('點過不能用的按鈕再把滑鼠移開，原因照樣會自己收掉',
 
 test('上一句說明到期時，正在長按的另一顆仍然只顯示說明，不會出招', async ({ page, site }, info) => {
   test.skip(!touch(info), '觸控');
-  await begin(page, site, { seats: { 0: { charge: 20 } } });
-  await clock(page, false);
+  await begin(page, site, { seats: { 0: { charge: 20 } }, still: true });
   const ward = await middle(page, '.ward'), at = await middle(page, skill), finger = await Touch.on(page);
   await finger.tap(ward);
   await expect(page.locator(told)).toBeVisible();
@@ -247,18 +242,24 @@ test('主動技連點：換成收招後，同一串的後幾下不算；停一�
     };
     go();
   });
-  let swapped = 0;
-  for (let i = 0; i < 40 && swapped < 4; i++) {
-    if (await page.locator('.end-turn').count()) swapped++;
-    await page.mouse.click(at.x, at.y);
-    await page.waitForTimeout(40);
-  }
+  // 在頁面裡連點，兩下之間才不會因為測試工具慢而變成「停一下再按」。
+  const swapped = await page.evaluate(async ({ x, y }) => {
+    let swapped = 0;
+    for (let i = 0; i < 400 && swapped < 4; i++) {
+      if (document.querySelector('.end-turn')) swapped++;
+      const el = document.elementFromPoint(x, y)!, init = { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1, pointerType: 'mouse' };
+      for (const kind of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(kind, init));
+      el.dispatchEvent(new MouseEvent('click', init));
+      await new Promise(done => setTimeout(done, 40));
+    }
+    return swapped;
+  }, at);
   expect((await kinds(page)).filter(kind => kind === 'finish' || kind === 'settle')).toEqual([]);
   expect(swapped).toBeGreaterThanOrEqual(4);
   await expect(page.locator('.end-turn')).toBeVisible();
   await page.waitForTimeout(700);
   await page.mouse.click(at.x, at.y);
-  expect((await kinds(page)).at(-1)).toMatch(/finish|settle/);
+  await expect.poll(async () => (await kinds(page)).at(-1)).toMatch(/finish|settle/);
 });
 
 test('收招會倒下：警告比一般扣血重，不只差在顏色', async ({ page, site }) => {
@@ -292,8 +293,7 @@ test('收招會倒下：警告比一般扣血重，不只差在顏色', async ({
 });
 
 test('打到第四階門檻以下：出現跳過提示，合力橫條讓位', async ({ page, site }) => {
-  await begin(page, site, { boss: 'dragon', life: 242 });
-  await clock(page, false);
+  await begin(page, site, { boss: 'dragon', life: 242, still: true });
   const banner = page.locator('.banner');
   await expect(banner).toHaveAttribute('data-kind', 'team');
   await clock(page, true);
@@ -334,8 +334,7 @@ test('白龍破月：橫條標出誰打中了、還差幾人，兩人打中就�
 });
 
 test('天鵬共鳴：同一條橫條標出每一色還差幾張', async ({ page, site }) => {
-  await begin(page, site, { boss: 'thunder', life: 200 });
-  await clock(page, false);
+  await begin(page, site, { boss: 'thunder', life: 200, still: true });
   const parts = page.locator('.banner .need');
   await expect(parts).toHaveCount(4);
   expect(await overlaps(page)).toEqual([]);

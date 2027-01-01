@@ -1,5 +1,5 @@
 import type { Page, TestInfo } from '@playwright/test';
-import { agree, type BattleWindow, bestPair, canPick, enter, picker, played, record, rehearse, sent, spot, Touch, turn } from './battle-hand';
+import { agree, type BattleWindow, bestPair, canPick, enter, picker, pickStill, played, record, rehearse, sent, spot, Touch, turn } from './battle-hand';
 import { expectTidy } from './shell-audit';
 import { expect, test } from './shell-site';
 
@@ -36,10 +36,10 @@ async function fight(page: Page, pair: (first: number, second: number) => Promis
     } else {
       // 手勢進行到一半，隊友可能剛好打倒首領。這裡要看的是手勢，先讓規則時間停著。
       await clock(page, false);
-      const best = await bestPair(page), before = await sent(page);
+      const best = await bestPair(page), before = await sent(page), since = () => page.evaluate(before => (window as unknown as BattleWindow).sent.slice(before), before);
       if (best) {
         await pair(...best);
-        await expect.poll(() => sent(page), { message: '出招' }).toBe(before + 1);
+        await expect.poll(since, { message: '出招' }).toEqual(['pair']);
       }
       await clock(page, true);
     }
@@ -271,11 +271,9 @@ test('收招按鈕寫的扣血，和實際扣的一樣', async ({ page, site }) 
 test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊都在', async ({ page, site }) => {
   await enter(page, site);
   await rehearse(page, { boss: 200, rival: 290 });
-  await canPick(page);
-  // 隊友出牌會改變血量和牌陣張數：先停住規則時間，等畫面上的牌陣和戰況一致再一項一項比
-  const hold = (on: boolean) => page.evaluate(on => { const { session } = (window as unknown as BattleWindow).battle; if (on) session.hold('test'); else session.resume('test'); }, on);
+  // 隊友出牌會改變血量和牌陣張數：一能選牌就停住規則時間，等畫面上的牌陣和戰況一致再一項一項比
   const rival = () => page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.rival);
-  await hold(true);
+  await pickStill(page);
   await expect.poll(async () => [await page.locator('.foe-deck b').innerText(), await rival()].map(Number)).toEqual([await rival(), await rival()]);
   await expect(page.locator('.hc')).toHaveCount(28);
   const sizes = await page.locator('.hc').evaluateAll(cards => cards.map(card => { const { width, height } = card.getBoundingClientRect(); return [width, height]; }));
@@ -297,7 +295,7 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
   await expect(sheet).toBeVisible();
   await expect(sheet.locator('.deck-cards img')).toHaveCount(await rival());
   // 換成只有牌陣開著，時間照樣停住
-  await hold(false);
+  await clock(page, true);
   const stopped = await time();
   await page.waitForTimeout(300);
   expect(await time()).toBe(stopped);
@@ -346,8 +344,7 @@ test('提示會亮出一組最好的配對，但不替玩家出招；按 Esc 取
 test('拿起牌之後前面的牌被消掉，拖曳的牌仍跟在手指旁邊', async ({ page, site }, info) => {
   test.skip(!touch(info), '觸控');
   await enter(page, site);
-  await canPick(page);
-  await clock(page, false);
+  await pickStill(page);
   const id = Number(await page.locator('.hc[data-slot="6"]').getAttribute('data-id')), from = await spot(page, id), finger = await Touch.on(page);
   await finger.down(from);
   // 畫面上前四張不見了，等同隊友的連動讓牌往前補位。
@@ -392,8 +389,7 @@ test('牌上的記號消失時，畫面跟著拿掉：流沙移動完，箭頭�
  */
 async function webbed(page: Page, site: string, seed: number) {
   await enter(page, site, seed, 'silk');
-  await canPick(page);
-  await clock(page, false);
+  await pickStill(page);
   await record(page);
   return page.evaluate(() => {
     const { battle: { session, seat } } = window as unknown as BattleWindow, rows = () => session.battle.state().rows;
@@ -475,8 +471,7 @@ test('拿著或選著的牌被隊友牽動消掉：不誤出招，畫面照常�
     expect(await sent(page), how).toBe(before);
     await expect(page.locator('.hc.drag, .hc.gone, .hc.aim')).toHaveCount(0);
     // 沒有卡住：接著照常配下一對。
-    await canPick(page);
-    await clock(page, false);
+    await pickStill(page);
     if ((await picker(page)).pick !== null) await page.keyboard.press('Escape');
     const best = (await bestPair(page))!;
     await choose(page, best);

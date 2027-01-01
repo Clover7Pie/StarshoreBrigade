@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Battle } from '../../src/game/core';
-import type { BattleWindow } from './battle-hand';
+import { type BattleWindow, canPick, pickStill } from './battle-hand';
 import { arrived } from './shell-site';
 
 /** 這一份測試會用到、battle-hand.ts 沒有列出的部分。 */
@@ -33,7 +33,7 @@ export async function until(page: Page, ready: (battle: Battle) => boolean) {
 }
 
 /** 從指定的戰況開場。ask 是守住後由玩家選追擊或繼續配對；seats 是席位編號對應要改的血量、充能、護符。 */
-export async function begin(page: Page, site: string, { boss = 'crab', seed = 7, ask = false, life, seats }: { boss?: string; seed?: number; ask?: boolean; life?: number; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> } = {}) {
+export async function begin(page: Page, site: string, { boss = 'crab', seed = 7, ask = false, life, seats, still = false }: { boss?: string; seed?: number; ask?: boolean; life?: number; /** 一能選牌就停住規則時間，隊友不會搶先出招。 */ still?: boolean; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> } = {}) {
   await page.goto(`${site}&battle=${boss}&seed=${seed}${ask ? '&follow=ask' : ''}`);
   await arrived(page, 'battle');
   if (life !== undefined || seats) {
@@ -44,7 +44,7 @@ export async function begin(page: Page, site: string, { boss = 'crab', seed = 7,
     }, { ...life === undefined ? {} : { boss: life }, ...seats ? { seats } : {} });
     await arrived(page, 'battle');
   }
-  await page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
+  await (still ? pickStill : canPick)(page);
   await watch(page);
 }
 /** 現在操作的那一席配一對：剩最少的（good）或剩最多的，等播完。 */
