@@ -299,6 +299,11 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   /** 手牌排成三排、戰場剩很矮。照場地量好的那一刻，一波裡不變。 */
   let low = false;
+  /** 「下一招」和戰況列之間放不下夥伴的話（最矮的手機排三排牌）：改說在橫條那一格，`high` 是那一格的上緣。 */
+  let cramped = false, high = 0;
+  /** 夥伴說得了話。擠的時候，那一格有「跳過第四階」或全隊橫條就先不說，等有空位再說。 */
+  const roomy = () => !(cramped && banner.el.childElementCount > 0);
+  const seatWhisper = () => { whisper.el.style.top = (cramped ? high : hand.layout.rail - 54) + 'px'; };
   const measure = () => {
     if (!el.isConnected || !el.clientWidth) return;
     const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
@@ -306,6 +311,8 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     hand.fit(frame); rescue.fit(frame);
     const { layout } = hand;
     if (low !== (low = layout.rows > 2)) hand.dirty = true;
+    high = parseFloat(paddingTop) + 50; cramped = layout.rail - high - 38 < 30;
+    el.classList.toggle('cramped', cramped);
     tempo.veil.style.cssText = `left:${frame.left}px;top:${layout.y - 6}px;width:${layout.right - frame.left}px;height:${layout.h + 12}px`;
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
     const ground = (hand.layout.rail - footGap) / el.clientHeight;
@@ -317,7 +324,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
-    whisper.el.style.top = hand.layout.rail - 54 + 'px';
+    seatWhisper();
     touch.el.style.top = hand.layout.rail - 32 + 'px';
   };
   const sizes = new ResizeObserver(measure);
@@ -438,7 +445,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing() && pick === null)) whisper.hide();
     ask.hidden = !line || !toast.hidden || explain.showing || whisper.showing;
     if (ask.textContent !== line) ask.textContent = line;
-    touch.render(helping === null && pick !== null ? cards[at(pick)] ?? null : null, session.battle.state(), seat, toast.hidden && ask.hidden && !explain.showing && !coach?.guide.showing);
+    touch.render(helping === null && pick !== null ? cards[at(pick)] ?? null : null, session.battle.state(), seat, toast.hidden && ask.hidden && !explain.showing && !coach?.guide.showing && roomy());
     hand.el.hidden = helping !== null;
     hand.el.inert = ended || quiet > 0 || tempo.running;
     el.classList.toggle('auto', tempo.running);
@@ -543,10 +550,10 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     conclude(gap);
     const lesson = !!coach?.guide.showing;
     yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); if (mooned > 0 && (mooned -= gap) <= 0) hand.dirty = true;
-    if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
-    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick' && !actors.words.shouting) { if (touch.look(session.shown, seat)) hand.dirty = true; else whisper.look(session.shown, seat); }
+    if (whisper.showing) { if (lesson || actors.bare || actors.starring || !roomy()) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
+    else if (!lesson && roomy() && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick' && !actors.words.shouting) { if (touch.look(session.shown, seat)) hand.dirty = true; else whisper.look(session.shown, seat); }
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
-    if (whisper.showing) whisper.el.style.top = hand.layout.rail - 54 + 'px';
+    if (whisper.showing) seatWhisper();
     if (!touch.el.hidden) touch.el.style.top = hand.layout.rail - 32 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
     coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || tempo.running || !!sheet);
