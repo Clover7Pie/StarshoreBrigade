@@ -1,0 +1,22 @@
+{
+  "name": "幽絲蛛后",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。零件由 art-src/bosses/silk/tools/cut.mjs 切出來：八隻腳從定稿切，頭、頸環、腹部、胸甲從沒有腳的那張切，兩張的位置完全對齊。pin＝附加零件的對準點（0～1），沒寫是底邊中間。glow 是 berry：甲殼本身是莓紅色，只有最亮的桃紅會亮。",
+  "folder": "art-src/bosses/silk",
+  "base": "final/silk-base.png",
+  "parts": "final/parts",
+  "water": false, "glow": "berry", "ink": [40, 8, 36], "held": [],
+  "skip": ["eye-far", "eye-near", "orb", "pupil", "float-a"],
+  "clean": ["abdomen", "head", "waist", "near-1-upper", "near-1-lower", "near-2-upper", "near-2-lower", "near-3-upper", "near-3-lower", "near-4-upper", "near-4-lower", "far-1-upper", "far-1-lower", "far-2-upper", "far-2-lower", "far-3-upper", "far-3-lower", "far-4-upper", "far-4-lower", "fang-a", "fang-b"],
+  "glowing": ["orb", "head", "eye-far", "eye-near"],
+  "sheets": { "growth": "final/growth-clean.png" },
+  "pieces": {
+    "web": { "sheet": "growth", "box": [45, 0, 404, 400], "pin": [0.5, 0.5] },
+    "spines": { "sheet": "growth", "box": [520, 46, 430, 332], "pin": [0.4, 0.96], "density": 0.9 },
+    "halo": { "sheet": "growth", "box": [1039, 53, 492, 308], "pin": [0.5, 0.97] },
+    "ribbon": { "sheet": "growth", "box": [10, 450, 469, 256], "pin": [0.08, 0.5], "density": 0.9 },
+    "floor": { "sheet": "growth", "box": [516, 499, 529, 156], "water": true, "whole": true, "pin": [0.5, 0.5] },
+    "collar": { "sheet": "growth", "box": [1071, 442, 455, 253], "pin": [0.5, 0.2], "density": 0.6 },
+    "ball": { "sheet": "growth", "box": [87, 772, 304, 238], "pin": [0.36, 0.48], "density": 0.5 },
+    "drop": { "sheet": "growth", "box": [1251, 724, 93, 290], "pin": [0.5, 0.03], "density": 0.8 }
+  }
+}

@@ -4,6 +4,7 @@ import { html, icon } from '../ui/dom';
 import { heroes, standing } from './facts';
 import { face, tint } from './faces';
 import { blastIcon, blastIn } from './show/bombs';
+import { moonOf } from './show/lunar';
 
 export interface MatesHost {
   /** 玩家點了頭像。需要援護的是 aid，其他是 take（接手）。 */
@@ -36,7 +37,7 @@ export class Mates {
     this.slots = setup.seats.flatMap((_, seat) => {
       if (seat === me) return [];
       const button = html<HTMLButtonElement>(`<button class="mate-card"><span class="pic"></span><b class="ol who"></b><span class="cry">求援！</span>
-        <span class="vital">${icon('heart')}<em></em><i class="charge"><i></i></i></span><span class="guarded"></span><span class="swing">${icon('swords')}</span></button>`);
+        <span class="vital">${icon('heart')}<em></em><i class="charge"><i></i></i></span><span class="guarded"></span><span class="struck" hidden></span><span class="swing">${icon('swords')}</span></button>`);
       const slot = { seat, key: '', button };
       button.onpointerdown = () => { this.armed = this.meaning(slot.seat); };
       button.onpointercancel = () => { this.armed = null; };
@@ -75,8 +76,8 @@ export class Mates {
     const { state, needs, acting, aiding } = view;
     for (const slot of this.slots) {
       const { seat, button } = slot, row = state.rows[seat]!, now = standing(this.setup, state, seat), bomb = now.safe && now.markLoss && state.phase === 'play' ? blastIn(this.setup.boss) : undefined, { hero } = this.setup.seats[seat]!;
-      const need = needs.has(seat), busy = acting.has(seat), down = row.health === 0, full = row.charge >= maxCharge, done = row.state === 'ready' && state.phase === 'play';
-      const key = [seat, row.health, row.charge, now.safe, now.outside, !!bomb, need, busy, done, aiding === seat, aiding === null].join();
+      const need = needs.has(seat), busy = acting.has(seat), down = row.health === 0, full = row.charge >= maxCharge, done = row.state === 'ready' && state.phase === 'play', moon = moonOf(this.setup.boss), struck = !!moon && state.moonHits.includes(seat);
+      const key = [seat, row.health, row.charge, now.safe, now.outside, !!bomb, need, busy, done, struck, aiding === seat, aiding === null].join();
       if (key === slot.key) continue;
       const fresh = !slot.key.startsWith(seat + ',');
       slot.key = key;
@@ -88,8 +89,10 @@ export class Mates {
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
       // 框內守住了，但留著的炸彈還會扣血：盾牌換成炸彈。
       part('guarded').innerHTML = bomb ? blastIcon(bomb) : icon('shield');
+      // 已經打中月亮的人，頭像旁邊有一塊月亮。
+      part('struck').hidden = !struck; if (struck && !part('struck').innerHTML) part('struck').innerHTML = icon(moon!.icon);
       button.ariaLabel = [need ? `${heroes[hero].name}求援` : heroes[hero].name, down ? '倒下了' : `血量 ${row.health}`, full ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`,
-        bomb ? `守住了，但還有${bomb.name}` : now.safe ? '守住了' : `還差 ${now.outside} 張守住`, busy ? '正在出招' : done && '已經收招',
+        bomb ? `守住了，但還有${bomb.name}` : now.safe ? '守住了' : `還差 ${now.outside} 張守住`, struck && '打中月亮了', busy ? '正在出招' : done && '已經收招',
         aiding === seat ? '點一下取消援護' : need ? '點一下幫忙斬一張' : '點一下接手'].filter(Boolean).join('，');
     }
   }

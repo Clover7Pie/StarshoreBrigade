@@ -5,6 +5,7 @@ import type { Told } from '../battle/explain';
 import { face, tint } from '../battle/faces';
 import { heroes, standing } from '../battle/facts';
 import type { MatesView } from '../battle/mates';
+import { moonOf } from '../battle/show/lunar';
 import type { BattleSetup, SeatState } from '../core';
 import { defaultCostume } from '../campaign/save';
 import { assets, assetUrl } from '../shell/catalog';
@@ -32,7 +33,7 @@ export class Crewmates {
       const blade = assets.get('swords/' + (weapon ?? 'basic')) ?? assets.get('swords/basic');
       const button = html<HTMLButtonElement>(`<button class="mate-card" data-seat="${seat}" style="--tint:var(--${tint(hero)})"><span class="pic">${face(hero)}</span>
         ${blade ? `<img class="blade" src="${assetUrl(blade, 'icon')}" alt="">` : ''}<i class="dot"></i><b class="ol who"></b><em class="ai" hidden>AI</em>
-        <span class="vital">${icon('heart')}<em></em><i class="charge"><i></i></i></span><span class="doing"></span><span class="guarded">${icon('shield')}</span></button>`);
+        <span class="vital">${icon('heart')}<em></em><i class="charge"><i></i></i></span><span class="doing"></span><span class="guarded">${icon('shield')}</span><span class="struck" hidden></span></button>`);
       button.onclick = () => tell(this.about(seat, button.querySelector('.doing')!.textContent!));
       this.el.append(button);
       return [{ seat, button, key: '' }];
@@ -52,8 +53,8 @@ export class Crewmates {
 
   render({ state, acting }: MatesView) {
     for (const slot of this.slots) {
-      const { seat, button } = slot, row = state.rows[seat]!, mate = this.crew.list[seat], now = standing(this.setup, state, seat), busy = acting.has(seat);
-      const what = doing(row, mate, busy, state.phase === 'play'), key = JSON.stringify([mate, row.health, row.charge, now.safe, now.outside, what]);
+      const { seat, button } = slot, row = state.rows[seat]!, mate = this.crew.list[seat], now = standing(this.setup, state, seat), busy = acting.has(seat), moon = moonOf(this.setup.boss), struck = !!moon && state.moonHits.includes(seat);
+      const what = doing(row, mate, busy, state.phase === 'play'), key = JSON.stringify([mate, row.health, row.charge, now.safe, now.outside, struck, what]);
       if (key === slot.key) continue;
       slot.key = key;
       const part = (name: string) => button.querySelector<HTMLElement>('.' + name)!;
@@ -68,8 +69,9 @@ export class Crewmates {
       part('charge').classList.toggle('full', row.charge >= maxCharge);
       part('charge').style.setProperty('--full', String(row.charge / maxCharge));
       part('doing').textContent = what;
+      part('struck').hidden = !struck; if (struck && !part('struck').innerHTML) part('struck').innerHTML = icon(moon!.icon);
       const { what: kit } = this.about(seat, what);
-      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`].join('，');
+      button.ariaLabel = [name, kit, `血量 ${row.health}`, row.charge >= maxCharge ? '充能滿了' : `充能 ${row.charge}／${maxCharge}`, now.safe ? '守住了' : `還差 ${now.outside} 張守住`, struck && '打中月亮了'].filter(Boolean).join('，');
     }
   }
 }

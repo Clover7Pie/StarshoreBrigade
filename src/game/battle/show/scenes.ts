@@ -25,6 +25,8 @@ export interface Troupe {
 export interface News {
   /** 首領落地、咆哮、出招打下來，核心衝出來。 */
   noise(what: 'land' | 'roar' | 'attack' | 'core'): void;
+  /** 月亮裂了、碎了、砸到地上。 */
+  moon?(what: 'crack' | 'shatter' | 'crash', mine: boolean): void;
   /** 換到第幾階的樣子，和天色同一刻。 */
   evolved(to: number): void;
   /** 天象換成 0 日蝕、1 月蝕，和天色同一刻。 */
@@ -183,7 +185,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
         if (!foe.gem) hover(troupe, fly - core);
       }],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
-      [on(soothe), () => { stage.phase(0, 1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
+      [on(soothe), () => { stage.phase(0, 1.1); stage.moon?.mend(1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
       [on(fly) - 120, () => together(troupe, .75)],
       [on(fly), () => gift(troupe, home - fly)],
       [on(home), () => {
@@ -198,7 +200,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
     ],
     end(skipped) {
       if (!skipped) return;
-      foe.calm(); stage.phase(0, .4); troupe.clear?.(.4); order.forEach(cheer); together(troupe, .2); win(true);
+      foe.calm(); stage.phase(0, .4); stage.moon?.mend(.4); troupe.clear?.(.4); order.forEach(cheer); together(troupe, .2); win(true);
     },
   };
 }

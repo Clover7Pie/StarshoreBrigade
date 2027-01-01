@@ -3,14 +3,14 @@ import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
-import { checkBaseline, recordBaseline } from './hunt-simulation/baseline.mjs';
+import { checkBaseline, recordBaseline, recordChanged } from './hunt-simulation/baseline.mjs';
 import { buildSimulation, createSimulator, summarize } from './hunt-simulation/runner.mjs';
 
 const { values } = parseArgs({ options: {
   boss: { type: 'string', multiple: true }, crew: { type: 'string', multiple: true },
   seed: { type: 'string' }, count: { type: 'string' }, style: { type: 'string' },
   config: { type: 'string' }, replay: { type: 'string' }, index: { type: 'string' },
-  baseline: { type: 'boolean' }, engine: { type: 'string' }, only: { type: 'string' }, record: { type: 'boolean' },
+  baseline: { type: 'boolean' }, engine: { type: 'string' }, only: { type: 'string' }, record: { type: 'boolean' }, 'record-changed': { type: 'boolean' },
   trace: { type: 'boolean' }, jobs: { type: 'string' }, help: { type: 'boolean', short: 'h' },
 } });
 
@@ -21,6 +21,7 @@ if (values.help) {
     'npm run test:hunt-sim -- --replay 紀錄.json --index 0',
     'npm run test:hunt-sim -- --baseline　和舊版打法基準逐局比對，指出第一個不同的局、波次與指令',
     '　加 --only retry/ 只比對名稱以此開頭的局，預設比對新戰鬥核心，加 --engine frozen 改用凍結版重跑，加 --record 由凍結版重新錄製',
+    '　加 --record-changed 只重錄改過規則的局，規則和範圍寫在 baseline.mjs 的 change，範圍外有變就不寫檔',
     '可重複指定 --boss 與 --crew；預設每隻自動收錄的首領各跑 1、2、3、4 人一場。',
     '百場以上預設用至多四個工作執行緒；可用 --jobs 1 逐場執行。',
   ].join('\n'));
@@ -28,6 +29,7 @@ if (values.help) {
 }
 
 if (values.baseline) {
+  if (values['record-changed']) console.log(JSON.stringify(await recordChanged(), null, 2));
   if (values.record) console.log(JSON.stringify(await recordBaseline(console.log), null, 2));
   const engine = values.engine ?? (values.record ? 'frozen' : 'core');
   if (!['core', 'frozen'].includes(engine)) throw Error('比對對象須為 core 或 frozen');

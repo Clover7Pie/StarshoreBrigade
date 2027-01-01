@@ -32,7 +32,7 @@ export const bosses = {
   dragon: {
     name: '月冠白龍', short: '白龍', place: '月冠海崖', weak: fire, resist: thunder, fifth: '星',
     blade: '月華劍', art: '穿月', passive: '月光追擊', ore: '月鱗', core: '月華核心',
-    hint: '咆哮時，兩人各打出 4 連或追擊，就能合力破月。',
+    hint: '咆哮時，兩人各打出 4 連或追擊，就能合力破月；獨自出戰打中一次就破。',
     forms: ['初月', '霜月', '滿月', '月蝕'],
     moves: [
       { id: 'wind', short: '翼掃', title: '翼掃', line: '上、下兩道風刃' },
@@ -92,7 +92,7 @@ export const bosses = {
   silk: {
     name: '幽絲蛛后', short: '蛛后', place: '地底洞窟', weak: fire, resist: dark, fifth: '絲',
     blade: '幽蛛劍', art: '影縛', passive: '命運共鳴', ore: '幽絲', core: '幽蛛核心',
-    hint: '消掉蛛絲一端，隊友的同號牌也會消除，幫對方接出連消。',
+    hint: '消掉連著絲的牌，隊友那一端也會一起消，還能幫她接出連消。',
     forms: ['牽絲', '蛛網', '纏繞', '千絲'],
     moves: [
       { id: 'silk1', short: '牽絲', title: '牽絲', line: '一條蛛絲拉住兩排手牌' },

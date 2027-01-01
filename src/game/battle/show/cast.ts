@@ -16,6 +16,7 @@ import { battleOf, type Gather } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Steady } from './gather';
 import { Ice } from './ice';
+import { Moonfall } from './moonfall';
 import { burst, crownHold, forces, heats, ribbonsFor, streak } from './impact';
 import { Drama } from './drama';
 import { ascend, finish, gemOf, type News, opening, type Troupe } from './scenes';
@@ -52,6 +53,10 @@ export interface Actors {
   readonly changing: boolean;
   /** 首領已經倒下，不會再有戰鬥了。 */
   readonly won: boolean;
+  /** 別的演出要在場上擺東西時用。 */
+  readonly words: Pick<Words, 'board' | 'unboard' | 'reserve'>;
+  /** 這一招的連數另外有地方寫，場上只寫傷害。 */
+  counted: (entry: Move) => boolean;
   /** 要蓋上結算了，場上的大字讓開。 */
   yield(): void;
   /** 場地中央的大字。 */
@@ -111,11 +116,15 @@ export class Cast implements Actors {
   readonly el: HTMLElement;
   private readonly seeds: Seeds;
   get over() { return this.seeds.el; }
-  private readonly words: Words;
+  readonly words: Words;
+  /** 這一招的連數另外有地方寫（被蛛絲帶動的消牌列），場上只寫傷害。 */
+  counted: (entry: Move) => boolean = () => false;
   private readonly crew: number;
   private readonly titles = new Titles();
   private readonly drama = new Drama();
   private readonly troupe: Troupe;
+  /** 天上要打碎的月亮。沒有的首領是 null。 */
+  private readonly moon: Moonfall | null;
   /** dying 是血已經歸零，但這一招還有幾刀沒打完：演到最後一刀才倒下。 */
   private readonly kit: ReturnType<typeof battleOf>;
   private boss: 'new' | 'up' | 'dying' | 'down' = 'new';
@@ -158,6 +167,9 @@ export class Cast implements Actors {
     this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
     this.troupe = { closeups: this.kit.closeups, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    const rule = this.kit.mechanic?.moon;
+    this.moon = rule ? new Moonfall({ rule, boss: setup.boss, crew: setup.seats.map(({ hero }) => hero), stage, effects, words: this.words, foe, fighters, me: () => this.me, color: seat => this.tint(seat), aside: ms => { this.aside = Math.max(this.aside, ms); }, noise: (what, mine) => news.moon?.(what, mine) }) : null;
+    if (this.moon) this.el.prepend(this.moon.el);
     // 第一波要從畫面外登場，揭開之前先躲好。
     if (this.fresh) foe.lurk();
   }
@@ -211,7 +223,7 @@ export class Cast implements Actors {
     for (const blood of this.bloods) blood?.clear();
     if (evolving?.to === form && form > this.form) { this.foe.evolve(form); this.turn(form); }
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
-    this.boss = state.boss ? 'up' : 'down';
+    this.boss = state.boss ? 'up' : 'down'; this.moon?.open(fresh);
     this.steady.reset(); this.wear(); this.weather(fresh ? 0 : 800);
     const title = bosses[this.setup.boss].moves[form]!.title;
     if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
@@ -224,7 +236,7 @@ export class Cast implements Actors {
     for (const ice of this.ices) ice?.clear();
     this.fighters.forEach((fighter, seat) => { fighter.finish(); if (!shown.rows[seat]!.health) { if (!fighter.down) fighter.hurt(true); } else { fighter.rise(); fighter.settle(); } });
     if (form !== this.form || fresh) { this.form = form; this.foe.form(form); this.stage.phase(form, 0); }
-    this.steady.reset(); this.wear(undefined, true); this.weather(0);
+    this.steady.reset(); this.wear(undefined, true); this.weather(0); this.moon?.sync(shown, shown.phase === 'end' && shown.roarLoss > 0);
     if (shown.boss) { this.boss = 'up'; this.foe.rest(); this.lose(); }
     else if (this.boss !== 'down') {
       // 沒看到最後一擊，直接擺成打完的樣子。
@@ -233,12 +245,12 @@ export class Cast implements Actors {
       this.drama.skip();
     }
   }
-  private moon: 0 | 1 | undefined;
+  private sky: 0 | 1 | undefined;
   /** 這一波的天象：戰場、首領身上的記號和聲音同一刻換。 */
   private weather(ms: number, quiet = false) {
     const moon = this.kit.mechanic?.sky?.(this.session.shown);
-    if (moon === undefined || moon === this.moon) return;
-    this.moon = moon; this.stage.eclipse(moon, ms / 1000); this.foe.sky(moon, ms);
+    if (moon === undefined || moon === this.sky) return;
+    this.sky = moon; this.stage.eclipse(moon, ms / 1000); this.foe.sky(moon, ms);
     if (ms && !quiet) this.troupe.news.turned?.(moon);
   }
   /** 首領身上跟著戰況變的樣子。只給一席時只看那一席的零件：別人剛開始動手、還沒打中的不能先掉。 */
@@ -293,7 +305,7 @@ export class Cast implements Actors {
     for (let i = 0; i < 14; i++) { const s = (i * .618034 % 1) * 2 - 1; this.effects.add({ shape: 'puff', at: [x - .4 + s * 1.8, .2, z + .1], life: 620 + 40 * (i % 4), size: .36 + .06 * (i % 3), fly: [s * 5.2, 1 + .5 * (i % 3)], drag: 3.4, core: '#e6def4', tint: '#8c7fb0' }); }
   }
   /** 外觀、天色、聲音換到第幾階。同一階只換一次。 */
-  private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.troupe.news.evolved(to); }
+  private turn(to: number) { if (to === this.form) return; this.form = to; this.stage.phase(to, .8); this.moon?.rise(); this.troupe.news.evolved(to); }
 
   /** 一席開始行動：照每一連的命中時刻排好整串動作。 */
   private begin(entry: Move) {
@@ -331,6 +343,9 @@ export class Cast implements Actors {
   private brace(entry: Settle) {
     const loss = entry.steps.find(step => step.kind === 'loss')!, long = this.foe.reach(this.form);
     this.strike = { entry, at: loss.at, long, past: 0, begun: false };
+    // 沒破月：天上那顆在牠打中之前先砸下來
+    const roar = entry.steps.find(step => step.kind === 'roar');
+    if (roar?.kind === 'roar') this.moon?.doom(loss.kind === 'loss' ? loss.losses.map(points => Math.min(roar.points, points)) : []);
     this.session.hold(striking);
     // 前面還有反擊、合力攻擊或咆哮時，先照常挨打，剩下的時間剛好夠才開始蓄力。
     if (loss.at - this.session.battle.time <= long) this.wind();
@@ -368,7 +383,7 @@ export class Cast implements Actors {
     const { session } = this;
     // 特寫蓋住戰場時，場上的一切停在原地：同一刻就打中的那一刀，也等畫面回來才看得到。
     this.special.advance(session.holding('menu') ? 0 : ms * session.speed);
-    if (this.starring) return;
+    if (this.starring) { this.moon?.step(0, 0); return; }
     // 玩家打開別的東西時規則時間停住，揮到一半的人、特效和首領一起停。
     const still = session.heldBy('cast', 'won', 'ask', striking) && (this.strike !== null || this.leap !== null || this.evolving !== null || this.drama.playing !== null || this.fighters.some(({ busy }) => busy)), free = still ? 0 : ms * session.speed, rule = this.charge(session.battle.time, free);
     if (this.aside > 0 && (this.aside -= free) <= 0) this.speak();
@@ -379,7 +394,10 @@ export class Cast implements Actors {
     // 待機的隊友隔一格才動一次，輪流休息，省下的時間留給玩家和首領。
     this.tick++;
     this.fighters.forEach((fighter, seat) => { fighter.mate = seat !== this.me; fighter.update(rule, early ? free : slow, fighter.mate && this.tick > 1 && (this.tick + seat) % 2 === 1); });
+    const { strike } = this;
     this.foe.advance(this.pace(session.battle.time, slow), free);
+    if (strike) this.moon?.close(strike.long - strike.past);
+    this.moon?.step(free, free / Math.max(1, ms));
     this.ices.forEach((ice, seat) => ice?.update(rule, slow, this.fighters[seat]!.post, this.fighters[seat]!.home.tall, this.fighters[seat]!.far));
     this.bloods.forEach((blood, seat) => { const { enraged, health } = session.shown.rows[seat]!, { chest, post, home, far } = this.fighters[seat]!; blood?.sync(enraged && health > 0 && this.boss !== 'down'); blood?.update(slow, chest, post, home.tall, far); });
     if (this.broken > 0) this.broken -= free;
@@ -417,7 +435,9 @@ export class Cast implements Actors {
     if (this.boss === 'down') return;
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.marks.get(seat) ?? this.face();
     if (blowing.has(step.kind) && this.falls()) this.part();
-    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.say(() => this.words.combo(step.depth)); }
+    // 先空出頭像的位置，這一下的數字才寫得對地方。
+    if ((step.kind === 'hit' || step.kind === 'pursuit') && step.moon && entry.type === 'move' && this.session.shown.boss) this.moon?.hit(step.moon, entry.seat);
+    if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth && !(entry.type === 'move' && this.counted(entry)) ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.say(() => this.words.combo(step.depth)); }
     // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.say(() => this.words.extra('追擊！')); }
     if (blowing.has(step.kind)) this.wear(entry.type === 'move' ? entry.seat : undefined);
@@ -498,7 +518,7 @@ export class Cast implements Actors {
       const fighter = this.fighters[seat]!, [x, y, z] = fighter.chest, at = [x + .45, y, z + .1] as const;
       this.ices[seat]?.crack(fighter.post, fighter.home.tall, !loss);
       // 留著的標記爆開：火光和沒守住的紅光分開，框內守住、只被炸傷的看得出是被炸的。
-      const burnt = blast ? extra[seat] ?? 0 : 0;
+      const burnt = blast ? extra[seat] ?? 0 : 0, lunar = this.moon?.bruise(seat, loss) ?? 0;
       if (blast && burnt) {
         const [light, main, deep] = blast.light;
         this.effects.add({ shape: 'star', at, life: 300, size: 1.3, angle: seat + .3, core: main, tint: deep });
@@ -508,19 +528,21 @@ export class Cast implements Actors {
         this.sparks(at, main, Math.PI, 12);
       }
       if (blast && burnt === loss && loss) { fighter.hurt(!shown.rows[seat]!.health); this.words.loss(loss, fighter.head, { blast, burnt }); }
-      else if (loss) {
+      else if (loss > lunar) {
         fighter.hurt(!shown.rows[seat]!.health);
         this.effects.add({ shape: 'star', at, life: 230, size: 1.05, angle: seat, core: '#7a0a24', tint: '#7a0a24' });
         this.effects.add({ shape: 'star', at, life: 210, size: .82, angle: seat + .1, core: '#ffffff', tint: '#ff4a55' });
         this.effects.add({ shape: 'cut', at, life: 240, size: .07, long: 17, angle: -.7, core: '#ffffff', tint: '#ff2d4a' });
         this.sparks(at, '#ff5a5a', Math.PI, 10);
-        this.words.loss(loss, fighter.head, blast && burnt ? { blast, burnt } : undefined);
-      } else if (!fighter.down) {
+        this.words.loss(loss, fighter.head, blast && burnt ? { blast, burnt } : lunar ? { moon: this.setup.boss, burnt: lunar } : undefined);
+      } else if (lunar && !shown.rows[seat]!.health) fighter.hurt(true);
+      else if (!fighter.down) {
         this.effects.add({ shape: 'ring', at, life: 340, size: 1.35, angle: seat, core: '#ffffff', tint: '#2fc7a0' });
         this.effects.add({ shape: 'star', at, life: 190, size: .72, angle: seat, core: '#ffffff', tint: fighter.sword.light[1] });
         this.sparks(at, fighter.sword.light[1], Math.PI * .75, 12);
         this.effects.under({ shape: 'puff', at: [x - .3, .15, z], life: 420, size: .34, fly: [-2.6, .6], drag: 5, core: '#fff6df', tint: '#dcbf94' });
-        this.words.held(fighter.head);
+        // 月亮扣的血還寫在頭上，盾牌就不寫
+        if (!lunar) this.words.held(fighter.head);
       }
     });
     this.lose();
@@ -534,6 +556,7 @@ export class Cast implements Actors {
   private fall(step: Step, seat: number, contact: Contact) {
     for (const ice of this.ices) ice?.settle();
     for (const blood of this.bloods) blood?.settle();
+    this.moon?.clear();
     this.boss = 'down'; this.strike = this.leap = null; this.aside = this.held.length = 0; this.evolving = null; this.session.resume(striking);
     const by = step.kind === 'counter' ? step.hits.at(-1)?.seat ?? -1 : seat, points = step.kind === 'team-hit' ? step.points : step.kind === 'counter' ? step.hits.reduce((sum, { blow }) => sum + blow.points, 0) : 'blow' in step ? step.blow.points : 0;
     this.words.last(); this.seeds.clear();

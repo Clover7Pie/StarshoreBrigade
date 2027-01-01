@@ -1,0 +1,29 @@
+{
+  "name": "幽絲蛛后",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。特效圖由 art-src/bosses/silk/tools/fx.mjs 產生：絲網、絲花、絲環、絲束、絲痕、垂絲、絲冠、絲團是新畫的一張，地上的網、圓網、絲球從附加零件剪，光、塵和裂痕是把巨蟹那張換成桃紅和莓色。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "folder": "art-src/bosses/silk",
+  "sheets": { "core": "final/fx-core.png", "star": "final/fx-star.png", "silk": "final/fx-silk.png", "growth": "final/growth-clean.png" },
+  "pieces": {
+    "core": {"sheet": "core", "box": [160, 34, 262, 404], "pivot": [0.5, 0.5], "density": 0.7},
+    "rays": {"sheet": "core", "box": [553, 29, 411, 405], "pivot": [0.52, 0.51], "many": true},
+    "shock": {"sheet": "core", "box": [1057, 38, 385, 382], "pivot": [0.5, 0.5], "many": true},
+    "star": {"sheet": "star", "box": [20, 28, 425, 464], "pivot": [0.5, 0.54], "density": 0.8},
+    "dust-low": {"sheet": "core", "box": [396, 814, 369, 145], "pivot": [0.5, 0.92], "density": 0.8},
+    "crack": {"sheet": "core", "box": [793, 831, 410, 123], "pivot": [0.5, 0.55], "density": 0.9},
+    "shard-a": {"sheet": "core", "box": [1235, 790, 180, 118], "pivot": [0.5, 0.5], "density": 0.8},
+    "shard-b": {"sheet": "core", "box": [1374, 834, 116, 76], "pivot": [0.5, 0.5], "density": 0.8},
+    "net": {"sheet": "silk", "box": [44, 11, 426, 369], "pivot": [0.5, 0.51]},
+    "splat": {"sheet": "silk", "box": [539, 12, 428, 367], "pivot": [0.5, 0.53]},
+    "coil": {"sheet": "silk", "box": [1027, 99, 470, 224], "pivot": [0.5, 0.52]},
+    "strand": {"sheet": "silk", "box": [33, 400, 935, 212], "pivot": [0.5, 0.52]},
+    "slash": {"sheet": "silk", "box": [1041, 377, 460, 257], "pivot": [0.5, 0.5], "many": true, "density": 0.9},
+    "fall": {"sheet": "silk", "box": [71, 655, 316, 350], "pivot": [0.5, 0.02], "many": true},
+    "cord": {"sheet": "silk", "box": [71, 668, 316, 70], "pivot": [0.5, 1], "many": true},
+    "spout": {"sheet": "silk", "box": [458, 629, 618, 352], "pivot": [0.5, 0.97], "melt": 0.05, "density": 0.9},
+    "puff": {"sheet": "silk", "box": [1120, 648, 365, 342], "pivot": [0.5, 0.5], "density": 0.7},
+    "web": {"sheet": "growth", "box": [45, 0, 404, 400], "pivot": [0.5, 0.5]},
+    "floor": {"sheet": "growth", "box": [516, 499, 529, 156], "pivot": [0.5, 0.5]},
+    "ball": {"sheet": "growth", "box": [87, 772, 304, 238], "pivot": [0.36, 0.48], "density": 0.8}
+  },
+  "calm": { "file": "final/silk-calm.png", "density": 0.82, "paint": [[40, 8, 36], [146, 26, 104], [120, 20, 86]], "bare": true, "lids": [{ "at": [237, 519], "radius": [31, 60] }, { "at": [372, 526], "radius": [69, 66] }] }
+}

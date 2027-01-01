@@ -1,12 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crabBattle } from '../../src/hunt/bosses/crab/battle';
+import { dragonBattle } from '../../src/hunt/bosses/dragon/battle';
 import { forestBattle } from '../../src/hunt/bosses/forest/battle';
 import { frostBattle } from '../../src/hunt/bosses/frost/battle';
 import { lavaBattle } from '../../src/hunt/bosses/lava/battle';
 import { sandBattle } from '../../src/hunt/bosses/sand/battle';
 import { eclipseBattle } from '../../src/hunt/bosses/eclipse/battle';
 import { thunderBattle } from '../../src/hunt/bosses/thunder/battle';
+import { bindWeb, queueWebTargets } from '../../src/hunt/web-links';
 import { stoneBattle } from '../../src/hunt/bosses/stone/battle';
 import { bonusAt } from '../../src/hunt/encounter';
 import { newCampaign } from '../../src/game/campaign/save';
@@ -66,7 +68,7 @@ describe.each(scripts)('劇本 $folder', ({ folder, script }) => {
 });
 
 describe('設定', () => {
-  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', 'before-thunder': 'before:thunder', 'after-thunder': 'after:thunder', 'before-eclipse': 'before:eclipse', 'after-eclipse': 'after:eclipse', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
+  it('每段都在，事件和存檔、港口用的名稱一致', () => expect(Object.fromEntries(scripts.map(({ folder, script }) => [folder, script.event]))).toEqual({ prologue: 'prologue', 'before-crab': 'before:crab', 'after-crab': 'after:crab', 'before-stone': 'before:stone', 'after-stone': 'after:stone', 'before-forest': 'before:forest', 'after-forest': 'after:forest', 'before-lava': 'before:lava', 'after-lava': 'after:lava', 'before-frost': 'before:frost', 'after-frost': 'after:frost', 'before-sand': 'before:sand', 'after-sand': 'after:sand', 'before-thunder': 'before:thunder', 'after-thunder': 'after:thunder', 'before-silk': 'before:silk', 'after-silk': 'after:silk', 'before-dragon': 'before:dragon', 'after-dragon': 'after:dragon', 'before-eclipse': 'before:eclipse', 'after-eclipse': 'after:eclipse', yukino: 'join:yukino', yozuki: 'join:yozuki' }));
   it('序章自動播放大約一分鐘', () => {
     const total = find('prologue').lines.reduce((sum, { text }) => sum + typeMs(text) + restMs(text), 0) / 1000;
     expect(total).toBeGreaterThan(40); expect(total).toBeLessThan(80);
@@ -165,10 +167,37 @@ describe('設定', () => {
     for (const word of ['機器', '抽', '黑日']) expect(said('after-thunder')).toContain(word);
     for (const id of ['before-thunder', 'after-thunder']) expect(said(id), id).not.toMatch(/蛛后|絲|第.台|也有一台|上次/);
   });
+  it('白龍戰前教的打法和規則一致：滿月以後，兩個人各打出 4 連或追擊才打碎月亮', () => {
+    const { lines, recap } = find('before-dragon'), said = lines.map(({ text }) => text).join('');
+    for (const text of [said, recap]) for (const word of ['兩個人各打出 4 連或追擊', '打碎']) expect(text).toContain(word);
+    const fight = (form: number, ...hits: { seat: number; depth: number; follow?: boolean }[]) => { const ctx = { form, rows: [[], []], flags: { cracks: 0, broken: 0 } } as never; for (const hit of hits) dragonBattle.hit!(ctx, hit as never); return dragonBattle.finish!(ctx).roar; };
+    expect(fight(2, { seat: 0, depth: 4 }, { seat: 1, depth: 1, follow: true })).toBe(0);
+    expect(fight(2, { seat: 0, depth: 4 }, { seat: 0, depth: 5 })).toBe(3); expect(fight(2, { seat: 0, depth: 3 }, { seat: 1, depth: 4 })).toBe(3);
+    expect(fight(1)).toBe(0);
+  });
+  it('白龍一直在擋黑日，最後也失控；醒來以後黑日露出來，帶到最後一戰但不說是誰', () => {
+    const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
+    for (const word of ['擋著黑日', '撐太久']) expect(said('before-dragon')).toContain(word);
+    for (const word of ['醒了', '黑日', '狼']) expect(said('after-dragon')).toContain(word);
+    expect(said('after-dragon')).not.toMatch(/魔狼|故鄉|認得/);
+  });
   it('帝蠍戰後在遺跡找到抽核心的機器；先打哪隻都說得通，也不重複火山和雪原說過的話', () => {
     const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
     for (const word of ['遺跡', '機器', '抽']) expect(said('after-sand')).toContain(word);
     for (const id of ['before-sand', 'after-sand']) expect(said(id), id).not.toMatch(/故鄉|認得|火山|雪原|炎蜥|九尾狐|第.台|又|也有|上次|沒見過|第一次|怎麼知道|左邊那根|嗡嗡|退後/);
+  });
+  it('蛛后戰前教的打法和規則一致：消掉連著絲的牌，另一端也會一起消；也說了能幫隊友接出連消', () => {
+    const { lines, recap } = find('before-silk'), said = lines.map(({ text }) => text).join('');
+    for (const text of [said, recap]) for (const word of ['絲', '連著', '一起消', '隊友', '接出連消']) expect(text).toContain(word);
+    const rows = [[0, 1], [2, 3]].map(ids => ids.map(id => ({ id, color: 0 }))), ctx = { rows, pending: [] as number[] };
+    bindWeb(ctx as never, 1, [0, 0], [1, 1]);
+    const [gone] = rows[0]!.splice(0, 1); queueWebTargets(ctx as never, [gone!]);
+    expect(ctx.pending).toEqual([3]);
+  });
+  it('蛛后戰後在洞窟找到把核心送往黑日的機器；天鵬打過沒有都說得通，也不重複前面說過的話', () => {
+    const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
+    for (const word of ['機器', '核心', '黑日']) expect(said('after-silk')).toContain(word);
+    for (const id of ['before-silk', 'after-silk']) expect(said(id), id).not.toMatch(/故鄉|認得|火山|雪原|遺跡|天鵬|山頂|雷|第.台|又|也有|上次|沒見過|第一次|怎麼知道|左邊那根|嗡嗡|退後|趕時間/);
   });
   it('巨蟹是被叫醒，不是被殺掉', () => {
     const all = scripts.flatMap(({ script }) => script.lines.map(({ text }) => text)).join('');

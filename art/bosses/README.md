@@ -61,6 +61,7 @@
 | `mechanic.tips` | 夥伴說的一句話。`when` 決定何時說，四個人各寫一種說法，16 字內。每個存檔只說一次 |
 | `mechanic.marks` | 規則放在牌上的標記，換成自己的圖：`{ '🌱': { image, box, wilt, blast } }`。左邊是規則寫的 `icon`，沒列的照樣直接印圖示 |
 | `mechanic.flow` | 牌底下的流沙：`ways` 是哪個標記往左（−1）、往右（1），`pit` 是兩端的坑，`chip` 是預覽「流沙後」旁邊的小圖。範圍、預覽的框、移動和收掉都由 `show/flow.ts` 處理，移到哪裡讀核心 |
+| `mechanic.web` | 兩張牌用絲連著（蛛后）：名稱，和第 1～4 條的顏色、虛線樣式。牌角的絲結、絲線、頭像旁的小牌、帶動預覽、光和消牌列都由 `show/web.ts` 處理。誰連著誰讀 `mark.link`，帶動誰、幾連讀核心預覽的 `linked` |
 | `mechanic.mend` | 首領回血的演出：`image` 是從牌上飛過去的東西，`light` 三個光色，`bits` 是到了以後散出來的碎片。沒寫就只亮一圈綠光 |
 
 ### 牌上的標記和回血
@@ -125,6 +126,8 @@
 - `glow: "warm"`：身上發的是琥珀色的光，不是藍光。`index.ts` 也要寫 `shine: { tint, warm: true }`。`warm` 選填，藍光、綠光都不用寫，只寫 `tint` 換暈光的顏色（巨鹿是翠玉色）。
 - `glow: "ice"`：身上本來就有大塊青色的冰，只讓眼睛、裂縫和冰最亮的面發光。`index.ts` 也要寫 `shine: { tint, ice: true }`。
 - `glow: "rose"`：發光的是桃紅的寶石和刻紋，金甲和藍琉璃都不會亮。`index.ts` 也要寫 `shine: { tint, rose: true }`。
+- `glow: "berry"`：甲殼本身就是莓紅色，只有眼睛、魔眼、寶石和露珠最亮的桃紅會發光。`index.ts` 也要寫 `shine: { tint, berry: true }`。
+- `glow: "lamp"`：身體和發光的地方顏色太近，靠顏色分不出來（白龍的白身體和淡金的月冠）。會亮的零件和附加物列在 `boss.json` 的 `lamps`，其他一律不亮；`index.ts` 也要寫 `shine: { tint, lamp: true }`。每一階的光不同色時再加 `tints: [四個顏色]`，換階時會慢慢過去。
 - 附加零件的 `flat`：平躺在地上的東西（流沙漩渦）上下壓扁幾倍。`pieces` 的 `whole: true` 是腳下的水或沙不要把底部淡掉。
 - `water: false`：腳下沒有水。
 - `held`：哪幾件要畫在特效前面（巨蟹是大鉗）。

@@ -4,7 +4,7 @@ import { applyChange, type Battle, type BattleSetup, type BattleState, createBat
 import { seal } from '../../src/game/core/checkpoint';
 import { bossHealth } from '../../src/game/battle/facts';
 import { defaultSetup } from '../../src/game/battle/request';
-import { canSkipFinal, teamwork } from '../../src/game/battle/teamwork';
+import { canSkipFinal } from '../../src/game/battle/teamwork';
 
 /** 全部交給電腦，從指定的首領血量打一波，傳回畫面會經過的每一個戰況。 */
 function wave(boss: BattleSetup['boss'], seed: number, life?: number, autoFollow = false) {
@@ -24,16 +24,17 @@ function wave(boss: BattleSetup['boss'], seed: number, life?: number, autoFollow
 
 describe('全隊合力的橫條', () => {
   test('白龍：只有咆哮的那一波才有，打中的人打勾，兩個人都打中就完成', () => {
-    expect(teamwork('dragon', wave('dragon', 7).states[0]!)).toBeNull();
+    const read = (state: BattleState) => battleOf('dragon').mechanic!.progress!(state, 0);
+    expect(read(wave('dragon', 7).states[0]!)).toBeNull();
     const seen = new Set<string>();
     for (let seed = 1; seed <= 12; seed++) for (const state of wave('dragon', seed, 400).states) {
-      const { parts, done, text } = teamwork('dragon', state)!;
-      expect(parts.map(part => part.kind === 'seat' && part.done)).toEqual([0, 1, 2, 3].map(seat => state.moonHits.includes(seat)));
+      const { parts, done, text } = read(state)!;
+      expect(parts.map(part => part.kind === 'slot' && part.seat)).toEqual([0, 1].map(i => state.moonHits[i] ?? null));
       expect(done).toBe(state.brokenBy !== '');
       if (!done) expect(state.moonHits.length).toBeLessThan(2);
       seen.add(text);
     }
-    expect([...seen].sort()).toEqual(['再一人打 4 連或追擊', '破月成功！', '要兩人打 4 連或追擊'].sort());
+    expect([...seen].sort()).toEqual(['再一人 4 連或追擊', '破月！', '兩人各 4 連或追擊'].sort());
   });
 
   test('天鵬：每一色要幾張、消了幾張和核心的說明一致，消齊才算墜落', () => {
@@ -50,7 +51,7 @@ describe('全隊合力的橫條', () => {
   });
 
   test('沒有合力機制的首領沒有橫條', () => {
-    for (const boss of ['crab', 'lava', 'frost', 'forest', 'sand', 'thunder', 'silk', 'stone', 'eclipse'] as const) expect(teamwork(boss, createBattle({ ...defaultSetup, boss }).state())).toBeNull();
+    for (const boss of ['crab', 'lava', 'forest'] as const) expect(battleOf(boss).mechanic?.progress?.(createBattle({ ...defaultSetup, boss }).state(), 0) ?? null).toBeNull();
   });
 });
 

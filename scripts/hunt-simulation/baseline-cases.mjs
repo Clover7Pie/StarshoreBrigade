@@ -119,6 +119,17 @@ function* judged({ bosses, catalog }) {
 
 const idOf = ({ group, name, boss, crew }, seed) => [group, name, boss, crew + 'p', seed].filter(Boolean).join('/');
 
+// 規則改過後，原本會倒下的人活到下一波，寫定的指令就不夠用。用當初同一種自動操作從頭重打一次，換成新的指令。
+export async function redraft(sim, { id, input }) {
+  const group = id.split('/')[0], { actions, ...rest } = input;
+  const pilot = createPilot({ ...rest, seed: mix(input.seed, group), catalog: sim.catalog,
+    keepPairing: group === 'continue', saving: group === 'stranded', probing: group === 'reject', swapping: group === 'handover' });
+  const drafted = await sim.run(rest, { events: true, pilot }), scripted = { ...rest, actions: drafted.commands };
+  const replay = await sim.run(scripted, { events: true });
+  if (drafted.status === 'stuck' || JSON.stringify(replay.events) !== JSON.stringify(drafted.events)) throw Error('重打後仍對不上　' + id);
+  return { id, input: scripted };
+}
+
 // 手動席位的指令由 pilot 對著凍結版戰鬥試打，挑出真的觸發該情境、而且照寫定的指令重跑仍完全相同的局。
 export async function createCases(sim) {
   const cases = [];

@@ -10,13 +10,14 @@ export const dragonBattle: BossBattle = {
     return steps.length >= 4 ? crackScore(ctx, seat) : 0;
   },
   followScore: crackScore,
-  hit({ form, flags }, { seat, depth, follow, cut }) {
+  hit({ form, flags, rows }, { seat, depth, follow, cut }) {
     if (form < 2 || (!follow && (cut || depth < 4))) return;
     const bit = 1 << seat;
     if ((flags.cracks & bit) || flags.broken) return;
-    const second = !!flags.cracks;
+    // 兩排各打中一次才破月。一個人出戰沒有第二排，打中一次就破。
+    const enough = !!flags.cracks || rows.length === 1;
     flags.cracks |= bit;
-    if (second) flags.broken = 1;
+    if (enough) flags.broken = 1;
     return { crack: true };
   },
   finish({ form, flags }) {

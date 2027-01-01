@@ -22,7 +22,7 @@ import { readCheckpoint, readWave, writeCheckpoint, type Checkpoint, type Resume
 import { createDice, type DiceCount } from './dice';
 import type { Refusal } from './refusal';
 import type { ActKind, Blow, DetailOf, Entry, HuntReport, MoonHit, Show, Step, StepKind } from './show';
-import { changeBetween, describeMechanic, noRivalChange, type BattleState, type SeatPhase, type SeatState } from './state';
+import { changeBetween, chasing, describeMechanic, noRivalChange, roarOf, type BattleState, type SeatPhase, type SeatState } from './state';
 import { tempo } from './tempo';
 
 export type SeatSetup = {
@@ -101,6 +101,12 @@ export type PairPreview = {
   readonly moved?: readonly number[];
   /** 全隊一起湊顏色的首領：這道指令替全隊補了幾張還缺的、會不會因此湊滿。只供顯示；沒有要湊的、已經湊滿、沒補到，或這一下就打倒了都不給。 */
   readonly gathered?: { readonly cards: number; readonly full: boolean };
+  /** 被帶動的那幾次連消，依先後：哪一席、幾連、她依序消掉哪些牌（代號，被帶動的那張在第一下裡）。只供顯示；沒有帶動，或這一下就打倒了都不給。 */
+  readonly linked?: readonly { readonly seat: number; readonly chain: number; readonly cards: readonly number[] }[];
+  /** 要破月的那一波：這道指令會把月亮打裂還是打碎、靠連數還是追擊。只供顯示；打不到、她已經打過，或這一下就打倒了都不給。 */
+  readonly moon?: { readonly kind: MoonHit['kind']; readonly by: 'chain' | 'follow' };
+  /** 就此收招時，沒破的咆哮先扣幾血，不超過剩餘血量；守住而會先追擊的，照追擊之後算；框外的 `loss` 排在它後面。只供顯示；沒有咆哮就不給。 */
+  readonly roar?: number;
   /** 依序被帶動連消的席位。 */
   linkedSeats: number[];
   /** 這道指令就會打倒首領。 */
@@ -948,6 +954,7 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     const defender = { ...row, hero, passive, row: cards };
     const left = hand.map(({ mark, ...card }) => mark ? { ...card, mark } : card);
     const had = gathering(opened), got = gathering(now), more = got.cards - had.cards;
+    const lunar = moves.flatMap(move => move.steps).flatMap(step => (step.kind === 'hit' || step.kind === 'pursuit') && step.moon ? [{ kind: step.moon.kind, by: step.kind === 'hit' ? 'chain' as const : 'follow' as const }] : [])[0], roar = roarOf(setup.boss, now, chasing(row, outside(defender) === 0) ? seat : undefined);
     const loss = now.boss ? Math.min(row.health, outsideDamage(defender)) : 0, kept = new Set(hand.map(card => card.id)), order = stood.filter(card => kept.has(card.id));
     return {
       by: !moves[0].art ? 'same' : hasSurge(players[seat]) ? 'surge' : 'sword',
@@ -957,7 +964,12 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       freed: shut.filter(card => !kept.has(card.id)).length,
       markLoss: now.boss ? Math.min(row.health - loss, battle.danger?.(left) ?? 0) : 0,
       heal: moves.flatMap(move => move.steps).reduce((sum, step) => sum + (step.kind === 'boss-heal' ? step.points : 0), 0),
+      ...lunar && now.boss ? { moon: lunar } : {}, ...roar ? { roar: Math.min(row.health, roar) } : {},
       ...more > 0 && !had.full && now.boss ? { gathered: { cards: more, full: got.full } } : {},
+      ...now.boss && moves.some(move => move.act === 'linked') ? { linked: moves.filter(move => move.act === 'linked').map(move => {
+        const cuts = move.steps.filter(step => step.kind === 'hit');
+        return { seat: move.seat, chain: cuts.length, cards: cuts.flatMap(cut => cut.cards.map(card => card.id)) };
+      }) } : {},
       linkedSeats: moves.filter(move => move.act === 'linked').map(move => move.seat), defeats: !now.boss,
     };
   }

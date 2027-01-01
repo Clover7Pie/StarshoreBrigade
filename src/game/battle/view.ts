@@ -35,6 +35,7 @@ import { loadCast } from './show/cast';
 import { battleOf } from '../bosses/battle';
 import { Whisper } from './whisper';
 import { flowOf } from './show/flow';
+import { Web, webOf } from './show/web';
 import type { News } from './show/scenes';
 import { Crewmates } from '../online/mates';
 import { showCrewResults } from '../online/results';
@@ -115,11 +116,12 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const told = (id: string) => `boss:${boss}:${id}`;
   const { mechanic } = battleOf(boss);
   /** 自己這一招演完、或剛說完為什麼不行，夥伴還要等多久才能說，毫秒。 */
-  let yielding = 0;
+  let yielding = 0, mooned = 0;
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
     knows: id => campaign.save.hints.includes(told(id)),
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
-  }, say);
+    // 預覽正開著就接在後面，不把剛寫的連數和帶動蓋掉
+  }, text => say(spoken ? `${status.textContent}。${text}` : text));
 
   /** 真的下指令。連線時由同步的那一層排進房主的順序。 */
   const perform = (command: Command): boolean => {
@@ -127,7 +129,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const { match } = online;
     return command.kind === 'next' ? match.next() : command.kind === 'retry' ? match.retry() : moves.has(command.kind) && match.play(command as SeatMove);
   };
-  const hand = new Hand(session, book, seat, { boss, notice, touched: () => { idle = 0; }, send: perform });
+  /** 牌和隊友的牌用絲連著的首領。 */
+  const web = webOf(boss) ? new Web(setup, session, () => seat, nameOf, say) : null;
+  const hand = new Hand(session, book, seat, { boss, notice, web, touched: () => { idle = 0; }, send: perform });
   // 首領和角色在載入畫面還蓋著的時候就上場，揭開時已經站好。
   const { voice } = battleOf(boss), sing = (notes: readonly Note[] = []) => { for (const note of notes) audio.play(note.name, note); };
   const news: News = {
@@ -135,12 +139,14 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 外觀、天色、血條上的名稱、聲音和音樂在同一刻換。
     evolved: to => { form = to; hand.dirty = true; audio.play('phase'); sing(voice?.evolve?.(to)); audio.music(battleMusic(to, boss)); },
     turned: moon => sing(voice?.sky?.(moon)),
+    moon: (what, mine) => { for (const note of mechanic?.moon?.sounds[what] ?? []) audio.play(note.name, { ...note, level: (note.level ?? 1) * (mine ? 1 : .7) }); },
     beaten: () => { audio.music(null); sing(voice?.last); },
     won: () => audio.music('victory'),
   };
-  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup), banner = new Banner(setup);
+  const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup, web), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });
   const foe = new BossBar(boss, crew, open => { if (online) return; if (open) session.hold('deck'); else session.resume('deck'); });
+  explain.attach(foe.el.querySelector<HTMLElement>('.foe-next')!, () => foe.told());
   const send = (command: Command) => {
     const refused = core().refusal(command);
     if (perform(command)) { hand.dirty = true; return true; }
@@ -149,7 +155,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   };
 
   // ── 援護 ──
-  const rescue = new Rescue(session, aidBook, { boss, cut: id => cut(id), changed: () => { hand.dirty = true; idle = 0; } });
+  const rescue = new Rescue(session, aidBook, { boss, web, cut: id => cut(id), changed: () => { hand.dirty = true; idle = 0; } });
   /** 這一席在等援護。已經在幫別人選牌時，其他人仍算在求援。 */
   const needy = (id: number) => (!online || id === seat) && aidBook.needs(id);
   /** 只剩電腦隊友在等援護，由玩家決定要斬還是保留。 */
@@ -261,6 +267,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, actors.over, rescue.el, tempo.veil, actions.el, tempo.el);
+  if (web) { web.aiding = () => rescue.seat; web.words = actors.words; actors.counted = entry => web.counts(entry); tray.after(web.lines); mates.el.after(web.over); el.classList.toggle('webbed', crew > 1); }
   toast.after(explain.el, whisper.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
@@ -286,18 +293,22 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else sheet = showResults(el, summary, { nav, setup, campaign, textures, practice, falls: fell.times, retry: () => { send({ kind: 'retry' }); } });
   };
 
+  /** 手牌排成三排、戰場剩很矮。照場地量好的那一刻，一波裡不變。 */
+  let low = false;
   const measure = () => {
     if (!el.isConnected || !el.clientWidth) return;
     const { paddingTop, paddingLeft, paddingRight, paddingBottom } = getComputedStyle(probe);
     const frame = { width: el.clientWidth, height: el.clientHeight, left: parseFloat(paddingLeft), right: parseFloat(paddingRight), bottom: parseFloat(paddingBottom) };
     hand.fit(frame); rescue.fit(frame);
     const { layout } = hand;
+    if (low !== (low = layout.rows > 2)) hand.dirty = true;
     tempo.veil.style.cssText = `left:${frame.left}px;top:${layout.y - 6}px;width:${layout.right - frame.left}px;height:${layout.h + 12}px`;
     // 場景的地面跟著手牌區的上緣走，角色才會站在沙灘上。
     const ground = (hand.layout.rail - footGap) / el.clientHeight;
     stage.footing(ground);
     actors.place(ground);
     mates.fit(hand.layout.rail - parseFloat(paddingTop));
+    web?.fit(mates.el, hand.layout.rail);
     // 聊天和投票的牌子要留在戰況列上面，不蓋到手牌。
     if (online) el.closest<HTMLElement>('#ui')?.style.setProperty('--rail', hand.layout.rail + 'px');
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
@@ -311,7 +322,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const results = (cue: Extract<Cue, { kind: 'end' }>) => {
     const { shown } = session, fallen = shown.rows.filter(row => !row.health).length, { loss, extraLoss } = shown.rows[seat]!, blast = extraLoss ? blastIn(boss) : undefined;
     // 框內守住、只被留著的標記炸到的，說清楚是哪來的。
-    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? blast && loss === extraLoss ? `${blast.name}炸傷 −${loss}` : `受傷 −${loss}` : '守住了！';
+    const text = !shown.boss ? '討伐成功！' : fallen ? '有人倒下了' : loss ? blast && loss === extraLoss ? `${blast.name}炸傷 −${loss}` : mechanic?.moon && loss === shown.roarLoss ? `月亮砸傷 −${loss}` : `受傷 −${loss}` : '守住了！';
     ended = true;
     // 打倒的大字和音樂由最後一擊的演出放；有人倒下時，戰場上會一直寫著是誰。
     if (shown.boss && !fallen) actors.shout(text, !fallen && !loss ? 'good' : 'bad');
@@ -338,7 +349,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
       if (!ended) { summary = null; sheet?.dispose(); sheet = null; session.resume('won'); }
       else if (!shown.boss) session.hold('won');
       form = ended && core().refusal({ kind: 'next' }) === null ? shown.next.form : shown.attack.form;
-      actors.sync(); hand.sync();
+      actors.sync(); web?.sync(); hand.sync();
       if (shown.boss) audio.music(battleMusic(form, boss));
       hand.dirty = true;
     });
@@ -347,12 +358,18 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
 
   session.on(cue => {
     // 特寫蓋住戰場時，同一刻打中的聲音等畫面回來再放。
-    const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving === null ? cueSounds(cue, seat) : [];
+    const evolving = cue.kind === 'step' && cue.step.kind === 'evolve' ? cue.step.to : null, sounds = evolving !== null || mechanic?.moon && cue.kind === 'step' && cue.step.kind === 'roar' ? [] : cueSounds(cue, seat);
+    // 月亮裂開、碎掉的那一刻，夥伴的泡泡不蓋著。
+    const moon = cue.kind === 'step' && (cue.step.kind === 'hit' || cue.step.kind === 'pursuit') ? cue.step.moon : null;
+    if (moon && mechanic?.moon) { whisper.hide(); toast.hidden = true; mooned = noticeTime; say(moon.kind === 'break' ? `${moon.by}打碎了月亮` : `${moon.by}打裂了月亮，再一個人就能打碎`); }
     if (actors.starring) later.push(...sounds); else for (const sound of sounds) audio.play(sound.name, sound);
     if (cue.kind === 'wave') audio.music(battleMusic(cue.entry.state.attack.form, boss));
     // 開始出招了，提示就收起來，不壓到連數。
     if (cue.kind === 'act' && cue.entry.seat === seat) { toast.hidden = true; whisper.hide(); }
+    web?.cue(cue);
     hand.cue(cue);
+    // 這一波的牌要多排一排或少排一排：場地、頭像跟著新的高度。
+    if (cue.kind === 'wave' && hand.layout.rows > 2 !== low) measure();
     if (cue.kind === 'step' && cue.entry.type === 'move') banner.credit(cue.entry.act === 'aid' ? cue.entry.by : cue.entry.seat); else if (cue.kind === 'wave') banner.credit(-1);
     actors.cue(cue);
     if (cue.kind === 'step' && cue.step.kind === 'shift' && cue.entry.type === 'move' && cue.entry.seat === seat && hand.flowed) actors.flow(flowOf(boss)!.name, cue.entry.steps.filter(step => step.kind === 'hit').length);
@@ -367,7 +384,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     else if (evolving !== null) say(`${bosses[boss].name}第 ${evolving + 1} 階，${bosses[boss].forms[evolving]!}`);
     else if (cue.kind === 'rest' && cue.entry.seat === seat) {
       const hits = cue.entry.steps.filter(step => step.kind === 'hit').length, now = standing(setup, session.shown, seat);
-      if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。${hand.flowed ? `${flowOf(boss)!.name}把 ${hand.flowed.count} 張牌往${hand.flowed.way < 0 ? '左' : '右'}帶了一格。` : ''}首領剩 ${session.shown.boss} 血`);
+      if (hits) say(`${hits} 連，${now.safe ? '守住了' : `還差 ${now.outside} 張守住`}。${hand.flowed ? `${flowOf(boss)!.name}把 ${hand.flowed.count} 張牌往${hand.flowed.way < 0 ? '左' : '右'}帶了一格。` : ''}${web?.after ? web.after + '。' : ''}首領剩 ${session.shown.boss} 血`);
     } else if (cue.kind === 'act' && cue.entry.act === 'aid') notice(`${nameOf(cue.entry.by)}幫${nameOf(cue.entry.seat)}斬了一張`);
     else if (cue.kind === 'act' && cue.entry.seat === seat && (cue.entry.act === 'active' || cue.entry.act === 'ward')) { if (!actors.starring) actors.shout(`${cue.entry.name}！`, 'good'); say(`發動${cue.entry.name}`); }
     hand.dirty = true;
@@ -397,12 +414,13 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const plan: AidPreview | null = helping !== null ? rescue.plan : pick !== null && target !== null && book.open ? book.read(at(pick), at(target)) : null;
     if (plan || pick !== null) toast.hidden = true;
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
-    if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan)); }
-    foe.render(shown, form);
-    banner.render(shown, seat);
+    if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan, web?.said(whose, plan), shown.rows[whose]!.health)); }
+    foe.render(shown, form, low);
+    banner.render(shown, seat, mooned > 0);
     actors.render(shown, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
+    web?.render({ state: shown, seat: whose, helping: helping !== null, layout: helping !== null ? rescue.layout : hand.layout, hand: helping !== null ? core().state().rows[helping]!.hand : shown.rows[seat]!.hand, pick: helping !== null ? null : pick, plan });
     mates.el.inert = ended && !shown.boss;
     announce(needs);
     // 換階演完還有一小段不收操作，等真的按得下去，「下一波」才出來。
@@ -504,6 +522,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (!session.holding('cast') && book.work(thinking, first) && first !== null) hand.dirty = true;
     if (wantHint) giveHint();
     if (!taught && session.shown.wave === 1 && el.dataset.state === 'pick') { taught = true; if (pick === null) notice('點一張牌，再點發亮的牌', status.textContent!); }
+    web?.step(gap);
     if (hand.dirty || idle > 9000 && idle - gap <= 9000) render();
     if (!warm && !actors.bare) warmUp();
     actors.step(gap);
@@ -517,9 +536,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (coming > 0) coming -= gap;
     conclude(gap);
     const lesson = !!coach?.guide.showing;
-    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap);
+    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); if (mooned > 0 && (mooned -= gap) <= 0) hand.dirty = true;
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
-    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
+    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
     if (whisper.showing) whisper.el.style.top = hand.layout.rail - 54 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);

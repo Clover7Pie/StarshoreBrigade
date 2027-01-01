@@ -1,0 +1,22 @@
+aspect: landscape 3:2
+transparent: true
+refs:
+- refs/base-final.png: the finished monster. Authority for identity, every shape, color, line quality, view angle, scale and position
+
+PURPOSE: cut-out animation layer of the same boss monster for an original fantasy RPG. The eight legs are separate layers that will be placed in front of and behind this picture later, therefore this layer must show what is hidden behind the legs.
+
+TASK: redraw the giant spider queen of image 1 WITHOUT ANY LEGS. Head with crown, eyes and fangs, the ringed neck, and the big round abdomen with its three back plates, the ivory ornaments, the big magic eye and the small rear horn stay at exactly the same places, same scale, same view angle facing LEFT. Nothing else moves or changes.
+
+WHAT TO PAINT WHERE THE LEGS WERE
+- The big abdomen is one complete smooth closed egg shape. Its underside is a clean continuous curve from the neck rings to the rear horn, painted in the same mulberry shell, two steps darker toward the bottom, with one long simple curved shadow shape and a faint rim of reflected light just above the lower contour.
+- Under the neck and between head and abdomen: one smooth rounded dark plum chest shell that joins the neck rings and the front of the abdomen, clean lower contour.
+- The lower cheek and the chin of the head are complete, with the ivory ornament on the cheek finished to its end.
+- No leg stumps, no joint balls, no sockets, no holes.
+
+COUNT: one head, two main eyes, one small side eye, two fangs, five crown spikes, one abdomen with three back plates and one open magic eye, ZERO legs.
+
+RENDERING STYLE: identical to image 1: clean anime cel shading, the same thick very dark plum outer contour of even strength, three flat shading steps, crisp highlights on the upper left edges, light from the upper left front. No noise, no hair, no speckles, no soft airbrush.
+
+BACKGROUND: fully transparent, with a real alpha channel. Clean anti-aliased edges, no halo, no web, no threads, no ground, no ground shadow.
+
+AVOID: any leg or part of a leg, any shift of head or abdomen, a new expression, extra ornaments, text, letters, numbers, labels, logos, signature, watermark, border, scenery, people.

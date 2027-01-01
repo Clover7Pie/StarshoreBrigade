@@ -1,0 +1,23 @@
+{
+  "id": "bosses/dragon-moon-broken",
+  "use": "小月亮標記：碎了",
+  "scene": "dragon",
+  "boss": "dragon",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "card.svg",
+      "width": 120,
+      "height": 120
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "以程式畫的向量圖",
+    "record": "art/bosses/dragon/make-card.mjs"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "供本遊戲使用"
+  }
+}
