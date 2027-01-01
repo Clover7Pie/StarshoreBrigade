@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/blackout-end-full.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the broken black disc with ALL its dark pieces and fragments, and remove ALL streaks of light with their heads, tails and landing glows. Keep the round golden sun: paint it complete and whole at the same place and the same size, with its warm golden flames and soft beams around it, in front of the open sky.
+
+RULES
+- Same canvas size, same framing, same perspective. The clouds, the sky colors, the sea, the town, the forest, the mountains, the moor and the rocks keep exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- Where pieces and streaks were, continue the surrounding sky, clouds and golden glow naturally, with no ghost or outline.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

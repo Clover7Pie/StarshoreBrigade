@@ -58,7 +58,7 @@ export class Teller {
         this.shown++;
       }
       this.finish();
-    } else if (this.phase === 'waiting' && this.auto && this.spent >= restMs(this.line.text)) this.next();
+    } else if (this.phase === 'waiting' && this.auto && this.spent >= restMs(this.line.text) + (this.line.hold ?? 0) * 1000) this.next();
   }
 
   private open() { this.shown = 0; this.spent = 0; this.phase = 'typing'; if (this.calm) this.finish(); }
@@ -70,13 +70,15 @@ export class Teller {
   }
 }
 
-/** 演到第幾句時，畫面上有誰、什麼表情、哪張劇情圖。從頭推算，所以直接跳到中間也對。 */
-export interface Tableau { readonly picture: string | null; readonly speaker: string | null; readonly cast: ReadonlyMap<string, { readonly side: 'left' | 'right'; readonly mood: Mood }> }
+/** 演到第幾句時，畫面上有誰、什麼表情、哪張劇情圖、什麼天色（沒指定是 null）。從頭推算，所以直接跳到中間也對。 */
+export interface Tableau { readonly picture: string | null; readonly close?: true; readonly sky: number | null; readonly speaker: string | null; readonly cast: ReadonlyMap<string, { readonly side: 'left' | 'right'; readonly mood: Mood }> }
 export function tableau(script: Script, index: number): Tableau {
-  let picture: string | null = null;
+  let picture: string | null = null, close = false, sky = script.place.phase ?? null;
   const cast = new Map<string, { side: 'left' | 'right'; mood: Mood }>();
   for (const line of script.lines.slice(0, index + 1)) {
-    if (line.picture !== undefined) picture = line.picture;
+    if (line.picture !== undefined) { picture = line.picture; close = false; }
+    if (line.close !== undefined) close = line.close;
+    if (line.sky !== undefined) sky = line.sky;
     if (line.who) {
       const side = script.sides[line.who] ?? 'left';
       // 一邊只站一個人，後來的換掉前一個。
@@ -85,7 +87,7 @@ export function tableau(script: Script, index: number): Tableau {
     }
     for (const [id, mood] of Object.entries(line.react ?? {})) if (cast.has(id)) cast.set(id, { ...cast.get(id)!, mood });
   }
-  return { picture, speaker: script.lines[index]?.who ?? null, cast };
+  return { picture, ...close ? { close } : {}, sky, speaker: script.lines[index]?.who ?? null, cast };
 }
 
 /** 這句話有多寬，以一個全形字為 1。 */

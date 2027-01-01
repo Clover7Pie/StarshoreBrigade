@@ -3,7 +3,7 @@ import { defaultSetup, requestBattle, requestedBattle } from '../../src/game/bat
 import { markPlayed } from '../../src/game/campaign/hunt';
 import { newCampaign, restoreCampaign, type CampaignSave, type Trip } from '../../src/game/campaign/save';
 import { createBattle, type BattleState, type HuntReport, type SeatState } from '../../src/game/core';
-import { goAgain, type Campaign } from '../../src/game/screens/results/flow';
+import { goAgain, storyOf, upNext, type Campaign } from '../../src/game/screens/results/flow';
 import { bring } from '../../src/game/summon/bring';
 import { adviceFor, cardBatch, nextEvent, settleHunt, type Defeat, type Victory } from '../../src/game/screens/results/data';
 
@@ -174,5 +174,14 @@ describe('補播順序', () => {
     const save = { ...newCampaign(), pending: ['unlock:lava', 'unlock:frost', 'unlock:sand', 'chapter:2'] };
     expect(cardBatch(save).map(event => event.id)).toEqual(['unlock:lava', 'unlock:frost', 'unlock:sand']);
     expect(cardBatch({ ...save, pending: ['join:yukino', 'unlock:stone'] }).map(event => event.id)).toEqual(['join:yukino']);
+  });
+  it('章節過場和結局先演完，才公布新開放的首領；夥伴加入不受影響', () => {
+    const next = (...pending: string[]) => upNext({ save: { ...newCampaign(), pending } } as Pick<Campaign, 'save'>);
+    expect(next('after:forest', 'unlock:lava', 'chapter:2')?.id).toBe('after:forest');
+    expect(next('unlock:lava', 'unlock:frost', 'chapter:2')?.id).toBe('chapter:2');
+    expect(next('unlock:thunder', 'chapter:3')?.id).toBe('chapter:3');
+    expect(next('unlock:crab', 'ending')?.id).toBe('ending');
+    expect(next('join:yukino', 'unlock:stone')?.id).toBe('join:yukino'); expect(next('unlock:stone')?.id).toBe('unlock:stone'); expect(next()).toBeNull();
+    expect((['chapter:2', 'chapter:3', 'ending'] as const).map(id => storyOf(upNext({ save: { ...newCampaign(), pending: [id] } } as Pick<Campaign, 'save'>)!))).toEqual(['chapter-2', 'chapter-3', 'ending']);
   });
 });

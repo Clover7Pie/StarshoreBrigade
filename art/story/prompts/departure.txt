@@ -1,0 +1,42 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/four.png: approved full pictures of the four women side by side, from left to right: woman A (blonde), woman B (red hair), woman C (pale blue bob), woman D (long black hair): authority for hairstyles, costumes and accessories
+- refs/faces.png: close-ups of the same four women in the same order: authority for their faces and line quality
+- refs/hammer.png: the forging hammer of woman B: authority for its shape and colors
+- refs/wolf-calm.png: approved design of the calm wolf: authority for its face, fur, markings, eyes and crescent earring
+- refs/team.png: style reference and the harbor where they are: authority for painting style, quay, sea and lighthouse
+
+PURPOSE: last picture of a story: the whole team sets out again on a bright morning after the rain. Lively, funny, warm.
+
+SCENE
+- The paved stone quay of image 5 on a fresh morning after rain: a few small puddles reflect the sky, washed blue sky, airy clouds, one soft rainbow, blue sea, lighthouse far behind. Far out at sea, very small, the red rocky back of a giant crab rests like an island.
+- Four women and one wolf move from LEFT to RIGHT in one loose line, seen from the front three-quarter side, shown from head to boots, all at a similar distance from the viewer, side by side with clear gaps so that nobody hides another person's face, hands or costume. Heads in the upper half of the picture, boots just above the lowest quarter.
+- FRONT, far RIGHT: woman A runs ahead at full speed with a big open laugh, one fist raised high, her other hand swinging back. Her shoulder bag is open and five or six plain white envelopes fly out behind her. Both her hands are EMPTY.
+- SECOND: woman B strides and laughs loudly. With one hand she carries exactly ONE hammer, the one of image 3, resting on her shoulder. It is a normal hand-forging hammer, as long as her arm from shoulder to wrist, its head not bigger than her fist. Her other hand is EMPTY and waves.
+- THIRD: woman C walks upright and very seriously. With one hand she holds one small, flat, dark, plain smartphone against her ear, listening with full attention. Her other arm swings at her side, hand EMPTY.
+- LAST, far LEFT: woman D walks calmly with a faint smile, holding in one raised hand one white triangular rice ball with a dark seaweed strip, one small bite missing, just in front of her mouth. Her other hand rests on the back of the wolf.
+- THE WOLF walks directly beside woman D, on her far side, slightly ahead, its back as high as her waist, its head held at the height of her chest, mouth closed, happy amber eyes, tail relaxed.
+- Nobody carries a sword. Exactly four women, one wolf. Each woman has two arms and two hands with five fingers each and two legs.
+
+WOMAN A: short, slightly messy honey-blonde hair, golden eyes, golden lightning-bolt hair clip, one thin long side braid on the viewer's left that turns teal at the end. White cropped jacket with gold trim, dark navy vest with gold buttons, long yellow scarf with two tails with zigzag ends, brown leather shoulder bag on her right hip, navy trousers, belt with a round glowing teal buckle, silver forearm guard on her left arm, brown leather boots.
+
+WOMAN B: bright red hair in a high, spiky ponytail, orange eyes, brass goggles pushed up on her forehead, a small soot smudge on her cheek. Red work shirt with rolled-up sleeves and gold-trimmed collar, long brown leather apron with gold rivets and a tiny hammer charm on a chain, dark gloves with gold knuckle plates, tool pouch, dark trousers, heavy dark boots with gold plates and steel toes.
+
+WOMAN C: smooth pale ice-blue hair in a straight, chin-length bob with straight bangs, blue eyes. Long, closed, double-breasted white uniform coat with pale blue edging and silver buttons, silver fringed shoulder pieces, pale blue braided cord on her right shoulder, silver snowflake badge, silver belt, white gloves, silver forearm guards, blue trousers, white boots with silver plates.
+
+WOMAN D: very long, straight, black hair down to her hips, dark red on the inner side, straight bangs, violet eyes, one silver crescent-moon hair clip. Long, closed, black asymmetrical coat with a high collar, thin red edging and silver buttons, a small white fang pendant on a cord, black gloves with fine silver lines, dark violet trousers, black boots with silver ornaments.
+
+THE WOLF: one huge, healthy, gentle wolf with charcoal and ink-navy fur drawn in big pointed clumps, ash-silver face mask, chest and belly, ash-silver tip of its one bushy tail, two ears, BOTH eyes warm honey-amber, one small silver crescent earring on one ear, a faded pale silver sun sign on the shoulder and a faded pale silver crescent on the hip. No collar on its neck, no metal, no flames, no glowing lines.
+
+All women are adults in their twenties with natural proportions. All outfits are complete, closed and modest, exactly as in the reference pictures.
+
+COMPOSITION (important)
+- Wide 16:9 landscape picture. The lowest third will be covered by a dialogue box: keep it simple, put no face, no hand and nothing important there. All important things are in the upper two thirds.
+- Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
+- The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
+
+RENDERING STYLE: cute, soft and bright anime illustration for an original fantasy RPG
+- Thin, soft, colored outlines on characters and creatures, two-step cel shading with smooth pastel gradients, clean highlights, airy painted clouds and light exactly like the style reference picture.
+- One consistent light, clear separation between foreground, middle ground and far background (the picture will later be moved with a slow camera and parallax).
+- No text, no letters, no logo, no watermark, no signature, no frame, no user interface, no speech bubbles.

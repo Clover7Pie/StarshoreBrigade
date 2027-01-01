@@ -1,0 +1,30 @@
+{
+  "id": "story/album",
+  "use": "片尾相片的背景：十隻首領的戰場和放晴的港口",
+  "scene": "credits",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 2240,
+      "height": 1400
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1568,
+      "height": 979.9999999999999
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "現成的戰場與劇情圖裁切、縮小後拼成一張（art/story/album.mjs）",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

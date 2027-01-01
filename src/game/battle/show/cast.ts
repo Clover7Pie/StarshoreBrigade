@@ -12,7 +12,7 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
-import { battleOf, type Gather } from '../../bosses/battle';
+import { battleOf, type Gather, skyAfter } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Steady } from './gather';
 import { Ice } from './ice';
@@ -167,7 +167,7 @@ export class Cast implements Actors {
     const { name, forms } = bosses[setup.boss];
     this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
-    this.troupe = { closeups: this.kit.closeups, lament: this.kit.voice?.last?.at, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    this.troupe = { calmSky: () => skyAfter(setup.boss, !!news.ended?.()), closeups: this.kit.closeups, lament: this.kit.voice?.last?.at, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     const rule = this.kit.mechanic?.moon;
     this.moon = rule ? new Moonfall({ rule, boss: setup.boss, crew: setup.seats.map(({ hero }) => hero), stage, effects, words: this.words, foe, fighters, me: () => this.me, color: seat => this.tint(seat), aside: ms => { this.aside = Math.max(this.aside, ms); }, noise: (what, mine) => news.moon?.(what, mine) }) : null;
     if (this.moon) this.el.prepend(this.moon.el);

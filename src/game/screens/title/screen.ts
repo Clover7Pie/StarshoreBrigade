@@ -1,9 +1,6 @@
-import { bosses } from '../../../hunt/roster';
 import { openCampaign } from '../../campaign/store';
 import { disk, hasProgress, needsGuide, standalone } from '../../offline/install';
 import { assets, assetUrl } from '../../shell/catalog';
-import { chapterOf } from '../../campaign/road';
-import { chapterCard, quarry } from '../../port/depart';
 import { goLandscape } from '../../shell/device';
 import type { ScreenDef } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
@@ -12,6 +9,7 @@ import { watchSaveTrouble } from '../../ui/save-trouble';
 import { setOut } from '../../tutorial/first';
 import { requestGuide } from '../install/request';
 import { portrait } from './portrait';
+import { whereabouts } from './where';
 import './title.css';
 
 const links = [['settings', '設定', 'gear'], ['transfer', '進度轉移', 'transfer'], ['credits', '製作名單', 'credits']] as const;
@@ -24,15 +22,13 @@ export default {
     const hero = portrait(await scope.texture('title/chidori'), device.calm);
     layer.add(hero);
     const { save } = openCampaign(), back = hasProgress(save);
-    // 打完結局就沒有「現在這一隻」了，只寫自由討伐。
-    const { title } = chapterCard(save), where = chapterOf(save).cleared ? title : `${title}　${bosses[quarry(save)].name}`;
     const el = html(`<div class="title">
       <h1 class="title-logo"><img src="${assetUrl(assets.get('title/logo')!, 'full')}" alt="星岸破魔團" draggable="false"></h1>
       <nav class="title-links">${links.map(([id, name, symbol]) =>
         `<button class="plate" data-open="${id}"><span class="plate-row">${icon(symbol)}${name}</span></button>`).join('')}</nav>
       <div class="title-tools"></div>
       <div class="title-main"><button class="go title-start" autofocus${back ? ' aria-describedby="title-where"' : ''}><span class="ol">${back ? '繼續' : '開始'}冒險</span></button>
-        ${back ? `<p class="title-where ol" id="title-where">${where}</p>` : ''}</div>
+        ${back ? `<p class="title-where ol" id="title-where">${whereabouts(save)}</p>` : ''}</div>
     </div>`);
     const mute = muteButton(), tools = el.querySelector('.title-tools')!;
     tools.append(mute.el);

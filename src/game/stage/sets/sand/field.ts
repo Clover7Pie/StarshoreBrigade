@@ -1,5 +1,6 @@
 import { DoubleSide, MathUtils, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from 'three';
 import { type Air, airy } from '../../air';
+import { sight } from '../../ground';
 import { cutout } from './cards';
 import { toned } from './moods';
 
@@ -79,8 +80,8 @@ export function court(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
       ${placed} ${toned} ${airy} uniform sampler2D brush, prints; uniform vec3 shadeTint, rim, veilTint, mistTint; uniform float shadow, veil, gust, glow, flow, eclipse, flash; varying vec3 vAt; varying float vFar;
       void main() {
         // 定稿的鏡位看過去是圖上的哪裡；太靠近鏡頭的地方圖上沒有，停在最下緣
-        float away = max(${f(camera, 1)} - vAt.z, 4.6); vec2 way = vec2(vAt.x, -${f(eye, 1)}) / away, at = placed(way);
-        at.y = clamp(at.y, .004, ${f(brink - .004)});
+        vec2 way = ${sight(camera, eye)}, at = placed(way);
+        at.y = min(at.y, ${f(brink - .004)});
         vec2 p = vAt.xz; vec3 raw = texture2D(plate, at).rgb, s = sqrt(raw), c = toned(raw); float sandy = smoothstep(.20, .42, s.g - s.b);
         vec4 mark = texture2D(prints, clamp(vec2(p.x + 40., p.y + 20.) / vec2(80., 32.), 0., 1.));
         c = mix(c, c * mix(shadeTint, vec3(1.), .34), mark.r * (.25 + shadow));

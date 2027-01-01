@@ -3,6 +3,8 @@ import type { Boss } from '../bosses/boss';
 import { loadBoss } from '../bosses/load';
 import { loadPortrait, people } from '../portrait/load';
 import type { Portrait, View } from '../portrait/portrait';
+import { assets, assetUrl } from '../shell/catalog';
+import { readDevice } from '../shell/device';
 import { disposeTree } from '../stage/resources';
 import type { Standee } from '../stage/standee';
 import type { ScreenContext } from '../shell/types';
@@ -22,6 +24,8 @@ export interface TellOptions {
 }
 
 export type Ending = 'read' | 'skipped' | 'left';
+/** 對話中換天色要多久，秒。 */
+const skySeconds = 4;
 /** 前情剛蓋上來時，連點「略過」的第二下不算。 */
 const settleMs = 400;
 
@@ -30,6 +34,7 @@ export interface Telling {
   readonly el: HTMLElement;
   readonly teller: Teller;
   readonly portraits: ReadonlyMap<string, Portrait>;
+  readonly paintings: ReadonlyMap<string, Painting>;
   /** 看完、略過，或還沒演完就被 `dispose()` 收掉（left）。 */
   readonly done: Promise<Ending>;
   /** 用到的圖全部載好了。 */
@@ -37,6 +42,9 @@ export interface Telling {
   start(): void;
   dispose(): void;
 }
+
+/** 只把圖檔先抓進瀏覽器，下一幕才不用等；抓不到沒關係。 */
+function warm(id: string) { const art = assets.get(id); if (art) new Image().src = assetUrl(art, readDevice().textures); }
 
 export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'stage' | 'scope' | 'layer'>, script: Script, { start = 0, bare = false, seen }: TellOptions = {}): Promise<Telling> {
   const { calm } = stage, teller = new Teller(script, calm, start), first = tableau(script, teller.index);
@@ -58,13 +66,15 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       extra = stage.stand({ art: sleeper, height: who.height * 1.04, width: wide * 1.02, foot }).place(who.x, who.z);
     }
   };
-  const urgent = first.picture ? [picture(first.picture)] : [...first.cast.keys()].map(person);
+  // 開頭三句就要看到的圖也先等它，免得台詞講完了圖才出來；沒載到照樣開演。下一幕的圖趁這一幕先抓好。
+  const soon = new Set(script.lines.slice(start, start + 3).map(line => line.picture).filter(id => typeof id === 'string' && id !== first.picture)), early = [...soon].map(id => picture(id!).catch(error => console.warn(error)));
+  const urgent = [...first.picture ? [picture(first.picture)] : [...first.cast.keys()].map(person), ...early];
   const dismiss = () => { boss?.leave(); if (extra) stage.dismiss(extra); if (sleeper) disposeTree(sleeper); };
   // 有一樣沒載到就全部收掉再報錯。還在載的要等它載完，不然收完才站上去，重試後會有兩隻。
   const failed = (await Promise.allSettled([...urgent, company()])).find(job => job.status === 'rejected');
   if (failed) { dismiss(); throw failed.reason; }
-  const later = [...shots.filter(id => id !== first.picture).map(picture), ...cast.filter(id => first.picture || !first.cast.has(id)).map(person)].map(job => job.catch(error => console.warn(error)));
-  const loaded = Promise.all(later).then(() => {});
+  const later = [...shots.filter(id => id !== first.picture && !soon.has(id)).map(picture), ...cast.filter(id => first.picture || !first.cast.has(id)).map(person)].map(job => job.catch(error => console.warn(error)));
+  const loaded = Promise.all(later).then(() => { for (const { picture: id } of script.then?.lines ?? []) if (id) warm('story/' + id); });
 
   const el = html(`<div class="story" data-story="${script.id}">
     <button class="story-tap" aria-label="下一句" autofocus></button>
@@ -95,7 +105,10 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   /** 照現在演到的地方擺好畫面。instant 是一開場，表情和明暗直接到位；人還是從旁邊走進來。 */
   const compose = (instant = false) => {
     const now = tableau(script, teller.index), over = teller.phase === 'recap' || teller.phase === 'done';
-    for (const [id, painting] of paintings) painting.show(!over && id === now.picture);
+    // 停在劇情圖上演完的，圖留到換畫面為止，中間才不會閃過空場景。
+    const shut = teller.phase === 'recap' || teller.skipped;
+    for (const [id, painting] of paintings) { painting.show(!shut && id === now.picture); if (id === now.picture) painting.near(!!now.close); }
+    el.dataset.picture = !over && now.picture && paintings.has(now.picture) ? now.picture : '';
     for (const [id, portrait] of portraits) {
       const one = now.cast.get(id), here = !over && !!one && !now.picture;
       if (one) { portrait.stand(one.side, seenView); portrait.figure.feel(one.mood, instant || !portrait.shown); }
@@ -103,7 +116,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       if (here !== portrait.shown) portrait.show(here);
     }
   };
-  let known = 0;
+  let known = 0, { sky } = first;
   const render = (instant = false) => {
     const { index } = teller;
     if (index !== line) {
@@ -116,6 +129,9 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       box.classList.remove('loud');
       if (loud && !calm) { void box.offsetWidth; box.classList.add('loud'); stage.shake(.45, .3); }
       el.dataset.line = String(index + 1);
+      const { sky: next } = tableau(script, index);
+      if (next !== sky && next !== null && !bare) stage.phase(next, calm ? 0 : skySeconds);
+      sky = next;
       compose(instant);
     }
     // 沒跑到的字先佔好位置，換行才不會跳。
@@ -177,10 +193,10 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   let time = 0;
 
   const { place } = script;
-  if (!bare && place.phase !== undefined) stage.phase(place.phase, 0);
+  if (!bare && first.sky !== null) stage.phase(first.sky, 0);
   const foot = !bare && place.footing !== undefined ? stage.footing(place.footing) : null;
   return {
-    el, teller, portraits, done, loaded,
+    el, teller, portraits, paintings, done, loaded,
     start() {
       if (!alive || request) return;
       measure(); render(true);

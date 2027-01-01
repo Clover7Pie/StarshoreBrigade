@@ -40,9 +40,9 @@ test('全新存檔只看得到剪影，回港口走得回去', async ({ page, si
   await expect(page.getByRole('tab')).toHaveCount(0);
   await expectTidy(page);
   await page.getByRole('button', { name: '劇情回顧' }).click();
-  // 這份存檔看過序章和戰前對話，巨蟹戰後、玄龜、巨鹿、炎蜥、九尾狐、帝蠍、天鵬、蛛后、白龍和魔狼的戰前戰後，和雪乃、夜月加入的還鎖著。
+  // 這份存檔看過序章和戰前對話，巨蟹戰後、玄龜、巨鹿、炎蜥、九尾狐、帝蠍、天鵬、蛛后、白龍和魔狼的戰前戰後，雪乃、夜月加入，第二、三章開場和結局還鎖著。結局有兩幕，只算一段。
   await expect(page.locator('button[data-tale]')).toHaveCount(2);
-  await expect(page.locator('.codex-card.locked')).toHaveCount(21);
+  await expect(page.locator('.codex-card.locked')).toHaveCount(24);
   // 序章在港口演，場景和圖鑑館不同，回來仍停在劇情回顧的同一張卡
   expect(await music(page)).toBe('music-port');
   await page.getByRole('button', { name: '播放序章' }).press('Enter');

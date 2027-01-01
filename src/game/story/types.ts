@@ -11,8 +11,14 @@ export interface Line {
   readonly react?: Readonly<Record<string, Mood>>;
   /** 從這一句開始換成這張劇情圖；null 是回到 3D 場景。不寫就維持原樣。 */
   readonly picture?: string | null;
+  /** 從這一句開始，劇情圖推近到 `pictures/<代號>.ts` 寫的 `close`。換圖就取消。 */
+  readonly close?: boolean;
+  /** 自動播放時，這一句多停幾秒，讓人把圖看完。 */
+  readonly hold?: number;
   /** 大喊：對話框和鏡頭會震一下。 */
   readonly loud?: boolean;
+  /** 從這一句開始慢慢換成場景的第幾種天色。不寫就維持原樣，一開場用 `place.phase`。 */
+  readonly sky?: number;
 }
 
 /** 場景裡除了立繪還有誰。 */
@@ -46,6 +52,8 @@ export interface Script {
   /** 略過之後讓玩家看的一句前情。 */
   readonly recap: string;
   readonly lines: readonly Line[];
+  /** 看完自動接著演的下一幕，可以換場景。兩幕算同一段：全部看完或在哪一幕略過，才算看過。 */
+  readonly then?: Script;
 }
 
 /** 劇情圖裡的一層怎麼動。座標是原圖像素。 */
@@ -60,6 +68,18 @@ export interface Moving {
   readonly strands?: readonly Strand[];
   /** 藍綠色的光一明一暗的強度。 */
   readonly glow?: number;
+  /** 胸口之類的地方一起一伏：以 at 為中心、reach 以內，往外脹 size 像素。 */
+  readonly breaths?: readonly { readonly at: Spot; readonly reach: number; readonly size: number; readonly period: number }[];
+  /** 從 pivot 往外散開，最後離中心多出幾成。一塊一塊各自轉一點點。 */
+  readonly scatter?: number;
+}
+
+/** 沿著線流動的光點。 */
+export interface Stream {
+  readonly path: readonly Spot[];
+  /** 同時有幾顆、走完要幾秒、多大、拖多長的尾巴（佔全長幾成）。 */
+  readonly count: number; readonly seconds: number; readonly size: number; readonly tail?: number;
+  readonly color: readonly [number, number, number];
 }
 
 /** 一張劇情圖怎麼演。素材在 `src/assets/story/<代號>/`，這份放 `pictures/<代號>.ts`。 */
@@ -69,9 +89,17 @@ export interface Picture {
   readonly from: { readonly at: Spot; readonly zoom: number };
   readonly to: { readonly at: Spot; readonly zoom: number };
   readonly seconds: number;
+  /** 劇本說到要推近的那一句時，再花幾秒移到這裡。 */
+  readonly close?: { readonly at: Spot; readonly zoom: number; readonly seconds: number };
   /** 原圖這個高度以下沒有畫，要藏在對話框後面。 */
   readonly end?: number;
-  readonly weather?: 'rain' | 'glint' | 'motes';
+  readonly weather?: 'rain' | 'glint' | 'motes' | 'dust';
+  /** 背景裡跟著風擺的地方，例如草叢。 */
+  readonly back?: readonly Strand[];
+  readonly streams?: readonly Stream[];
+  /** 一出現是暗的，幾秒後轉亮。不閃白光，簡化演出時一開始就是亮的。 */
+  readonly dawn?: number;
+  /** 切成好幾塊的層（`<代號>-1`、`<代號>-2`…）只寫一份，每塊的節奏自動錯開。 */
   readonly layers: readonly Moving[];
 }
 

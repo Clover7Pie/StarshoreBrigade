@@ -41,6 +41,7 @@ const beaten = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, { see
 for (const [who, save, name, where] of [
   ['新玩家', null, '開始冒險', null],
   ['打完教學戰', { scene: 'port', story: ['prologue', 'before:crab'] }, '繼續冒險', '第一章　潮甲巨蟹'],
+  ['打贏最後一戰、結局還沒演', { scene: 'port', story: ['prologue'], pending: ['ending'], ...beaten(...bossIds) }, '繼續冒險', '第三章　蝕日魔狼'],
   ['打完結局', { scene: 'port', story: ['prologue'], ...beaten(...bossIds) }, '繼續冒險', '自由討伐'],
 ] as const) test(`標題的主按鈕：${who}`, async ({ page, site }) => {
   // beforeEach 放的是打完教學戰的存檔，這裡蓋掉。
@@ -90,7 +91,7 @@ test('音樂等第一次點擊才開始，換到港口就換曲；製作名單�
   expect(await sound()).toMatchObject({ context: null, wanted: 'music-title' });
   await page.getByRole('button', { name: '製作名單' }).click();
   await arrived(page, 'credits');
-  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ context: 'running', music: 'music-title' });
+  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ context: 'running', music: 'music-ending' });
   const row = page.locator('.credits dd', { hasText: 'Exploring the Ocean' });
   await expect(row).toContainText('Leonardo Paz');
   await expect(row).toContainText('CC BY 4.0');

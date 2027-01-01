@@ -8,15 +8,16 @@ import type { CampaignEvent } from '../../campaign/road';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { skillText } from '../../battle/skills';
 import { bring, fighting } from '../../summon/bring';
-import { html, icon } from '../../ui/dom';
+import { html } from '../../ui/dom';
 import { face } from './art';
 import { cardBatch } from './data';
 import { bookedCard, goHome, markReplay, playEvents, retryText, staged } from './flow';
 import './results.css';
 
-const numerals = ['', '一', '二', '三'];
+/** 用公告卡說的事。戰前戰後、各章開場和結局都有劇本，不會走到這裡。 */
+type Notice = Extract<CampaignEvent, { type: 'join' }> | { id: string; type: 'unlock'; boss: BossId };
 
-function content(batch: readonly CampaignEvent[]): { title: string; body: string } {
+function content(batch: readonly Notice[]): { title: string; body: string } {
   const event = batch[0]!;
   switch (event.type) {
     case 'join': {
@@ -25,9 +26,6 @@ function content(batch: readonly CampaignEvent[]): { title: string; body: string
     }
     case 'unlock': return { title: '新的討伐！', body: `<div class="results-foes">${batch.map(e => { const { boss } = e as { boss: BossId };
       return `<figure><span class="results-beast">${foeImage(boss)}</span><figcaption><b>${bosses[boss].short}</b><span>${bosses[boss].place}</span></figcaption></figure>`; }).join('')}</div>` };
-    case 'chapter': return { title: `第${numerals[event.chapter]}章`, body: `<p class="results-line">${icon('map')}新的海域開放了！</p>` };
-    case 'ending': return { title: '星岸平安了！', body: `<p class="results-line">${icon('hint')}所有首領都能自由挑戰。</p>` };
-    default: return { title: '討伐紀錄', body: `<p class="results-line"><span class="results-beast">${foeImage(event.boss)}</span>${bosses[event.boss].name}安分下來了。</p>` };
   }
 }
 
@@ -36,10 +34,10 @@ export function openCards({ nav }: ScreenContext): ScreenView {
   const el = html(`<div class="sheet-back results-back"><section class="results-card"></section></div>`);
   if (!booking) { queueMicrotask(() => nav.back()); return { el }; }
   const { campaign, then } = booking, card = el.querySelector<HTMLElement>('.results-card')!;
-  let batch: CampaignEvent[] = [], armed = false, timer = 0;
+  let batch: Notice[] = [], armed = false, timer = 0;
 
   function draw() {
-    batch = cardBatch(campaign.save);
+    batch = cardBatch(campaign.save) as Notice[];
     const { title, body } = content(batch);
     // 剛加入、還沒在隊伍裡的夥伴，可以直接帶去打下一場。不帶的話照玩家在結算選的走，按鈕寫真正會去的地方。
     const [first] = batch, rookie = first?.type === 'join' && campaign.save.partners.includes(first.hero) && !fighting(campaign.save, first.hero) ? first.hero : null;
@@ -58,7 +56,7 @@ export function openCards({ nav }: ScreenContext): ScreenView {
       campaign.update(save => ({ save: batch.reduce((now, event) => markPlayed(now, event.id), join ? bring(save, join) : save) }));
       markReplay(campaign);
       const next = cardBatch(campaign.save)[0];
-      // 下一件還是公告卡（包括沒有劇本的戰後事件）就在同一張面板上換，面板不會自己重開。
+      // 下一件還是公告卡就在同一張面板上換，面板不會自己重開。
       if (next && !staged(next)) { draw(); card.querySelector<HTMLElement>('.results-ok')!.focus({ preventScroll: true }); return; }
       armed = false;
       if (!next) return then(nav);

@@ -14,7 +14,7 @@ if (typeof document !== 'undefined') {
   }).observe(page, { attributes: true, attributeFilter: ['data-screen'] });
 }
 
-/** 公告卡：夥伴加入、解鎖和還沒有劇本的事件。結算本身疊在戰場上，不是獨立畫面。 */
+/** 公告卡：夥伴加入、解鎖、新章節和結局。結算本身疊在戰場上，不是獨立畫面。 */
 export default {
   id: 'results', name: '公告', kind: 'panel',
   async open(context) {

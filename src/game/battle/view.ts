@@ -143,6 +143,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     beaten: () => audio.music(null),
     lament: () => sing(voice?.last?.notes),
     won: () => audio.music('victory'),
+    ended: () => campaign.save.story.includes('ending'),
   };
   const actors = await loadCast({ stage, scope, layer, setup, session, me: seat, news, nameOf, ...online ? { costumes: setup.seats.map((_, id) => online.crew.list[id]?.costume ?? defaultCostume) } : {} }), rail = new Rail(setup, web), banner = new Banner(setup);
   const explain = new Explain(say, () => { hand.dirty = true; });

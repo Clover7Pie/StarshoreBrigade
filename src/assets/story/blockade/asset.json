@@ -1,0 +1,30 @@
+{
+  "id": "story/blockade",
+  "use": "劇情圖：巨蟹橫在航道口，六艘小艇擠成一團",
+  "scene": "story",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1671,
+      "height": 1732
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1252,
+      "height": 1296
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，完整圖和背景圖相減後切成前後兩層（art/story/pictures.mjs）",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}
