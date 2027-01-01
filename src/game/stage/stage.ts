@@ -144,6 +144,8 @@ export class Stage {
   }
   /** 提早結束推近，回到鏡位。 */
   home(seconds?: number, soft?: boolean) { this.rig.home(seconds, soft); }
+  /** 鏡頭還沒回到鏡位。 */
+  get away() { return this.rig.away; }
   /** 場上每個角色還藏著的部分也先備好著色器。 */
   warm() { for (const standee of this.standees) standee.warm(this.renderer); }
   /** 震動，power 1 大約是畫面高度的 2%。簡化演出時不動。 */

@@ -230,6 +230,39 @@ test('疊在現有戰場上演：不放巨蟹，也不動鏡頭', async ({ page,
   expect(from - await camera()).toBeGreaterThan(.04);
 });
 
+test('打贏接戰後對話：鏡頭先回到鏡位，首領的位置和直接開那一段時一樣', async ({ page, site }) => {
+  test.setTimeout(180_000);
+  /** 巨蟹胸口那一點在畫面的哪裡。等慢慢推近開始一下再量，兩邊量的是同一刻。 */
+  const spot = async () => {
+    await expect(story(page)).toHaveAttribute('data-story', 'after-crab', { timeout: 25_000 }); await arrived(page, 'story');
+    await page.waitForTimeout(1500);
+    return view(page, w => [...(w.starshore.stage as unknown as { screen(x: number, y: number, z: number): readonly [number, number] }).screen(1.2, 2, -4)]);
+  };
+  await start(page, site + 'after-crab');
+  const direct = await spot();
+  await page.addInitScript(() => localStorage.setItem('starshore.hunt.port.26', JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'] })));
+  await page.goto(site.replace('&story=', '&save&battle=crab&seed=7')); await arrived(page, 'battle');
+  // 剩一點血，配一對就打倒
+  await page.evaluate(() => { const w = window as unknown as { battle: { rehearse(change: object): void }; starshore: { rebuild(): Promise<unknown> } }; w.battle.rehearse({ boss: 1 }); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); });
+  await arrived(page, 'battle'); await page.waitForSelector('.battle[data-state=pick]:not(.deaf)', { timeout: 60_000 });
+  await expect.poll(() => page.evaluate(() => {
+    const { battle: { session, seat } } = window as unknown as { battle: { seat: number; session: { command(c: object): boolean; battle: { state(): { boss: number; rows: { hand: unknown[] }[] }; refusal(c: object): string | null } } } }, { boss, rows } = session.battle.state(), { length } = rows[seat]!.hand;
+    if (!boss) return true;
+    for (let a = 0; a < length; a++) for (let b = a + 1; b < length; b++) if (!session.battle.refusal({ kind: 'pair', seat, indices: [a, b] })) { session.command({ kind: 'pair', seat, indices: [a, b] }); return false; }
+    return false;
+  }), { timeout: 30_000 }).toBe(true);
+  await expect(page.locator('.results')).toBeVisible({ timeout: 60_000 });
+  // 收尾的鏡頭還停在隊伍那邊，這個測試才有意義
+  expect(await view(page, w => (w.starshore.stage as unknown as { away: boolean }).away)).toBe(true);
+  for (let i = 0; i < 40 && !await story(page).count(); i++) {
+    const next = page.locator('.results button:visible, .results-card button:visible').last();
+    if (await next.count()) await next.click({ timeout: 1500 }).catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  const [x, y] = await spot();
+  expect(Math.abs(x! - direct[0]!)).toBeLessThan(.02); expect(Math.abs(y! - direct[1]!)).toBeLessThan(.02);
+});
+
 test('重進十次，貼圖和模型不會越用越多', async ({ page, site }) => {
   test.setTimeout(120_000);
   await start(page, site + 'before-crab');

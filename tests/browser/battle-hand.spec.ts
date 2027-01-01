@@ -270,6 +270,11 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
   await enter(page, site);
   await rehearse(page, { boss: 200, rival: 290 });
   await canPick(page);
+  // 隊友出牌會改變血量和牌陣張數：先停住規則時間，等畫面上的牌陣和戰況一致再一項一項比
+  const hold = (on: boolean) => page.evaluate(on => { const { session } = (window as unknown as BattleWindow).battle; if (on) session.hold('test'); else session.resume('test'); }, on);
+  const rival = () => page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.rival);
+  await hold(true);
+  await expect.poll(async () => [await page.locator('.foe-deck b').innerText(), await rival()].map(Number)).toEqual([await rival(), await rival()]);
   await expect(page.locator('.hc')).toHaveCount(28);
   const sizes = await page.locator('.hc').evaluateAll(cards => cards.map(card => { const { width, height } = card.getBoundingClientRect(); return [width, height]; }));
   for (const [width, height] of sizes) { expect(width).toBeGreaterThanOrEqual(44); expect(height).toBeGreaterThanOrEqual(52); }
@@ -288,7 +293,9 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
   await page.getByRole('button', { name: /首領的牌陣/ }).click();
   const sheet = page.getByRole('dialog', { name: '首領的牌陣' });
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.deck-cards img')).toHaveCount(await page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.rival));
+  await expect(sheet.locator('.deck-cards img')).toHaveCount(await rival());
+  // 換成只有牌陣開著，時間照樣停住
+  await hold(false);
   const stopped = await time();
   await page.waitForTimeout(300);
   expect(await time()).toBe(stopped);
