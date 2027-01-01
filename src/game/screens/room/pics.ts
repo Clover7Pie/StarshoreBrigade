@@ -1,7 +1,7 @@
 // 房間畫面用的小圖：劍、被動的核心、首領、衣服半身圖。畫法和編成、地圖相同。
 import type { Hero } from '../../../hunt/heroes';
 import type { BossId } from '../../../hunt/roster';
-import { beast, kindIcon, kinds } from '../../battle/facts';
+import { kindIcon, kinds } from '../../battle/facts';
 import { defaultCostume } from '../../campaign/save';
 import type { PortraitLayout } from '../../portrait/types';
 import { dressed } from '../../portrait/worn';
@@ -22,10 +22,7 @@ export const medal = (element: number) => { const kind = kinds[element]!; return
 /** 被動用那隻首領的核心當圖示，和工坊同一張拼圖。 */
 const cores: readonly BossId[] = ['crab', 'dragon', 'lava', 'frost', 'forest', 'thunder', 'sand', 'silk', 'stone', 'eclipse'];
 export const core = (id: BossId) => { const i = cores.indexOf(id); return `<i class="fm-core" style="background-position:${i % 5 * 25}% ${((Math.floor(i / 5) + 2) * 100 / 3).toFixed(2)}%"></i>`; };
-export function foe(boss: BossId): string {
-  const image = assets.get('scenes/harbor-foe-' + boss);
-  return image ? `<img src="${assetUrl(image, 'full')}" alt="" draggable="false">` : beast(boss, 0);
-}
+export { foeImage as foe } from '../../bosses/picture';
 
 const layouts = import.meta.glob<PortraitLayout>('../../../assets/portraits/*/layout.json', { eager: true, import: 'default' });
 /** 衣服卡上的半身圖：從大立繪的拼圖裁出頭到腰。 */

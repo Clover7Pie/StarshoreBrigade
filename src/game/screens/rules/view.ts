@@ -1,4 +1,5 @@
 // 圖解規則：左邊目錄，右邊一段會動的示意加一兩句話。首領那幾頁的招式和弱點取自首領資料。
+import { foeImage } from '../../bosses/picture';
 import { huntAccess } from '../../../hunt/records';
 import { heroes, type Hero } from '../../../hunt/heroes';
 import { maxCharge } from '../../../hunt/balance';
@@ -12,7 +13,7 @@ import { settings } from '../../shell/settings';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
 import { bossDemos, concepts, type Demo } from './data';
-import { createStage, height, portrait, width } from './stage';
+import { createStage, height, width } from './stage';
 import './rules.css';
 
 interface Entry {
@@ -38,7 +39,7 @@ export function openRules({ nav }: ScreenContext): ScreenView {
   const fighting = nav.path.includes('battle') ? requestedBattle().setup.boss : null;
   const pageOfBoss = (id: BossId): Entry => {
     const known = id === fighting || huntAccess(save[id]).codex !== 'unknown';
-    return { key: 'boss-' + id, boss: id, known, name: known ? bosses[id].short : '？？', title: known ? bosses[id].name : '還沒遇過的首領', art: portrait(id, 'nav') };
+    return { key: 'boss-' + id, boss: id, known, name: known ? bosses[id].short : '？？', title: known ? bosses[id].name : '還沒遇過的首領', art: foeImage(id) };
   };
   const ideas: Entry[] = concepts.map(page => ({ key: page.id, name: page.name, title: page.name, art: icon(page.icon), known: true }));
   const groups: [string, Entry[]][] = [
@@ -149,7 +150,7 @@ export function openRules({ nav }: ScreenContext): ScreenView {
       pane.className = 'rules-window unknown';
       delete pane.dataset.mode;
       pane.removeAttribute('tabindex');
-      pane.innerHTML = `<span class="rules-shadow" aria-hidden="true">${portrait(boss!, 'big')}</span><b class="ol" aria-hidden="true">？</b>`;
+      pane.innerHTML = `<span class="rules-shadow" aria-hidden="true">${foeImage(boss!)}</span><b class="ol" aria-hidden="true">？</b>`;
       return;
     }
     pane.classList.remove('unknown');

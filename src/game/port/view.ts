@@ -1,12 +1,12 @@
+import { foeImage, foePicture } from '../bosses/picture';
 import { Vector3 } from 'three';
 import { heroes } from '../../hunt/heroes';
-import { type BossId, bosses } from '../../hunt/roster';
+import { bosses } from '../../hunt/roster';
 import { settings } from '../shell/settings';
 import { chapterOf } from '../campaign/road';
 import { openCampaign } from '../campaign/store';
 import { loadPuppet, outfitsOf, puppets, swordIds } from '../puppet/load';
 import type { Puppet } from '../puppet/puppet';
-import { assets, assetUrl } from '../shell/catalog';
 import type { Navigator } from '../shell/navigator';
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { buildings, spotOn, tallOf } from '../stage/sets/harbor/layout';
@@ -51,12 +51,11 @@ function watch(nav: Navigator) {
 }
 
 const fresh = '<i class="port-new" aria-hidden="true">!</i>';
-const foeAsset = (boss: BossId) => assets.get('scenes/harbor-foe-' + boss);
 
 export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   watch(nav);
   const campaign = openCampaign(), { save } = campaign, boss = quarry(save), chapter = chapterCard(save);
-  const talk = { boss, cleared: chapterOf(save).cleared }, foe = foeAsset(boss);
+  const talk = { boss, cleared: chapterOf(save).cleared };
   const el = html(`<div class="port" data-mode="coming">
     <div class="port-land"></div>
     <div class="port-folk"></div>
@@ -72,7 +71,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     <nav class="port-nav" aria-label="港口設施">${places.map(({ id, name }) => `<button class="c-${id}" data-place="${id}">${icon(id)}<b class="ol">${name}</b></button>`).join('')}</nav>
     <button class="plate port-team" aria-label="編成">${icon('swords')}<b>編成</b></button>
     <button class="go port-depart" autofocus aria-label="出發討伐，${bosses[boss].name}">
-      <span class="port-foe">${foe ? `<img src="${assetUrl(foe, 'full')}" alt="" draggable="false">` : ''}</span>
+      <span class="port-foe">${foeImage(boss)}</span>
       <b class="ol">出發討伐</b><span class="ol">${bosses[boss].name}</span>
     </button>
     <p class="note port-say" role="status" hidden></p>
@@ -96,7 +95,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   // ── 上次中斷的討伐 ──
   const interrupted = interruptedPrompt({
     root: el,
-    picture: boss => { const image = foeAsset(boss); return image ? assetUrl(image, 'full') : null; },
+    picture: foePicture,
     depart: () => void visit(placeOf('dock')!, () => nav.open('battle')),
     block: on => { for (const item of hud) item.inert = on; if (on) { hush(); pointed.at = null; } },
   });
@@ -218,7 +217,6 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     campaign.update(save => ({ save }));
     void openHunt(nav, { setup: { ...expedition(campaign.save, Math.floor(Math.random() * 2 ** 31)), autoFollow: settings.autoFollow } }, campaign);
   });
-  if (!foe) void import('../battle/facts').then(({ beast }) => { if (alive) part('.port-foe').innerHTML = beast(boss, 0); }, cause => console.warn('首領小圖沒載到', cause));
 
   // ── 位置：3D 裡的一點在介面上的哪裡 ──
   const spot = new Vector3();

@@ -86,8 +86,6 @@
 .results-foes figcaption b { font-size: 18px; line-height: 22px; }
 .results-beast { display: block; width: 116px; height: 96px; }
 .results-beast > * { width: 100%; height: 100%; object-fit: contain; }
-.results-line { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 18px; font-weight: 900; }
-.results-line > .ic { font-size: 56px; color: var(--enamel); --cut: var(--sail); }
 .results-ok { width: 168px; height: 50px; flex: none; }
 .results-ok b { font-size: 25px; -webkit-text-stroke-width: 6px; }
 /* 新夥伴：帶她出戰，或先不帶 */

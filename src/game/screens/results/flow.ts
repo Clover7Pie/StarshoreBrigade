@@ -4,7 +4,7 @@ import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
 import type { Navigator } from '../../shell/navigator';
 import { expedition } from '../../port/depart';
-import { openStory, storyIds } from '../../story/flow';
+import { openStory } from '../../story/flow';
 import { joiningOf, playJoining } from '../../summon/flow';
 import { type CampaignEvent, events } from '../../campaign/road';
 import { rollCredits } from '../credits/request';
@@ -76,10 +76,9 @@ export interface CardBooking { readonly campaign: Campaign; readonly then: Then 
 let card: CardBooking | null = null;
 export const bookedCard = () => card;
 
-/** 這件事要演哪一段劇本；沒有劇本（用公告卡）是 null。 */
+/** 這件事要演哪一段劇本；用公告卡說的是 null。 */
 export function storyOf(event: CampaignEvent): string | null {
-  const id = event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : event.type === 'chapter' ? `chapter-${event.chapter}` : event.type === 'ending' ? 'ending' : null;
-  return id && storyIds().includes(id) ? id : null;
+  return event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : event.type === 'chapter' ? `chapter-${event.chapter}` : event.type === 'ending' ? 'ending' : null;
 }
 
 /** 加入的夥伴有沒有專屬的召喚演出；沒有就直接用公告卡。 */

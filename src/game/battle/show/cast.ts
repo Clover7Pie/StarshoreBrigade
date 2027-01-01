@@ -12,7 +12,7 @@ import { blowsOf, crownOf, forceOf, tierOf } from './choreo';
 import { type Contact, Fighter } from './fighter';
 import { wornBy } from '../../portrait/worn';
 import { loadBody } from './flat';
-import { battleOf, type Gather } from '../../bosses/battle';
+import { battleOf, type Gather, skyAfter } from '../../bosses/battle';
 import { type Foe, loadFoe } from './foe';
 import { Steady } from './gather';
 import { Ice } from './ice';
@@ -26,6 +26,7 @@ import { Seeds } from './seeds';
 import { Special } from './special';
 import { foeSpot, perches, stations } from './spots';
 import { Titles } from './titles';
+import { forecastOf } from './weather';
 import { Words } from './words';
 
 /** 場上的演員和特效。只看演出清單和規則時間，不改戰況。 */
@@ -166,7 +167,7 @@ export class Cast implements Actors {
     const { name, forms } = bosses[setup.boss];
     this.kit = battleOf(setup.boss); this.steady = new Steady(setup.boss); if (this.kit.mechanic?.gather) this.words.lower = fighters[me]!.home.across;
     this.seeds = new Seeds(this.kit.mechanic?.mend);
-    this.troupe = { closeups: this.kit.closeups, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
+    this.troupe = { calmSky: () => skyAfter(setup.boss, !!news.ended?.()), closeups: this.kit.closeups, lament: this.kit.voice?.last?.at, clear: seconds => this.weather(seconds * 1000, true), gem: gemOf(this.kit.core), stage, effects, foe, fighters, titles: this.titles, name, forms, news, lead: () => this.fighters[this.me]! };
     const rule = this.kit.mechanic?.moon;
     this.moon = rule ? new Moonfall({ rule, boss: setup.boss, crew: setup.seats.map(({ hero }) => hero), stage, effects, words: this.words, foe, fighters, me: () => this.me, color: seat => this.tint(seat), aside: ms => { this.aside = Math.max(this.aside, ms); }, noise: (what, mine) => news.moon?.(what, mine) }) : null;
     if (this.moon) this.el.prepend(this.moon.el);
@@ -225,9 +226,9 @@ export class Cast implements Actors {
     else if (form !== this.form) { this.form = form; this.foe.form(form); this.stage.phase(form, fresh ? 0 : 1.2); }
     this.boss = state.boss ? 'up' : 'down'; this.moon?.open(fresh);
     this.steady.reset(); this.wear(); this.weather(fresh ? 0 : 800);
-    const title = bosses[this.setup.boss].moves[form]!.title;
-    if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, () => this.words.shout(title, 'boss')));
-    else { if (fresh) this.foe.rest(); this.words.shout(title, 'boss'); }
+    const title = bosses[this.setup.boss].moves[form]!.title, sky = forecastOf(this.setup.boss, state)?.now, call = () => this.words.shout(title, 'boss', sky);
+    if (fresh && state.wave === 1 && state.boss) this.drama.run(opening(this.troupe, call));
+    else { if (fresh) this.foe.rest(); call(); }
   }
   sync() {
     const { shown } = this.session, over = !shown.boss || shown.rows.some(row => !row.health), form = shown.phase === 'end' && !over ? shown.next.form : shown.attack.form, fresh = this.boss === 'new';
