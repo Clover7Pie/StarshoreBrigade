@@ -83,22 +83,23 @@ test('白龍：誰打中月亮，每個人畫面上他的隊友牌都掛上月�
   const [host, guest] = await gather(player, ['小熊', '小狐'], { save: veteran });
   await hunt(host, 'dragon'); await start([host, guest]);
   for (const page of [host, guest]) await canPlay(page);
-  // 首領剩四成五是滿月咆哮。牌由種子和第幾波決定：往後找到房主手上打得出 4 連的那一波，兩邊都從那裡開始。
+  // 首領剩四成五是滿月咆哮。房間的種子每次不同，手牌也就不同：照固定的算法換花色，換到房主手上打得出 4 連為止，兩邊用同一副開始。
   const jump = (page: Page, from: number, to: number) => page.evaluate(([from, to]) => {
     const { match, session } = (window as unknown as FieldWindow).battle;
-    for (let wave = from!; wave <= to!; wave++) {
-      const start = session.battle.waveStart() as { progress: { boss: number } };
-      if (!match.restore({ snapshot: { ...start, wave, progress: { ...start.progress, boss: 174 } }, round: match.round, log: [] })) return null;
+    const start = session.battle.waveStart() as { progress: { boss: number }; rivalCards: number[] };
+    for (let turn = from!; turn <= to!; turn++) {
+      const rivalCards = start.rivalCards.map((color, i) => (color + (Math.imul((i + 1) * turn, 0x9E3779B1) >>> 30)) % 4);
+      if (!match.restore({ snapshot: { ...start, wave: 2, rivalCards, progress: { ...start.progress, boss: 174 } }, round: match.round, log: [] })) return null;
       const { hand } = session.battle.state().rows[0]!;
       for (let a = 0; a < hand.length; a++) for (let b = a + 1; b < hand.length; b++) {
         if (session.battle.refusal({ kind: 'pair', seat: 0, indices: [a, b] })) continue;
-        if ((session.battle.previewPair(0, a, b) as { moon?: object } | null)?.moon) return { wave, pair: [hand[a]!.id, hand[b]!.id] };
+        if ((session.battle.previewPair(0, a, b) as { moon?: object } | null)?.moon) return { turn, pair: [hand[a]!.id, hand[b]!.id] };
       }
     }
     return null;
   }, [from, to]);
-  const found = await jump(host, 2, 60); expect(found).not.toBeNull();
-  await jump(guest, found!.wave, found!.wave);
+  const found = await jump(host, 0, 60); expect(found).not.toBeNull();
+  expect(await jump(guest, found!.turn, found!.turn)).toEqual(found);
   for (const page of [host, guest]) await canPlay(page);
   await agree([host, guest]);
   await expect(mate(guest, 0).locator('.struck')).toBeHidden();
