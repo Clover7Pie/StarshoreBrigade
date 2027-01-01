@@ -414,7 +414,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     rail.render(shown, whose, now, hand.layout, plan, helping !== null);
     if (plan !== spoken) { spoken = plan; if (plan) say(Rail.describe(boss, plan, web?.said(whose, plan), shown.rows[whose]!.health)); }
     foe.render(shown, form, low);
-    banner.render(shown, seat);
+    banner.render(shown, seat, mooned > 0);
     actors.render(shown, seat);
     const needs = new Set(setup.seats.map((_, id) => id).filter(needy)), keep = deciding();
     mates.render({ state: shown, needs, acting: session.acting, aiding: helping });
@@ -534,7 +534,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     if (coming > 0) coming -= gap;
     conclude(gap);
     const lesson = !!coach?.guide.showing;
-    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); mooned = Math.max(0, mooned - gap);
+    yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); if (mooned > 0 && (mooned -= gap) <= 0) hand.dirty = true;
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
     else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。

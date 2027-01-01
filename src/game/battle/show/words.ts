@@ -67,21 +67,48 @@ export class Words {
     const [x, y] = this.stage.screen(...at);
     this.here.style.left = (x * 100).toFixed(2) + '%'; this.here.style.top = (y * 100).toFixed(2) + '%';
   }
-  /** 「破月！」：隊友的字全部收掉，自己的只留不會碰到它的。寫在血條和橫條下面、月亮原本的位置。 */
-  part(text: string) {
+  /**
+   * 「破月！」：全場最大的字，寫在月亮正下方。x 是月亮的中間，low 是月亮上頭像的下緣，face 是頭像含外框多寬。
+   * 場地矮、下面寫不大時，字直接寫在月亮的位置，頭像讓到字的兩邊，傳回兩邊頭像的中心。隊友的字全部收掉，自己的只留不會碰到它的。
+   */
+  part(text: string, x: number, low: number, face: number): { readonly left: number; readonly right: number; readonly y: number } | null {
     for (const [seat] of [...this.mates]) this.gone(seat);
-    const half = lengthOf(text) * 20 * this.scale + 10, top = Math.max(.12 * this.tall, 88), x = Math.min(.56 * this.wide, this.next().left - half - 4), box: Box = [x - half, top, x + half, top + 58 * this.scale];
-    for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, other, 2)) this.drop(el);
-    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${x.toFixed(1)}px;top:${top.toFixed(1)}px">${text}</b>`, 1000, () => this.own.delete(el));
+    const { ceiling } = this, room = this.ground - 2 - low, split = room < 64 * this.scale, size = split ? Math.min(80 * this.scale, this.ground - 2 - ceiling) : Math.min(66 * this.scale, room);
+    const y = split ? ceiling + (this.ground - ceiling - size) / 2 : low, half = lengthOf(text) * size / 2 * .94 + (split ? face + 2 : 0);
+    // 自己的連數寫在左邊，留得住就往右讓一點。連數放大的那一瞬間早就過了，只看平常的大小。
+    const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = combo ? (combo[0] + combo[2]) / 2 + (combo[2] - combo[0]) / 2 / pop + half : 0;
+    const at = Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 80 * this.scale))), box: Box = [at - half, y, at + half, y + size];
+    for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, el.matches('.combo-pop') ? [other[0], other[1], edge - half, other[3]] : other, 0)) this.drop(el);
+    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1200, () => this.own.delete(el));
     this.claim(el, box);
+    return split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2 } : null;
+  }
+  /** 血條、橫條和「下一招」的牌子到哪裡為止。 */
+  get ceiling() { return Math.max(88, this.next().bottom) + 4; }
+  /** 場上有別的東西（月亮上的頭像）占住一塊，每一種字都讓開。null 是空出來了。 */
+  keep(box: Box | null) {
+    if (box && this.kept?.every((edge, i) => Math.abs(edge - box[i]!) < 1.5)) return;
+    this.kept = box;
+    if (box) for (const [seat, mate] of [...this.mates]) if (touching(mate.box, box, 2)) this.settle(seat, mate);
+  }
+  private kept: Box | null = null;
+  /** 大字放大的那一下過了：只留平常大小的地方，旁邊才擠得下別的字。 */
+  settled() {
+    for (const [el, [left, top, right, bottom]] of this.own) {
+      const combo = el.matches('.combo-pop');
+      if (!combo && !el.matches('.damage') || el.dataset.calm) continue;
+      const x = (left + right) / 2, half = (right - left) / 2 / pop, high = (bottom - top - (combo ? 0 : drift)) / pop, low = combo || el.style.transformOrigin ? bottom : top + drift + high;
+      el.dataset.calm = '1'; this.own.set(el, [x - half, low - high, x + half, low]);
+    }
   }
   shout(text: string, tone: string) {
     this.fx.querySelectorAll<HTMLElement>('.shout').forEach(el => this.drop(el));
     const half = lengthOf(text) * 30 * this.scale * .6 + 8, top = .12 * this.tall, x = Math.min(.56 * this.wide, this.next().left - half - 4);
     // 血條下多了一條進度，招式名稱往下移會壓在玩家身上：改寫在「下一招」的牌子下面、首領那一邊。
-    if (this.lower && tone === 'boss' && x - half < this.lower * this.wide + 46 * this.scale) {
-      const { bottom } = this.next(), small = lengthOf(text) * 24 * this.scale / 2 + 6, at = Math.min(.9 * this.wide - small, .72 * this.wide), y = bottom + 6;
-      const el = this.add(`<b class="ol shout lower" data-tone="boss" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
+    // 月亮上有頭像時也一樣，不然會蓋住頭像。
+    if (this.kept || this.lower && tone === 'boss' && x - half < this.lower * this.wide + 46 * this.scale) {
+      const { bottom } = this.next(), small = lengthOf(text) * 24 * this.scale / 2 + 6, at = Math.min(.9 * this.wide - small, Math.max(.72 * this.wide, this.kept ? this.kept[2] + small + 8 : 0)), y = bottom + 6;
+      const el = this.add(`<b class="ol shout lower" data-tone="${tone}" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px">${text}</b>`, 1500, () => this.own.delete(el));
       this.claim(el, [at - small, y, at + small, y + 30 * this.scale]);
       return;
     }
@@ -180,10 +207,10 @@ export class Words {
 
   /** 幫隊友的字找位置：離打中的地方最近、誰都不碰到的空位。盡量留在上一塊的旁邊，不會跳來跳去。 */
   private settle(seat: number, mate: Mate, before?: Box) {
-    const { wide, tall, x, y } = mate, k = this.scale, plate = this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face()];
+    const { wide, tall, x, y } = mate, k = this.scale, plate = this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face(), ...this.kept ? [this.kept] : []];
     const free = (box: Box) => !(box[2] > plate.left - 4 && box[1] < plate.bottom + 4) && !taken.some(other => touching(box, other, 2));
     let best: Box | null = null, least = Infinity;
-    const [near, high] = mate.from ?? [0, 0];
+    const [near, high] = mate.from ?? [0, this.kept ? this.ceiling : 0];
     for (let left = Math.max(.05 * this.wide, near); left <= .88 * this.wide - wide; left += 8 * k) for (let top = Math.max(.165 * this.tall, high); top <= this.ground - 2 - tall; top += 5 * k) {
       const box: Box = [left, top, left + wide, top + tall];
       const far = Math.hypot(left - x, (top - y) * 1.4) + (before ? .6 * Math.hypot((before[0] + before[2]) / 2 - left - wide / 2, before[1] - top) : 0);
@@ -262,6 +289,8 @@ export class Words {
     // 傷害不壓在玩家臉上，往下讓到胸口以下。
     const face = this.face();
     if (!rise && touching([x - half / pop, top, x + half / pop, top + high], face, 0)) top = Math.min(this.ground - high - 2, Math.max(top, face[3]));
+    // 也不壓在月亮的頭像上：往下讓，下面放不下就寫在右邊、首領身上，不壓到玩家的臉。
+    if (!rise && this.kept && touching([x - half / pop, top, x + half / pop, top + high], this.kept, 2)) { const below = this.kept[3] + 4; if (below + high <= this.ground - 2) top = below; else { x = Math.min(.86 * this.wide, this.kept[2] + 4 + half / pop); top = Math.max(top, plate.bottom + 4); if (touching([x - half / pop, top, x + half / pop, top + high], face, 0)) top = Math.min(this.ground - high - 2, Math.max(top, face[3])); } }
     const origin = upward(top) ? ';transform-origin:50% 100%' : '';
     const el = this.add(make(`left:${x.toFixed(1)}px;top:${top.toFixed(1)}px${origin}`), life, () => this.own.delete(el));
     this.claim(el, box(top));

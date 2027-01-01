@@ -427,10 +427,11 @@ export class Cast implements Actors {
     if (this.boss === 'down') return;
     const seat = entry.type === 'move' ? this.actor(entry) : -1, contact = this.contacts.get(step) ?? this.marks.get(seat) ?? this.face();
     if (blowing.has(step.kind) && this.falls()) this.part();
+    // 先空出頭像的位置，這一下的數字才寫得對地方。
+    if ((step.kind === 'hit' || step.kind === 'pursuit') && step.moon && entry.type === 'move' && this.session.shown.boss) this.moon?.hit(step.moon, entry.seat);
     if (step.kind === 'hit') { this.hit(seat, forceOf(step.depth), step.blow.points, contact, entry.type === 'move' && entry.act === 'aid', step.scattered, step.depth && !(entry.type === 'move' && this.counted(entry)) ? step.depth + ' 連' : null, step === entry.steps[crownOf(entry)]); if (step.depth && seat === this.me) this.say(() => this.words.combo(step.depth)); }
     // 追擊接在五連以上後面時，鏡頭和顏色留在同一級，不會突然變小。
     if (step.kind === 'pursuit') { const crown = entry.steps[crownOf(entry)]; this.hit(seat, crown?.kind === 'hit' ? crown.depth : 4, step.blow.points, contact, false, 0, '追擊'); if (seat === this.me) this.say(() => this.words.extra('追擊！')); }
-    if ((step.kind === 'hit' || step.kind === 'pursuit') && step.moon && entry.type === 'move' && this.session.shown.boss) this.moon?.hit(step.moon, entry.seat);
     if (blowing.has(step.kind)) this.wear(entry.type === 'move' ? entry.seat : undefined);
     if (step.kind === 'flames') { this.say(() => this.flames(seat)); this.hit(seat, 4, step.blow.points, contact, false, 0); }
     if (step.kind === 'bonus') { const at = [contact.x + .5, contact.y + .5, contact.z] as const; this.say(() => { if (seat === this.me) this.words.damage(step.blow.points, at, 2, true); else this.words.plus(seat, step.blow.points, at, this.tint(seat)); }); this.foe.jolt(.06, 0, .3); }

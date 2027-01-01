@@ -33,10 +33,11 @@ export class Banner {
     this.had = now;
     return this.last < 0 ? [] : more;
   }
-  render(now: BattleState, seat = 0) {
+  /** quiet 是月亮剛裂、剛碎的那一刻：「跳過第四階」晚一點再出來，先讓人看見填上哪一格。 */
+  render(now: BattleState, seat = 0, quiet = false) {
     const state = this.steady.read(now);
     this.me = seat;
-    const skip = canSkipFinal(this.setup, state), own = battleOf(this.setup.boss).mechanic?.progress?.(state, seat), team = skip || state.phase !== 'play' ? null : own ?? null;
+    const skip = canSkipFinal(this.setup, state) && !(quiet && state.phase === 'play'), own = battleOf(this.setup.boss).mechanic?.progress?.(state, seat), team = skip || state.phase !== 'play' ? null : own ?? null;
     const key = skip ? 'skip' : JSON.stringify(team);
     if (key === this.key) return;
     this.key = key;
@@ -44,6 +45,7 @@ export class Banner {
     this.el.classList.toggle('explained', !!own && !skip && own.lead === undefined);
     this.el.classList.toggle('gathers', !skip && team?.lead !== undefined);
     // 有全隊橫條的首領，「下一招」常常多寫「追加」、天上還有月亮，最窄的手機要讓出位置。
+    this.el.classList.toggle('lunar', !!battleOf(this.setup.boss).mechanic?.moon);
     this.el.classList.toggle('brief', skip && !!(battleOf(this.setup.boss).mechanic?.gather ?? battleOf(this.setup.boss).mechanic?.moon));
     if (skip) this.el.innerHTML = `${icon('skip')}<b><span class="pre">這波打倒，</span>跳過第四階！</b>`;
     else if (team?.lead !== undefined) this.gather(team);

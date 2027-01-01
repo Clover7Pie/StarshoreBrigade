@@ -21,7 +21,7 @@ export default {
       const { rows, moonHits } = state, done = broken(state), need = Math.min(2, rows.length), left = need - moonHits.length;
       return { icon: 'moon', done, text: done ? '破月！' : `${rows.length < 2 ? '' : left > 1 ? '兩人各' : '再一人'} 4 連或追擊`.trim(),
         // 要幾個人就幾格，打中的人依序填進去
-        parts: Array.from({ length: need }, (_, i) => ({ kind: 'slot', seat: moonHits[i] ?? null })), brief: done ? { text: '破月！' } : { text: '4 連', icon: 'chase' } };
+        parts: Array.from({ length: need }, (_, i) => ({ kind: 'slot', seat: moonHits[i] ?? null })), brief: done ? { text: '破月！' } : { text: '4 連／追擊' } };
     },
     moon: {
       icon: 'moon', crack: { shout: '月亮裂了！', tag: '裂月' }, shatter: { shout: '破月！', tag: '破月' }, light: ['#fffbe6', '#ffd98a', '#7a4a2a'],

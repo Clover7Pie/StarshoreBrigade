@@ -16,6 +16,10 @@ import type { Words } from './words';
 const late = { crack: 150, break: 230 } as const;
 /** 破月時別的字讓開多久；「月亮裂了」留多久。 */
 const parting = 500, told = 950;
+/** 碎掉之後頭像還留多久，和 battle.css 的 moon-fly 一致。 */
+const flying = 900;
+/** 頭像外框多寬，像素。 */
+const ring = 4;
 /** 月亮比牌的傷害早多久落地；在天上往下掉多久。 */
 export const lead = 240, falling = 490;
 
@@ -52,13 +56,13 @@ export class Moonfall {
     if (boss && !gone && !brokenBy) for (const seat of moonHits) this.pin(seat, false);
   }
   /** 有事情還沒演就收掉，頭像拿掉。月亮停在現在的樣子。 */
-  clear() { this.next = this.fall = null; this.note = 0; this.bruises = []; this.el.replaceChildren(); this.faces.clear(); this.host.words.unboard('moon'); }
+  clear() { this.next = this.fall = null; this.note = 0; this.bruises = []; this.el.replaceChildren(); this.faces.clear(); this.host.words.unboard('moon'); this.host.words.keep(null); }
   /** 換階時，砸掉或碎掉的月亮重新升起來。 */
   rise() { this.clear(); this.moon?.mend(.9); }
 
   /** 有人打中了。 */
   hit({ kind }: MoonHit, seat: number) {
-    this.next?.run();
+    this.next?.run(); this.reserve();
     this.next = { wait: late[kind], run: () => { this.next = null; if (kind === 'crack') this.crack(seat); else this.shatter(seat); } };
   }
   /** 收招時沒破。 */
@@ -96,14 +100,22 @@ export class Moonfall {
     this.shards(at, mine ? 12 : 7, 3.4);
     this.host.noise('crack', mine);
     const { x, y, r } = this.view(), el = html(`<div class="moon-word"><b class="ol">${rule.crack.shout}</b></div>`), wide = 96;
-    if (words.board('moon', el, { x: x - wide / 2, y: y + r + 2, from: [0, 0], reach: 130 })) this.note = told;
+    words.settled();
+    if (words.board('moon', el, { x: x - wide / 2, y: Math.max(y + r, this.seat().low) + 3, from: [0, 0], reach: 130 })) this.note = told;
   }
   private shatter(seat: number) {
     const { stage, effects, rule, words, foe } = this.host, mine = seat === this.host.me(), at = this.spot(), [light, main] = rule.light;
     this.moon?.shatter(.8); this.pin(seat, true); this.beam(seat, at, mine);
-    const old = [...this.faces.values()]; this.faces.clear();
-    for (const el of old) { el.classList.add('fly'); setTimeout(() => el.remove(), 460); }
-    this.note = 0; words.unboard('moon'); this.host.aside(parting); words.part(rule.shatter.shout);
+    const old = [...this.faces.values()], { x, y, low, size } = this.seat(); this.faces.clear();
+    this.note = 0; words.unboard('moon'); this.host.aside(parting);
+    const aside = words.part(rule.shatter.shout, x, low + 5, size + 2 * ring), half = size / 2 + ring;
+    // 頭像先停一下讓人看清楚，再跟著碎片飛開；字寫在月亮的位置時，一左一右讓到字的兩邊
+    if (aside) words.keep([aside.left - half, aside.y - half, aside.right + half, aside.y + half]);
+    for (const el of old) {
+      const to = aside && (el.dataset.side === '1' ? aside.right : aside.left);
+      if (to) { el.style.setProperty('--go', `${(to - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); }
+      el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => { el.remove(); if (!this.faces.size) words.keep(null); }, flying);
+    }
     stage.flash(mine ? .34 : .24, .22, light); stage.shake(mine ? 1.9 : 1.4, .6);
     if (mine) effects.hush(.8, 260, stage.screen(...at), main);
     effects.add({ shape: 'rays', at, life: 420, size: mine ? 5 : 3.8, angle: .2, core: '#ffffff', tint: main });
@@ -143,18 +155,25 @@ export class Moonfall {
     const { stage, foe: { z } } = this.host, { clientWidth: w, clientHeight: h } = this.el.parentElement ?? this.el, { x, y } = this.view(), [left, low] = stage.screen(0, 0, z), [right] = stage.screen(1, 0, z), [, high] = stage.screen(0, 1, z);
     return [(x / (w || 1) - left) / (right - left), (y / (h || 1) - low) / (high - low), z];
   }
-  /** 把打中的人嵌到月亮上：第一個在裂開的左半邊，第二個在右半邊。 */
+  /** 把打中的人嵌到月亮上：第一個在裂開的左半邊，第二個在右半邊；一個人出戰時在正中間。 */
   private pin(seat: number, fresh: boolean) {
     const hero = this.host.crew[seat];
     if (!hero || this.faces.has(seat)) return;
-    const el = html(`<i class="${fresh ? 'fresh' : ''} ${seat === this.host.me() ? 'mine' : ''}" data-side="${this.faces.size ? 1 : -1}" style="--tint:var(--${tint(hero)})">${face(hero)}</i>`);
+    const el = html(`<i class="${fresh ? 'fresh' : ''} ${seat === this.host.me() ? 'mine' : ''}" data-side="${this.host.crew.length < 2 ? 0 : this.faces.size ? 1 : -1}" style="--tint:var(--${tint(hero)})">${face(hero)}</i>`);
     this.faces.set(seat, el); this.el.append(el); this.place();
   }
-  private fade() { for (const el of this.faces.values()) el.remove(); this.faces.clear(); }
+  private fade() { for (const el of this.faces.values()) el.remove(); this.faces.clear(); this.host.words.keep(null); }
+  /** 頭像放哪裡：貼著月亮，但不高過橫條和「下一招」的牌子。low 是頭像的下緣，含外框。 */
+  private seat() {
+    const { x, y, r } = this.view(), size = Math.min(44, Math.max(26, r)), at = Math.max(y, this.host.words.ceiling + ring + size / 2), far = Math.max(r * .55, size / 2 + 2);
+    return { x, y: at, size, far, low: at + size / 2 + ring };
+  }
+  /** 頭像要放的地方先空出來，這一下的數字才不會寫在那裡。 */
+  private reserve() { const { x, y, size, far, low } = this.seat(); this.host.words.keep([x - far - size / 2 - ring, y - size / 2 - ring, x + far + size / 2 + ring, low]); }
   private place() {
     if (!this.faces.size) return;
-    const { x, y, r } = this.view(), size = Math.min(44, Math.max(22, r * 1.05));
-    for (const el of this.faces.values()) { el.style.width = el.style.height = size.toFixed(1) + 'px'; el.style.left = (x + Number(el.dataset.side) * r * .42).toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
+    const { x, y, size, far } = this.seat(); this.reserve();
+    for (const el of this.faces.values()) { el.style.width = el.style.height = size.toFixed(1) + 'px'; el.style.left = (x + Number(el.dataset.side) * far).toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
   }
   /** 一道光從打中的人身上衝向月亮，看得出是誰。 */
   private beam(seat: number, [x, y, z]: readonly [number, number, number], mine: boolean) {
