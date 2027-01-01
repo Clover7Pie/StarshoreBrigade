@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type AssetEntry, type AssetFolder, budgets, registryProblems, releaseProblems, titleProblems } from '../../src/game/shell/asset-rules';
+import { type AssetEntry, type AssetFolder, bossOf, budgets, registryProblems, releaseProblems, titleProblems } from '../../src/game/shell/asset-rules';
 import { assets, assetUrl, screens, sets } from '../../src/game/shell/catalog';
+import { bossIds } from '../../src/hunt/roster';
 import { collect } from '../../src/game/shell/collect';
 
 const entry: AssetEntry = {
@@ -54,6 +55,12 @@ describe('自動彙整', () => {
       expect(assetUrl(item, 'full')).toBeTruthy();
       if (item.files.small) expect(item.files.small.width!).toBeLessThan(item.files.full.width!);
     }
+  });
+
+  it('首領的每一份素材都算在牠自己的額度裡，不會因為名字多一截就漏算', () => {
+    const owned = [...assets.values()].filter(item => item.id.startsWith('bosses/'));
+    expect(owned.length).toBeGreaterThan(10);
+    for (const item of owned) expect(bossIds, item.id).toContain(bossOf(item.id, item));
   });
 
   it('畫面要用的 3D 場景都存在', () => {
