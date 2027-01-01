@@ -8,8 +8,9 @@ import { whole } from './player';
 // 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
 export const test = base.extend<{ errors: string[] }, { site: string }>({
   // Windows 本機用顯示卡畫；雲端沒有顯示卡，用內建的軟體繪圖。測試都不依賴畫面速度。
+  // 本機設 SOFT=1 就改用軟體畫，估計雲端要多久。
   launchOptions: [async ({ launchOptions }, use) => use(process.platform === 'win32'
-    ? { ...launchOptions, args: [...launchOptions.args ?? [], '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } : launchOptions), { scope: 'worker' }],
+    ? { ...launchOptions, args: [...launchOptions.args ?? [], ...process.env.SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']] } : launchOptions), { scope: 'worker' }],
   site: [async ({}, use) => {
     const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
     await build({ logLevel: 'error', build: { outDir } });

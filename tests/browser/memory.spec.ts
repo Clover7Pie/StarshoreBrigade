@@ -1,15 +1,17 @@
 import { appendFileSync } from 'node:fs';
 import type { CDPSession, Page } from '@playwright/test';
 import type { BossId } from '../../src/hunt/roster';
-import { atPort, begin, carry, story } from './full-run';
+import { atPort, begin, carry, choose, story } from './full-run';
 import { arrived, expect, stats, test } from './shell-site';
 
 // 十隻首領輪流走一遍戰場、圖鑑、戰後對話再回港口，走兩輪：第二輪回到港口時，用掉的東西不能比第一輪多。
 // 單一隻首領進出戰場有沒有釋放乾淨，在各首領自己的測試裡。
 test.describe.configure({ timeout: 300_000 });
+// 按不到就早點失敗，不要耗到整條逾時。
+test.use({ actionTimeout: 45_000 });
 const all: BossId[] = ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon', 'eclipse'];
-// 分成幾組，雲端用軟體畫圖也不會超過時間。
-const groups: [string, BossId[]][] = [['第一章', all.slice(0, 3)], ['第二章', all.slice(3, 6)], ['第三章前半', all.slice(6, 8)], ['第三章後半', all.slice(8)]];
+// 一組兩隻，雲端用軟體畫圖也有餘裕；兩輪之間還隔著另一隻，才是真的進出過。
+const groups: [string, BossId[]][] = [['巨蟹、玄龜', all.slice(0, 2)], ['巨鹿、炎蜥', all.slice(2, 4)], ['九尾狐、帝蠍', all.slice(4, 6)], ['天鵬、蛛后', all.slice(6, 8)], ['白龍、魔狼', all.slice(8)]];
 const facilities = (page: Page, name: RegExp) => page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name }).click();
 
 /** 先清掉沒人用的東西再量。 */
@@ -22,8 +24,8 @@ async function used(page: Page, cdp: CDPSession) {
   return { textures: now.textures, geometries: now.geometries, heap: value('JSHeapUsedSize') / 2 ** 20, nodes: value('Nodes'), listeners: value('JSEventListeners') };
 }
 
-for (const [name, group] of groups) test(`${name}的首領各走兩輪戰場、圖鑑、劇情，記憶體不會越用越多`, async ({ page, site, isMobile }) => {
-  test.skip(isMobile, '和視窗大小無關');
+for (const [name, group] of groups) test(`${name}各走兩輪戰場、圖鑑、劇情，記憶體不會越用越多`, async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '和視窗大小無關，挑畫面小、軟體畫得快的跑');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const won = { seen: true, wins: 3, ore: 4, core: 1, best: 9, fastest: 5 }, everyone = ['chidori', 'homura', 'yukino', 'yozuki'];
   await carry(page, { version: 26, team: 4, maxTeam: 4, scene: 'port', partners: everyone, party: everyone, ...Object.fromEntries(all.map(id => [id, won])),
@@ -33,7 +35,7 @@ for (const [name, group] of groups) test(`${name}的首領各走兩輪戰場、�
   const laps: Awaited<ReturnType<typeof used>>[][] = [[], []];
   for (const lap of laps) for (const boss of group) {
     await facilities(page, /公會/); await arrived(page, 'map');
-    await page.locator(`.map-node[data-boss=${boss}]`).click({ force: true });
+    await choose(page, boss);
     await page.getByRole('button', { name: /用上次的隊伍出發/ }).click();
     await arrived(page, 'battle'); await page.mouse.click(300, 60);
     // 不用 canPick：它會拿著戰鬥畫面的元素不放，整個畫面就收不回來，量到的是測試自己漏的。
