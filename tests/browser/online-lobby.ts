@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { bossIds } from '../../src/hunt/roster';
 import { expect } from './online';
+import { whole } from './player';
 
 export const members = (page: Page) => page.getByRole('list', { name: '房間成員' }).getByRole('listitem');
 export const rows = (page: Page) => page.getByRole('list', { name: '房間列表' }).getByRole('listitem');
@@ -11,7 +12,7 @@ export const alert = (page: Page) => page.locator('#alert');
 export const seed = (page: Page, data: Record<string, unknown>) => page.addInitScript(value => {
   const key = 'starshore.hunt.port.26';
   if (!localStorage.getItem(key)) localStorage.setItem(key, value);
-}, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', ...data }));
+}, whole({ team: 2, maxTeam: 4, scene: 'port', ...data }));
 /** 每一隻都打贏過三次：首領全開、夥伴到齊、劍和被動都有。 */
 export const veteran = Object.fromEntries(bossIds.map(id => [id, { owned: true, wins: 3, seen: true }]));
 

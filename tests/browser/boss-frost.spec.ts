@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { log, type TeamWindow, until, watch } from './battle-team';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
 
@@ -266,10 +267,10 @@ const everyone = ['chidori', 'homura', 'yukino', 'yozuki'], won = { seen: true, 
 const save = { version: 26, team: 4, maxTeam: 4, scene: 'port', partners: everyone, party: everyone, story: ['prologue', 'before:crab', 'after:crab', 'join:yukino', 'before:stone', 'after:stone', 'join:yozuki', 'before:forest', 'after:forest'], crab: won, stone: won, forest: won };
 async function port(page: Page, site: string, data: object, replay = false) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text, replay]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); if (replay) localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, JSON.stringify({ ...save, ...data }), replay ? '1' : ''] as const);
+  await page.addInitScript(([key, text, replay]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); if (replay) localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, whole({ ...save, ...data }), replay ? '1' : ''] as const);
   await page.goto(plain(site));
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
 }
 /** 一句一句看完，回傳每個人說了什麼。 */
 async function read(page: Page, id: string, name: string) {

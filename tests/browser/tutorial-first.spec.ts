@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { type Beat, lines } from '../../src/game/tutorial/lessons';
 import { type BattleWindow, bestPair, canPick, spot } from './battle-hand';
+import { whole } from './player';
 import { arrived, expect, settled, test } from './shell-site';
 
 // 全新存檔的第一次：標題、序章、教學戰、結算、港口。引導擺得準不準在 tutorial.spec.ts。
@@ -19,7 +20,7 @@ const said = (page: Page) => page.locator('.coach-say .note');
 const sheet = (page: Page, how: 'win' | 'lose') => page.locator(`.results.${how}[data-armed]`);
 const begin = async (page: Page, site: string) => { await page.goto(site); await arrived(page, 'title'); await page.locator('.title-start').click(); };
 /** 帶著一份存檔開始。重新整理不會蓋回去。 */
-const carry = (page: Page, data: object) => page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'tutorial', story: ['prologue', 'before:crab'], ...data })]);
+const carry = (page: Page, data: object) => page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, whole({ team: 2, maxTeam: 2, scene: 'tutorial', story: ['prologue', 'before:crab'], ...data })]);
 /** 劇情略過，看完前情點掉。 */
 const skipStory = async (page: Page, id: string) => {
   await arrived(page, 'story');

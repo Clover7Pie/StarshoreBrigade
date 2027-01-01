@@ -81,7 +81,7 @@ test('兩位玩家各自把獎勵寫進自己的存檔，結果與單機結算�
   await expect(host.locator('#saveState')).toHaveText('本機共用存檔');
 });
 
-test('存檔寫入失敗時沿用單機的「僅本次有效」提示', async ({ player }) => {
+test('存檔寫入失敗時和單機說同一句：這次的進度存不起來', async ({ player }) => {
   test.setTimeout(120_000);
   const [host, guest] = await enterBattle(player);
   await guest.evaluate(() => {
@@ -92,11 +92,11 @@ test('存檔寫入失敗時沿用單機的「僅本次有效」提示', async ({
     };
   });
   await win([host, guest]);
-  await expect(results(guest)).toContainText('無法存檔，僅本次有效');
-  await expect(results(host)).not.toContainText('無法存檔');
+  await expect(results(guest)).toContainText('這次的進度存不起來');
+  await expect(results(host)).not.toContainText('存不起來');
   await results(host).getByRole('button', { name: '回房間' }).click();
   await expect(guest.getByRole('button', { name: '準備開始' })).toBeVisible();
-  await expect(guest.locator('#saveState')).toHaveText('無法存檔，僅本次有效');
+  await expect(guest.locator('#saveState')).toHaveText('這次的進度存不起來');
   await expect(guest.locator('#saveState')).toHaveClass(/error/);
   await expect(host.locator('#saveState')).toHaveText('本機共用存檔');
 });

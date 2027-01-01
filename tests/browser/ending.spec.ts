@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
@@ -23,7 +24,7 @@ const top = (page: Page) => roll(page).evaluate(el => el.scrollTop);
 const everyone = ['chidori', 'homura', 'yukino', 'yozuki'], won = { seen: true, wins: 1 }, all = ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon', 'eclipse'];
 const told = (foes: string[]) => foes.flatMap(id => ['before:' + id, 'after:' + id]);
 /** 打贏了哪幾隻的存檔。劇情都看過，只剩 pending。 */
-const record = (foes: string[], change: object = {}) => ({ version: 26, team: 4, maxTeam: 4, scene: 'port', partners: everyone, party: everyone, ...Object.fromEntries(foes.map(id => [id, won])),
+const record = (foes: string[], change: object = {}) => ({ team: 4, maxTeam: 4, scene: 'port', partners: everyone, party: everyone, ...Object.fromEntries(foes.map(id => [id, won])),
   story: ['prologue', 'join:yukino', 'join:yozuki', ...told(foes), ...foes.includes('forest') ? ['chapter:2'] : [], ...foes.includes('sand') ? ['chapter:3'] : []], hints: all.map(id => 'map:lit:' + id), ...change });
 const finale = () => record(all, { pending: ['ending'] });
 async function enter(page: Page, site: string, save: object, replay = true) {
@@ -31,9 +32,9 @@ async function enter(page: Page, site: string, save: object, replay = true) {
     if (localStorage.getItem(key!)) return;
     localStorage.setItem(key!, text!);
     if (replay) localStorage.setItem('starshore.hunt.results.replay', '1');
-  }, [key, JSON.stringify(save), replay ? '1' : ''] as const);
+  }, [key, whole(save), replay ? '1' : ''] as const);
   await page.goto(site); await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
 }
 /** 一句一句看完這一幕，回傳說過的話。 */
 async function read(page: Page, id: string) {
@@ -119,7 +120,7 @@ test('在第一幕略過：看完前情直接到名單，略過名單就回港�
   const save = await saved(page);
   expect(save.pending).toEqual([]); expect(save.hints).toContain('story:skipped:ending');
   await page.reload(); await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port'); await page.waitForTimeout(1500);
   expect(await view(page, w => w.starshore.nav.path)).toEqual(['title', 'port']);
 });
@@ -132,7 +133,7 @@ test('返回手勢：第二幕離開不算看過，下次從頭補演；名單�
   await page.goBack(); await arrived(page, 'port');
   expect(await saved(page)).toMatchObject({ pending: ['ending'] });
   await page.reload(); await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await skip(page, 'ending'); await arrived(page, 'credits');
   await page.goBack(); await arrived(page, 'port');
   await expect(film(page)).toHaveCount(0);
@@ -205,7 +206,7 @@ test('減少動態：名單不自己動，從標題打開，鍵盤也能看完',
 
 test('打贏魔狼但結局還沒演：從標題打開名單，不提結局和之後的事', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify(finale())] as const);
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, whole(finale())] as const);
   await page.goto(site); await arrived(page, 'title');
   await page.getByRole('button', { name: '製作名單' }).click(); await arrived(page, 'credits');
   await expect(film(page)).toContainText('蝕日魔狼戰音樂'); await expect(film(page)).not.toContainText(/結局|那是狼|陪她們走到這裡/);

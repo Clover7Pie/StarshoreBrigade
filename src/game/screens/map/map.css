@@ -50,7 +50,7 @@
 .map-node:active .map-figure { scale: .94; }
 .map-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; border-radius: 12px; }
 
-.map-flag { position: absolute; right: -2px; top: -2px; min-width: 20px; height: 20px; box-sizing: border-box; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff; border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 900; color: #fff; background: var(--go); white-space: nowrap; pointer-events: none; box-shadow: 0 2px 3px #0a103877; }
+.map-flag { position: absolute; right: -2px; top: -2px; min-width: 20px; height: 20px; box-sizing: border-box; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff; border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 900; color: #fff; background: var(--go-mid); white-space: nowrap; pointer-events: none; box-shadow: 0 2px 3px #0a103877; }
 .map-node[data-state=beaten] .map-flag { background: var(--safe-lo); }
 .map-node[data-state=locked] .map-flag { background: #4b5478; border-color: #c9cde0; }
 .map-flag .ic { font-size: 12px; }

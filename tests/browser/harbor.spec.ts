@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type BattleWindow, canPick } from './battle-hand';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, settled, stats, test } from './shell-site';
 
@@ -10,11 +11,11 @@ type App = { starshore: { nav: { path: string[]; has(id: string): boolean; open(
 
 /** 帶著一份存檔走到港口。 */
 async function enter(page: Page, site: string, save?: object, crew = true) {
-  if (save) await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', ...save })]);
+  if (save) await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, whole({ team: 2, maxTeam: 4, scene: 'port', ...save })]);
   await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await mode(page, 'idle');
   if (crew) await expect(page.locator('.port[data-crew=ready]')).toHaveCount(1, { timeout: 20_000 });
@@ -153,7 +154,7 @@ test('記號看過就消失並存檔，重新整理也不再出現', async ({ pa
   expect(await hints(page)).toEqual(['port:forge:crab']);
   await page.reload();
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await mode(page, 'idle');
   await expect(page.locator('.port-new')).toHaveCount(2);
 });
@@ -218,7 +219,7 @@ test('離開再進場十次，資源不會越用越多', async ({ page, site }) 
   for (let i = 0; i < 10; i++) {
     await page.goBack();
     await arrived(page, 'title');
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
     await arrived(page, 'port');
     await expect(page.locator('.port[data-crew=ready]')).toHaveCount(1);
   }
@@ -317,7 +318,7 @@ test('繼續討伐和再打一次都不演戰前對話', async ({ page, site, is
   await canPick(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await trace(page);
   await page.getByRole('button', { name: '繼續討伐' }).click();
@@ -352,7 +353,7 @@ test('戰前對話還在載入時離開：不會蓋上來，回到港口也不�
   await mode(page, 'out');
   await page.goBack();
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await mode(page, 'idle');
   settle('load');

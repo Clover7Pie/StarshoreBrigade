@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, buildGame, expect, test } from './gacha-site';
 
@@ -141,12 +142,12 @@ test('公開版：打包的檔案沒有抽卡字樣，加了 ?debug&gacha 也打
     const files = await game.text();
     expect(files.length).toBeGreaterThan(5);
     for (const { name, body } of files) expect(body, name).not.toMatch(/抽卡|卡池|保底|召喚 10 次|gacha-/);
-    await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'] })), key);
+    await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, whole({ team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'] })]);
     await page.goto(game.url + '?debug&gacha');
     await arrived(page, 'title');
     await page.waitForTimeout(1500);
     expect(await path(page)).toEqual(['title']);
-    await button(page, '開始冒險').click();
+    await startButton(page).click();
     await arrived(page, 'port');
     expect(await page.locator('#ui').innerHTML()).not.toMatch(/抽卡|召喚|卡池|gacha/);
   } finally { await game.close(); }

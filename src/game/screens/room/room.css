@@ -12,7 +12,7 @@
 .rm :is(input, #chatLog, #rooms, .rm-badge, .rm-side) { pointer-events: auto; }
 .rm input:not([type=radio]), .rm-form input:not([type=radio]) { box-sizing: border-box; min-width: 0; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--enamel); border-radius: 0; -webkit-user-select: text; user-select: text; }
 :is(.rm, .rm-form) input:not([type=radio]):focus { outline: 3px solid var(--brass); outline-offset: 0; }
-.rm input:disabled { background: #ddd3b8; border-color: #9a937f; color: #6b5a3a; }
+.rm input:disabled { background: #ddd3b8; border-color: #9a937f; color: #645335; }
 .rm-closed { position: absolute; left: 50%; top: 45%; translate: -50% -50%; font-size: 18px; }
 
 .rm-top { position: absolute; left: var(--sl); top: var(--st); display: flex; max-width: var(--side); }
@@ -52,7 +52,7 @@
 .rm-count { flex: none; font-size: 16px; font-weight: 900; color: var(--enamel-lo); }
 .rm-row .lock { flex: none; font-size: 20px; color: var(--go-lo); --cut: #fffdf4; }
 .rm-row input { width: 88px; }
-.rm-mark { flex: none; padding: 0 8px; font-size: 13px; line-height: 22px; font-weight: 900; color: #fff; background: linear-gradient(var(--safe), var(--safe-lo)); }
+.rm-mark { flex: none; padding: 0 8px; font-size: 13px; line-height: 22px; font-weight: 900; color: #fff; background: linear-gradient(#0d8069, var(--safe-lo)); }
 .rm-row.back .rm-mark { background: linear-gradient(var(--enamel), var(--enamel-lo)); }
 .rm-join { flex: none; min-width: 84px !important; height: 44px; padding: 0 14px; font-size: 16px; font-weight: 900; white-space: nowrap; }
 #empty { margin: auto; text-align: center; font-size: 16px; line-height: 26px; color: #6b5a3a; }
@@ -70,7 +70,7 @@
 #password { white-space: nowrap; height: 44px; min-width: 62px; font-size: 16px; font-weight: 900; letter-spacing: .06em; text-decoration: underline dotted 2px; text-underline-offset: 4px; -webkit-user-select: text; user-select: text; }
 #eye { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; color: var(--enamel); --cut: var(--sail); }
 /* 一直都在，寫了字才看得到：朗讀器要先認得這一塊，之後寫進來的字才會念。 */
-#copied { position: absolute; left: calc(var(--sl) + var(--lean) + 12px); top: calc(var(--st) + 100px); z-index: 2; width: calc(var(--side) - 2 * var(--lean) - 23px); box-sizing: border-box; padding: 5px 6px; font-size: 13px; line-height: 17px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--safe), var(--safe-lo)); pointer-events: none; animation: fm-pop 200ms var(--snap) backwards; }
+#copied { position: absolute; left: calc(var(--sl) + var(--lean) + 12px); top: calc(var(--st) + 100px); z-index: 2; width: calc(var(--side) - 2 * var(--lean) - 23px); box-sizing: border-box; padding: 5px 6px; font-size: 13px; line-height: 17px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(#0d8069, var(--safe-lo)); pointer-events: none; animation: fm-pop 200ms var(--snap) backwards; }
 #copied:empty { padding: 0; background: none; animation: none; }
 .rm-chat { flex: 1; min-height: 0; display: flex; }
 .rm-chat .crew-chat { flex: 1; min-width: 0; display: flex; }

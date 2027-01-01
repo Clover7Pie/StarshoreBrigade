@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
@@ -18,10 +19,10 @@ const save = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getIte
 async function enter(page: Page, site: string, data: object = {}, calm = true) {
   if (calm) await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); },
-    [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', story: ['prologue', 'before:crab'], ...data })]);
+    [key, whole({ team: 2, maxTeam: 4, scene: 'port', story: ['prologue', 'before:crab'], ...data })]);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 30_000 });
   await openGuild(page);
 }

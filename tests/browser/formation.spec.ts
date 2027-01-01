@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
@@ -20,10 +21,10 @@ const tab = (page: Page, name: string) => page.getByRole('group', { name: '要�
 async function port(page: Page, site: string, data: object = {}, at = key) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(([key, text]) => { if (!localStorage.length) localStorage.setItem(key!, text!); }, [at,
-    JSON.stringify({ version: Number(at.slice(-2)), team: 4, maxTeam: 4, party: ['chidori', 'homura', 'yukino', 'yozuki'], ...at === key ? { scene: 'port', story: ['prologue', 'before:crab', 'before:stone', 'join:yukino', 'join:yozuki'] } : {}, ...beaten(['crab', 'stone']), ...data })]);
+    (at === key ? whole : JSON.stringify)({ version: Number(at.slice(-2)), team: 4, maxTeam: 4, party: ['chidori', 'homura', 'yukino', 'yozuki'], ...at === key ? { scene: 'port', story: ['prologue', 'before:crab', 'before:stone', 'join:yukino', 'join:yozuki'] } : {}, ...beaten(['crab', 'stone']), ...data })]);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: /開始冒險|繼續冒險/ }).click();
+  await startButton(page).click();
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 30_000 });
 }
 async function enter(page: Page, site: string, data: object = {}) {
@@ -135,6 +136,38 @@ test('從首領頁進來看得到弱點，返回回到地圖，也能直接出�
   expect((await save(page)).target).toBe('crab');
 });
 
+test('從地圖進來也能一次回到港口；從港口進來只放一顆返回', async ({ page, site }) => {
+  await port(page, site);
+  const open = (id: string) => page.evaluate(id => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open(id), id);
+  await open('map');
+  await arrived(page, 'map');
+  await open('formation');
+  await arrived(page, 'formation');
+  const home = page.getByRole('button', { name: '回港口' });
+  await expect(page.getByRole('button', { name: '回地圖' })).toBeVisible();
+  // 手機按開始會進全螢幕，那時不能改視窗大小
+  await page.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : undefined);
+  for (const [width, height] of [[667, 375], [568, 320], [844, 390], [1280, 720]] as const) {
+    await page.setViewportSize({ width, height });
+    await expectTidy(page, { text: 12 });
+    // 按鈕、標題、首領牌和右邊的面板由左到右排開，互不蓋住。最窄的手機沒有標題。
+    const row = (await Promise.all([home, page.locator('.fm-title'), page.locator('.fm-foe'), page.locator('.fm-panel')].map(one => one.boundingBox()))).filter(box => box!.width > 2);
+    expect(row).toHaveLength(width > 640 ? 4 : 3);
+    for (let i = 1; i < row.length; i++) expect(row[i - 1]!.x + row[i - 1]!.width, `${width}：第 ${i} 個`).toBeLessThanOrEqual(row[i]!.x + 6 * Math.max(1, height / 390));
+    // 「隊長」排一行；「預設」和「出發討伐」分得開
+    const [chief, presets, leave] = (await Promise.all([page.locator('.fm-gear em').first(), page.locator('.fm-presets'), page.locator('.fm-go')].map(one => one.boundingBox()))) as { x: number; width: number; height: number }[];
+    expect(chief!.height, `${width}`).toBeLessThan(24 * Math.max(1, height / 390));
+    expect(presets!.x + presets!.width + 9, `${width}`).toBeLessThanOrEqual(leave!.x);
+  }
+  await home.click();
+  await arrived(page, 'port');
+  expect(await path(page)).toEqual(['title', 'port']);
+  await open('formation');
+  await arrived(page, 'formation');
+  await expect(home).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '回地圖' })).toHaveCount(0);
+});
+
 test('還沒加入的人是剪影，寫著打贏誰會加入', async ({ page, site }) => {
   await enter(page, site, { team: 2, ...beaten(['stone'], 0) });
   const seat = (await save(page)).party.indexOf('yozuki');
@@ -172,7 +205,7 @@ test('換了衣服，戰鬥裡的小人和大招特寫都跟著穿', async ({ pa
     .flatMap(id => ['full', 'small'].map(size => [digest(readFileSync(`src/assets/${id}/${size}.webp`)), id] as const)));
   const seen = new Set<string>();
   page.on('response', response => { if (response.url().endsWith('.webp')) void response.body().then(data => { const id = art.get(digest(data)); if (id) seen.add(id); }, () => {}); });
-  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', costumes: { owned: { chidori: ['guild', 'night'] }, worn: { chidori: 'night' } } })]);
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, whole({ team: 2, maxTeam: 2, scene: 'port', costumes: { owned: { chidori: ['guild', 'night'] }, worn: { chidori: 'night' } } })]);
   // 直接開戰，不經過港口：這裡載的圖都是戰鬥要的。
   await page.goto(`${site}&battle=crab&seed=7`);
   await arrived(page, 'battle');

@@ -26,6 +26,28 @@ export function needsGuide(apple: boolean, installed: boolean, disk: Disk): bool
   try { return disk.getItem(browserKey) === null; } catch { return true; }
 }
 
+/** 瀏覽器（安卓的 Chrome、Edge 等）說「現在可以安裝」時給的東西，每一個只能問一次。 */
+interface InstallOffer extends Event { prompt(): Promise<unknown>; readonly userChoice: Promise<{ readonly outcome: 'accepted' | 'dismissed' }> }
+let offer: InstallOffer | null = null;
+const offered = new Set<() => void>();
+const setOffer = (next: InstallOffer | null) => { offer = next; for (const listener of offered) listener(); };
+// 可能在遊戲載入途中就來，所以一開始就聽著。攔下來是為了不讓瀏覽器自己跳出安裝列蓋住畫面，由設定裡的按鈕決定什麼時候問。
+globalThis.addEventListener?.('beforeinstallprompt', event => { event.preventDefault(); setOffer(event as InstallOffer); });
+globalThis.addEventListener?.('appinstalled', () => setOffer(null));
+
+/** 現在能不能請瀏覽器安裝。 */
+export const installable = () => offer !== null;
+/** 能不能安裝改變時通知，回傳取消用的函式。 */
+export function onInstallable(listener: () => void) { offered.add(listener); return () => { offered.delete(listener); }; }
+/** 請瀏覽器問玩家要不要安裝，要在點擊當下呼叫。回傳有沒有裝。 */
+export async function install(): Promise<boolean> {
+  const now = offer;
+  if (!now) return false;
+  setOffer(null);
+  await now.prompt();
+  return (await now.userChoice).outcome === 'accepted';
+}
+
 interface Backup { readonly off?: boolean; readonly count?: number }
 export function readBackup(disk: Disk): Backup {
   try { const value = JSON.parse(disk.getItem(backupKey) ?? '{}') as Backup; return typeof value === 'object' && value ? value : {}; } catch { return {}; }

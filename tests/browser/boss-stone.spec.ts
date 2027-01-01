@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
 
@@ -115,10 +116,10 @@ test('四招、換階、破甲、平靜都演得完，每招只打中一次；�
 const save = { version: 26, team: 3, maxTeam: 4, scene: 'port', partners: ['chidori', 'homura', 'yukino'], party: ['chidori', 'homura', 'yukino'], story: ['prologue', 'before:crab', 'after:crab', 'join:yukino'], crab: { seen: true, wins: 1 } };
 async function port(page: Page, site: string, data: object, replay = false) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text, replay]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); if (replay) localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, JSON.stringify({ ...save, ...data }), replay ? '1' : ''] as const);
+  await page.addInitScript(([key, text, replay]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); if (replay) localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, whole({ ...save, ...data }), replay ? '1' : ''] as const);
   await page.goto(plain(site));
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
 }
 /** 一句一句看完，回傳每個人說了什麼。 */
 async function read(page: Page, id: string, name: string) {

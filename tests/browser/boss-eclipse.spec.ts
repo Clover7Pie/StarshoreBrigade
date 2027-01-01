@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
 
@@ -156,7 +157,7 @@ test('三排牌的小手機：橫條、光框、「下一招」都放得下，�
 });
 
 test('夥伴的提醒：充能滿了，這一波沒加強、下一波才有時說「留到下一波」；輪到自己那一波不說', async ({ page, site }) => {
-  await page.addInitScript(([key]) => localStorage.setItem(key!, JSON.stringify({ version: 26, team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints: ['boss:eclipse:sun', 'boss:eclipse:moon'] })), [key]);
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, whole({ team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints: ['boss:eclipse:sun', 'boss:eclipse:moon'] })]);
   // 千鳥是雷：月蝕波說，日蝕波不說
   await fight(page, site, { wave: 2, seats: { 0: { charge: 20 } } });
   await expect(page.locator('.whisper')).toBeVisible({ timeout: 10_000 }); await expect(page.locator('.whisper .note')).toContainText('下一波'); await shot(page, '留到下一波');
@@ -247,9 +248,9 @@ async function read(page: Page, id: string, name: string) {
 
 test('公告卡、港口用新的小圖；從港口出發，看完戰前開打，打贏接著看戰後', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, JSON.stringify({ ...save, pending: ['unlock:eclipse'] })] as const);
+  await page.addInitScript(([key, text]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, whole({ ...save, pending: ['unlock:eclipse'] })] as const);
   await page.goto(plain(site)); await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   const card = page.locator('.results-card[data-armed]');
   await expect(card).toContainText('魔狼', { timeout: 40_000 });
   expect(await card.locator('.results-beast img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300);
