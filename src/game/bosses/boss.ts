@@ -39,10 +39,12 @@ export class Boss {
   private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) }, sky: { value: new Vector3(1, 0, 1) } };
   /** 腳底不動，照階段放大整隻。 */
   /** 四階體型不同的首領才多包一層，其他的直接掛在 `root`。 */
-  private readonly sized: Group;
+  private readonly sized = new Group();
   private size = 1;
   /** 這一階的體型是第一階的幾倍；`shrink` 是矮畫面再縮小幾倍，改了下一格就生效。 */
   grown = 1;
+  /** 各階再放大幾倍，乘在體型上，換階時跟著外觀一起慢慢變。圖鑑用它把每一階都放到剛好；要在 `join()` 前給。 */
+  stature: readonly number[] = [];
   shrink = 1;
   /** 天象：0 是日蝕、1 是月蝕；正在換的話從哪裡換到哪裡。 */
   private moon = 0;
@@ -91,7 +93,7 @@ export class Boss {
       ...rig.casts.map(({ by, power }) => new ShaderMaterial({ ...mixing, blendSrc: DstAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { map: { value: map }, shift: { value: new Vector2(...by) }, power: { value: power } }, vertexShader, fragmentShader: shade })),
     ]);
     this.mesh.frustumCulled = false;
-    this.sized = def.sizes ? new Group() : this.root; if (def.sizes) this.root.add(this.sized);
+    this.root.add(this.sized);
     this.sized.add(this.mesh);
     if (show?.layout.calm) this.sized.add((this.calm = new CalmSkin(show.layout, show.layout.calm, rig, show.map)).mesh);
     this.resize(def.height);
@@ -101,7 +103,7 @@ export class Boss {
   /** 交給 `stage.stand()` 的規格。一般用 `join()` 就好。 */
   standing(height = this.def.height) {
     this.resize(height);
-    const { side, up, down } = this.skeleton.rig.room, tall = up + down, most = this.scale * Math.max(1, ...this.def.sizes ?? []);
+    const { side, up, down } = this.skeleton.rig.room, tall = up + down, most = this.scale * Math.max(1, ...this.forms.map((_, i) => this.build(i)));
     return { art: this.root, width: side * 2 * most, height: tall * most, foot: down / tall };
   }
   /** 站上場。之後 `advance()` 會自己更新站位，也會跟著舞台的簡化演出和畫質。 */
@@ -197,6 +199,28 @@ export class Boss {
     }
     if (now) this.draw();
   }
+  /**
+   * 待機時每一階最寬、最高畫到哪裡，以 `height` 為 1：腳底中線往左、往右、腳底往上。平靜的樣子算在第一階，光暈和水不算。
+   * 不含 `stature`。要把整隻放進一個框時用。
+   */
+  reaches(): readonly { readonly left: number; readonly right: number; readonly up: number }[] {
+    if (this.reached) return this.reached;
+    const { middle, ground, tall } = this.skeleton.rig, player = new BossPlayer(this.skeleton, { idle: this.def.actions.idle! }), all = this.forms.map(() => ({ left: 0, right: 0, up: 0 }));
+    const grow = (form: number, x: number, y: number) => { const one = all[form]!, size = (this.def.sizes?.[form] ?? 1) / tall; one.left = Math.max(one.left, (middle - x) * size); one.right = Math.max(one.right, (x - middle) * size); one.up = Math.max(one.up, (ground - y) * size); };
+    for (let n = 0; n < 4; n++, player.advance(player.length / 4)) {
+      const posture = player.posture(), lift = posture.value('lift');
+      for (const form of all.keys()) for (const skin of this.skins) {
+        if (skin.art.kind) continue;
+        const spots = new Float32Array(skin.count * 3), cover = new Float32Array(skin.count);
+        skin.place({ posture, forms: all.map((_, i) => i === form ? 1 : 0), time: 0, stir: 0 }, spots, cover, 0);
+        for (let i = 0; i < skin.count; i++) if (cover[i]! > .05) grow(form, spots[i * 3]!, spots[i * 3 + 1]! - lift);
+      }
+    }
+    const calm = this.show?.layout.calm?.rect;
+    if (calm) for (const x of [calm[0], calm[0] + calm[2]]) grow(0, x, calm[1]);
+    return this.reached = all;
+  }
+  private reached: ReturnType<Boss['reaches']> | null = null;
   /** 每一階的名字和顏色。 */
   get grades() { return this.layout.grades; }
   /** 特效用的點現在在場景的哪裡，公尺。有哪些點寫在骨架的 `marks`；取了名字的特效（例如飛出來的核心）出現時也查得到。 */
@@ -223,9 +247,9 @@ export class Boss {
     // 換過去的那一刻，剛輪到的那一邊閃一下。
     const spark = this.turning ? Math.sin(Math.PI * Math.min(1, this.turning.past / this.turning.ms)) * .9 : 0, waxing = this.turning ? this.turning.to > this.turning.from : false;
     this.look.sky.value.set((mix(signs, rest, this.moon) + (waxing ? 0 : spark) + more * (1 - this.moon)) * alive, (mix(rest, signs, this.moon) + (waxing ? spark : 0) + more * this.moon) * alive, (1 + more) * alive);
-    this.grown = this.def.sizes ? blend(i => this.def.sizes![i]!) : 1;
+    this.grown = blend(i => this.build(i));
     this.size = this.grown * this.shrink;
-    if (this.def.sizes) this.sized.scale.setScalar(this.size);
+    this.sized.scale.setScalar(this.size);
     if (this.tints) { const tint = this.mesh.material[0]!.uniforms.tint!.value as Color; tint.setRGB(blend(i => this.tints![i]!.r), blend(i => this.tints![i]!.g), blend(i => this.tints![i]!.b)); }
     this.calm?.draw(posture);
     for (const material of this.mesh.material.slice(1)) material.visible = this.shading;
@@ -238,6 +262,7 @@ export class Boss {
   }
   dispose() { this.leave(); this.calm?.dispose(); this.mesh.geometry.dispose(); for (const material of this.mesh.material) material.dispose(); this.root.removeFromParent(); }
 
+  private build(form: number) { return (this.def.sizes?.[form] ?? 1) * (this.stature[form] ?? 1); }
   private follow() { const { calm, level } = this.stand!.stage; this.player.sway = calm ? .35 : 1; this.shading = level !== 'low'; }
   private resize(height: number) {
     const { tall, middle, ground } = this.skeleton.rig;

@@ -132,3 +132,102 @@ for (const [width, height] of [[667, 375], [1280, 720]] as const) test(`圖鑑�
   await page.getByRole('button', { name: '劇情回顧' }).click();
   await expectTidy(page);
 });
+
+interface Codex {
+  codex: { boss: { where(mark: string): unknown; skeleton: { rig: { middle: number; ground: number } }; scale: number; size: number; stand: { x: number; z: number }; spots: { array: Float32Array }; cover: { array: Float32Array }; skins: { art: { kind?: string }; count: number }[]; player: { action: string; posture(): { value(name: string): number } } } | null };
+  starshore: { stage: { screen(x: number, y: number, z: number): [number, number] } };
+}
+const learned = Object.keys(all).map(id => 'codex:passive:' + id);
+/** 現在這隻的動作、平靜了幾成，還有看得到的零件在畫面上佔的範圍（不含水和光）。 */
+const beast = (page: Page) => page.evaluate(() => {
+  const { codex: { boss }, starshore: { stage } } = window as unknown as Codex; if (!boss) return null;
+  const { middle, ground } = boss.skeleton.rig, scale = boss.scale * boss.size, { x, z } = boss.stand, posture = boss.player.posture(), lift = posture.value('lift'), box = { left: 1e9, right: 0, top: 1e9 };
+  let at = 0;
+  for (const { art, count } of boss.skins) {
+    if (!art.kind) for (let i = at; i < at + count; i++) if (boss.cover.array[i]! > .05) { const [u, v] = stage.screen(x + (boss.spots.array[i * 3]! - middle) * scale, (ground - boss.spots.array[i * 3 + 1]! + lift) * scale, z); box.left = Math.min(box.left, u * innerWidth); box.right = Math.max(box.right, u * innerWidth); box.top = Math.min(box.top, v * innerHeight); }
+    at += count;
+  }
+  const pane = document.querySelector('.codex-window')!.getBoundingClientRect();
+  return { action: boss.player.action, calm: posture.value('calm'), size: boss.size, foot: stage.screen(x, 0, z)[1] * innerHeight, box, pane: { left: pane.left, right: pane.right, top: pane.top } };
+});
+
+for (const reduced of [true, false]) test(`平靜：直接點、從每一階點、連點，都真的趴下${reduced ? '（減少動態）' : ''}`, async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  await enter(page, site, { ...all, hints: learned });
+  for (let i = 9; i >= 0; i--) {
+    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    for (const from of i === 9 ? [null, 0, 1, 2, 3] : [3]) {
+      if (from !== null) await forms(page).nth(from).click();
+      await forms(page).last().click();
+      await expect.poll(async () => { const { action, calm } = (await beast(page))!; return [action, calm]; }, { timeout: 5000, message: `第 ${i + 1} 隻，從 ${from}` }).toEqual(['calm', 1]);
+    }
+  }
+  // 連點：最後點的那個才算
+  await shelf(page).nth(9).click();
+  await page.evaluate(() => { const go = (form: string) => document.querySelector<HTMLElement>(`.codex-forms [data-form="${form}"]`)!.click(); for (const form of ['3', 'calm', '1', '3', 'calm', '2', 'calm']) go(form); });
+  await expect.poll(async () => { const { action, calm } = (await beast(page))!; return [action, calm]; }).toEqual(['calm', 1]);
+  // 招式示範還在等的時候改看平靜，不會又站起來
+  await page.getByRole('tab', { name: '招式' }).click();
+  await page.evaluate(() => { document.querySelector<HTMLElement>('[data-move="1"]')!.click(); document.querySelector<HTMLElement>('.codex-forms .calm')!.click(); });
+  await page.waitForTimeout(700);
+  expect(await beast(page)).toMatchObject({ action: 'calm', calm: 1 });
+});
+
+test('招式：十隻的四招都會演出來，每招不一樣', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await enter(page, site, { ...all, hints: learned });
+  for (let i = 0; i < 10; i++) {
+    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    await page.getByRole('tab', { name: '招式' }).click();
+    const acts: string[] = [];
+    for (const move of [0, 1, 2, 3]) {
+      await page.locator(`[data-move="${move}"]`).click();
+      await expect.poll(async () => { const { action } = (await beast(page))!; return action !== 'idle' && !acts.includes(action); }, { message: `第 ${i + 1} 隻第 ${move + 1} 招` }).toBe(true);
+      acts.push((await beast(page))!.action);
+    }
+  }
+});
+
+for (const [width, height] of [[667, 375], [844, 390], [1280, 720]] as const) test(`${width}×${height}：十隻的每一階都完整在大圖框裡，第一階不會太小`, async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '自己設視窗大小');
+  await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, { ...all, hints: learned });
+  for (let i = 0; i < 10; i++) {
+    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    const tops: number[] = [];
+    for (const form of [0, 1, 2, 3]) {
+      await forms(page).nth(form).click(); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const { box, pane, foot } = (await beast(page))!, told = `第 ${i + 1} 隻第 ${form + 1} 階 ${JSON.stringify(box)} ${JSON.stringify(pane)}`;
+      expect(box.left, told).toBeGreaterThan(pane.left + 2); expect(box.right, told).toBeLessThan(pane.right - 2); expect(box.top, told).toBeGreaterThan(pane.top + 2); tops.push(foot - box.top);
+      if (process.env.CODEX_SHOTS && (form === 0 || form === 3)) await page.screenshot({ path: `${process.env.CODEX_SHOTS}/${width}-${i}-${form + 1}.png`, clip: await page.locator('.codex-window').boundingBox() ?? undefined });
+    }
+    // 第一階至少是第四階的七成五高（左右已經頂滿的除外）；魔狼每一階都比前一階高
+    const wide = await beast(page).then(now => now!.box.right - now!.box.left > (now!.pane.right - now!.pane.left) * .88);
+    if (!wide) expect(tops[0]! / tops[3]!, `第 ${i + 1} 隻 ${tops}`).toBeGreaterThan(.72);
+    if (i === 9) for (const form of [1, 2, 3]) expect(tops[form]!).toBeGreaterThan(tops[form - 1]!);
+  }
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`換階時大小${reducedMotion === 'reduce' ? '直接到位（減少動態）' : '慢慢變，不會跳一下'}`, async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '和視窗大小無關');
+  await page.emulateMedia({ reducedMotion });
+  await enter(page, site, { ...all, hints: learned });
+  await shelf(page).nth(9).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+  /** 點下去、換好外觀的那一刻多大，最後停在多大。 */
+  const change = async (form: string) => {
+    const [before, now] = await page.evaluate(async form => {
+      const { codex } = window as unknown as Codex, was = codex.boss!.size;
+      document.querySelector<HTMLElement>(`.codex-forms [data-form="${form}"]`)!.click(); for (let i = 0; i < 20; i++) await Promise.resolve();
+      return [was, codex.boss!.size] as const;
+    }, form);
+    await page.waitForTimeout(5000);
+    return [before, now, (await beast(page))!.size] as const;
+  };
+  for (const form of ['3', '0', '2', 'calm']) {
+    const [before, now, after] = await change(form), told = `${form}：${before} ${now} ${after}`;
+    expect(Math.abs(after / before - 1), told).toBeGreaterThan(.02);
+    expect(Math.abs(now / (reducedMotion === 'reduce' ? after : before) - 1), told).toBeLessThan(.001);
+  }
+});

@@ -1,3 +1,5 @@
+import { debugging } from '../../battle/debug';
+import { strikeOf } from '../../bosses/battle';
 import { foeImage } from '../../bosses/picture';
 import { commissions } from '../../../hunt/commissions';
 import { passiveFor } from '../../../hunt/passives';
@@ -15,12 +17,12 @@ import { replayJoining } from '../../summon/flow';
 import { html, icon } from '../../ui/dom';
 import { faceStyle } from '../forge/face';
 import { accessOf, accessText, chapterNames, firstBoss, freshPassives, memories, type Memory, passivesTold, shelf, type Tale } from './data';
+import { fitted } from './fit';
 import './codex.css';
 
 /** 首領站的前後位置，和戰前對話相同。 */
 const depth = -3.4;
 /** 規則裡的招式代號和動作檔名稱不同的部分。 */
-const actions: Readonly<Record<string, string>> = { pincer: 'claws' };
 const tabs = [['data', '資料'], ['moves', '招式'], ['story', '故事']] as const;
 type Tab = typeof tabs[number][0];
 /** 看完劇情回來要停在原地，所以記在畫面外面。`back` 是「等一下會從劇情回來」，其他時候進來都重新翻到最新的一隻。 */
@@ -87,23 +89,31 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   function fit() {
     const wide = el.clientWidth, high = el.clientHeight;
     if (!wide || !live || at.page !== 'beasts') return;
-    const floor = Math.min(.72, (pane.offsetTop + pane.offsetHeight - 58) / high);
+    // 首領站在比較裡面的地方，腳底會比腳底線高一點；一起算進去，才知道頭上還剩多少。
+    const inner = stage.above(0, depth), floor = Math.min(.72, (pane.offsetTop + pane.offsetHeight - 58) / high + inner);
     footed = stage.footing(floor);
-    const metres = 2 * (14 - depth) * Math.tan(17 * Math.PI / 180), tall = (floor - pane.offsetTop / high) * metres;
-    const height = Math.min(tall * .9, pane.offsetWidth / high * metres * .56);
-    standing.set(live, live.join(stage, { x: stage.across((pane.offsetLeft + pane.offsetWidth / 2) / wide, depth), z: depth, height }));
+    const metre = stage.above(1, depth) - inner, tall = (floor - inner - pane.offsetTop / high) / metre, room = pane.offsetWidth / high / metre;
+    const { height, stature, shift } = fitted(live.reaches(), tall, room);
+    live.stature = stature;
+    standing.set(live, live.join(stage, { x: stage.across((pane.offsetLeft + pane.offsetWidth / 2) / wide, depth) + shift, z: depth, height }));
     reveal(live, true);
   }
   const resized = new ResizeObserver(() => fit());
 
   /** 目前這隻該擺什麼樣子。`animate` 為真時，換階照戰鬥裡那樣演一次。 */
-  function dress(boss: Boss, animate: boolean) {
+  function dress(boss: Boss, animate: boolean, fresh = false) {
+    const before = boss.grown * boss.shrink;
     boss.reset();
-    if (at.calm) { boss.form(0); boss.play('calm'); stage.phase(0, animate ? 1.2 : 0); }
+    // 簡化演出時首領停著不動，姿勢沒有時間慢慢接過去，要直接擺好。
+    if (at.calm) { boss.form(0); boss.play('calm', { cut: stage.calm || !animate }); stage.phase(0, animate ? 1.2 : 0); }
     else if (animate && at.form && !stage.calm) { boss.form(at.form - 1); boss.evolve(at.form, { on: moment => { if (moment === 'launch') stage.phase(at.form); } }); }
     else { boss.form(at.form); boss.play('idle'); stage.phase(at.form, animate && !stage.calm ? 1.2 : 0); }
-    boss.advance(0);
+    boss.shrink = 1; boss.advance(0);
+    // 每一階大小不同，從原來的大小慢慢變過去，不要跳一下。
+    growing = null;
+    if (!fresh && !stage.calm && before !== boss.grown) { growing = { from: before / boss.grown, past: 0 }; boss.shrink = growing.from; boss.advance(0); }
   }
+  let growing: { readonly from: number; past: number } | null = null;
 
   async function portrait(animate = false) {
     const mine = ++turn, id = at.boss!, access = accessOf(campaign.save, id);
@@ -115,7 +125,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       picture.innerHTML = '';
       const fresh = live !== boss;
       show(boss);
-      if (fresh) { fit(); dress(boss, false); } else dress(boss, animate);
+      if (fresh) { fit(); dress(boss, false, true); } else dress(boss, animate);
     } else {
       show(null);
       const art = at.calm ? calmArt(id) : undefined;
@@ -180,9 +190,10 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       book.querySelector<HTMLElement>(`[data-move="${i}"]`)!.focus({ preventScroll: true });
       // 看牠出這一招。
       void (again ? Promise.resolve() : portrait()).then(() => {
-        if (!live || at.boss !== id) return;
-        const move = bosses[id].moves[i]!.id, act = actions[move] ?? move;
-        if (!live.player.motions.has(act)) return;
+        // 等圖載好的時候已經改看別的了，就不演。簡化演出時牠停著不動，也不演。
+        if (!alive || !live || at.boss !== id || at.form !== i || at.calm || stage.calm) return;
+        const act = strikeOf(id, i)?.action;
+        if (!act || !live.player.motions.has(act)) return;
         let loud = false;
         live.play(act, { on: moment => { if (!loud && (moment === 'launch' || moment === 'hit')) { loud = true; for (const note of bossSounds(id, i)) audio.play(note.name, note); } } });
       });
@@ -325,9 +336,13 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
     request = requestAnimationFrame(frame);
     const ms = Math.min(100, now - last);
     last = now;
-    if (!stage.paused && live) live.advance(stage.calm ? 0 : ms);
+    if (!stage.paused && live) {
+      if (growing) { const k = Math.min(1, (growing.past += ms) / 420); live.shrink = growing.from + (1 - growing.from) * k * k * (3 - 2 * k); if (k === 1) growing = null; }
+      live.advance(stage.calm ? 0 : ms);
+    }
   };
 
+  if (debugging()) Object.assign(window, { codex: { get boss() { return live; } } });
   return {
     el,
     enter() {
