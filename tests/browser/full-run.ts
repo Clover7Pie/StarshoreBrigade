@@ -131,7 +131,7 @@ export async function sail(page: Page, boss: BossId, way: 'port' | 'map' | 'team
   await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /公會/ }).click();
   await arrived(page, 'map');
   const lit = page.locator('.map-skip');
-  if (await lit.isVisible()) { await look(page, '地圖-亮起'); await lit.click().catch(() => {}); await expect(lit).toBeHidden(); }
+  if (await lit.isVisible()) { await look(page, '地圖-亮起'); await lit.click({ timeout: 2000 }).catch(() => { /* 剛好自己演完收起來了 */ }); await expect(lit).toBeHidden(); }
   await page.locator(`.map-node[data-boss=${boss}]`).click({ force: true });
   await look(page, '地圖-' + boss);
   if (way === 'map') return page.getByRole('button', { name: /用上次的隊伍出發/ }).click();

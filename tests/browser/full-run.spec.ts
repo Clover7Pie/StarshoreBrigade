@@ -57,13 +57,13 @@ test('第一章：用第一戰的素材打造第一把劍，帶著新劍和雪�
   expect(await home(page)).toEqual(['after-stone', 'summon', 'yozuki', '夥伴加入！夜月', '新的討伐！巨鹿']);
   expect(await left(page)).toEqual(gist(reached(roads.stone)));
   const save = await saved(page);
-  expect([save.crab.owned, save.loadouts[0]!.weapon]).toEqual([true, 'crab']);
+  expect([save.crab.owned, save.loadouts[0]!.chidori!.weapon]).toEqual([true, 'crab']);
 });
 
 test('第一章：四個人、帶著新劍從地圖出發打巨鹿，打完進第二章', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '各段只在一種尺寸跑一次');
   // 劍在上一段已經裝備好。
-  await carry(page, { ...reached(roads.stone), crab: { seen: true, wins: 1, owned: true }, loadouts: [{ weapon: 'crab' }] });
+  await carry(page, { ...reached(roads.stone), crab: { seen: true, wins: 1, owned: true }, loadouts: [{ chidori: { weapon: 'crab' } }] });
   await begin(page, site);
   expect(await hunt(page, 'forest', 'map')).toEqual(['chidori+crab', 'homura', 'yukino', 'yozuki']);
   expect(await home(page)).toEqual(['after-forest', 'chapter-2', '新的討伐！炎蜥、九尾狐、帝蠍']);
