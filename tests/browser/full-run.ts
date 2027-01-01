@@ -123,6 +123,13 @@ export async function homeward(page: Page, { how = 'skip', join = true, look = q
   throw Error('一直回不到港口：' + met.join(' → '));
 }
 
+/** 地圖上選一隻。剛進地圖時地點還在排位置，太快點會點到別隻，所以點到選中為止。 */
+export const choose = (page: Page, boss: BossId) => expect(async () => {
+  const node = page.locator(`.map-node[data-boss=${boss}]`);
+  await node.click({ force: true });
+  await expect(node).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+}).toPass({ timeout: 30_000 });
+
 /** 港口 → 公會 → 地圖選一隻；team 先進編成調整，再從編成出發。 */
 export async function sail(page: Page, boss: BossId, way: 'port' | 'map' | 'team', look: Look = quiet, arrange: (page: Page) => Promise<void> = async () => {}) {
   await atPort(page);
@@ -132,7 +139,7 @@ export async function sail(page: Page, boss: BossId, way: 'port' | 'map' | 'team
   await arrived(page, 'map');
   const lit = page.locator('.map-skip');
   if (await lit.isVisible()) { await look(page, '地圖-亮起'); await lit.click({ timeout: 2000 }).catch(() => { /* 剛好自己演完收起來了 */ }); await expect(lit).toBeHidden(); }
-  await page.locator(`.map-node[data-boss=${boss}]`).click({ force: true });
+  await choose(page, boss);
   await look(page, '地圖-' + boss);
   if (way === 'map') return page.getByRole('button', { name: /用上次的隊伍出發/ }).click();
   await page.getByRole('button', { name: '調整隊伍' }).click();

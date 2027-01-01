@@ -1,12 +1,14 @@
 import { appendFileSync } from 'node:fs';
 import type { CDPSession, Page } from '@playwright/test';
 import type { BossId } from '../../src/hunt/roster';
-import { atPort, begin, carry, story } from './full-run';
+import { atPort, begin, carry, choose, story } from './full-run';
 import { arrived, expect, stats, test } from './shell-site';
 
 // 十隻首領輪流走一遍戰場、圖鑑、戰後對話再回港口，走兩輪：第二輪回到港口時，用掉的東西不能比第一輪多。
 // 單一隻首領進出戰場有沒有釋放乾淨，在各首領自己的測試裡。
 test.describe.configure({ timeout: 300_000 });
+// 按不到就早點失敗，不要耗到整條逾時。
+test.use({ actionTimeout: 45_000 });
 const all: BossId[] = ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon', 'eclipse'];
 // 一組兩隻，雲端用軟體畫圖也有餘裕；兩輪之間還隔著另一隻，才是真的進出過。
 const groups: [string, BossId[]][] = [['巨蟹、玄龜', all.slice(0, 2)], ['巨鹿、炎蜥', all.slice(2, 4)], ['九尾狐、帝蠍', all.slice(4, 6)], ['天鵬、蛛后', all.slice(6, 8)], ['白龍、魔狼', all.slice(8)]];
@@ -33,7 +35,7 @@ for (const [name, group] of groups) test(`${name}各走兩輪戰場、圖鑑、�
   const laps: Awaited<ReturnType<typeof used>>[][] = [[], []];
   for (const lap of laps) for (const boss of group) {
     await facilities(page, /公會/); await arrived(page, 'map');
-    await page.locator(`.map-node[data-boss=${boss}]`).click({ force: true });
+    await choose(page, boss);
     await page.getByRole('button', { name: /用上次的隊伍出發/ }).click();
     await arrived(page, 'battle'); await page.mouse.click(300, 60);
     // 不用 canPick：它會拿著戰鬥畫面的元素不放，整個畫面就收不回來，量到的是測試自己漏的。

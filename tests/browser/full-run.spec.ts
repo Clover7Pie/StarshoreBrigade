@@ -9,6 +9,8 @@ import { arrived, expect, test } from './shell-site';
 // 每一段從「上一段應該留下的存檔」開始，結束時再確認真的留下同一份，接起來就是一整趟。
 // 第二、三章各走兩種順序。戰鬥打得快（首領一滴血），其他都按真的按鈕。
 test.describe.configure({ timeout: 300_000, mode: 'parallel' });
+// 按不到就早點失敗，不要耗到整條逾時。
+test.use({ actionTimeout: 45_000 });
 const left = async (page: Page) => gist(await saved(page));
 const chapter = (page: Page) => page.locator('.port-chapter b');
 const foe = (page: Page) => page.getByRole('button', { name: /^出發討伐/ });
