@@ -4,9 +4,13 @@ import type { BossId } from '../../src/hunt/roster';
 // 整趟流程分段用的存檔。瀏覽器測試載不進規則程式，所以這裡只用資料寫；
 // tests/unit/campaign-old-saves.test.ts 會確認它和規則真的算出來的一樣。
 const one: BossId[] = ['crab', 'stone', 'forest'], two: BossId[] = ['lava', 'frost', 'sand'];
+const other: BossId[] = [...one, 'sand', 'lava', 'frost', 'silk', 'thunder', 'dragon', 'eclipse'];
 export const roads = {
-  one, two: [...one, ...two], twoOther: [...one, 'sand', 'lava', 'frost'],
-  three: [...one, ...two, 'thunder', 'silk', 'dragon'], all: [...one, 'sand', 'lava', 'frost', 'silk', 'thunder', 'dragon', 'eclipse'],
+  crab: one.slice(0, 1), stone: one.slice(0, 2), one,
+  // 照港口的順序。
+  lava: [...one, 'lava'], frost: [...one, 'lava', 'frost'], two: [...one, ...two], thunder: [...one, ...two, 'thunder'], silk: [...one, ...two, 'thunder', 'silk'], three: [...one, ...two, 'thunder', 'silk', 'dragon'],
+  // 另一種順序。
+  lavaOther: other.slice(0, 5), twoOther: other.slice(0, 6), thunderOther: other.slice(0, 8), dragonOther: other.slice(0, 9), all: other,
 } satisfies Record<string, BossId[]>;
 const everyone: Hero[] = ['chidori', 'homura', 'yukino', 'yozuki'], bosses: BossId[] = [...one, ...two, 'thunder', 'silk', 'dragon', 'eclipse'];
 

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { BossId } from '../../src/hunt/roster';
 import { type BattleWindow, canPick } from './battle-hand';
+import { startButton, whole } from './player';
 import { arrived, expect } from './shell-site';
 
 // 從頭玩到尾要用的動作：全部按真的按鈕，只有戰鬥把首領血量改低，配一對就打倒（和 ending.spec.ts 同一種手段）。
@@ -13,13 +14,17 @@ export const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorag
 export type Look = (page: Page, name: string) => Promise<void>;
 export const quiet: Look = async () => {};
 
-/** 帶著一份存檔開始；重新整理不會蓋回去。 */
-export const carry = (page: Page, save: object, from = key) => page.addInitScript(([key, text]) => {
+/** 帶著一份存檔開始，沒寫的欄位補預設；重新整理不會蓋回去。 */
+export const carry = (page: Page, save: object) => page.addInitScript(([key, text]) => {
   if (location.protocol !== 'about:' && !sessionStorage.getItem('carried')) { sessionStorage.setItem('carried', '1'); localStorage.setItem(key!, text!); }
-}, [from, JSON.stringify(save)]);
+}, [key, whole(save)]);
 
-/** 標題按開始。全新、接關、舊存檔都是同一顆。 */
-export async function begin(page: Page, site: string) { await page.goto(site); await arrived(page, 'title'); await page.locator('.title-start').click(); }
+/** 從標題進遊戲。第一次玩寫「開始冒險」，有進度寫「繼續冒險」。 */
+export async function begin(page: Page, site: string, label: '開始冒險' | '繼續冒險' = '繼續冒險') {
+  await page.goto(site); await arrived(page, 'title');
+  await expect(startButton(page)).toHaveText(label);
+  await startButton(page).click();
+}
 
 export const atPort = async (page: Page) => {
   await arrived(page, 'port');

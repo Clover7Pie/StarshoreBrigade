@@ -20,9 +20,9 @@ async function hunt(page: Page, boss: BossId, way: 'port' | 'map' | 'team', arra
 }
 const home = async (page: Page, join = true) => { await page.locator('.results [data-act=home]').click(); return homeward(page, { join }); };
 
-test('序章到第二章開場：教學戰、打造第一把劍、兩位夥伴加入，中途重新整理接得回來', async ({ page, site, isMobile }) => {
+test('序章、教學戰、雪乃加入，召喚到一半重新整理接得回來', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '各段只在一種尺寸跑一次');
-  await begin(page, site);
+  await begin(page, site, '開始冒險');
   // 序章一句一句看，之後都略過。
   expect(await story(page, 'prologue', 'read')).toContain('星岸破魔團！');
   await story(page, 'before-crab', 'skip');
@@ -35,6 +35,14 @@ test('序章到第二章開場：教學戰、打造第一把劍、兩位夥伴�
   // 召喚演到一半重新整理：這件事還沒播完，下次從標題進來要接著演，不會漏掉雪乃。
   await begin(page, site);
   expect(await homeward(page)).toEqual(['summon', 'yukino', '夥伴加入！雪乃', '新的討伐！玄龜']);
+  expect(await left(page)).toEqual(gist(reached(roads.crab)));
+});
+
+test('第一章：用第一戰的素材打造第一把劍，帶著新劍和雪乃打玄龜，夜月加入', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  await carry(page, reached(roads.crab));
+  await begin(page, site);
+  await atPort(page);
   await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /工坊/ }).click();
   await arrived(page, 'forge');
   await page.getByRole('button', { name: '打造', exact: true }).click();
@@ -47,18 +55,37 @@ test('序章到第二章開場：教學戰、打造第一把劍、兩位夥伴�
   // 新夥伴和新劍都真的上場。
   expect(await hunt(page, 'stone', 'port')).toEqual(['chidori+crab', 'homura', 'yukino']);
   expect(await home(page)).toEqual(['after-stone', 'summon', 'yozuki', '夥伴加入！夜月', '新的討伐！巨鹿']);
+  expect(await left(page)).toEqual(gist(reached(roads.stone)));
+  const save = await saved(page);
+  expect([save.crab.owned, save.loadouts[0]!.weapon]).toEqual([true, 'crab']);
+});
+
+test('第一章：四個人、帶著新劍從地圖出發打巨鹿，打完進第二章', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  // 劍在上一段已經裝備好。
+  await carry(page, { ...reached(roads.stone), crab: { seen: true, wins: 1, owned: true }, loadouts: [{ weapon: 'crab' }] });
+  await begin(page, site);
   expect(await hunt(page, 'forest', 'map')).toEqual(['chidori+crab', 'homura', 'yukino', 'yozuki']);
   expect(await home(page)).toEqual(['after-forest', 'chapter-2', '新的討伐！炎蜥、九尾狐、帝蠍']);
   await expect(chapter(page)).toContainText('第二章');
   expect(await left(page)).toEqual(gist(reached(roads.one)));
 });
 
-test('第二章照港口的順序：炎蜥、九尾狐、帝蠍；打到一半重新整理，從同一波接著打', async ({ page, site, isMobile }) => {
+test('第二章照港口的順序：炎蜥', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '各段只在一種尺寸跑一次');
   await carry(page, reached(roads.one));
   await begin(page, site);
   await hunt(page, 'lava', 'port');
   expect(await home(page)).toEqual(['after-lava']);
+  expect(await left(page)).toEqual(gist(reached(roads.lava)));
+});
+
+test('第二章照港口的順序：九尾狐打到一半重新整理，從同一波接著打', async ({ page, site, isMobile }) => {
+  // 要真的打過一波，比別段久：用小畫面、減少動態跑。
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, reached(roads.lava));
+  await begin(page, site);
   await sail(page, 'frost', 'port'); await story(page, 'before-frost', 'skip'); await onField(page, 'frost');
   // 全部交給電腦打過第一波，再把網頁關掉重開。
   const wave = () => page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.wave);
@@ -76,51 +103,96 @@ test('第二章照港口的順序：炎蜥、九尾狐、帝蠍；打到一半�
   expect(await wave()).toBe(2);
   await win(page, 'frost');
   expect(await home(page)).toEqual(['after-frost']);
+  expect(await left(page)).toEqual(gist(reached(roads.frost)));
+});
+
+test('第二章照港口的順序：帝蠍，打完進第三章', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '各段只在一種尺寸跑一次');
+  await carry(page, reached(roads.frost));
+  await begin(page, site);
   await hunt(page, 'sand', 'port');
   expect(await home(page)).toEqual(['after-sand', 'chapter-3', '新的討伐！天鵬、蛛后']);
   await expect(chapter(page)).toContainText('第三章');
   expect(await left(page)).toEqual(gist(reached(roads.two)));
 });
 
-test('第二章反過來走：帝蠍、炎蜥、九尾狐，從地圖挑、在編成換隊伍', async ({ page, site, isMobile }) => {
+const trio = ['yozuki', 'homura', 'yukino'];
+test('第二章反過來走：帝蠍、炎蜥，從地圖挑、在編成換隊伍', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '各段只在一種尺寸跑一次');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await carry(page, reached(roads.one));
   await begin(page, site);
   // 換成夜月當隊長、三人出戰，打完還是這一隊。
-  const crew = await hunt(page, 'sand', 'team', async page => {
+  expect(await hunt(page, 'sand', 'team', async page => {
     await page.locator('[data-body="0"]').click();
     await page.locator('[data-spot="3"]').getByRole('button', { name: /換位置/ }).click();
     await page.getByRole('button', { name: '3 人出戰' }).click();
-  });
-  expect(crew).toEqual(['yozuki', 'homura', 'yukino']);
+  })).toEqual(trio);
   expect(await home(page)).toEqual(['after-sand']);
   await expect(chapter(page)).toContainText('第二章');
-  expect(await hunt(page, 'lava', 'map')).toEqual(crew);
+  expect(await hunt(page, 'lava', 'map')).toEqual(trio);
   expect(await home(page)).toEqual(['after-lava']);
-  expect(await hunt(page, 'frost', 'map')).toEqual(crew);
-  expect(await home(page)).toEqual(['after-frost', 'chapter-3', '新的討伐！天鵬、蛛后']);
-  expect(await left(page)).toEqual({ ...gist(reached(roads.twoOther)), crew });
+  expect(await left(page)).toEqual({ ...gist(reached(roads.lavaOther)), crew: trio });
 });
 
-test('第三章照港口的順序：天鵬、蛛后、白龍', async ({ page, site, isMobile }) => {
+test('第二章反過來走：最後打九尾狐，還是同一隊，打完進第三章', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, { ...reached(roads.lavaOther), team: 3, party: [...trio, 'chidori'] });
+  await begin(page, site);
+  expect(await hunt(page, 'frost', 'map')).toEqual(trio);
+  expect(await home(page)).toEqual(['after-frost', 'chapter-3', '新的討伐！天鵬、蛛后']);
+  expect(await left(page)).toEqual({ ...gist(reached(roads.twoOther)), crew: trio });
+});
+
+test('第三章照港口的順序：天鵬', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '各段只在一種尺寸跑一次');
   await carry(page, reached(roads.two));
   await begin(page, site);
   await hunt(page, 'thunder', 'port'); expect(await home(page)).toEqual(['after-thunder']);
+  expect(await left(page)).toEqual(gist(reached(roads.thunder)));
+});
+
+test('第三章照港口的順序：蛛后，打完白龍出現', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '各段只在一種尺寸跑一次');
+  await carry(page, reached(roads.thunder));
+  await begin(page, site);
   await hunt(page, 'silk', 'port'); expect(await home(page)).toEqual(['after-silk', '新的討伐！白龍']);
+  expect(await left(page)).toEqual(gist(reached(roads.silk)));
+});
+
+test('第三章照港口的順序：白龍，打完魔狼出現', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '各段只在一種尺寸跑一次');
+  await carry(page, reached(roads.silk));
+  await begin(page, site);
   await hunt(page, 'dragon', 'port'); expect(await home(page)).toEqual(['after-dragon', '新的討伐！魔狼']);
   expect(await left(page)).toEqual(gist(reached(roads.three)));
 });
 
-test('第三章先打蛛后，一路到結局、製作名單、放晴的港口，再出戰', async ({ page, site, isMobile }) => {
+test('第三章先打蛛后、再打天鵬，打完白龍出現', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '各段只在一種尺寸跑一次');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await carry(page, reached(roads.twoOther));
   await begin(page, site);
   await hunt(page, 'silk', 'map'); expect(await home(page)).toEqual(['after-silk']);
   await hunt(page, 'thunder', 'map'); expect(await home(page)).toEqual(['after-thunder', '新的討伐！白龍']);
+  expect(await left(page)).toEqual(gist(reached(roads.thunderOther)));
+});
+
+test('第三章另一種順序：白龍，從編成出發，打完魔狼出現', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, reached(roads.thunderOther));
+  await begin(page, site);
   await hunt(page, 'dragon', 'team'); expect(await home(page)).toEqual(['after-dragon', '新的討伐！魔狼']);
+  expect(await left(page)).toEqual(gist(reached(roads.dragonOther)));
+});
+
+test('打贏魔狼，看完結局、製作名單，回到放晴的港口，再出戰', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '各段只在一種尺寸跑一次');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await carry(page, reached(roads.dragonOther));
+  await begin(page, site);
   await hunt(page, 'eclipse', 'port');
   expect(await home(page)).toEqual(['after-eclipse', 'ending', 'credits']);
   await expect(chapter(page)).toContainText('自由討伐');
