@@ -35,7 +35,8 @@ const pictures = {
  * 結局的圖：背景是改圖拿掉主角得到的，其他地方幾乎一模一樣，相減就分得出主角，只要寫大概的範圍。
  * lift：用 cutout 切。from：這個高度以下，只是變暗的地方算影子，留在背景。split：一塊一層，代號後面加編號，從左到右。
  * dark：只要深色的碎塊。over：疊在哪一層前面，那一層在它底下要往裡補幾像素，兩層錯開時才不會露出破洞。
- * stay：影子和倒影留在背景裡，主角動的時候才不會拖著地上的影子滑。deep：影子往主角底下補多深，主角會浮起來的要深一點。sky：天空往上多拉幾像素，舉高的手才不會被右上角的按鈕擋住。turn：背景左右對調，主角不翻面、往右移這麼多，讓畫面重點離開右上角。
+ * stay：影子和倒影留在背景裡，主角動的時候才不會拖著地上的影子滑。deep：影子往主角底下補多深，主角會浮起來的要深一點。sky：天空往上多拉幾像素，舉高的手才不會被右上角的按鈕擋住。turn：背景左右對調，主角不翻面。
+ * place：主角縮小、擺到別的位置（by 是倍率，at 是左上角），腳下補影子。tufts：從背景剪一叢草，縮小後種在主角腳前面。
  * plain：整塊都用背景圖，兩張圖的鐵鏈畫得不一樣高，拼起來會斷。
  */
 const everywhere = [[0,0],[1672,0],[1672,941],[0,941]];
@@ -71,7 +72,7 @@ Object.assign(pictures, {
   blockade: { use: '巨蟹橫在航道口，六艘小艇擠成一團', deep: 11, stay: [[[200,520],[560,520],[960,470],[1672,470],[1672,800],[200,800]]], layers: [
     { id: 'crab', lift: true, keep: 3000, gone: 34, rough: [[420,640],[420,560],[440,520],[540,420],[700,370],[800,370],[800,280],[900,270],[990,320],[1000,220],[1040,150],[1080,80],[1300,80],[1400,40],[1672,40],[1672,528],[1610,545],[1120,552],[1010,545],[960,590],[700,612],[640,600]] },
     { id: 'boat', lift: true, over: 'crab', shapes: boats }] },
-  homeworld: { use: '夜月的故鄉，光被機器抽走', turn: 1000, layers: [{ id: 'pair', lift: true, keep: 3000, gone: 15, rough: [[150,120],[440,120],[440,500],[520,520],[520,712],[280,712],[280,600],[150,660]] }] },
+  homeworld: { use: '夜月的故鄉，光被機器抽走', turn: true, tufts: { cut: [1002, 634, 170, 72], by: .56, at: [[1168, 507], [1238, 511], [1318, 510]] }, layers: [{ id: 'pair', lift: true, keep: 3000, gone: 15, place: { by: .68, at: [1135, 168], shade: [[1206, 536], [1385, 541], [1380, 551], [1215, 547]] }, without: [[[179,611],[199,593],[229,584],[249,577],[249,614],[197,619],[173,621]]], rough: [[150,120],[440,120],[440,500],[520,520],[503,596],[503,640],[497,655],[497,668],[508,688],[505,697],[470,703],[425,704],[403,695],[401,655],[407,640],[423,622],[418,600],[380,600],[378,640],[387,672],[401,688],[399,696],[368,700],[353,700],[352,680],[354,655],[350,600],[327,600],[327,640],[331,668],[341,684],[340,693],[322,699],[301,699],[301,682],[303,655],[302,610],[290,600],[150,660]] }] },
   departure: { use: '雨停的早晨，全隊再出發', fine: 76, sky: 46, plain: [[[1069,318],[1266,318],[1266,366],[1069,366]]], stay: [[[0,560],[1672,560],[1672,941],[0,941]]], layers: [
     { id: 'crew', lift: true, keep: 3000, gone: 30, rough: [[0,60],[1672,60],[1672,700],[0,700]], without: [...letters, [[1085,322],[1164,330],[1170,346],[1164,362],[1085,364]]], solid: [...yukino, [[185,522],[173,570],[203,611],[225,575],[227,522]], [[1260,389],[1274,376],[1287,376],[1290,363],[1299,359],[1319,370],[1319,410],[1257,410]], [[1008,640],[1060,600],[1090,625],[1087,634],[1030,661],[1015,664]]] },
     { id: 'letter', lift: true, split: true, shapes: letters }] },
@@ -172,8 +173,18 @@ function backdrop(im, sky, turn, zone = 260) {
   return out;
 }
 
+/** 草比地面亮又偏粉，用紅色的量分得出來。 */
+function planted(ground, { cut: [x, y, w, h], by, at }) {
+  const patch = crop(ground, x, y, w, h);
+  for (let i = 0; i < w * h; i++) { const [r] = patch.d.subarray(i * 4), t = Math.max(0, Math.min(1, (r - 104) / 46)), low = Math.min(1, (h - 1 - Math.floor(i / w)) / 8), side = Math.min(1, i % w / 10, (w - 1 - i % w) / 10); patch.d[i * 4 + 3] = Math.round(255 * t * t * (3 - 2 * t) * low * side); }
+  bleedColor(patch, 215, 4);
+  const one = shrink(patch, by), left = Math.min(...at.map(([x]) => x)), top = Math.min(...at.map(([, y]) => y)), W = Math.max(...at.map(([x]) => x)) - left + one.w, H = Math.max(...at.map(([, y]) => y)) - top + one.h, im = make(W, H);
+  for (const [ox, oy] of at) for (let j = 0; j < one.h; j++) for (let i = 0; i < one.w; i++) { const p = (j * one.w + i) * 4, q = ((oy - top + j) * W + ox - left + i) * 4; if (one.d[p + 3] >= im.d[q + 3]) im.d.set(one.d.subarray(p, p + 4), q); }
+  return { box: [left, top, W, H], im };
+}
+
 function build(id) {
-  const { use, layers, stay, deep, plain, sky = 0, turn = 0, fine = 84 } = pictures[id], full = load(`${source}${id}.png`), plate = load(`${source}${id}-plate.png`), { w, h: real } = full, h = real + sky, cut = [];
+  const { use, layers, stay, deep, plain, sky = 0, turn = false, tufts, fine = 84 } = pictures[id], full = load(`${source}${id}.png`), plate = load(`${source}${id}-plate.png`), { w, h: real } = full, h = real + sky, cut = [];
   const found = layers.map(layer => { if (!layer.lift) return { layer, masks: [subject(full, plate, layer)] }; const lifted = cutout(full, plate, layer); return { layer, masks: layer.split ? lifted.each() : [lifted.whole] }; });
   if (layers.some(({ lift }) => lift) && !layers.some(({ shapes, split }) => shapes && split && layers.length === 1)) keepFar(full, plate, found.flatMap(({ masks }) => masks), stay, plain);
   if (stay) settle(full, plate, stay, found.flatMap(({ masks }) => masks), deep);
@@ -185,13 +196,17 @@ function build(id) {
     bleedColor(im, 215, pad);
     let [x0, y0, x1, y1] = [w, real, 0, 0];
     for (let y = 0; y < real; y++) for (let x = 0; x < w; x++) if (im.d[(y * w + x) * 4 + 3] > 2) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
-    cut.push({ id: layer.id, box: [x0 + turn, y0 + sky, x1 - x0, y1 - y0], im: crop(im, x0, y0, x1 - x0, y1 - y0) });
+    const piece = crop(im, x0, y0, x1 - x0, y1 - y0), { place } = one, small = place ? shrink(piece, place.by) : piece;
+    cut.push({ id: layer.id, box: [...place?.at ?? [x0, y0 + sky], small.w, small.h], im: small });
   }
+  const back = backdrop(plate, sky, turn);
+  for (const { place } of layers) if (place) { const dim = mask(w, h, [place.shade], 5); for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) back.d[i * 4 + c] *= 1 - dim[i] * .38; }
+  if (tufts) cut.push({ id: 'grass', ...planted(back, tufts) });
   // 排版：背景在上，前景依序排在下面。
   let x = pad, y = h + pad, row = 0;
   for (const layer of cut) { if (x + layer.im.w + pad > w) { x = pad; y += row + pad; row = 0; } layer.at = [x, y]; x += layer.im.w + pad; row = Math.max(row, layer.im.h); }
   const H = Math.ceil((y + row + pad) / 4) * 4, sheet = make(w, H);
-  for (const { im, at: [ox, oy] } of [{ im: backdrop(plate, sky, turn), at: [0, 0] }, ...cut]) for (let j = 0; j < im.h; j++) sheet.d.set(im.d.subarray(j * im.w * 4, (j + 1) * im.w * 4), ((oy + j) * w + ox) * 4);
+  for (const { im, at: [ox, oy] } of [{ im: back, at: [0, 0] }, ...cut]) for (let j = 0; j < im.h; j++) sheet.d.set(im.d.subarray(j * im.w * 4, (j + 1) * im.w * 4), ((oy + j) * w + ox) * 4);
   const out = at(`../../src/assets/story/${id}/`), half = shrink(sheet, .75);
   mkdirSync(out, { recursive: true });
   saveWebp(out + 'full.webp', sheet, fine);

@@ -285,13 +285,13 @@ for (const [script, from, id] of [['ending', 2, 'blackout-end'], ['ending', 7, '
 
 test('劇情圖的重點不會被右上角的按鈕和對話框擋住，三種尺寸都一樣', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '尺寸自己指定，只要在一個專案跑');
-  // 原圖上不能被擋住的地方：黑日、夜月的後腦；千鳥舉高的拳頭、每個人的臉。[左, 上, 右, 下]
-  const spots = [['chapter-3', 3, 'homeworld', [[164, 50, 290, 176], [1310, 156, 1390, 300]]], ['ending', 28, 'departure', [[1448, 146, 1488, 188], [1300, 168, 1445, 271], [165, 161, 290, 266], [610, 154, 720, 256], [825, 144, 965, 261], [415, 326, 555, 436]]]] as const;
+  // 原圖上不能被擋住的地方：黑日、夜月的頭、小狼（推近那一句黑日會離開畫面，不算）；千鳥舉高的拳頭、每個人的臉。[左, 上, 右, 下]
+  const spots = [['chapter-3', 3, 'homeworld', [[164, 50, 290, 176], [1240, 168, 1295, 266], [1302, 422, 1375, 530]]], ['chapter-3', 5, 'homeworld', [[1240, 168, 1295, 266], [1302, 422, 1375, 530]]], ['ending', 28, 'departure', [[1448, 146, 1488, 188], [1300, 168, 1445, 271], [165, 161, 290, 266], [610, 154, 720, 256], [825, 144, 965, 261], [415, 326, 555, 436]]]] as const;
   for (const [width, height] of [[667, 375], [844, 390], [1280, 720]] as const) for (const [script, from, id, boxes] of spots) {
     await page.setViewportSize({ width, height });
     await start(page, site + script + '&line=' + from);
     await expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
-    const ui = await page.locator('.story-tools .plate, .story-box').evaluateAll(all => all.map(el => { const { left, top, right, bottom } = el.getBoundingClientRect(); return [left, top, right, bottom]; }));
+    const ui = await page.locator('.story-tools .plate, .story-box, .story-name').evaluateAll(all => all.map(el => { const { left, top, right, bottom } = el.getBoundingClientRect(); return [left, top, right, bottom]; }));
     for (const wait of [0, 4000, 9000]) {
       await page.waitForTimeout(wait);
       const lens = await view(page, (w, id) => w.story.paintings.get(id)!.lens.toArray(), id);

@@ -44,7 +44,7 @@
 .film.over .film-last { opacity: 1; }
 .film.over .film-album { opacity: 0; }
 .film-album { transition: opacity 500ms linear; }
-.film:has(.film-last) .film-end { align-content: end; justify-content: start; justify-items: start; grid-auto-flow: column; align-items: center; gap: 26px; width: calc((100vw / var(--u, 1)) - var(--sl) - var(--sr) - 24px); box-sizing: border-box; padding-bottom: 26px; }
+.film:has(.film-last) .film-end { align-content: end; justify-content: center; grid-auto-flow: column; align-items: center; gap: 26px; width: calc((100vw / var(--u, 1)) - var(--sl) - var(--sr) - 24px); box-sizing: border-box; padding-bottom: 26px; }
 .film.over .film-roll { width: calc(100% - var(--sl) - var(--sr)); mask-image: linear-gradient(transparent, #000 15%); }
 .film.over .film-roll > section { width: calc(58vw / var(--u, 1) - var(--sl) - 24px); }
 

@@ -105,7 +105,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   /** 照現在演到的地方擺好畫面。instant 是一開場，表情和明暗直接到位；人還是從旁邊走進來。 */
   const compose = (instant = false) => {
     const now = tableau(script, teller.index), over = teller.phase === 'recap' || teller.phase === 'done';
-    for (const [id, painting] of paintings) painting.show(!over && id === now.picture);
+    for (const [id, painting] of paintings) { painting.show(!over && id === now.picture); if (id === now.picture) painting.near(!!now.close); }
     el.dataset.picture = !over && now.picture && paintings.has(now.picture) ? now.picture : '';
     for (const [id, portrait] of portraits) {
       const one = now.cast.get(id), here = !over && !!one && !now.picture;

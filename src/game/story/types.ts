@@ -11,6 +11,8 @@ export interface Line {
   readonly react?: Readonly<Record<string, Mood>>;
   /** 從這一句開始換成這張劇情圖；null 是回到 3D 場景。不寫就維持原樣。 */
   readonly picture?: string | null;
+  /** 從這一句開始，劇情圖推近到 `pictures/<代號>.ts` 寫的 `close`。換圖就取消。 */
+  readonly close?: boolean;
   /** 大喊：對話框和鏡頭會震一下。 */
   readonly loud?: boolean;
   /** 從這一句開始慢慢換成場景的第幾種天色。不寫就維持原樣，一開場用 `place.phase`。 */
@@ -85,6 +87,8 @@ export interface Picture {
   readonly from: { readonly at: Spot; readonly zoom: number };
   readonly to: { readonly at: Spot; readonly zoom: number };
   readonly seconds: number;
+  /** 劇本說到要推近的那一句時，再花幾秒移到這裡。 */
+  readonly close?: { readonly at: Spot; readonly zoom: number; readonly seconds: number };
   /** 原圖這個高度以下沒有畫，要藏在對話框後面。 */
   readonly end?: number;
   readonly weather?: 'rain' | 'glint' | 'motes' | 'dust';

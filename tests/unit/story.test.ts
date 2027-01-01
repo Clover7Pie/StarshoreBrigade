@@ -326,6 +326,11 @@ describe('結局的圖', () => {
     expect(shown(home)).toEqual([[2, 'blockade'], [3, 'blockade'], [17, 'departure']]);
     expect(home.lines.filter(({ text }) => text.startsWith('報告。')).map(({ text }) => text)).toEqual(['報告。那群人搭船想逃，全被巨蟹堵在外海。', '報告。今天沒有風。']);
   });
+  it('說到「本來不是」才推近，收掉圖就取消；寫了推近的圖都有推近的位置', () => {
+    const script = find('chapter-3'), near = script.lines.flatMap(({ text }, i) => tableau(script, i).close ? [text] : []);
+    expect(near).toEqual(['……本來不是。']); expect(pictures.get('homeworld')!.close!.zoom).toBeGreaterThan(pictures.get('homeworld')!.to.zoom);
+    for (const one of [find('ending'), find('ending').then!, script]) for (const [i, { close }] of one.lines.entries()) if (close) expect(pictures.get(tableau(one, i).picture!)?.close).toBeTruthy();
+  });
   it('大小和序章的三張差不多', () => {
     const bytes = (id: string, size: string) => readFileSync(`src/assets/story/${id}/${size}.webp`).length, old = ['town', 'rampage', 'team'];
     for (const size of ['full', 'small']) for (const id of ['homeworld', 'blackout-end', 'reunion', 'blockade', 'departure']) expect(bytes(id, size), id).toBeLessThanOrEqual(Math.max(...old.map(one => bytes(one, size))));

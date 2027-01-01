@@ -7,12 +7,12 @@
     "full": {
       "file": "full.webp",
       "width": 1672,
-      "height": 1512
+      "height": 1332
     },
     "small": {
       "file": "small.webp",
       "width": 1256,
-      "height": 1136
+      "height": 1000
     },
     "layout": {
       "file": "layout.json"

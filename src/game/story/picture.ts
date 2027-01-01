@@ -44,6 +44,9 @@ export class Painting {
   readonly lens = new Vector3();
   private time = 0;
   private there = 0;
+  /** 推近了多少，0 到 1。 */
+  private closer = 0;
+  private close = false;
   private wanted = false;
 
   constructor(readonly def: Picture, private readonly layout: PictureLayout, map: Texture, private readonly calm: boolean) {
@@ -101,18 +104,24 @@ export class Painting {
   }
 
   show(on: boolean) {
-    if (on && !this.there) this.time = 0;
+    if (on && !this.there) { this.time = 0; this.closer = 0; }
     this.wanted = on;
     // 新的一張疊在上面淡入，舊的留在底下。
     for (const [i, { mesh }] of this.parts.entries()) mesh.renderOrder = (on ? 44 : 38) + i;
   }
+
+  /** 推近到 `close` 寫的地方，或退回來。 */
+  near(on: boolean) { this.close = on && !!this.def.close; }
 
   advance(ms: number, view: View) {
     this.there = Math.min(1, Math.max(0, this.there + (this.wanted ? ms / 520 : -ms / 620)));
     this.root.visible = this.there > 0;
     if (!this.there) return;
     this.time += ms / 1000;
-    const { time, calm, def } = this, still = calm ? 0 : 1, { t, scale, left, top } = shot(def, this.layout.size, view, calm ? def.seconds * .4 : time);
+    const { time, calm, def } = this, still = calm ? 0 : 1, { size } = this.layout, { t, ...wide } = shot(def, size, view, calm ? def.seconds * .4 : time), step = calm ? 1 : ms / 1000 / (def.close?.seconds ?? 1);
+    this.closer = Math.min(1, Math.max(0, this.closer + (this.close ? step : -step)));
+    const k = this.closer * this.closer * (3 - 2 * this.closer), tight = def.close && k ? shot({ ...def, from: def.close, to: def.close }, size, view, 0) : wide;
+    const scale = mix(wide.scale, tight.scale, k), left = mix(wide.left, tight.left, k), top = mix(wide.top, tight.top, k);
     this.wide.set(view.width, view.height); this.lens.set(left, top, scale);
     this.shared.time.value = time * still; this.shared.fade.value = this.there * this.there * (3 - 2 * this.there);
     // 由暗轉亮：先是黑日底下的深藍紫，慢慢回到原本的顏色。

@@ -14,12 +14,17 @@ const tubes: readonly Spot[][] = [
 
 export default {
   // 夜月在右、黑日在左上：右上角是按鈕，兩個都要避開。
-  id: 'homeworld', from: { at: [836, 421], zoom: 1 }, to: { at: [826, 376], zoom: 1.05 }, seconds: 16,
+  id: 'homeworld', from: { at: [836, 421], zoom: 1 }, to: { at: [830, 418], zoom: 1.025 }, seconds: 12,
+  // 說到「本來不是」：推近夜月和小狼。
+  close: { at: [975, 437], zoom: 1.2, seconds: 4 },
   back: [
     { path: [[1581, 941], [1561, 870], [1501, 790]], wide: 110, swing: 9, period: 3.3 }, { path: [[1201, 941], [1191, 880], [1151, 820]], wide: 110, swing: 8, period: 3.7 }, { path: [[491, 860], [471, 810], [411, 760]], wide: 110, swing: 8, period: 3.5 },
     { path: [[1051, 690], [1031, 660], [981, 635]], wide: 110, swing: 6, period: 3.1 }, { path: [[111, 941], [131, 880], [71, 820]], wide: 100, swing: 9, period: 3.4 }, { path: [[1601, 690], [1581, 660], [1531, 630]], wide: 90, swing: 6, period: 3.2 },
   ],
   // 每條管線上的光，往黑日流。
   streams: tubes.map((path, i) => ({ path, count: 3, seconds: 7 + i % 3, size: 11, color: [1, .74, .34] as const })),
-  layers: [{ id: 'pair', near: .05, pivot: [1350, 700], period: 4, strands: [{ path: [[1345, 250], [1270, 340], [1200, 400]], wide: 95, swing: 12, period: 3.4 }, { path: [[1330, 480], [1240, 560], [1175, 630]], wide: 75, swing: 11, period: 3 }] }],
+  layers: [
+    { id: 'pair', near: .05, pivot: [1268, 539], period: 4, strands: [{ path: [[1264, 233], [1213, 294], [1166, 335]], wide: 65, swing: 8, period: 3.4 }, { path: [[1254, 389], [1193, 443], [1149, 491]], wide: 51, swing: 7, period: 3 }] },
+    { id: 'grass', near: .05, pivot: [1290, 545], period: 4, strands: [{ path: [[1235, 548], [1222, 530], [1200, 515]], wide: 40, swing: 3, period: 2.9 }, { path: [[1310, 550], [1296, 533], [1275, 520]], wide: 40, swing: 3, period: 3.2 }, { path: [[1385, 550], [1372, 532], [1350, 518]], wide: 40, swing: 3, period: 3 }] },
+  ],
 } satisfies Picture;
