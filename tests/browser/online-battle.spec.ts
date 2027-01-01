@@ -112,3 +112,23 @@ test('白龍：誰打中月亮，每個人畫面上他的隊友牌都掛上月�
   await expect(mate(host, 1).locator('.struck')).toBeHidden();
   if (process.env.DRAGON_SHOTS) await guest.screenshot({ path: `${process.env.DRAGON_SHOTS}/連線-${guest.viewportSize()!.width}.png` });
 });
+
+test('魔狼：每個人畫面上的天象都一樣，加強的牌各自套光框；按下一波，兩邊一起換成月蝕', async ({ player }) => {
+  test.setTimeout(150_000);
+  const [host, guest] = await gather(player, ['小熊', '小狐'], { save: veteran });
+  await hunt(host, 'eclipse'); await start([host, guest]);
+  for (const page of [host, guest]) await canPlay(page);
+  const check = async (sky: 'sun' | 'moon', colors: readonly number[]) => {
+    for (const page of [host, guest]) {
+      await expect(page.locator('.sky-bar')).toHaveAttribute('data-sky', sky);
+      await expect.poll(() => page.locator('.hand .hc:not(.burst)').evaluateAll(list => list.filter(el => !!el.querySelector('.shine')).map(el => Number((el as HTMLElement).dataset.id)).sort((a, b) => a - b))).toEqual(
+        await page.evaluate(colors => { const { session, seat } = (window as unknown as FieldWindow).battle; return session.battle.state().rows[seat]!.hand.filter(({ color }) => colors.includes(color)).map(({ id }) => id).sort((a, b) => a - b); }, colors));
+    }
+  };
+  await agree([host, guest]); await check('sun', [0, 2]);
+  await Promise.all([playOut(host), playOut(guest)]); await waveOver(host);
+  await nextButton(host).click();
+  for (const page of [host, guest]) { await expect.poll(async () => (await look(page)).wave, { timeout: 30_000 }).toBe(2); await canPlay(page); }
+  await agree([host, guest]); await check('moon', [1, 3]);
+  if (process.env.WOLF_SHOTS) await guest.screenshot({ path: `${process.env.WOLF_SHOTS}/連線-${guest.viewportSize()!.width}.png` });
+});
