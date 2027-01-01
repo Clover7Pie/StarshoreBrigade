@@ -8,7 +8,7 @@ export default {
   sides: { chidori: 'left', homura: 'right', yukino: 'right', yozuki: 'right' },
   recap: '三塊碎片是同一把鎚子打的。火山、雪原、遺跡都有巨獸失控，先去哪裡都可以。',
   lines: [
-    { who: 'homura', face: 'surprised', text: '三塊擺在一起看，鎚痕一模一樣。' },
+    { who: 'homura', face: 'surprised', text: '三塊碎片擺在一起看，鎚痕一模一樣。' },
     { who: 'chidori', face: 'angry', text: '同一個壞蛋！在哪？我去找他！' },
     { who: 'yozuki', face: 'closed', react: { chidori: 'surprised' }, text: '……不是一個。是一群。' },
     { who: 'chidori', face: 'surprised', text: '妳又知道了？' },

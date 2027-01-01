@@ -38,3 +38,15 @@ node art/story/pictures.mjs [town rampage team crab-calm]
 4. 跑 `npx vitest run tests/unit/story`。
 
 新的劇情圖再加一份 `src/game/story/pictures/<代號>.ts`，寫鏡頭怎麼推、前景怎麼動。
+
+一段要換場景時，把下一幕寫成同資料夾的另一個檔，在第一幕加 `then`（例：`scripts/ending/`）。兩幕算同一段：全部看完，或在哪一幕略過，才記成看過。對話中要換天色，在那一句加 `sky`。
+
+結局之後大家過得怎樣（片尾相片旁邊的字）在 `src/game/story/epilogue.ts`。
+
+## 把全部對話匯出成一份
+
+```
+node art/story/dialogue.mjs <輸出檔.md>
+```
+
+依遊戲順序列出每一句是誰說的、什麼表情、在哪個事件，改完劇本從頭讀一遍用。

@@ -14,7 +14,7 @@ export default {
     { text: '項圈裡的光，一顆一顆飛回天上。' },
     { who: 'yukino', face: 'surprised', text: '報告。黑日……裂開了。' },
     { who: 'homura', face: 'surprised', loud: true, text: '搶來的光全倒出來了！快趴下！' },
-    { text: '光落回海上、森林、雪原和山頂。巨獸們的核心，一顆一顆補滿了。' },
+    { text: '光落回海上、森林、雪原和山頂。巨獸們的核心，全都補滿了。' },
     { who: 'chidori', face: 'happy', loud: true, sky: 0, text: '快看！太陽出來了！' },
     { text: '缺了好久的太陽，一點一點補圓。' },
     { text: '大狼挪到夜月腳邊，把頭靠上去。' },

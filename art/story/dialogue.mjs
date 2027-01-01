@@ -20,7 +20,7 @@ try {
       count.句++;
     });
     text.push('');
-    if (script.then) act(script.then, head + '（第二幕）'); else text.push(`> 略過時的前情：${script.recap}`, '');
+    if (script.then) act(script.then, script.then.title + '（第二幕）'); else text.push(`> 略過時的前情：${script.recap}`, '');
   };
   const play = async id => { const { default: script } = await load(`game/story/scripts/${id}/index.ts`); count.段++; act(script, script.then ? script.title + '（第一幕）' : script.title); };
   text.push('## 第一章', ''); await play('prologue');
