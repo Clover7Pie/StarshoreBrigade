@@ -1,6 +1,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './online';
-import { agree, canPlay, fight, look, mate, nextButton, pairUp, playOut, results, waveOver } from './online-field';
+import { agree, canPlay, card, fight, type FieldWindow, gather, look, mate, nextButton, pairUp, playOut, results, start, waveOver } from './online-field';
+import { hunt, veteran } from './online-lobby';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -76,4 +77,37 @@ test('各人自己選速度和演出設定，不影響別人和結果', async ({
   await expect.poll(async () => (await look(guest)).pairs[0]).toBe(1);
   await guest.getByRole('button', { name: '繼續' }).click();
   await agree([host, guest]);
+});
+
+test('白龍：誰打中月亮，每個人畫面上他的隊友牌都掛上月亮，也唸得出來', async ({ player }) => {
+  const [host, guest] = await gather(player, ['小熊', '小狐'], { save: veteran });
+  await hunt(host, 'dragon'); await start([host, guest]);
+  for (const page of [host, guest]) await canPlay(page);
+  // 首領剩四成五是滿月咆哮。牌由種子和第幾波決定：往後找到房主手上打得出 4 連的那一波，兩邊都從那裡開始。
+  const jump = (page: Page, from: number, to: number) => page.evaluate(([from, to]) => {
+    const { match, session } = (window as unknown as FieldWindow).battle;
+    for (let wave = from!; wave <= to!; wave++) {
+      const start = session.battle.waveStart() as { progress: { boss: number } };
+      if (!match.restore({ snapshot: { ...start, wave, progress: { ...start.progress, boss: 174 } }, round: match.round, log: [] })) return null;
+      const { hand } = session.battle.state().rows[0]!;
+      for (let a = 0; a < hand.length; a++) for (let b = a + 1; b < hand.length; b++) {
+        if (session.battle.refusal({ kind: 'pair', seat: 0, indices: [a, b] })) continue;
+        if ((session.battle.previewPair(0, a, b) as { moon?: object } | null)?.moon) return { wave, pair: [hand[a]!.id, hand[b]!.id] };
+      }
+    }
+    return null;
+  }, [from, to]);
+  const found = await jump(host, 2, 60); expect(found).not.toBeNull();
+  await jump(guest, found!.wave, found!.wave);
+  for (const page of [host, guest]) await canPlay(page);
+  await agree([host, guest]);
+  await expect(mate(guest, 0).locator('.struck')).toBeHidden();
+  for (const id of found!.pair) await card(host, id).click();
+  await expect(mate(guest, 0).locator('.struck')).toBeVisible({ timeout: 20_000 });
+  await expect(mate(guest, 0)).toHaveAttribute('aria-label', /打中月亮了/);
+  // 名字和血量照樣看得清楚
+  const clear = await mate(guest, 0).evaluate(el => { const box = (css: string) => el.querySelector(css)!.getBoundingClientRect(), mark = box('.struck'), heart = box('.vital'); return mark.bottom <= heart.top + 1 || mark.left >= heart.right - 1 || mark.right <= heart.left + 1; });
+  expect(clear).toBe(true);
+  await expect(mate(host, 1).locator('.struck')).toBeHidden();
+  if (process.env.DRAGON_SHOTS) await guest.screenshot({ path: `${process.env.DRAGON_SHOTS}/連線-${guest.viewportSize()!.width}.png` });
 });

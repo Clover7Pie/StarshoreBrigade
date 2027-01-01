@@ -92,7 +92,7 @@ const spy = (page: Page) => view(page, w => {
     if ((crack.length || broke.length) && all('.whisper').length) seen.whisper++;
     const moon = w.starshore.stage.moon!.now; seen.fall = Math.max(seen.fall, moon.fall); seen.open = Math.max(seen.open, moon.open);
     for (const el of all('.blown.lunar')) if (el.closest('.fx') && !seen.lunar.includes(el.textContent!)) seen.lunar.push(el.textContent!);
-    for (const el of all('.fx .loss')) if (!seen.loss.includes(el.textContent!)) seen.loss.push(el.textContent!);
+    for (const el of all('.fx .loss')) { const text = (el.querySelector('.lunar') ? '月亮' : '') + el.textContent!; if (!seen.loss.includes(text)) seen.loss.push(text); }
     const signs = all('.banner:not(:empty), .foe-next .big, .foe-bar'), words = all('.fx .combo-pop, .fx .extra, .fx .damage, .fx .mate-hit, .fx .shout:not([data-tone=moon])');
     // 頭像剛蓋上去、彈大的那一下不算；字也等彈完
     for (const face of faces) if (calm(face)) for (const other of [...signs, ...crack, ...broke, ...words.filter(calm)]) if (hit(box(face), box(other), 3)) seen.clash.push(`頭像 和 ${other.className}「${other.textContent!.trim()}」`);
@@ -173,7 +173,9 @@ test('沒破月：收招時月亮砸下來，每個人多扣 3 血，寫得出�
   await expect.poll(async () => (await seen(page)).fall, { timeout: 20_000 }).toBe(1);
   await expect.poll(async () => (await seen(page)).lunar.join()).toContain('−3'); await shot(page, '砸下來');
   await expect(page.locator('.moon-faces i')).toHaveCount(0);
-  expect((await seen(page)).order).toEqual(['crack']);
+  // 月亮先落地，寫一次 −3；牌的傷害接著落下，寫總數，裡面還是標出月亮那 3 點
+  const { loss, order } = await seen(page); expect(order).toEqual(['crack']);
+  expect(loss[0]).toBe('月亮−3'); expect(loss.some(text => /^月亮−\d+−3$/.test(text))).toBe(true);
 });
 
 test('一個人出戰：打中一次就破月，收招沒有月亮砸下來，也不扣那 3 血', async ({ page, site }) => {
@@ -197,6 +199,15 @@ test('破月同一刀打倒：直接演打倒，不寫破月；打贏後月亮�
   await page.waitForSelector('.battle.won', { timeout: 60_000 }); await shot(page, '同一刀打倒');
   expect((await seen(page)).order).toEqual([]); await expect(page.locator('.moon-faces i')).toHaveCount(0);
   await expect.poll(() => view(page, w => { const { crack, burst, fall, here } = w.starshore.stage.moon!.now; return [crack, burst, fall, here]; }), { timeout: 30_000 }).toEqual([0, 0, 0, 1]);
+});
+
+test('破月之後打贏：平靜下來時月亮拼回完整，天空也恢復', async ({ page, site }) => {
+  await fight(page, site, { seed: 10, crew: 1, boss: 22 });
+  await spy(page); await strike(page, 'break'); await go(page); await struck(page, 'break'); await go(page);
+  await expect.poll(async () => (await seen(page)).open).toBe(1);
+  await finish(page); await page.waitForSelector('.battle.won', { timeout: 60_000 });
+  await expect.poll(() => view(page, w => { const { crack, burst, fall, here, open } = w.starshore.stage.moon!.now; return [crack, burst, fall, here, open]; }), { timeout: 30_000 }).toEqual([0, 0, 0, 1, 0]);
+  await shot(page, '破月後打贏');
 });
 
 test('破月的同一波打進第四階：換階演完，新的月亮是完整的，兩格也清空', async ({ page, site }) => {

@@ -15,6 +15,8 @@
 .crewmates .charge { position: absolute; left: 1px; top: 18px; width: 30px; height: 4px; padding: 0; }
 .crewmates .doing { position: absolute; left: 86px; top: calc(var(--mid) - 9px); font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; color: var(--brass-hi); }
 .crewmates .mate-card .guarded { top: auto; bottom: -3px; right: -11px; }
+/* 打中月亮的記號掛在右上角，名字讓開一點。 */
+.crewmates .mate-card:has(.struck:not([hidden])) .who { right: 36px; }
 .crewmates .busy .doing { color: #fff; }
 .crewmates .away { --edge: var(--hurt); }
 .crewmates .away .pic, .crewmates .down .pic { filter: grayscale(1) brightness(.6); }
@@ -27,6 +29,7 @@
   .mate-card .who { left: 23px; right: 3px; }
   .mate-card .who.long { letter-spacing: -.5px; }
   .mate-card .vital { left: 42px; }
+  .mate-card:has(.struck:not([hidden])) .who { right: 36px; }
   .doing { left: 74px; }
   .mate-card .guarded { right: -14px; }
 }
@@ -41,6 +44,8 @@
     .mate-card .who { height: 27px; display: grid; align-content: center; line-height: 13px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
     .mate-card .who.long { font-size: 12px; }
     .mate-card .vital { left: 38px; top: calc(var(--mid) - 11px); }
+    .struck { right: 12px; top: calc(var(--mid) - 8px); width: 15px; height: 15px; } .struck .ic { font-size: 11px; }
+    .mate-card:has(.struck:not([hidden])) .who { right: 6px; }
     .doing { display: none; left: 23px; top: auto; bottom: 3px; width: 14px; height: 14px; font-size: 0; border-radius: 50%; background: var(--safe); border: 1.500px solid #fff; box-sizing: border-box; }
     .done .doing { display: block; }
     .doing::after { content: ""; position: absolute; left: 3.500px; top: .5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 42deg; }
