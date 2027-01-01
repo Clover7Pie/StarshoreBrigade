@@ -13,6 +13,8 @@ export interface Line {
   readonly picture?: string | null;
   /** 大喊：對話框和鏡頭會震一下。 */
   readonly loud?: boolean;
+  /** 從這一句開始慢慢換成場景的第幾種天色。不寫就維持原樣，一開場用 `place.phase`。 */
+  readonly sky?: number;
 }
 
 /** 場景裡除了立繪還有誰。 */
@@ -46,6 +48,8 @@ export interface Script {
   /** 略過之後讓玩家看的一句前情。 */
   readonly recap: string;
   readonly lines: readonly Line[];
+  /** 看完自動接著演的下一幕，可以換場景。兩幕算同一段：全部看完或在哪一幕略過，才算看過。 */
+  readonly then?: Script;
 }
 
 /** 劇情圖裡的一層怎麼動。座標是原圖像素。 */

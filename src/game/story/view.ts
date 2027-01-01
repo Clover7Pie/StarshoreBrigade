@@ -22,6 +22,8 @@ export interface TellOptions {
 }
 
 export type Ending = 'read' | 'skipped' | 'left';
+/** 對話中換天色要多久，秒。 */
+const skySeconds = 4;
 /** 前情剛蓋上來時，連點「略過」的第二下不算。 */
 const settleMs = 400;
 
@@ -103,7 +105,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       if (here !== portrait.shown) portrait.show(here);
     }
   };
-  let known = 0;
+  let known = 0, { sky } = first;
   const render = (instant = false) => {
     const { index } = teller;
     if (index !== line) {
@@ -116,6 +118,9 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       box.classList.remove('loud');
       if (loud && !calm) { void box.offsetWidth; box.classList.add('loud'); stage.shake(.45, .3); }
       el.dataset.line = String(index + 1);
+      const { sky: next } = tableau(script, index);
+      if (next !== sky && next !== null && !bare) stage.phase(next, calm ? 0 : skySeconds);
+      sky = next;
       compose(instant);
     }
     // 沒跑到的字先佔好位置，換行才不會跳。
@@ -177,7 +182,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   let time = 0;
 
   const { place } = script;
-  if (!bare && place.phase !== undefined) stage.phase(place.phase, 0);
+  if (!bare && first.sky !== null) stage.phase(first.sky, 0);
   const foot = !bare && place.footing !== undefined ? stage.footing(place.footing) : null;
   return {
     el, teller, portraits, done, loaded,
