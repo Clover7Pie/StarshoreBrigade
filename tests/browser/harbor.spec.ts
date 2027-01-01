@@ -178,7 +178,7 @@ test('四個人都在，點人會做動作、輪流說三句以上', async ({ pa
 
 test('出發討伐帶著主線首領開戰，返回時從碼頭走回港口', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await enter(page, site, { team: 4, crab: rich, stone: rich, forest: rich, lava: rich, frost: rich, sand: rich, thunder: rich, silk: rich, dragon: rich });
+  await enter(page, site, { team: 4, story: ['prologue', 'before:eclipse'], crab: rich, stone: rich, forest: rich, lava: rich, frost: rich, sand: rich, thunder: rich, silk: rich, dragon: rich });
   const depart = page.getByRole('button', { name: '出發討伐，蝕日魔狼' });
   await expect(depart).toBeVisible();
   // 首領小圖載得到，不能空著

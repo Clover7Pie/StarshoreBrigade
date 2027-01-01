@@ -106,7 +106,7 @@ test('減少動態時直接亮起', async ({ page, site }) => {
 
 test('十隻首領在地圖上都有圖；最後一隻也從地圖打得起來', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
-  await enter(page, site, won('eclipse'));
+  await enter(page, site, { ...won('eclipse'), story: ['prologue', 'before:eclipse'] });
   await expect(page.locator('.map-skip')).toBeHidden();
   await expect.poll(() => page.locator('.map-node .map-figure img').evaluateAll(list => list.filter(img => (img as HTMLImageElement).naturalWidth > 100).length)).toBe(10);
   await node(page, 'eclipse').click();

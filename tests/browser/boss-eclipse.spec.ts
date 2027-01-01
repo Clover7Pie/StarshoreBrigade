@@ -24,8 +24,8 @@ interface Wolf {
 }
 const view = <T, A = undefined>(page: Page, run: (window: Wolf, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
 let noise: string[];
-test.beforeEach(({ page }) => { noise = []; page.on('console', message => { if (message.type() === 'error') noise.push(message.text()); }); });
-test.afterEach(() => expect(noise, '主控台不能有錯誤').toEqual([]));
+test.beforeEach(({ page }) => { noise = []; page.on('console', message => { if (['error', 'warning'].includes(message.type()) && !/GPU stall|GL Driver/.test(message.text())) noise.push(message.text()); }); });
+test.afterEach(() => expect(noise, '主控台不能有錯誤或警告').toEqual([]));
 const plain = (site: string) => site.replace('&puppet=chidori', '');
 const shot = async (page: Page, name: string) => { if (process.env.WOLF_SHOTS) await page.screenshot({ path: `${process.env.WOLF_SHOTS}/${page.viewportSize()!.width}x${page.viewportSize()!.height}-${name}.png` }); };
 const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]:not(.deaf)', { timeout: 60_000 });

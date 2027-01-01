@@ -57,26 +57,22 @@ export function vista(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeo
       /* p 以半徑為 1，往下是正的 */
       vec4 orb(vec2 p) {
         float r = length(p), angle = atan(p.y, p.x), lick = (texture2D(brush, vec2(angle * .955, time * .05)).r - .5) * smoothstep(1.05, 2.2, r);
-        vec2 q = p * (1. + lick * .22);
+        vec2 q = p * (1. + lick * .22); vec4 c;
         if (orbKind < 1.5) {
-          vec4 c = face(whirl(q, time * .03), vec4(${faces.sun.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.sun[3], 2)}); c.rgb = screen(c.rgb);
+          c = face(whirl(q, time * .03), vec4(${faces.sun.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.sun[3], 2)}); c.rgb = screen(c.rgb);
           if (orbKind > .5) { float bite = smoothstep(.850, .825, length(p - vec2(.227, .060))); c.rgb = mix(c.rgb, vec3(.12, .05, .16), bite); c.a = max(c.a, bite * step(r, 1.)); }
-          return c;
-        }
-        if (orbKind < 3.5) {
-          vec4 c = face(p, vec4(${faces.moon.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.moon[3], 2)}); c.rgb = screen(c.rgb);
+        } else if (orbKind < 3.5) {
+          c = face(p, vec4(${faces.moon.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.moon[3], 2)}); c.rgb = screen(c.rgb);
           c.rgb = orbKind < 2.5 ? 1. - pow(1. - c.rgb, vec3(1.7)) : ramp(vec3(.361, .071, .188), vec3(.824, .220, .235), vec3(1., .706, .549), smoothstep(.5, 1., dot(c.rgb, vec3(.3, .59, .11))));
-          return c;
-        }
-        if (orbKind < 4.5) {
-          vec4 c = face(q, vec4(${faces.black.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.black[3], 2)}); c.rgb = screen(c.rgb);
+        } else if (orbKind < 4.5) {
+          c = face(q, vec4(${faces.black.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.black[3], 2)}); c.rgb = screen(c.rgb);
           float l = dot(c.rgb, vec3(.3, .59, .11)), on = smoothstep(.12, .3, max(c.r, max(c.g, c.b)));
           // 換天象時，冷光從圓盤的一側掃到另一側
           float cold = smoothstep(-.35, .35, orbCold * 5.4 - 2.7 - p.x);
           c.rgb = mix(c.rgb, mix(c.rgb, ramp(vec3(.235, .384, .675), vec3(.643, .816, .973), vec3(1.), smoothstep(.55, 1., l)), on), cold);
-          return c;
+        } else {
+          c = face(whirl(q, orbTurn), vec4(${faces.union.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.union[3], 2)}); c.rgb = screen(c.rgb);
         }
-        vec4 c = face(whirl(q, orbTurn), vec4(${faces.union.slice(0, 3).map(v => f(v, 1)).join(', ')}, 0.), ${f(faces.union[3], 2)}); c.rgb = screen(c.rgb);
         return c;
       }
       void main() {
@@ -130,7 +126,8 @@ export function deck(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeom
     fragmentShader: `
       ${shared} ${toned} ${airy} uniform sampler2D prints; uniform vec3 shadeTint; uniform float shadow, spin, flash; varying vec3 vAt; varying float vFar;
       void main() {
-        float away = max(${f(camera, 1)} - vAt.z, 4.6); vec2 p = onPlate(vec2(vAt.x, -${f(eye, 1)}) / away); p.y = min(p.y, ${f(brink + (high - brink) * 1.16 - 6, 1)});
+        // 打倒時鏡頭壓低，會看到圖下緣以外的地面：翻過來接著畫，停在最下緣會拉成一條一條
+        float away = max(${f(camera, 1)} - vAt.z, 2.6), rim = ${f(brink + (high - brink) * 1.16 - 6, 1)}; vec2 p = onPlate(vec2(vAt.x, -${f(eye, 1)}) / away); p.y = min(p.y, 2. * rim - p.y);
         float y = source(p.y), gust = texture2D(brush, vec2(vAt.x * .045 + flow * .050, vAt.z * .16)).r * .6 + texture2D(brush, vec2(vAt.x * .12 + flow * .090, vAt.z * .34)).r * .4;
         vec3 raw = screen(texture2D(plate, uvOf(vec2(p.x, max(y, ${f(brink + 2, 1)})))).rgb), v = toned(raw, 1.);
         v = glowed(v, p, 1.);
