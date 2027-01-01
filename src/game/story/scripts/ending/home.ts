@@ -14,7 +14,7 @@ export default {
     { who: 'chidori', face: 'happy', text: '大螃蟹！這次堵得好！' },
     { who: 'homura', face: 'happy', text: '罰他們把機器拆光！拆下來的鐵，歸我！' },
     { who: 'yozuki', face: 'closed', text: '……拆完，再把偷的光還回去。' },
-    { who: 'yukino', face: 'normal', text: '報告。核心裡還有殘留能量，巨獸偶爾會復發。' },
+    { who: 'yukino', face: 'normal', text: '核心裡還有殘留能量，巨獸偶爾會復發。' },
     { who: 'chidori', face: 'happy', loud: true, text: '那就再去叫牠們起床！我最會了！' },
     { who: 'yozuki', face: 'normal', text: '……牠也會。到時候，我去叫。' },
     { who: 'homura', face: 'surprised', react: { yozuki: 'surprised' }, text: '咦？那顆星星，昨天有亮嗎？' },

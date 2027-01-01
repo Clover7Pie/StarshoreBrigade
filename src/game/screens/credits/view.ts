@@ -7,6 +7,7 @@ import type { Box, PortraitLayout, Spot } from '../../portrait/types';
 import { assets, assetUrl } from '../../shell/catalog';
 import type { ScreenContext, ScreenView } from '../../shell/types';
 import { html, icon } from '../../ui/dom';
+import album from '../../../assets/story/album/layout.json';
 import { chapters, type Credit } from './data';
 import packages from './packages.json';
 import { type Photo, photos } from './photos';
@@ -28,13 +29,21 @@ const people = (title: string, list: readonly (readonly [string, string])[]) =>
   `<section class="film-cast"><h2>${title}</h2><ul>${list.map(([role, name]) => `<li><span>${role}</span><b>${name}</b></li>`).join('')}</ul></section>`;
 
 const layouts = import.meta.glob<PortraitLayout>('../../../assets/portraits/*/layout.json', { eager: true, import: 'default' });
-function source({ hero, boss }: Photo): string {
-  const art = hero ? assets.get('portraits/' + hero) : assets.get(`bosses/${boss}-calm`) ?? assets.get(`story/${boss}-calm`);
-  return art ? assetUrl(art, 'small') : '';
+/** 背景已經畫著主角的相片：巨蟹趴在外海替小鎮擋浪那張，就是牠平靜的樣子。 */
+const whole: ReadonlySet<string> = new Set(['crab']);
+const small = (id: string) => { const art = assets.get(id); return art ? assetUrl(art, 'small') : ''; };
+/** 站在背景前面的圖：首領是戰後劇情那張平靜的樣子。 */
+const source = ({ id, hero, boss }: Photo) => whole.has(id) ? '' : small(hero ? 'portraits/' + hero : `bosses/${boss}-calm`);
+/** 背景：首領在自己的戰場，夥伴在放晴的港口。全部在同一張拼圖裡，每張相片露出自己那一格。 */
+function backdrop(id: string): string {
+  const at = Math.max(0, album.cells.indexOf(id)), x = at % album.across * 560, y = Math.floor(at / album.across) * 350;
+  return `<svg viewBox="0 0 560 350" preserveAspectRatio="xMidYMax slice"><svg width="560" height="350" viewBox="${x} ${y} 560 350"><image href="${assetUrl(assets.get('story/album')!, 'full')}" width="${album.across * 560}" height="${album.down * 350}" preserveAspectRatio="none"/></svg></svg>`;
 }
-/** 相片裡的圖。人物從大立繪的拼圖剪上半身，換上開心的表情，不另外出圖。 */
+/** 相片裡的主角。人物從大立繪的拼圖剪上半身，換上開心的表情，不另外出圖。 */
 function picture(photo: Photo): string {
-  const href = source(photo), layout = photo.hero && layouts[`../../../assets/portraits/${photo.hero}/layout.json`];
+  const href = source(photo);
+  if (!href) return '';
+  const layout = photo.hero && layouts[`../../../assets/portraits/${photo.hero}/layout.json`];
   if (!layout) return `<img src="${href}" alt="" draggable="false">`;
   const { body, face, sheet: [wide, tall] } = layout, [x, y, w, h] = face.box;
   const cut = ([left, top, width, height]: Box, [at, down]: Spot) => `<svg x="${left}" y="${top}" width="${width}" height="${height}" viewBox="${at} ${down} ${width} ${height}"><image href="${href}" width="${wide}" height="${tall}" preserveAspectRatio="none"/></svg>`;
@@ -43,7 +52,7 @@ function picture(photo: Photo): string {
 
 export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   const next = takeNext(), { save } = openCampaign(), ended = next !== null || chapterOf(save).cleared, { calm } = stage;
-  const album = photos(save, ended), known = (wins: number, text: string) => ended || wins > 0 ? text : '？？？';
+  const shots = photos(save, ended), known = (wins: number, text: string) => ended || wins > 0 ? text : '？？？';
   const el = html(`<div class="film${calm ? ' calm' : ''}">
     <div class="film-sky" aria-hidden="true"><i class="film-day" style="background-image:url('${assetUrl(assets.get('title/sky')!, 'full')}')"></i><i class="film-night"></i><i class="film-shade"></i></div>
     <div class="film-roll" tabindex="0" role="region" aria-label="製作名單內容" autofocus>
@@ -68,14 +77,14 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   // ── 相片：捲到哪裡就換哪一張 ──
   let shown = -1;
   function photo(at: number) {
-    if (at === shown || !album[at]) return;
+    if (at === shown || !shots[at]) return;
     shown = at;
-    const one = album[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print ${one.hero ? 'who' : ''} p-${one.id}">${picture(one)}</span><figcaption><b>${one.name}</b><p>${one.text.split(/(?<=。)/).map(text => `<span>${text}</span>`).join('')}</p></figcaption></figure>`);
+    const one = shots[at], card = html(`<figure class="film-photo" data-photo="${one.id}" style="--lean:${at % 2 ? 1.6 : -1.8}deg"><span class="film-print">${backdrop(one.id)}${picture(one)}</span><figcaption><b>${one.name}</b><p>${one.text.split(/(?<=。)/).map(text => `<span>${text}</span>`).join('')}</p></figcaption></figure>`);
     for (const old of wall.querySelectorAll<HTMLElement>('.film-photo:not(.gone)')) { old.classList.add('gone'); setTimeout(() => old.remove(), calm ? 0 : 700); }
     wall.append(card);
     // 下一張先載好。
-    const after = album[at + 1];
-    if (after) new Image().src = source(after);
+    const after = shots[at + 1];
+    if (after && source(after)) new Image().src = source(after);
   }
 
   // ── 自己往上捲；玩家碰了就讓他自己捲，停手一下再接著走 ──
@@ -84,7 +93,7 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   const pause = () => { wait = restMs; };
   function draw() {
     const room = Math.max(1, roll.scrollHeight - roll.clientHeight), done = Math.min(1, roll.scrollTop / room);
-    photo(Math.min(album.length - 1, Math.floor(done * album.length)));
+    photo(Math.min(shots.length - 1, Math.floor(done * shots.length)));
     night.style.opacity = String(Math.max(0, 1 - done * 1.15).toFixed(3));
     if (!calm) day.style.backgroundPositionX = `${(20 + done * 60).toFixed(2)}%`;
   }

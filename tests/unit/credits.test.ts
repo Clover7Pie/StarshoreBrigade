@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import album from '../../src/assets/story/album/layout.json';
 import { newCampaign } from '../../src/game/campaign/save';
 import type { AudioEntry } from '../../src/game/audio/registry';
 import { chapters, kinds, type Credit, type Package } from '../../src/game/screens/credits/data';
@@ -54,6 +55,11 @@ describe('片尾的相片', () => {
     const list = photos(newCampaign(), true);
     expect(list).toHaveLength(14); expect(list.slice(-4).map(({ id }) => id)).toEqual(['chidori', 'homura', 'yukino', 'yozuki']);
     for (const { text } of list) { expect(text).toMatch(/。$/); expect([...text].length).toBeLessThanOrEqual(20); }
+  });
+  it('每張相片都有自己的背景；首領除了畫在背景裡的巨蟹，都用平靜的樣子', () => {
+    const list = photos(newCampaign(), true);
+    expect([...album.cells].sort()).toEqual(list.map(({ id }) => id).sort()); expect(album.cells.length).toBeLessThanOrEqual(album.across * album.down);
+    for (const { boss } of list) if (boss && boss !== 'crab') expect(assets.has(`bosses/${boss}-calm`), boss).toBe(true);
   });
   it('還沒看到結局：只有認識的夥伴和打贏的首領，不寫之後的事', () => {
     const save = newCampaign();

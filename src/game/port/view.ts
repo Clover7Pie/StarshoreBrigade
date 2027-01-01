@@ -17,6 +17,7 @@ import { html, icon } from '../ui/dom';
 import { chapterCard, expedition, quarry } from './depart';
 import { interruptedPrompt } from './interrupted';
 import { crowd, outfitFor, type Person, sayings } from './people';
+import { bringWolf, type Wolf } from './wolf';
 import { digest, newsOf, noticed, type Place, type PlaceId, placeOf, places, skyForm, skyOf } from './places';
 import { trip } from './trip';
 import './port.css';
@@ -275,6 +276,10 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   }
   // 一個人沒載到不影響其他人，也不擋港口。
   void Promise.all(people.map(who => arrive(who).catch(cause => { if (alive) console.warn('港口的人沒載到', who.person.hero, cause); }))).then(() => { if (alive) el.dataset.crew = 'ready'; });
+  // 結局後狼趴在夜月旁邊，跟著夜月出現和淡出。
+  const keeper = talk.cleared ? people.find(({ person }) => person.hero === 'yozuki') : undefined;
+  let wolf: Wolf | null = null;
+  if (keeper) void bringWolf({ stage, scope }, keeper.person.spot, () => alive).then(one => { wolf = one; }, cause => { if (alive) console.warn('狼沒載到', cause); });
 
   function placePeople() {
     for (const { person: { spot: { x, z } }, button, body } of people) {
@@ -309,6 +314,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       puppet.advance(ms);
       standee.place(who.person.spot.x + puppet.travel, who.person.spot.z);
     }
+    if (keeper) wolf?.show(keeper.seen, ms);
     if (mode === 'idle' || mode === 'coming') { if (!wide) measure(); placeSigns(); placePeople(); }
   };
   request = requestAnimationFrame(frame);
@@ -358,6 +364,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       unwatch(); resized.disconnect();
       pointed.at = null;
       for (const { body } of people) if (body) stage.dismiss(body.standee);
+      wolf?.leave();
     },
   };
 }

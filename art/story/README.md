@@ -25,10 +25,12 @@
 node art/characters/chidori/night.mjs          # 千鳥夜間信使服的六種表情，原圖更新時才要跑
 node art/story/portraits.mjs [chidori chidori-night homura yukino yozuki]
 node art/story/pictures.mjs [town rampage team crab-calm]
+node art/story/album.mjs                        # 片尾相片的背景
 ```
 
 - `portraits.mjs`：一個角色一張拼圖，含身體、六種表情的臉、每種表情的閉眼版，以及會自己晃的零件（千鳥的辮子、焰華的鎚子吊飾）。閉眼格的透明度記的是眼睛範圍，眨眼只換那一塊。臉部格子的邊緣和身體完全相同，換表情時瀏海不會跳。五官位置寫在 `portraits/<角色>.json`。
 - `pictures.mjs`：完整圖減背景圖，切成背景和前景，鏡頭移動時才有層次。
+- `album.mjs`：片尾相片的背景，從各首領戰場和劇情圖裁切、縮小後拼成一張，沒有另外生圖。巨蟹那格直接用 `town` 的原圖，牠本來就趴在外海。
 
 ## 加一段劇情
 
