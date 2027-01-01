@@ -35,7 +35,7 @@ const pictures = {
  * 結局的圖：背景是改圖拿掉主角得到的，其他地方幾乎一模一樣，相減就分得出主角，只要寫大概的範圍。
  * lift：用 cutout 切。from：這個高度以下，只是變暗的地方算影子，留在背景。split：一塊一層，代號後面加編號，從左到右。
  * dark：只要深色的碎塊。over：疊在哪一層前面，那一層在它底下要往裡補幾像素，兩層錯開時才不會露出破洞。
- * stay：影子和倒影留在背景裡，主角動的時候才不會拖著地上的影子滑。
+ * stay：影子和倒影留在背景裡，主角動的時候才不會拖著地上的影子滑。deep：影子往主角底下補多深，主角會浮起來的要深一點。plain：整塊都用背景圖，兩張圖的鐵鏈畫得不一樣高，拼起來會斷。
  */
 const everywhere = [[0,0],[1672,0],[1672,941],[0,941]];
 /** 放大看時描的點換回原圖座標。 */
@@ -59,15 +59,20 @@ const yukino = [
   [[650,480],[690,400],[735,520],[735,540],[696,548],[680,490],[655,525],[648,545],[615,533]], [[575,380],[592,376],[591,395],[590,424],[576,430],[566,410]],
   [[616,533],[647,543],[623,585],[630,641],[610,648],[593,637],[575,620],[576,605],[594,585]], [[697,548],[732,533],[750,600],[752,620],[796,648],[794,654],[750,668],[738,668],[733,630],[722,600]],
 ];
+/** 夜月鋪在地上的衣襬有一段和影子同色，還有兩綹細髮，也圈出來。 */
+const hem = traced(4, 10, 470, [
+  [[36,614],[120,560],[240,505],[380,482],[610,484],[700,448],[790,432],[900,438],[1000,470],[1020,500],[1180,400],[1400,200],[1590,200],[1590,560],[1400,610],[1200,690],[1000,770],[1000,830],[880,840],[760,838],[600,795],[480,785],[160,773],[230,725],[400,680],[440,668],[300,625],[200,612]],
+  [[830,0],[760,50],[722,110],[714,170],[735,230],[785,268],[785,250],[750,210],[738,160],[752,100],[790,45],[850,0]], [[905,0],[850,60],[808,140],[806,170],[816,150],[860,65],[920,0]],
+]);
 Object.assign(pictures, {
   'blackout-end': { use: '黑日裂開，光還回各地', layers: [{ id: 'shard', lift: true, split: true, shapes: shards }] },
-  reunion: { use: '夜月和狼額頭相貼', stay: [[[0,560],[1672,560],[1672,941],[0,941]]], layers: [{ id: 'pair', lift: true, from: 600, keep: 3000, rough: [[0,60],[1672,60],[1672,690],[700,660],[640,700],[0,700]] }] },
-  blockade: { use: '巨蟹橫在航道口，六艘小艇擠成一團', stay: [[[200,540],[1672,530],[1672,800],[200,800]]], layers: [
+  reunion: { use: '夜月和狼額頭相貼', stay: [[[0,560],[1672,560],[1672,941],[0,941]]], layers: [{ id: 'pair', lift: true, from: 600, keep: 3000, solid: hem, rough: [[0,60],[1672,60],[1672,690],[700,660],[640,700],[0,700]] }] },
+  blockade: { use: '巨蟹橫在航道口，六艘小艇擠成一團', deep: 11, stay: [[[200,520],[560,520],[960,470],[1672,470],[1672,800],[200,800]]], layers: [
     { id: 'crab', lift: true, keep: 3000, gone: 34, rough: [[420,640],[420,560],[440,520],[540,420],[700,370],[800,370],[800,280],[900,270],[990,320],[1000,220],[1040,150],[1080,80],[1300,80],[1400,40],[1672,40],[1672,528],[1610,545],[1120,552],[1010,545],[960,590],[700,612],[640,600]] },
     { id: 'boat', lift: true, over: 'crab', shapes: boats }] },
   homeworld: { use: '夜月的故鄉，光被機器抽走', layers: [{ id: 'pair', lift: true, keep: 3000, gone: 15, rough: [[150,120],[440,120],[440,500],[520,520],[520,712],[280,712],[280,600],[150,660]] }] },
-  departure: { use: '雨停的早晨，全隊再出發', fine: 76, stay: [[[0,560],[1672,560],[1672,941],[0,941]]], layers: [
-    { id: 'crew', lift: true, keep: 3000, gone: 30, rough: [[0,60],[1672,60],[1672,700],[0,700]], without: letters, solid: [...yukino, [[185,522],[173,570],[203,611],[225,575],[227,522]], [[1008,640],[1060,600],[1090,625],[1087,634],[1030,661],[1015,664]]] },
+  departure: { use: '雨停的早晨，全隊再出發', fine: 76, plain: [[[1069,318],[1266,318],[1266,366],[1069,366]]], stay: [[[0,560],[1672,560],[1672,941],[0,941]]], layers: [
+    { id: 'crew', lift: true, keep: 3000, gone: 30, rough: [[0,60],[1672,60],[1672,700],[0,700]], without: [...letters, [[1085,322],[1164,330],[1170,346],[1164,362],[1085,364]]], solid: [...yukino, [[185,522],[173,570],[203,611],[225,575],[227,522]], [[1260,389],[1274,376],[1287,376],[1290,363],[1299,359],[1319,370],[1319,410],[1257,410]], [[1008,640],[1060,600],[1090,625],[1087,634],[1030,661],[1015,664]]] },
     { id: 'letter', lift: true, split: true, shapes: letters }] },
 });
 
@@ -111,7 +116,7 @@ function cutout(full, plate, { shapes, rough = everywhere, without, gone = 26, f
   return { whole: edge(new Set(big.map(({ id }) => id))), each: () => big.map(({ id }) => edge(new Set([id]))) };
 }
 /** 離主角遠一點的地方直接用完整圖，改圖時差的那一兩像素就不會在輪廓外面露出來。 */
-function keepFar(full, plate, covers, stay) {
+function keepFar(full, plate, covers, stay, plain = []) {
   const { w, h } = full, near = blur1(Float32Array.from({ length: w * h }, (_, i) => covers.some(m => m[i] > .02) ? 1 : 0), w, h, 5);
   // 改圖的顏色整片偏一點點：拿旁邊的色差往主角的位置補，才不會留下一個淡淡的人影。
   const shaded = stay && mask(w, h, stay, 0), far = near.map((v, i) => v < .02 && !shaded?.[i] ? 1 : 0), scales = [14, 50, 160].map(size => [size, blur1(far, w, h, size)]);
@@ -119,15 +124,16 @@ function keepFar(full, plate, covers, stay) {
     const gap = Float32Array.from({ length: w * h }, (_, i) => far[i] * (full.d[i * 4 + c] - plate.d[i * 4 + c])), spread = scales.map(([size, weight]) => blur1(gap, w, h, size).map((v, i) => weight[i] > .04 ? v / weight[i] : NaN));
     for (let i = 0; i < w * h; i++) if (near[i] >= .02) { const fix = spread.find(layer => !Number.isNaN(layer[i])); if (fix) plate.d[i * 4 + c] = plate.d[i * 4 + c] + Math.max(-16, Math.min(16, fix[i])); }
   }
-  for (let i = 0; i < w * h; i++) { const k = Math.max(0, 1 - near[i] * 4); for (let c = 0; c < 3; c++) plate.d[i * 4 + c] = Math.round(plate.d[i * 4 + c] * (1 - k) + full.d[i * 4 + c] * k); }
+  const whole = mask(w, h, plain, 2);
+  for (let i = 0; i < w * h; i++) { const k = Math.max(0, 1 - near[i] * 4) * (1 - whole[i]); for (let c = 0; c < 3; c++) plate.d[i * 4 + c] = Math.round(plate.d[i * 4 + c] * (1 - k) + full.d[i * 4 + c] * k); }
 }
 /** 影子和倒影留在背景：主角的位置用旁邊的影子往裡補，其餘照完整圖。 */
-function settle(full, plate, areas, covers) {
+function settle(full, plate, areas, covers, deep = 5) {
   const { w, h } = full, ground = clone(full), where = mask(w, h, areas, 16);
   const near = blur1(Float32Array.from({ length: w * h }, (_, i) => covers.some(m => m[i] > .02) ? 1 : 0), w, h, 2);
   for (let i = 0; i < w * h; i++) ground.d[i * 4 + 3] = near[i] > .03 ? 0 : 255;
-  bleedColor(ground, 215, 14);
-  const reach = blur1(Float32Array.from({ length: w * h }, (_, i) => near[i] > .03 ? 1 : 0), w, h, 5);
+  bleedColor(ground, 215, Math.max(14, deep * 2));
+  const reach = blur1(Float32Array.from({ length: w * h }, (_, i) => near[i] > .03 ? 1 : 0), w, h, deep);
   for (let i = 0; i < w * h; i++) { const k = where[i] * (near[i] > .03 ? Math.max(0, 1 - (reach[i] - .5) * 2.6) : 1); for (let c = 0; c < 3; c++) plate.d[i * 4 + c] = Math.round(plate.d[i * 4 + c] * (1 - k) + ground.d[i * 4 + c] * k); }
 }
 /** 前面那層蓋住的地方，這一層往裡補一圈同色。 */
@@ -155,10 +161,10 @@ function lengthen(im, { from: [gx, gy], to: [tx, ty], wide, length }) {
 }
 
 function build(id) {
-  const { use, layers, stay, fine = 84 } = pictures[id], full = load(`${source}${id}.png`), plate = load(`${source}${id}-plate.png`), { w, h } = full, cut = [];
+  const { use, layers, stay, deep, plain, fine = 84 } = pictures[id], full = load(`${source}${id}.png`), plate = load(`${source}${id}-plate.png`), { w, h } = full, cut = [];
   const found = layers.map(layer => { if (!layer.lift) return { layer, masks: [subject(full, plate, layer)] }; const lifted = cutout(full, plate, layer); return { layer, masks: layer.split ? lifted.each() : [lifted.whole] }; });
-  if (layers.some(({ lift }) => lift) && !layers.some(({ shapes, split }) => shapes && split && layers.length === 1)) keepFar(full, plate, found.flatMap(({ masks }) => masks), stay);
-  if (stay) settle(full, plate, stay, found.flatMap(({ masks }) => masks));
+  if (layers.some(({ lift }) => lift) && !layers.some(({ shapes, split }) => shapes && split && layers.length === 1)) keepFar(full, plate, found.flatMap(({ masks }) => masks), stay, plain);
+  if (stay) settle(full, plate, stay, found.flatMap(({ masks }) => masks), deep);
   for (const { layer: one, masks } of found) for (const [nth, m] of masks.entries()) {
     const layer = one.split ? { ...one, id: `${one.id}-${nth + 1}` } : one, im = clone(full);
     for (let i = 0; i < w * h; i++) im.d[i * 4 + 3] = Math.round(m[i] * 255);
