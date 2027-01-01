@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { type BattleWindow, canPick } from './battle-hand';
 import { arrived, downloaded, expect, go, missing, ready, settled, test } from './offline-new-site';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 
 test.describe.configure({ timeout: 150_000, mode: 'parallel' });
@@ -57,7 +58,7 @@ test('下載完斷網、伺服器關掉，重新開頁從標題打到巨蟹結�
   page.on('requestfailed', request => failed.push(request.url()));
   await page.reload();
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await page.getByRole('button', { name: /^出發討伐/ }).click();
   await hunt(page);
@@ -90,7 +91,7 @@ test('沒下載完就斷網：首領標示出來、不能出發；連上就恢�
     const list = await new Promise<{ files: { url: string; asset?: string }[] }>(done => { channel.port1.onmessage = event => done(event.data); worker.postMessage('manifest', [channel.port2]); });
     await (await caches.open('starshore-offline-files')).delete(new URL(list.files.find(file => file.asset === 'bosses/crab')!.url, location.href).href, { ignoreVary: true });
   });
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await context.setOffline(true);
   await go(page, 'map');
@@ -140,7 +141,7 @@ test('新版下載好只在標題和港口提示，按了才換；舊分頁照�
   await downloaded(page);
   const older = await context.newPage();
   await open(older, app.url);
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await page.getByRole('button', { name: /^出發討伐/ }).click();
   await arrived(page, 'battle');
@@ -285,7 +286,7 @@ test.describe('iPhone', () => {
     await settled(page);
     await open(page, app.url);
     await shot(page, 'ios-title', info.project.name);
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
     await arrived(page, 'install');
     await expect(guide(page)).toContainText('存檔是分開的');
     await expect(guide(page)).toContainText('可能被清掉');
@@ -306,24 +307,34 @@ test.describe('iPhone', () => {
     await arrived(page, 'port');
     await page.reload();
     await arrived(page, 'title');
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
     await arrived(page, 'port');
   });
 
   test('打贏新首領後在港口提醒備份，可以關掉', async ({ page, app }, info) => {
-    await page.addInitScript(() => {
+    await page.addInitScript(text => {
       localStorage.setItem('starshore.install.browser', '1');
-      if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab', 'after:crab'], crab: { seen: true, wins: 1 } }));
-    });
+      if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', text);
+    }, whole({ team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab', 'after:crab'], crab: { seen: true, wins: 1 } }));
     await open(page, app.url);
     await expect(page.locator('.off-backup')).toHaveCount(0);
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
     await arrived(page, 'port');
     const note = page.locator('.off-backup');
     await expect(note).toBeVisible();
     const chapter = (await page.getByRole('heading', { level: 1 }).boundingBox())!, box = (await note.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(chapter.x + chapter.width);
     await shot(page, 'backup', info.project.name);
+    // 不蓋住章節牌，也不蓋住右上角的喇叭、返回和設定。窄的手機往下移一排。
+    const size = page.viewportSize()!;
+    for (const [width, height] of [[667, 375], [844, 390]] as const) {
+      await page.setViewportSize({ width, height });
+      await expectTidy(page);
+      const [top, tools, card] = (await Promise.all([note, page.locator('.port-tools'), page.locator('.port-chapter')].map(one => one.boundingBox()))) as { x: number; y: number; width: number; height: number }[];
+      for (const other of [tools!, card!]) expect(top!.y >= other.y + other.height || top!.x >= other.x + other.width || top!.x + top!.width <= other.x, `${width}`).toBe(true);
+      await shot(page, 'backup-' + width, info.project.name);
+    }
+    await page.setViewportSize(size);
     await note.getByRole('button', { name: '不再提醒' }).click();
     await expect(note).toHaveCount(0);
     await go(page, 'settings');
@@ -340,7 +351,7 @@ test.describe('iPhone', () => {
     await expect(page.locator('.title-moved')).toContainText('匯入');
     await expect(page.getByRole('button', { name: '加到主畫面' })).toHaveCount(0);
     await shot(page, 'ios-standalone', info.project.name);
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
     await arrived(page, 'story');
   });
 });
@@ -390,7 +401,7 @@ async function rebuild(dir: string) {
 }
 const settledDown = (page: Page) => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration('./'))!.installing);
 async function toBattle(page: Page) {
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   // 上一次離開時打到一半，港口會先問要不要接著打。
   const drop = page.getByRole('button', { name: '不打了' });
@@ -487,6 +498,43 @@ test('安裝時空間不足會說空間不足', async ({ page, app }) => {
 test('瀏覽器封鎖儲存時仍能開始冒險', async ({ page, app }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('封鎖', 'SecurityError'); } }));
   await open(page, app.url);
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  // 存不了進度要先說，按掉就能玩。
+  await expect(page.getByRole('alertdialog')).toContainText('瀏覽器不讓遊戲讀取進度');
+  await page.getByRole('button', { name: '先不用' }).click();
+  await startButton(page).click();
   await arrived(page, 'story');
+});
+
+test('瀏覽器說可以安裝時，設定才有「安裝到手機」，標題不放', async ({ page, app }, info) => {
+  await settled(page);
+  await open(page, app.url);
+  await go(page, 'settings');
+  await arrived(page, 'settings');
+  await page.getByRole('tab', { name: '離線' }).click();
+  const add = page.getByRole('button', { name: /^安裝到/ });
+  await expect(add).toHaveCount(0);
+  // 假裝瀏覽器給了安裝的機會，不會真的裝。
+  const offer = (outcome: string) => page.evaluate(outcome => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: () => { Object.assign(window, { asked: ((window as { asked?: number }).asked ?? 0) + 1 }); return Promise.resolve(); }, userChoice: Promise.resolve({ outcome }),
+    });
+    dispatchEvent(event);
+    return event.defaultPrevented;
+  }, outcome);
+  expect(await offer('dismissed')).toBe(true);
+  await expect(add).toHaveText(info.project.name === '橫向觸控模擬' ? '安裝到手機' : '安裝到電腦');
+  const full = page.viewportSize()!;
+  for (const [width, height] of [[667, 375], [844, 390], [1280, 720]] as const) { await page.setViewportSize({ width, height }); await expectTidy(page); await shot(page, 'install-' + width, info.project.name); }
+  await page.setViewportSize(full);
+  await add.click();
+  await expect(page.locator('.off-installed')).toContainText('沒有安裝');
+  await expect(add).toHaveCount(0);
+  await offer('accepted');
+  await add.click();
+  await expect(page.locator('.off-installed')).toContainText('裝好了');
+  expect(await page.evaluate(() => (window as { asked?: number }).asked)).toBe(2);
+  await offer('accepted');
+  await page.keyboard.press('Escape');
+  await arrived(page, 'title');
+  await expect(add).toHaveCount(0);
 });
