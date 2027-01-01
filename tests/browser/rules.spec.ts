@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type BattleWindow, canPick, enter } from './battle-hand';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, settled, test } from './shell-site';
 
@@ -14,7 +15,7 @@ async function fromPort(page: Page, site: string) {
   await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 20_000 });
   await page.getByRole('button', { name: '設定', exact: true }).click();
@@ -63,7 +64,7 @@ test('港口打開：每一頁都讀得到內容，方向鍵和按鈕換頁，�
 const everyone = async (page: Page) => {
   const seen = { seen: true, wins: 0, ore: 0, core: 0 };
   await page.addInitScript(text => { if (location.protocol !== 'about:' && !localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', text); },
-    JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'],
+    whole({ team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'],
       ...Object.fromEntries(['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon', 'eclipse'].map(id => [id, seen])) }));
 };
 

@@ -4,7 +4,7 @@ import { beginHunt } from '../../campaign/hunt';
 import { isOpen } from '../../campaign/road';
 import type { Trip } from '../../campaign/save';
 import type { BattleSetup, BattleState, HuntReport } from '../../core';
-import { settleHunt, type Summary } from './data';
+import { owned, settleHunt, type Summary } from './data';
 import { preload } from './art';
 import { type Campaign, markReplay } from './flow';
 
@@ -22,11 +22,11 @@ export function trackHunt(setup: BattleSetup, { campaign = openCampaign(), resum
     get trip() { return trip; },
     /** 每一波的 `end` 都呼叫。打贏或有人倒下時回傳要顯示的內容。 */
     end(report: HuntReport, state: BattleState, me?: number): Summary | null {
-      const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me }));
+      const { result, problem } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me }));
       trip = result.trip;
       // 打贏的當下就記下還有事件要播，停在結算畫面關掉頁面也接得回來。
       if (result.summary?.won) markReplay(campaign);
-      return result.summary;
+      return result.summary && owned(result.summary, problem);
     },
   };
 }

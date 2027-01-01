@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { startButton } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, settled, test } from './shell-site';
 
@@ -187,7 +188,7 @@ test('太慢時降級並提示一次，改回後不再自動改', async ({ page,
   await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   // 讓舞台每一格都覺得太慢。
   await page.evaluate(() => { (window as unknown as Hooks).starshore.stage.slow.feed = () => true; });
@@ -224,7 +225,7 @@ test('在港口改完設定直接出發，這一場就照新的來', async ({ pa
   await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await page.getByRole('button', { name: '設定' }).click();
   await arrived(page, 'settings');
@@ -239,11 +240,48 @@ test('在港口改完設定直接出發，這一場就照新的來', async ({ pa
 
 test('存檔損毀又救不回來時不匯出空白進度', async ({ page, site }) => {
   await page.addInitScript(key => localStorage.setItem(key, '{壞掉'), campaignKey);
-  await start(page, site);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await page.getByRole('button', { name: '知道了' }).click();
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
   await tab(page, '進度');
   let saved = false;
   page.on('download', () => { saved = true; });
   await dialog(page).getByRole('button', { name: /匯出進度/ }).click();
   await expect(dialog(page).getByText(/^沒有匯出。/)).toBeVisible();
   expect(saved).toBe(false);
+});
+
+test('一鍵靜音：標題、港口、暫停選單和設定是同一個狀態，重新整理還在', async ({ page, site }) => {
+  const off = (name = '關掉聲音') => page.getByRole('button', { name, exact: true }), on = (name = '靜音中，按一下打開聲音') => page.getByRole('button', { name, exact: true });
+  await settled(page);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await off().click();
+  await expect(on()).toBeVisible();
+  expect((await heard(page)).muted).toBe(true);
+  await page.reload();
+  await arrived(page, 'title');
+  await expect(on()).toBeVisible();
+  await startButton(page).click();
+  await arrived(page, 'port');
+  await on().click();
+  await expect(off()).toBeVisible();
+  // 在設定裡關，港口的喇叭跟著變。
+  await page.getByRole('button', { name: '設定' }).click();
+  await arrived(page, 'settings');
+  await tab(page, '聲音');
+  await dialog(page).getByRole('button', { name: '全部靜音' }).click();
+  await page.keyboard.press('Escape');
+  await arrived(page, 'port');
+  await expect(on()).toBeVisible();
+  await page.evaluate(() => (window as unknown as Hooks).starshore.nav.open('battle'));
+  await arrived(page, 'battle');
+  await page.evaluate(() => (window as unknown as Hooks).starshore.nav.open('pause'));
+  await arrived(page, 'pause');
+  await page.locator('.pause').getByRole('button', { name: '靜音中' }).click();
+  await expect(page.locator('.pause').getByRole('button', { name: '關掉聲音' })).toBeVisible();
+  expect((await heard(page)).muted).toBe(false);
+  await expectTidy(page);
 });

@@ -10,7 +10,7 @@
 .trial-title .ic { font-size: 26px; color: var(--brass-hi); --cut: var(--enamel-lo); }
 .trial-sources { display: flex; gap: 3px; }
 .trial-sources button { height: 44px; min-width: 66px; padding: 0 9px; font-size: 14px; font-weight: 900; color: var(--ink); background: linear-gradient(var(--sail), var(--sail-lo)); border: 2px solid var(--brass-lo); }
-.trial-sources button[aria-pressed=true] { color: #fff; background: linear-gradient(var(--go), var(--go-lo)); border-color: #fff; }
+.trial-sources button[aria-pressed=true] { color: #fff; background: linear-gradient(var(--go-mid), var(--go-lo)); border-color: #fff; }
 .trial > .home-button { position: absolute; right: var(--sr); top: var(--st); width: 48px; height: 44px; pointer-events: auto; }
 .trial-head > .trial-foe { flex: 1; min-width: 0; font-size: 14px; line-height: 17px; font-weight: 900; color: #fff; text-align: right; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); }
 

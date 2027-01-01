@@ -4,7 +4,7 @@ import { road, roadOrder } from '../campaign/road';
 import type { ScreenContext } from '../shell/types';
 import { html } from '../ui/dom';
 import { download, onOffline, snapshot, type Status } from './client';
-import { disk, readBackup, standalone, writeBackup } from './install';
+import { disk, install, installable, onInstallable, readBackup, standalone, writeBackup } from './install';
 import { bossReady, megabytes, sizeOf } from './plan';
 import './offline.css';
 
@@ -30,7 +30,8 @@ export function offlineSettings({ nav, device }: ScreenContext) {
     <div class="off-actions">
       <button class="plate" data-do="download" hidden><span class="plate-row"></span></button>
       ${phone ? '<button class="plate" data-do="remind" aria-pressed="false"><span class="plate-row"></span></button><button class="plate" data-do="guide"><span class="plate-row">加到主畫面的方法</span></button>' : ''}
-    </div></div>`);
+      <button class="plate" data-do="install" hidden><span class="plate-row">安裝到${device.touch ? '手機' : '電腦'}</span></button>
+    </div><p class="off-installed" role="status" hidden></p></div>`);
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
   const get = find<HTMLButtonElement>('[data-do=download]');
   get.onclick = () => download();
@@ -62,7 +63,18 @@ export function offlineSettings({ nav, device }: ScreenContext) {
     find('[data-do=guide]').onclick = () => nav.open('install');
     show();
   }
+  // 瀏覽器說可以裝才有這顆按鈕。問過一次就收起來，等瀏覽器下次再給。
+  const add = find<HTMLButtonElement>('[data-do=install]'), told = find('.off-installed');
+  const offer = () => { add.hidden = !installable(); };
+  add.onclick = () => {
+    void install().catch(() => false).then(done => {
+      told.hidden = false;
+      told.textContent = done ? '裝好了，之後從主畫面打開就能玩。' : '沒有安裝。之後想裝，再到這裡看看。';
+    });
+  };
+  const unoffer = onInstallable(offer);
+  offer();
   const off = onOffline(paint);
   paint();
-  return { el, dispose: off };
+  return { el, dispose: () => { off(); unoffer(); } };
 }

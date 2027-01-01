@@ -3,15 +3,18 @@
 .title-logo img { display: block; width: 100%; filter: drop-shadow(0 5px 5px #0a103855); }
 .title-links { position: absolute; left: var(--sl); bottom: var(--sb); display: flex; gap: 2px; }
 .title-links .plate { height: 46px; }
-.title-start { position: absolute; right: var(--sr); bottom: var(--sb); width: 236px; height: 78px; --slant: 14px; }
+.title-main { position: absolute; right: var(--sr); bottom: var(--sb); display: grid; justify-items: center; }
+.title-start { width: 236px; height: 78px; --slant: 14px; }
+/* 回來的玩家：上次打到哪一章、現在這一隻是誰 */
+.title-where { margin: 6px 0 -4px; font-size: 16px; line-height: 20px; white-space: nowrap; }
 .title-start .ol { font-size: 34px; line-height: 1; letter-spacing: .06em; -webkit-text-stroke-width: 7px; }
 /* 只有光在呼吸，按鈕本身不動 */
 .title-start::after { animation: title-beat 1.2s ease-in-out infinite alternate; }
 @keyframes title-beat { to { filter: brightness(1.16); } }
 
-.title-logo, .title-links, .title-start { transition: translate var(--slow) var(--glide), scale var(--slow) var(--snap); }
+.title-logo, .title-links, .title-main { transition: translate var(--slow) var(--glide), scale var(--slow) var(--snap); }
 .screen[data-state=waiting] .title-logo { scale: 1.12; }
-.screen[data-state=waiting] .title-start, .screen[data-state=leaving] .title-start { translate: 60px 0; }
+.screen[data-state=waiting] .title-main, .screen[data-state=leaving] .title-main { translate: 60px 0; }
 .screen[data-state=waiting] .title-links, .screen[data-state=leaving] .title-links { translate: 0 40px; }
 .screen[data-state=leaving] .title-logo { translate: -60px 0; }
 
@@ -21,5 +24,6 @@
   .title-start .ol { font-size: 28px; }
   .title-links .plate-row { padding: 0 12px; gap: 4px; }
 }
-.title-install { position: absolute; right: var(--sr); top: var(--st); min-height: 46px; }
-.title-problem { position: absolute; right: var(--sr); bottom: calc(var(--sb) + 90px); margin: 0; }
+.title-tools { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 2px; }
+.title-tools .plate { height: 46px; }
+.title-problem { position: absolute; right: var(--sr); bottom: calc(var(--sb) + 112px); margin: 0; }

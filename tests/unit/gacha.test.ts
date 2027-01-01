@@ -166,13 +166,13 @@ describe('先存檔再演出', () => {
 
   it('寫不進去時說明原因', () => {
     const disk = { getItem: () => null, setItem: () => { throw Error('full'); } };
-    expect(summonNow(openCampaign(() => disk), disk, harbor, 1, seeded(3)).problem).toContain('無法寫入');
+    expect(summonNow(openCampaign(() => disk), disk, harbor, 1, seeded(3)).problem).toContain('存不起來');
   });
 
   it('存檔寫不進去時不留這一輪的紀錄，重開後不會看到沒拿到的獎勵', () => {
     const disk = memory();
     const full = { getItem: disk.getItem, setItem: (key: string, value: string) => { if (key !== drawnKey) throw Error('full'); disk.setItem(key, value); } };
-    expect(summonNow(openCampaign(() => full), full, harbor, 10, seeded(3)).problem).toContain('無法寫入');
+    expect(summonNow(openCampaign(() => full), full, harbor, 10, seeded(3)).problem).toContain('存不起來');
     expect(readDrawn(disk)).toBeNull();
   });
 

@@ -1,0 +1,16 @@
+/* 存檔出問題的說明：壓暗畫面，中間一張帆布牌，和港口的續打詢問同一個樣子。 */
+.trouble { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 66%, transparent); pointer-events: auto; animation: trouble-veil .2s linear backwards; }
+.trouble-sheet { position: relative; isolation: isolate; box-sizing: border-box; width: min(500px, 100% - var(--sl) - var(--sr)); display: grid; justify-items: center; gap: 12px; margin-top: 14px; padding: 32px 36px 18px; color: var(--ink); filter: drop-shadow(0 8px 14px #0a1038aa); animation: trouble-in .3s var(--snap) backwards; }
+.trouble-sheet::before, .trouble-sheet::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.trouble-sheet::before { inset: 0; background: linear-gradient(170deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 62%, var(--brass)); }
+.trouble-sheet::after { inset: 3px 5px; background: linear-gradient(var(--sail), var(--sail-lo)); }
+.trouble-sheet h2 { position: absolute; top: -20px; left: 50%; translate: -50% 0; white-space: nowrap; font-size: 24px; font-style: italic; --stroke: var(--go-lo); -webkit-text-stroke-width: 7px; }
+.trouble-sheet p { font-size: var(--t-button); line-height: 1.5; text-wrap: pretty; }
+.trouble-sheet p + p { margin-top: 6px; }
+.trouble-hint { color: var(--enamel); font-weight: var(--w-heavy); }
+.trouble-acts { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.trouble .go { min-width: 168px; height: 52px; font-size: 22px; }
+.trouble .plate { height: 48px; }
+.trouble .go:focus-visible { outline: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 0 var(--go-ink)); }
+@keyframes trouble-veil { from { opacity: 0; } }
+@keyframes trouble-in { from { translate: 0 18px; scale: .94; opacity: 0; } }

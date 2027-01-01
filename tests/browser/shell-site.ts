@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, preview } from 'vite';
+import { whole } from './player';
 
 // 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
 export const test = base.extend<{ errors: string[] }, { site: string }>({
@@ -31,11 +32,11 @@ export { expect } from '@playwright/test';
 /** 等到某個畫面進場完成、可以操作。 */
 export const arrived = (page: Page, id: string) => page.waitForFunction(id => document.documentElement.dataset.screen === id, id, { timeout: 25_000 });
 
-/** 已經打完教學戰的玩家：「開始冒險」直接到港口。要在 `goto` 之前呼叫，已有存檔就不動。全新存檔的流程在 tutorial-first.spec.ts。 */
-export const settled = (page: Page) => page.addInitScript(() => {
+/** 已經打完教學戰的玩家：「繼續冒險」直接到港口。要在 `goto` 之前呼叫，已有存檔就不動。全新存檔的流程在 tutorial-first.spec.ts。 */
+export const settled = (page: Page) => page.addInitScript(text => {
   const key = 'starshore.hunt.port.26';
-  if (location.protocol !== 'about:' && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'] }));
-});
+  if (location.protocol !== 'about:' && !localStorage.getItem(key)) localStorage.setItem(key, text);
+}, whole({ team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'] }));
 
 interface Stats { textures: number; geometries: number; time: number; paused: boolean }
 export const stats = (page: Page) => page.evaluate(() => (window as unknown as { starshore: { stage: { stats(): Stats } } }).starshore.stage.stats());
