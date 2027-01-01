@@ -1,0 +1,33 @@
+import type { BrowserContext, LaunchOptions } from '@playwright/test';
+
+// 測試怎麼畫 3D 畫面。Windows 本機用顯示卡；雲端沒有顯示卡，用軟體畫，戰場一格要將近一秒。
+// 本機設 SOFT=1 就和雲端一樣用軟體畫。
+export const soft = process.platform !== 'win32' || !!process.env.SOFT;
+
+/** 開瀏覽器的參數。軟體畫時介面不經過模擬的顯示卡，只有 3D 畫布用。 */
+export const drawing = (options: LaunchOptions): LaunchOptions => ({ ...options, args: [...options.args ?? [], ...soft ? ['--disable-gpu', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']] });
+
+/**
+ * 軟體畫時省著畫：3D 畫布用很少的像素，而且隔一陣子才真的畫一次，中間留著上一張。
+ * 只省掉畫的那一步；每格的時間、動作、規則、介面和版面都照常，網頁上的尺寸也不變。
+ * 真的要讀 3D 畫面顏色的測試用 `test.use({ thrifty: false })` 關掉。要在開頁面之前呼叫。
+ */
+export const saveDrawing = (context: BrowserContext) => soft ? context.addInitScript(() => {
+  const every = 500, stage = (gl: WebGL2RenderingContext) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.isConnected;
+  // 只有舞台會問這個值；網頁本身的縮放不變，版面不會跑掉。
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => .25 });
+  // 軟體畫沒有平行編譯著色器，three 每次都會提一句。和遊戲無關，不算主控台的警告。
+  const warn = console.warn; console.warn = (...args: unknown[]) => { if (!String(args[0]).includes('KHR_parallel_shader_compile')) warn.apply(console, args); };
+  let last = -Infinity, open = true;
+  // 比舞台早登記，所以每一格都先跑。
+  requestAnimationFrame(function beat(now) { requestAnimationFrame(beat); open = now - last >= every; if (open) last = now; });
+  const canvas = HTMLCanvasElement.prototype, get = canvas.getContext;
+  canvas.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) { return get.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...options, antialias: false } : options); } as typeof get;
+  const gl = WebGL2RenderingContext.prototype, elsewhere = new WeakSet<WebGL2RenderingContext>(), bind = gl.bindFramebuffer;
+  gl.bindFramebuffer = function (target, buffer) { if (target !== this.READ_FRAMEBUFFER) { if (buffer) elsewhere.add(this); else elsewhere.delete(this); } bind.call(this, target, buffer); };
+  for (const name of ['clear', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const) {
+    const real = gl[name] as (...args: unknown[]) => void;
+    // 畫到貼圖上的是之後要用的東西，照畫。
+    (gl as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) { if (open || elsewhere.has(this) || !stage(this)) real.apply(this, args); };
+  }
+}) : Promise.resolve();

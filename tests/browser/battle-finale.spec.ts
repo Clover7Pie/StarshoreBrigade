@@ -1,3 +1,4 @@
+import { saveDrawing } from './drawing';
 import type { Page, TestInfo } from '@playwright/test';
 import type { Entry } from '../../src/game/core';
 import type { BattleSession, Cue } from '../../src/game/battle/session';
@@ -234,7 +235,9 @@ async function whole(page: Page, site: string, mode: Mode) {
 test('同一場用一般、簡化、2 倍速、全部跳過打完，每一步和結果完全相同', async ({ page, site, browser }) => {
   const runs = new Map<Mode, Awaited<ReturnType<typeof whole>>>();
   for (const mode of ['一般', '簡化', '2 倍速', '全部跳過'] as const) {
-    const context = await browser.newContext({ viewport: page.viewportSize()! }), tab = await context.newPage();
+    const context = await browser.newContext({ viewport: page.viewportSize()! });
+    await saveDrawing(context);
+    const tab = await context.newPage();
     listen(tab);
     runs.set(mode, await whole(tab, site, mode));
     await context.close();

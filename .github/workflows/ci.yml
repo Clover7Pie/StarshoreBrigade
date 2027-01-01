@@ -76,7 +76,7 @@ jobs:
     name: 瀏覽器驗收 ${{ matrix.part }}／16
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       # 一份失敗時其他份照樣跑完，一次看到所有問題。
       fail-fast: false
@@ -103,7 +103,7 @@ jobs:
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Chromium 滑鼠與觸控模擬
-        run: npm run test:browser -- --retries=1 --fully-parallel --shard=${{ matrix.part }}/16
+        run: npm run test:browser -- --retries=1 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/16
 
   deploy:
     name: 發布到 GitHub Pages

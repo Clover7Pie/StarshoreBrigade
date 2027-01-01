@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { type BrowserContext, type Page, test as base } from '@playwright/test';
+import { drawing, saveDrawing } from './drawing';
 import { createServer } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { lobbyResponse, RoomDirectory } from '../../worker/rooms';
@@ -73,9 +74,8 @@ async function startSite() {
 }
 
 export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: string; signal: number; reset(): void } }>({
-  // 戰鬥畫面是 3D 的。Windows 本機用顯示卡畫；雲端沒有顯示卡，用內建的軟體繪圖。
-  launchOptions: [async ({ launchOptions }, use) => use(process.platform === 'win32'
-    ? { ...launchOptions, args: [...launchOptions.args ?? [], '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } : launchOptions), { scope: 'worker' }],
+  // 戰鬥畫面是 3D 的，怎麼畫見 drawing.ts。
+  launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
   site: [async ({}, use) => {
     const site = await startSite();
     try { await use(site); } finally { await site.close(); }
@@ -91,6 +91,7 @@ export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: 
       const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: site.url,
         permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
+      await saveDrawing(context);
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
       return page;
