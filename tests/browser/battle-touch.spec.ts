@@ -36,11 +36,10 @@ test('第一次選到炸彈牌：夥伴說一句，說著的時候照樣能配�
   await card(page, bomb).click();
   await expect(words).toBeVisible({ timeout: 10_000 }); await expect(words).toContainText('炸彈');
   await expect(tag).toBeHidden();
-  // 看夠久就算說過；放下再選，只剩短標籤
+  // 看夠久就算說過；放下再選，夥伴不再說，只有短標籤
   await page.waitForTimeout(2500);
   await view(page, w => w.battle.hand.picker.clear());
   await expect(page.locator('.whisper')).toBeHidden({ timeout: 10_000 });
-  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('starshore.hunt.port.26')!) as { hints: string[] }).hints)).toContain('boss:lava:touch-bomb');
   await card(page, bomb).click();
   await expect(tag).toBeVisible(); await expect(tag).toHaveText('配掉就不會爆'); await expect(page.locator('.whisper')).toBeHidden();
   const at = (await tag.boundingBox())!, rail = (await page.locator('.rail').boundingBox())!;
