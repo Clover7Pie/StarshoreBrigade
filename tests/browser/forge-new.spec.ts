@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { startButton, whole } from './player';
-import { expectTidy } from './shell-audit';
+import { expectTidy, sampled } from './shell-audit';
 import { arrived, expect, stats, test } from './shell-site';
 
 // 只等狀態，不等秒數；雲端用軟體繪圖，時間放寬。
@@ -66,6 +66,17 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
   await phase(page, 'result');
   await armed(page);
   await expectTidy(page);
+});
+
+for (const calm of [true, false]) test(`焰華的話從第一格就在她頭旁邊，不擋標題和劍（${calm ? '減少' : '一般'}動態）`, async ({ page, site }) => {
+  await toPort(page, site, { crab: rich }, calm);
+  // 每一格都量，只閃一下的也抓得到。
+  const seen = await sampled(page, '.forge-say', () => toForge(page));
+  const title = (await page.locator('.forge-title').boundingBox())!, { width, height } = page.viewportSize()!;
+  for (const box of seen) {
+    expect(box.top).toBeGreaterThanOrEqual(title.y + title.height - 1);
+    expect(box.left).toBeGreaterThan(width * .1); expect(box.right).toBeLessThan(width * .5); expect(box.bottom).toBeLessThan(height * .4);
+  }
 });
 
 test('打造只扣一次素材，演出中點一下跳過，裝備後港口和戰鬥都是新劍', async ({ page, site }) => {

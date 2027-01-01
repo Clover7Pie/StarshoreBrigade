@@ -105,7 +105,8 @@
 .forge-rail button[aria-pressed=true] { translate: 0 -8px; filter: drop-shadow(0 0 7px #fff) drop-shadow(0 4px 3px #0a1038aa); }
 
 /* 焰華說話 */
-.forge-say { position: absolute; left: 0; top: 0; z-index: 4; margin: 0; padding: 7px 18px; white-space: nowrap; font-size: 15px; font-weight: 900; pointer-events: none !important; animation: forge-pop 200ms var(--snap) backwards; }
+/* 位置不做轉場：減少動態時轉場是 1 毫秒，不是關掉，第一格會先畫在左上角。 */
+.forge-say { position: absolute; left: 0; top: 0; transition: none; z-index: 4; margin: 0; padding: 7px 18px; white-space: nowrap; font-size: 15px; font-weight: 900; pointer-events: none !important; animation: forge-pop 200ms var(--snap) backwards; }
 @keyframes forge-pop { from { scale: .6; opacity: 0; } }
 
 /* 演出中：整個畫面可以點掉 */
