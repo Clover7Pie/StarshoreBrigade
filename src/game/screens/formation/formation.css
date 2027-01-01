@@ -38,7 +38,7 @@
 .fm-spots { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + var(--bar) + 6px); height: 72px; }
 .fm-spot { position: absolute; top: 0; width: 82px; margin-left: -41px; display: flex; flex-direction: column; align-items: center; }
 .fm-gear { height: 28px; display: flex; align-items: center; justify-content: center; gap: 1px; }
-.fm-gear em { padding: 0 6px; min-width: 9px; text-align: center; font-size: 14px; line-height: 20px; font-style: normal; font-weight: 900; color: #fff; background: linear-gradient(var(--enamel), var(--enamel-lo)); box-shadow: 0 0 0 1.500px var(--brass); }
+.fm-gear em { white-space: nowrap; padding: 0 6px; min-width: 9px; text-align: center; font-size: 14px; line-height: 20px; font-style: normal; font-weight: 900; color: #fff; background: linear-gradient(var(--enamel), var(--enamel-lo)); box-shadow: 0 0 0 1.500px var(--brass); }
 .fm-spot.bench .fm-gear em { background: #5a6290; box-shadow: 0 0 0 1.500px #b4b8cc; }
 .fm-spot.mine .fm-gear em { background: linear-gradient(#ffe98d, #f7a823); color: var(--ink); box-shadow: 0 0 0 1.500px #fff; }
 .fm-gear img { width: 28px; height: 28px; margin-inline: 1px -2px; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 1px 1px #000a); }
@@ -127,7 +127,7 @@ button.fm-act:active { scale: .93; }
   .fm-size > span { display: none; } .fm-size button.plate { width: 45px; }
   .fm-spot { width: 60px; margin-left: -30px; } .fm-act { width: 60px; font-size: 14px; gap: 2px; } .fm-act.swap .ic { font-size: 14px; }
   .fm-gear em { padding: 0 3px; } .fm-gear img { width: 24px; height: 24px; } .fm-gear .fm-core { width: 20px; height: 20px; }
-  .fm-presets .plate-row { padding: 0 9px; } .fm-presets .ic { display: none; }
+  .fm-presets .plate-row { padding: 0 9px; } .fm-presets .ic { display: none; } .fm-bar { right: calc(var(--sr) + var(--panel) + 22px); }
   .fm-panel { padding-inline: 13px 10px; }
 }
 /* 多一顆回港口時，窄的手機把首領牌往右讓，省掉小圖；最窄的再把「編成」兩字收起來，讀螢幕的人還聽得到。 */
@@ -136,7 +136,7 @@ button.fm-act:active { scale: .93; }
   .fm-top:has(.home-button) ~ .fm-foe { left: calc(var(--sl) + 102px); }
   .fm-top:has(.home-button) .fm-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 640px) { .fm { --panel: 214px; --card: 132px; } .fm-foe .fm-beast { display: none; } .fm-card p > .ic { display: none; } .fm-spot { width: 46px; margin-left: -23px; } .fm-act { width: 46px; } .fm-act .ic { display: none; } .fm-act::before { inset-inline: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .fm-gear em { font-size: 12px; padding: 0 2px; } .fm-gear img { width: 20px; height: 20px; } .fm-size button.plate { width: 44px; } }
+@media (max-width: 640px) { .fm { --panel: 214px; --card: 132px; } .fm-foe .fm-beast { display: none; } .fm-card p > .ic { display: none; } .fm-spot { width: 46px; margin-left: -23px; } .fm-act { width: 46px; } .fm-act .ic { display: none; } .fm-act::before { inset-inline: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .fm-gear em { font-size: 12px; padding: 0 2px; } .fm-gear img { width: 20px; height: 20px; margin-inline: -2px -4px; } .fm-size { gap: 0; } .fm-size button.plate { width: 44px; } .fm-go { width: calc(var(--panel) - 28px); } .fm-bar { right: calc(var(--sr) + var(--panel) - 12px); } }
 @media (max-height: 350px) {
   .fm-panel { bottom: calc(var(--sb) + 50px); gap: 3px; padding-block: 5px; } .fm-tabs button { height: 44px; } .fm-go { height: 46px; }
   .fm-told { min-height: 40px; line-height: 17px; } .fm-told b { font-size: 14px; line-height: 17px; } .fm-cell img { width: 42px; height: 42px; }

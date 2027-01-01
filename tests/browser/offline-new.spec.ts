@@ -326,6 +326,7 @@ test.describe('iPhone', () => {
     expect(box.x).toBeGreaterThanOrEqual(chapter.x + chapter.width);
     await shot(page, 'backup', info.project.name);
     // 不蓋住章節牌，也不蓋住右上角的喇叭、返回和設定。窄的手機往下移一排。
+    await page.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : undefined);
     const size = page.viewportSize()!;
     for (const [width, height] of [[667, 375], [844, 390]] as const) {
       await page.setViewportSize({ width, height });

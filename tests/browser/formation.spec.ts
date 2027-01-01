@@ -154,6 +154,10 @@ test('從地圖進來也能一次回到港口；從港口進來只放一顆返�
     const row = (await Promise.all([home, page.locator('.fm-title'), page.locator('.fm-foe'), page.locator('.fm-panel')].map(one => one.boundingBox()))).filter(box => box!.width > 2);
     expect(row).toHaveLength(width > 640 ? 4 : 3);
     for (let i = 1; i < row.length; i++) expect(row[i - 1]!.x + row[i - 1]!.width, `${width}：第 ${i} 個`).toBeLessThanOrEqual(row[i]!.x + 6 * Math.max(1, height / 390));
+    // 「隊長」排一行；「預設」和「出發討伐」分得開
+    const [chief, presets, leave] = (await Promise.all([page.locator('.fm-gear em').first(), page.locator('.fm-presets'), page.locator('.fm-go')].map(one => one.boundingBox()))) as { x: number; width: number; height: number }[];
+    expect(chief!.height, `${width}`).toBeLessThan(24 * Math.max(1, height / 390));
+    expect(presets!.x + presets!.width + 9, `${width}`).toBeLessThanOrEqual(leave!.x);
   }
   await home.click();
   await arrived(page, 'port');

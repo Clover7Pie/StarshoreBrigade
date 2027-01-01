@@ -23,10 +23,10 @@ describe('存檔問題說給玩家聽', () => {
     expect(lines.join('')).toMatch(/讀不出來.*另外留著/);
     expect([hint.includes('匯入'), act]).toEqual([true, 'transfer']);
   });
-  it('有備份：標題說接回來了，不說壞掉', () => {
+  it('有備份：只說接回來了，不說壞掉', () => {
     const { title, lines } = card({ [campaignKey]: '{壞掉', [campaignKey + '.backup']: good() })!;
     expect(title).toBe('進度接回來了');
-    expect(lines).toHaveLength(2);
+    expect(lines).toEqual([expect.stringContaining('已經接回上一次存好的進度')]);
   });
   it('缺一部分、來自更新版、讀不到，各有說法', () => {
     const broken = JSON.parse(good()) as Record<string, unknown>;

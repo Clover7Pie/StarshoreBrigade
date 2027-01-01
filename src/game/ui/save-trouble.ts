@@ -23,13 +23,13 @@ const advice: readonly { readonly code: Code; readonly title: string; readonly h
   { code: 'legacyRepaired', title: '進度修好了一部分', hint: findRest, act: 'transfer' },
 ];
 
-/** 把遇到的狀況收成一張牌的內容。有救回來時，標題和建議講救回來的結果，不先嚇人。 */
+/** 把遇到的狀況收成一張牌的內容。有救回來時，只講救回來的結果，不先說壞掉嚇人。 */
 export function troubleCard(issues: readonly SaveIssue[]) {
   const back = issues.some(({ code }) => code === 'restored');
   const found = advice.filter(({ code }) => issues.some(issue => issue.code === code));
   const main = found.find(({ code }) => !back || code !== 'damaged');
   if (!main) return null;
-  return { title: main.title, lines: issues.map(({ message }) => message), hint: main.hint, act: main.act ?? null, actText: main.act ? actText[main.act] : '' };
+  return { title: main.title, lines: issues.filter(({ code }) => !back || code !== 'damaged').map(({ message }) => message), hint: main.hint, act: main.act ?? null, actText: main.act ? actText[main.act] : '' };
 }
 
 /** 玩家按掉的才算說過；還沒看就換畫面的，下次到標題或港口再說。 */
