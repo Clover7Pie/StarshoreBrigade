@@ -13,7 +13,8 @@ const tubes: readonly Spot[][] = [
 ];
 
 export default {
-  id: 'homeworld', from: { at: [880, 380], zoom: 1.02 }, to: { at: [960, 340], zoom: 1.1 }, seconds: 18,
+  // 先看夜月和小狼，再慢慢抬頭看到黑日。
+  id: 'homeworld', from: { at: [820, 522], zoom: 1.01 }, to: { at: [900, 350], zoom: 1.08 }, seconds: 16,
   back: [
     { path: [[90, 941], [110, 870], [170, 790]], wide: 110, swing: 9, period: 3.3 }, { path: [[470, 941], [480, 880], [520, 820]], wide: 110, swing: 8, period: 3.7 }, { path: [[1180, 860], [1200, 810], [1260, 760]], wide: 110, swing: 8, period: 3.5 },
     { path: [[620, 690], [640, 660], [690, 635]], wide: 110, swing: 6, period: 3.1 }, { path: [[1560, 941], [1540, 880], [1600, 820]], wide: 100, swing: 9, period: 3.4 }, { path: [[70, 690], [90, 660], [140, 630]], wide: 90, swing: 6, period: 3.2 },

@@ -244,3 +244,30 @@ test('重進十次，貼圖和模型不會越用越多', async ({ page, site }) 
   expect(await count()).toEqual(first);
   expect(await view(page, w => w.starshore.rebuild())).toMatchObject({ textures: empty.textures, geometries: empty.geometries });
 });
+
+test('結局和第三章的圖：說到那幾句才出現，接著收掉、人站回來', async ({ page, site }) => {
+  // 減少動態時整句直接出來，點一下就換一句。
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const picture = (id: string) => expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
+  const people = () => view(page, w => [...w.story.portraits.values()].filter(({ shown }) => shown).length);
+  // 第一幕有 11 句，第二幕從第 12 句接著數。
+  for (const [from, script, first, shots] of [[1, 'ending', 1, ['', 'blackout-end', 'blackout-end', 'blackout-end', '', '', 'reunion', 'reunion', 'reunion', '']], [12, 'ending', 1, ['', 'blockade', 'blockade', '']], [27, 'ending', 16, ['', 'departure']], [2, 'chapter-3', 2, ['', 'homeworld', 'homeworld', 'homeworld', '']]] as const) {
+    await start(page, site + script + '&line=' + from);
+    for (const [i, id] of shots.entries()) {
+      await line(page, first + i); await picture(id);
+      if (id) expect(await people(), '圖在的時候人要退場').toBe(0);
+      if (i < shots.length - 1) { await phase(page, 'waiting'); await tap(page); }
+    }
+  }
+});
+
+test('減少動態：結局的圖是靜的，一出來就是亮的；平常會動', async ({ page, site }) => {
+  const clip = () => { const { width, height } = page.viewportSize()!; return page.screenshot({ clip: { x: 0, y: 0, width: width * .7, height: height * .55 } }); };
+  for (const [script, from, id] of [['ending', 2, 'blackout-end'], ['ending', 7, 'reunion'], ['ending', 13, 'blockade'], ['ending', 28, 'departure'], ['chapter-3', 3, 'homeworld']] as const) for (const calm of [true, false]) {
+    await page.emulateMedia({ reducedMotion: calm ? 'reduce' : 'no-preference' });
+    await start(page, site + script + '&line=' + from);
+    await expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
+    await page.waitForTimeout(1500); const before = await clip(); await page.waitForTimeout(900);
+    expect(before.equals(await clip()), id + (calm ? ' 要停著' : ' 要會動')).toBe(calm);
+  }
+});

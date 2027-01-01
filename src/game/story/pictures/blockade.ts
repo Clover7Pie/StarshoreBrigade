@@ -1,7 +1,7 @@
 import type { Picture } from '../types';
 
 export default {
-  id: 'blockade', from: { at: [800, 360], zoom: 1 }, to: { at: [760, 368], zoom: 1.06 }, seconds: 14, weather: 'glint',
+  id: 'blockade', from: { at: [800, 522], zoom: 1 }, to: { at: [770, 488], zoom: 1.05 }, seconds: 14, weather: 'glint',
   layers: [
     { id: 'crab', near: .04, pivot: [1280, 560], rise: 5, tilt: .25, period: 4.6, strands: [
       // 海鷗打瞌睡，頭一點一點。線從尾巴拉到頭，只有頭那一端會動。

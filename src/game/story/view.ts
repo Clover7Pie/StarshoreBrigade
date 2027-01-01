@@ -105,6 +105,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   const compose = (instant = false) => {
     const now = tableau(script, teller.index), over = teller.phase === 'recap' || teller.phase === 'done';
     for (const [id, painting] of paintings) painting.show(!over && id === now.picture);
+    el.dataset.picture = !over && now.picture && paintings.has(now.picture) ? now.picture : '';
     for (const [id, portrait] of portraits) {
       const one = now.cast.get(id), here = !over && !!one && !now.picture;
       if (one) { portrait.stand(one.side, seenView); portrait.figure.feel(one.mood, instant || !portrait.shown); }

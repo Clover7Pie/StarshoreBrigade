@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/departure-full.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the four women, the wolf, everything they carry (hammer, phone, rice ball, bag, scarf), the flying envelopes, and their shadows and reflections on the ground and paint what is behind: the same clouds, sea, island with the lighthouse, posts with chains, and the same wet stone paving with puddles; the crab far out at sea, the rainbow, the ship, lamps, barrels, crates and the tree stay.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow, glow or outline of the removed subjects.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

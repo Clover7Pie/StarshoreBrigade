@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/reunion-full.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the woman, the wolf (with all hair, fur, the coat, the tail, both shadows on the ground) and the broken pieces of the metal ring on the ground and paint what is behind: the same low sun and its glow, the same violet and peach clouds, the distant hills, the same belt of golden grass running through behind them from left to right, and the same bare brown earth with flat stones; the three carved standing stones on the left, the rock on the right edge and all grass in the near foreground stay.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow, glow or outline of the removed subjects.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/homeworld-full.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the woman and the wolf cub (with all hair, the coat and their shadows) and paint what is behind: the same dark blue and violet night sky with clouds and a few stars, the same glowing curved horizon, the same dark meadow with pale grass; all machines, all tubes and the black disc stay.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow, glow or outline of the removed subjects.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

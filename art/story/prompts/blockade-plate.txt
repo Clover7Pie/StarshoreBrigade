@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/blockade-full.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the giant red crab (its whole body, both claws, all legs, spires, coral, the seagulls on it), all six round silver boats with the seagull and the flag, and all their reflections in the water and paint what is behind: the same sky and clouds, the straight horizon line of the sea and the same calm blue water with soft light reflections; the town, the hills, the lighthouse and the grassy rock at the left edge stay.
+
+RULES
+- Same canvas size, same framing, same perspective. Every other object keeps exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the surrounding painting naturally, in the same soft anime style, with no ghost, shadow, glow or outline of the removed subjects.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

@@ -174,6 +174,8 @@ test('名單自己往上捲；玩家滑動時讓他滑，停手再接著走；�
   await expect.poll(() => top(page)).toBeGreaterThan(700);
   const rest = await top(page); await expect.poll(() => top(page), { timeout: 20_000 }).toBeGreaterThan(rest + 40);
   await roll(page).evaluate(el => { el.scrollTop = el.scrollHeight; });
+  // 最後一頁換成全隊出發的圖，相片讓開。
+  await expect(film(page)).toHaveClass(/over/); await expect(page.locator('.film-last')).toHaveCSS('opacity', '1'); expect(await page.locator('.film-last').evaluate(el => el.childElementCount)).toBeGreaterThan(0);
   await expect(page.locator('.film-photo:not(.gone)')).toHaveAttribute('data-photo', 'yozuki');
   await page.getByRole('button', { name: '繼續' }).click();
   await arrived(page, 'port');

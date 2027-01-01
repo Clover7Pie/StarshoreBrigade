@@ -17,7 +17,7 @@
 
 2026-12-25 加千鳥的夜間信使服（`chidori-night`），改圖 1 張，作廢 0 張，提示詞在 `art/characters/chidori/night-bust-prompt.txt`。素材代號是 `<角色>-<衣服>`，衣服代號和存檔的造型相同，程式會自動換上；沒有圖的衣服用原本那套。
 
-2027-01-01 結局五張完整圖（還沒切前後景、還沒放進遊戲），共生 8 張，作廢 3 張。提示詞在 `prompts/<代號>.txt`，是實際送出的版本（`departure.txt` 是第一張，`blockade.txt` 是第三次）。
+2027-01-01 結局五張完整圖，共生 8 張，作廢 3 張。提示詞在 `prompts/<代號>.txt`，是實際送出的版本（`departure.txt` 是第一張，`blockade.txt` 是第三次）。
 
 | 圖 | 用途 | 生了幾次 | 作廢原因 |
 |---|---|---|---|
@@ -26,6 +26,8 @@
 | homeworld | 夜月的故鄉被抽走光 | 1 | |
 | blackout-end | 黑日裂開，光還回去 | 1 | |
 | blockade | 巨蟹堵住逃走的小艇 | 3 | 三支鉗子；手臂接成一圈 |
+
+同一天再各生一張拿掉前景的背景，共 5 張，作廢 0 張，提示詞在 `prompts/<代號>-plate.txt`。`blackout-end` 沒有人物，拿掉的是黑日的碎片。
 
 提示詞不要寫「會被對話框蓋住」，有兩張真的畫出一個框；寫「下面三分之一只有地面」就好。一次最多附 5 張參考圖。
 
@@ -36,12 +38,12 @@
 ```
 node art/characters/chidori/night.mjs          # 千鳥夜間信使服的六種表情，原圖更新時才要跑
 node art/story/portraits.mjs [chidori chidori-night homura yukino yozuki]
-node art/story/pictures.mjs [town rampage team crab-calm]
+node art/story/pictures.mjs [town rampage team crab-calm homeworld blackout-end reunion blockade departure]
 node art/story/album.mjs                        # 片尾相片的背景
 ```
 
 - `portraits.mjs`：一個角色一張拼圖，含身體、六種表情的臉、每種表情的閉眼版，以及會自己晃的零件（千鳥的辮子、焰華的鎚子吊飾）。閉眼格的透明度記的是眼睛範圍，眨眼只換那一塊。臉部格子的邊緣和身體完全相同，換表情時瀏海不會跳。五官位置寫在 `portraits/<角色>.json`。
-- `pictures.mjs`：完整圖減背景圖，切成背景和前景，鏡頭移動時才有層次。
+- `pictures.mjs`：完整圖減背景圖，切成背景和前景，鏡頭移動時才有層次。結局五張的背景離人物遠的地方用完整圖的原畫素，只有人物後面用補畫的；要看切得乾不乾淨，設 `STORY_DEBUG=<資料夾>` 會多存一份 PNG。
 - `album.mjs`：片尾相片的背景，從各首領戰場和劇情圖裁切、縮小後拼成一張，沒有另外生圖。巨蟹那格直接用 `town` 的原圖，牠本來就趴在外海。
 
 ## 加一段劇情
