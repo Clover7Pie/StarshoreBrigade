@@ -56,13 +56,17 @@ export class Words {
   private sign: Element | null = null;
   /** 隊友的字已經讓開的是哪一次量到的牌子。 */
   private cleared: object | null = null;
-  /** 每格呼叫：牌子變寬時，已經寫出來的隊友字也讓開。 */
+  /** 每格呼叫：牌子變寬時，已經寫出來的喊話和隊友字也讓開。 */
   watch() {
-    if (!this.mates.size || !this.plate) return;
+    if (!this.own.size && !this.mates.size || !this.plate) return;
     // 同一格裡別的字可能已經先重量過，所以比的是「上次讓開時」的牌子。
     const plate = this.next(), { left, bottom } = plate;
     if (plate === this.cleared) return;
     this.cleared = plate;
+    for (const [el, [from, top, to, low]] of [...this.own]) if (el.matches('.shout:not(.lower, .over)') && to > left - 4 && top < bottom + 4) {
+      const x = left - 4 - (to - from) / 2;
+      el.style.left = x.toFixed(1) + 'px'; this.own.set(el, [from - to + left - 4, top, left - 4, low]);
+    }
     for (const [seat, mate] of [...this.mates]) if (mate.box[2] > left - 4 && mate.box[1] < bottom + 4) this.settle(seat, mate);
   }
   /** 玩家操作的是誰。null 是先收起來。 */
@@ -128,6 +132,8 @@ export class Words {
     const el = this.add(`<b class="ol shout" data-tone="${tone}" style="left:${x.toFixed(1)}px">${body}</b>`, 1500, () => this.own.delete(el));
     this.claim(el, [x - half, top, x + half, top + 48 * this.scale]);
   }
+  /** 場上正寫著喊話（墜落、合擊、招式名稱）。場地矮時夥伴的話會蓋在上面，等它收掉再說。 */
+  get shouting() { return [...this.own.keys()].some(el => el.matches('.shout')); }
   /** 血條下面有全隊湊顏色的橫條時，玩家站在畫面寬度的幾成；0 是沒有橫條。登場時鏡頭還在動，所以看站位，不看現在的位置。 */
   lower = 0;
   /** 連數下面補一句，例如追擊。 */

@@ -18,6 +18,9 @@ export default {
   mechanic: {
     marks: { [seed]: { image: 'bosses/forest-seed', box: [-10, -13.22, 124, 119], wilt: true } },
     mend: { image: 'bosses/forest-pod', light: ['#eafff4', '#19d98a', '#0b6a48'], bits: ['#a5e23c', '#4e8a1c'] },
+    touch: [{ id: 'touch-seed', when: ({ mark }) => mark?.icon === seed, tag: '配掉，巨鹿回 2 血', chip: 'bosses/forest-pod', say: {
+      chidori: '配掉這張，巨鹿會補 2 血！', homura: '配掉它，巨鹿就補 2 血喔！', yukino: '配掉這張，巨鹿會回 2 血。', yozuki: '配掉這張……巨鹿回 2 血。',
+    } }],
     tips: [
       { id: 'seed', when: sown, say: {
         chidori: '消掉種子，牠會回血喔！', homura: '別急著打種子，牠會回血！', yukino: '種子留到收招，就會枯萎。', yozuki: '種子……放著，就會枯。',

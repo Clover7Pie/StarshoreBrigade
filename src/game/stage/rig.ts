@@ -54,6 +54,8 @@ export class Rig {
 
   /** 現在離鏡位多遠（公尺），0 就是在原位。不含呼吸。 */
   get drift() { return this.offset.length() + this.jolt.length(); }
+  /** 鏡頭還沒回到鏡位：有推近、挪動或歪著。震動和呼吸不算。 */
+  get away() { return this.offset.length() + Math.abs(this.tilt.lens[0]!) + Math.abs(this.tilt.lean[0]!) > 1e-4; }
   /** 整個畫面往上挪多少。舞台對齊腳底線時加進去。 */
   get lens() { return this.tilt.lens[0]!; }
 

@@ -62,6 +62,8 @@ const threads = (page: Page) => view(page, w => {
   return [...all].map(([link, ends]) => ({ link, ends }));
 });
 const rects = (page: Page, css: string) => page.locator(css).evaluateAll(list => list.filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; }));
+/** 介面滑回定位、牌發完。開場收掉的介面會從上下兩邊滑回來，滑到一半量到的位置不是玩家要按的位置。 */
+const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('.battle.back') && [...document.querySelectorAll('.battle > :is(.rail, .hand, .foe, .mates), .foe-next, .hand .hc')].every(el => el.getAnimations().every(({ playState }) => playState !== 'running')));
 type Box = { left: number; right: number; top: number; bottom: number };
 const touch = (a: Box, b: Box) => a.left < b.right - .5 && a.right > b.left + .5 && a.top < b.bottom - .5 && a.bottom > b.top + .5;
 const names = ['千鳥', '焰華', '雪乃', '夜月'], suits = ['火', '冰', '雷', '暗', '絲'];
@@ -94,6 +96,7 @@ test('牌角的絲結、絲線和頭像旁的小牌都照核心：連著誰、�
     if (isMobile && change) await page.setViewportSize({ width: 667, height: 375 });
     await fight(page, site, { change });
     await expect.poll(() => view(page, w => w.starshore.stage.current)).toBe('silk');
+    await settled(page);
     const all = await threads(page); expect(all).toHaveLength(change ? 4 : 1);
     for (const { link, ends } of all) for (const [i, end] of ends.entries()) {
       const peer = ends[1 - i]!;
@@ -101,9 +104,9 @@ test('牌角的絲結、絲線和頭像旁的小牌都照核心：連著誰、�
         const card = page.locator(`.hand:not(.rescue) .hc[data-id="${end.id}"]`);
         await expect(card.locator('.knot')).toHaveCount(1); await expect(card).toHaveAttribute('aria-label', new RegExp(`連著${names[peer.seat]}的${suits[peer.color]}牌`));
         const face = await card.locator('.knot .face-art').getAttribute('src'), theirs = await page.locator(`.mate-card[data-seat="${peer.seat}"] .face-art`).getAttribute('src'); expect(face).toBe(theirs);
-        // 絲結不蓋住花色正中間，也不高過手牌區太多
-        const [box] = await rects(page, `.hand:not(.rescue) .hc[data-id="${end.id}"]`), [knot] = await rects(page, `.hand:not(.rescue) .hc[data-id="${end.id}"] .knot`), wide = box!.right - box!.left;
-        expect(knot!.left).toBeGreaterThan(box!.left + wide * .55); expect(knot!.top).toBeGreaterThan((await rects(page, '.rail'))[0]!.bottom - 6);
+        // 絲結不蓋住花色正中間，也不高過手牌區太多。三個位置在同一格量。
+        const at = await card.evaluate(el => { const box = el.getBoundingClientRect(), knot = el.querySelector('.knot')!.getBoundingClientRect(); return { left: box.left, wide: box.width, knot: knot.left, top: knot.top, rail: document.querySelector('.rail')!.getBoundingClientRect().bottom }; });
+        expect(at.knot).toBeGreaterThan(at.left + at.wide * .55); expect(at.top).toBeGreaterThan(at.rail - 6);
       } else await expect(page.locator(`.web-ends [data-link="${link}"]`).first()).toBeVisible();
     }
     await expect(page.locator('.web-lines g')).toHaveCount(all.length);
@@ -265,6 +268,7 @@ test('手牌排成三排時「下一招」只留圖示和張數，按住和朗�
     await expect(plate).toHaveClass(/short/); await expect(name).toBeHidden(); await expect(plate.locator('.deal-size')).toBeVisible();
     const title = (await name.textContent())!; expect(title.length).toBeGreaterThan(1); await expect(plate).toHaveAttribute('aria-label', new RegExp(title));
     if (boss !== 'silk') continue;
+    await settled(page);
     const [box] = await rects(page, '.foe-next'); await page.mouse.move(box!.left + 20, box!.top + 16); await page.mouse.down();
     await expect(page.locator('.told')).toContainText(title); await page.mouse.up();
   }

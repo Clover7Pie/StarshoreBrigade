@@ -30,11 +30,12 @@
 .map-chapter.ch2 { background: linear-gradient(#ffe0b8, #ffb981); }
 .map-chapter.ch3 { color: var(--sail); background: linear-gradient(#5b4a8c, #2c2154); }
 
-.map-title { position: absolute; left: var(--sl); top: var(--st); margin: 0; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 24px 0 18px; font-size: 18px; --slant: 12px; pointer-events: none; }
-.map-title .ic { font-size: 24px; color: var(--brass-hi); --cut: var(--enamel-lo); }
+.map-title { position: absolute; left: var(--sl); top: var(--st); margin: 0; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 15px 0 14px; font-size: 18px; --slant: 10px; pointer-events: none; }
+/* 左上角只有這麼寬，再長就蓋到魔狼的島。 */
+.map-title .ic { display: none; }
 
-/* 地點：首領站在島上，名牌在腳下 */
-.map-node { position: absolute; width: calc(80px * var(--s)); height: calc(80px * var(--s)); min-width: 66px; min-height: 66px; translate: -50% -58%; display: grid; place-items: center; }
+/* 地點：首領站在島上，名牌在腳下。大小不能有過場：減少動態時每種變化都會慢一格，地點先用放大的尺寸排一次，小手機上會壓到標題。 */
+.map-node { transition: none; position: absolute; width: calc(80px * var(--s)); height: calc(80px * var(--s)); min-width: 66px; min-height: 66px; translate: -50% -58%; display: grid; place-items: center; }
 .map-figure { position: absolute; left: 3%; right: 3%; top: 2%; height: 72%; pointer-events: none; transition: filter .9s ease, scale .5s var(--snap); animation: map-bob 2.8s ease-in-out infinite alternate; }
 .map-figure > *, .map-portrait > img, .map-portrait > svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 .map-figure > * { filter: drop-shadow(0 0 1.500px #fff) drop-shadow(0 3px 2px #0a103888); }
@@ -148,7 +149,7 @@
   .map-panel { padding-inline: 14px 12px; }
   .map-panel h2 { font-size: 19px; }
   .map-crew { display: none; }
-  .map-title { padding: 0 18px 0 14px; font-size: 16px; }
+  .map-title { height: 44px; padding: 0 9px 0 8px; font-size: 15px; line-height: 17px; --slant: 5px; } .map-title b { width: 2em; }
   .map-chapter { flex-direction: column; gap: 0; line-height: 15px; letter-spacing: .02em; }
   /* 窄螢幕：打法和戰利品收緊，不用捲就看得到 */
   .map-portrait { flex-basis: 48px; }
@@ -164,6 +165,7 @@
 /* 很矮的手機：章節牌讓位給地點 */
 @media (max-height: 350px) {
   .map-chapter { display: none; }
+  .map-title { left: calc(var(--sl) - 6px); top: calc(var(--st) - 4px); height: 34px; padding: 0 6px; font-size: 13px; line-height: 15px; }
   .map-panel { gap: 3px; }
 }
 

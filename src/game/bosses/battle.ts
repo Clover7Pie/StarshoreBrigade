@@ -51,6 +51,17 @@ export interface Tip {
   /** 四個人各自的說法。由在場、還站著的夥伴說；一個人出戰時自己說。一句 16 字內。 */
   readonly say: Readonly<Record<Hero, string>>;
 }
+/** 玩家選起一張有標記的牌時說的：這張牌會怎樣。第一次由夥伴說 `say`（每個存檔一次），之後只在手牌上方寫 `tag`。 */
+export interface Touch {
+  /** 存檔裡的代號，和 `tips` 的不重複。兩個方向之類說的是同一件事，就用同一個代號。 */
+  readonly id: string;
+  /** 選到的這張有沒有這種標記。 */
+  when(card: BattleState['rows'][number]['hand'][number], state: BattleState, seat: number): boolean;
+  /** 短標籤，10 字內。前面的小圖是素材代號，沒寫就只有字。 */
+  readonly tag: string; readonly chip?: string;
+  /** 四個人各自的說法，一句 16 字內。 */
+  readonly say: Readonly<Record<Hero, string>>;
+}
 /** 牌上標記的圖。 */
 export interface MarkArt {
   /** 素材代號。 */
@@ -149,6 +160,8 @@ export interface Mechanic {
   /** 要打碎的月亮。沒寫就沒有。 */
   readonly moon?: MoonRule;
   readonly tips?: readonly Tip[];
+  /** 選到有標記的牌時的說明。整張封住、選不起來的標記不寫，點了本來就會說為什麼。 */
+  readonly touch?: readonly Touch[];
   /** 規則的標記圖示 → 自己的圖。沒寫的照樣直接印圖示。 */
   readonly marks?: Readonly<Record<string, MarkArt>>;
   /** 有一段牌會被帶著移動。沒寫就沒有。 */

@@ -194,7 +194,7 @@ test('重試這波、離開再接著打：還是同一種天象', async ({ page,
   await agree(page, 2);
 });
 
-test('打倒：兩倍速也聽得到最後一聲；演完太陽回來，橫條收掉', async ({ page, site }) => {
+test('打倒：兩倍速也聽得到最後一聲；演完停在日蝕（黑日還在），橫條收掉', async ({ page, site }) => {
   await fight(page, site, { wave: 2, boss: 2, crew: 1 }); await spy(page);
   await view(page, w => { w.battle.session.speed = 2; }); await go(page); await finish(page);
   await page.waitForSelector('.battle.won', { timeout: 60_000 }); await shot(page, '打贏');

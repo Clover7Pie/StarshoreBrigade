@@ -47,6 +47,8 @@
 .battle:has(.banner.explained:not(:empty), .banner.gathers:not(:empty), .banner.lunar:not(:empty)) .fx .shout:not(.lower, [data-tone=moon]) { top: calc(var(--st) + 86px); }
 .fx .shout.lower { font-size: calc(24px * var(--u)); }
 .fx .shout[data-tone=good] { --stroke: var(--safe-lo); } .fx .shout[data-tone=bad] { --stroke: var(--hurt-lo); } .fx .shout[data-tone=boss] { --stroke: #7a1130; }
+/* 彈出來的那一下只往左長，不會掃到右邊的「下一招」。 */
+.fx .shout:not(.lower, [data-tone=moon]) { transform-origin: 100% 50%; }
 @keyframes shout { 0% { transform: scale(1.7); opacity: 0; } 12% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 .fx .loss, .fx .held { translate: -50% 0; transform-origin: 50% 0; white-space: nowrap; font-size: calc(20px * var(--u)); line-height: 1.2; animation: damage .9s linear both; z-index: 28; }
 .fx .loss { font-size: calc(34px * var(--u)); color: #fff; --stroke: #c01030; -webkit-text-stroke-width: 7px; }
@@ -74,7 +76,7 @@
 .foe-next::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 8px 100%); }
 .foe-next .big { position: absolute; left: -6px; top: -5px; width: 50px; height: 44px; display: grid; place-items: center; color: #fff; }
 .foe-next .big::before, .foe-next .big::after { content: ""; position: absolute; clip-path: polygon(20% 0, 100% 8%, 84% 100%, 0 90%); }
-.foe-next .big::before { inset: 0; background: var(--ink); } .foe-next .big::after { inset: 3px; background: linear-gradient(#ff6b57, #b1132c); }
+.foe-next .big::before { inset: 0; background: var(--ink); } .foe-next .big::after { inset: 3px; background: linear-gradient(#ee4a3a, #b1132c); }
 .foe-next .big .ic { position: relative; z-index: 1; font-size: 28px; --cut: #b1132c; }
 .foe-next b { font-size: 16px; font-weight: 900; white-space: nowrap; }
 .foe-next .deal-size { display: flex; align-items: center; gap: 4px; font-size: 18px; }
@@ -82,6 +84,12 @@
 .foe-next .more { display: flex; align-items: center; gap: 2px; font-size: 15px; color: #b1132c; }
 /* 手牌排成三排時只留圖示和張數，首領的頭才露得出來。 */
 .foe-next.short { padding-right: 16px; } .foe-next.short .move-name { display: none; } .foe-next.short .more { font-size: 0; gap: 0; } .foe-next.short .more .ic { font-size: 15px; }
+/* 窄螢幕：牌子改成兩行、靠到提示鈕原本的位置，首領的臉才露得出來；提示鈕移到牌陣下面。 */
+@media (max-width: 800px) {
+  .foe-next { height: 38px; gap: 0; padding: 0 14px 0 48px; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .foe-next .big { top: -3px; } .foe-next .move-name { font-size: 14px; line-height: 15px; } .foe-next .deal-size { line-height: 19px; } .foe-next .more { font-size: 0; gap: 0; } .foe-next .more .ic { font-size: 15px; }
+}
+@media (max-width: 800px) and (min-height: 351px) { .foe-next { right: calc(var(--sr) + 62px); } .battle .tools.aux { right: calc(var(--sr) + 6px); top: calc(var(--st) + 102px); } }
 .foe-deck { right: var(--sr); top: calc(var(--st) + 48px); width: 58px; height: 52px; color: #ffb9a8; }
 .foe-deck .ic { font-size: 40px; margin: 0 auto; --cut: #7a1026; filter: drop-shadow(0 2px 1px #0a103888); }
 .foe-deck b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 16px; line-height: 1.1; text-align: center; }
@@ -124,7 +132,7 @@
 .mate-card.busy { translate: 7px 0; --edge: #fff; } .mate-card.busy .swing { display: grid; }
 .mate-card.down .pic { filter: grayscale(1) brightness(.6); }
 /* 求援：紅框、紅布條，外圈一明一暗。大小和位置不變，手指才按得準。 */
-.mate-card .cry { display: none; position: absolute; left: 4px; right: 5px; top: calc(var(--mh, 57px) - 40px); height: 21px; font-size: 15px; line-height: 21px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(var(--hurt), var(--hurt-lo)); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.mate-card .cry { display: none; position: absolute; left: 4px; right: 5px; top: calc(var(--mh, 57px) - 40px); height: 21px; font-size: 15px; line-height: 21px; font-weight: 900; text-align: center; color: #fff; background: linear-gradient(#d3203a, var(--hurt-lo)); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .mate-card.need { --edge: var(--hurt); } .mate-card.need .cry { display: block; }
 .mate-card.need::after { content: ""; position: absolute; inset: -5px -6px; z-index: -2; background: #fff; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); animation: alarm .42s linear infinite alternate; }
 @keyframes alarm { from { background: var(--hurt); } to { background: #fff6c9; } }
@@ -144,6 +152,7 @@
 .banner[data-kind=done]::after { background: linear-gradient(175deg, var(--safe), var(--safe-lo)); }
 .banner[data-kind=skip] { font-size: 18px; color: var(--ink); } .banner[data-kind=skip]::before { background: #fff; } .banner[data-kind=skip]::after { background: linear-gradient(175deg, #fff3a0, #ffc21f 55%, #ff9a2e); }
 .banner[data-kind=skip] > .ic { color: var(--go-lo); font-size: 26px; }
+@media (max-width: 800px) { .banner[data-kind=skip] { left: calc(var(--sl) + 154px); height: 38px; padding: 0 14px 0 10px; gap: 5px; font-size: 17px; line-height: 19px; } .banner[data-kind=skip] .pre { display: block; font-size: 14px; line-height: 15px; } }
 .banner .parts { display: flex; gap: 4px; }
 /* 全隊湊顏色（天鵬的共鳴）：每種顏色一格，小圖加還差幾張，湊滿打勾。剛補到的那一格跳一下，貼上補的人；自己補的跳得更大、發金光。 */
 .banner.gathers .parts { gap: 5px; }
@@ -275,10 +284,10 @@
 /* 還沒打贏過：變灰、右下角掛一把鎖。 */
 .tool-lock { display: none; position: absolute; right: -1px; bottom: -3px; color: var(--brass-hi); }
 .tool-lock .ic { font-size: 17px; stroke: var(--ink); stroke-width: 9px; paint-order: stroke; --cut: var(--ink); }
-.tool-auto[aria-disabled=true] { color: #c9cfe2; }
+.tool-auto[aria-disabled=true] { color: #e6eaf6; }
 .tool-auto[aria-disabled=true]::before { background: #aab3d0; }
-.tool-auto[aria-disabled=true]::after { background: linear-gradient(175deg, #7d87a8, #4b5478); }
-.tool-auto[aria-disabled=true] > :is(.ic, b) { opacity: .6; }
+.tool-auto[aria-disabled=true]::after { background: linear-gradient(175deg, #5f6988, #434b69); }
+.tool-auto[aria-disabled=true] > .ic { opacity: .6; }
 .tool-auto[aria-disabled=true] .tool-lock { display: block; }
 @media (prefers-reduced-motion: reduce) { .tool-auto[aria-pressed=true] > .ic { animation: none; } }
 /* 自動中：只蓋住自己的手牌，戰場和血量照常看得到。 */
@@ -293,12 +302,20 @@
 @keyframes call { to { filter: drop-shadow(0 0 9px #fff3a0) brightness(1.35); } }
 /* 提示都放在戰況列上面，不蓋住血量和還差幾張。 */
 /* 夥伴的一句話：頭像加字，左邊和提示對齊。 */
-.whisper { position: absolute; left: calc(var(--sl) + 92px); z-index: 37; display: flex; align-items: center; white-space: nowrap; pointer-events: none; animation: toast .25s var(--snap); }
+.whisper { position: absolute; left: calc(var(--sl) + 112px); z-index: 37; display: flex; align-items: center; white-space: nowrap; pointer-events: none; animation: toast .25s var(--snap); }
 .whisper[hidden] { display: none; }
 .whisper .pic { position: relative; z-index: 1; width: 52px; height: 52px; margin-right: -20px; background: linear-gradient(var(--tint), var(--ink)); box-shadow: inset 0 0 0 3px var(--brass); clip-path: circle(50%); }
 .whisper .pic::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--brass); border-radius: 50%; } .whisper .face-art { width: 100%; height: 100%; }
 .whisper .note { padding: 0 20px 0 30px; height: 40px; display: grid; place-items: center; font-size: 18px; font-weight: 900; }
 .toast { position: absolute; left: calc(var(--sl) + 106px); z-index: 35; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .25s var(--snap); }
+/* 場地矮：夥伴的話收小、貼著手牌，只蓋到隊伍的腳邊。 */
+@media (max-width: 800px) { .whisper { margin-top: 14px; } .whisper .pic { width: 40px; height: 40px; margin-right: -16px; } .whisper .note { height: 30px; padding: 0 16px 0 24px; font-size: 16px; } }
+@media (max-width: 800px) and (max-height: 350px) { .whisper { left: calc(var(--sl) + 104px); margin-top: 24px; } .whisper .pic { width: 30px; height: 30px; margin-right: -12px; } .whisper .pic::after { border-width: 2px; } .whisper .note { height: 26px; padding: 0 12px 0 18px; font-size: 14px; } }
+/* 選起有標記的牌：這張會怎樣，幾個字。比提示小一號，貼著戰況列上緣。 */
+.touch { position: absolute; left: calc(var(--sl) + 114px); z-index: 35; display: flex; align-items: center; gap: 5px; box-sizing: border-box; height: 28px; padding: 0 16px 0 13px; white-space: nowrap; font-size: 15px; pointer-events: none; animation: toast .2s var(--snap); }
+/* 連線時隊友牌比較寬。 */
+.battle.online:not(.alone) :is(.whisper, .touch) { left: calc(var(--sl) + 164px); }
+.touch[hidden] { display: none; } .touch b { font-weight: 900; } .battle .touch img { display: block; width: 24px; height: 24px; margin-left: -3px; object-fit: contain; }
 /* 按鈕說明：名稱、一句話、不能用的原因。 */
 .told { position: absolute; left: calc(var(--sl) + 106px); z-index: 36; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 16px; pointer-events: none; animation: toast .2s var(--snap); }
 .told[hidden], .told > :empty { display: none; } .told b { font-weight: 900; color: var(--enamel-lo); }
@@ -335,7 +352,7 @@
 .rail .early .pips .risk { background: linear-gradient(#ffb3bb, var(--life) 55%, #e23a53); box-shadow: inset 0 -4px 0 #5b1330; animation: none; }
 .rail .early b { font-size: 15px; color: #ffdfe2; -webkit-text-stroke: 0; opacity: .9; }
 .rail .doomed > .ic:nth-of-type(2) { font-size: 24px; color: #fff; stroke: none; --cut: #a3001c; }
-.rail .doomed b { padding: 0 9px 0 5px; color: #fff; -webkit-text-stroke: 0; background: linear-gradient(#ff2f45, #a3001c); line-height: 25px; }
+.rail .doomed b { padding: 0 9px 0 5px; color: #fff; -webkit-text-stroke: 0; background: linear-gradient(#d3142e, #a3001c); line-height: 25px; }
 .rail .turns { right: 8px; gap: 3px; }
 .rail .turns.off { visibility: hidden; }
 .rail .turns i { width: 30px; height: 30px; display: grid; place-items: center; position: relative; }
@@ -481,11 +498,11 @@
 .peek .flow-ring svg { position: absolute; left: 50%; top: -13px; width: 26px; margin-left: -13px; overflow: visible; fill: #fff; stroke: #3a1a3c; stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
 .peek .flowed { flex: none; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 29px; padding: 0 7px 0 4px; font-size: 16px; line-height: 25px; font-weight: 900; white-space: nowrap; color: #3a1a3c; background: #ffd675; border: 2px solid #fff; box-shadow: 0 0 0 1.500px #3a1a3c; } .peek .flowed img { width: 23px; height: 20px; }
 .fx .thaw.flow { color: #fff3c4; --stroke: #7a3a1c; }
-/* 會破冰的那張，連數和「破冰 N」接成同一個標籤，壓過旁邊的冰。 */
+/* 會破冰的那張：連數和別的牌一樣大，破冰幾張是右上角的小標記。壓過旁邊的冰。 */
 .hc.frees, .hc.marked.frees:not(.drag, .rise, .burst) { z-index: 11; } .hc.frees.best { z-index: 12; }
-.hc.frees .link { display: flex; align-items: center; justify-content: center; left: 50%; right: auto; translate: -50% 0; width: max-content; min-width: 0; padding: 0 0 0 5px; gap: 1px; font-size: 13px; letter-spacing: -.5px; word-spacing: -3px; white-space: nowrap; }
-.hc.frees .link b { display: flex; align-items: center; align-self: stretch; padding: 0 1px; font-size: 12px; letter-spacing: 0; color: #fff; background: #2a49c8; -webkit-text-stroke: 0; }
-.hc.frees .link img { width: 13px; height: 14px; } .hc.frees.best .link { font-size: 13px; line-height: 23px; -webkit-text-stroke-width: 3px; }
+.hc.frees .link b { position: absolute; right: -5px; bottom: calc(var(--ch) - 17px); display: flex; align-items: center; height: 17px; padding: 0 3px; font-size: 12px; line-height: 17px; letter-spacing: -.3px; white-space: nowrap; color: #fff; background: #2a49c8; box-shadow: 0 0 0 1.500px #fff; -webkit-text-stroke: 0; }
+.hc.frees.best .link b { right: -6px; bottom: calc(var(--ch) - 10px); }
+.hc.frees .link img { width: 13px; height: 14px; }
 .peek .freed { flex: none; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 29px; padding: 0 8px 0 4px; font-size: 17px; line-height: 25px; font-weight: 900; white-space: nowrap; color: #fff; background: #2a49c8; border: 2px solid #fff; box-shadow: 0 0 0 1.500px var(--ink); } .battle .peek .freed img { display: block; width: 24px; height: 25px; }
 .hc.nope { z-index: 12 !important; animation: nope .42s ease-out; } .hc .jolt { position: absolute; left: -42%; top: -14%; width: 184%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @keyframes nope { 0%, 100% { transform: none; } 14% { transform: translateX(-6px) rotate(-5deg); } 34% { transform: translateX(6px) rotate(5deg); } 54% { transform: translateX(-4px) rotate(-3deg); } 74% { transform: translateX(3px) rotate(2deg); } }
@@ -526,7 +543,7 @@
 .end-turn[data-tone=fatal]::before { content: ""; position: absolute; inset: -4px -9px -9px; background: linear-gradient(#ff5a4d, #c3001f); clip-path: polygon(50% 0, 59% 12%, 71% 4%, 75% 18%, 90% 15%, 87% 30%, 100% 36%, 90% 47%, 100% 59%, 87% 66%, 92% 81%, 77% 81%, 73% 96%, 60% 88%, 50% 100%, 40% 88%, 27% 96%, 23% 81%, 8% 81%, 13% 66%, 0 59%, 10% 47%, 0 36%, 13% 30%, 10% 15%, 25% 18%, 29% 4%, 41% 12%); }
 .end-turn[data-tone=fatal] > .ic { font-size: 29px; margin-top: 9px; color: #fff; --cut: #4a1030; }
 .end-turn .doom { position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 2; padding: 0 9px; font-size: 16px; line-height: 21px; font-weight: 900; white-space: nowrap; color: #fff; isolation: isolate; }
-.end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ff2f45, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
+.end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#d3142e, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
 .battle[data-state=end] .hc { opacity: .5; } .battle[data-state=end] .hc:has(.wilt, .blast) { opacity: 1; }

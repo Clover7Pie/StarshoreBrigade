@@ -33,7 +33,7 @@ import { BattleSession, type Cue, type End } from './session';
 import { blastIn } from './show/bombs';
 import { loadCast } from './show/cast';
 import { battleOf } from '../bosses/battle';
-import { Whisper } from './whisper';
+import { TouchNote, Whisper } from './whisper';
 import { flowOf } from './show/flow';
 import { Web, webOf } from './show/web';
 import type { News } from './show/scenes';
@@ -117,11 +117,12 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   const { mechanic } = battleOf(boss);
   /** 自己這一招演完、或剛說完為什麼不行，夥伴還要等多久才能說，毫秒。 */
   let yielding = 0, mooned = 0;
+  const knows = (id: string) => campaign.save.hints.includes(told(id));
   const whisper = new Whisper(mechanic?.tips ?? [], setup.seats.map(({ hero }) => hero), {
-    knows: id => campaign.save.hints.includes(told(id)),
+    knows,
     learned: id => { campaign.update(save => ({ save: { ...save, hints: [...new Set([...save.hints, told(id)])] } })); },
     // 預覽正開著就接在後面，不把剛寫的連數和帶動蓋掉
-  }, text => say(spoken ? `${status.textContent}。${text}` : text));
+  }, text => say(spoken ? `${status.textContent}。${text}` : text)), touch = new TouchNote(mechanic?.touch ?? [], whisper, knows);
 
   /** 真的下指令。連線時由同步的那一層排進房主的順序。 */
   const perform = (command: Command): boolean => {
@@ -271,7 +272,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
   el.prepend(actors.el);
   tray.after(foe.el, banner.el, mates.el, rail.el, hand.el, actors.over, rescue.el, tempo.veil, actions.el, tempo.el);
   if (web) { web.aiding = () => rescue.seat; web.words = actors.words; actors.counted = entry => web.counts(entry); tray.after(web.lines); mates.el.after(web.over); el.classList.toggle('webbed', crew > 1); }
-  toast.after(explain.el, whisper.el);
+  toast.after(explain.el, touch.el, whisper.el);
   el.classList.toggle('alone', crew < 2); el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.bare);
 
   // 首領外觀的階段：出招當波看這一招，結算換階後看下一招。
@@ -317,6 +318,7 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     tray.style.cssText = `top:${hand.layout.rail}px;width:${hand.layout.right + 12}px`;
     toast.style.top = ask.style.top = explain.el.style.top = hand.layout.rail - 38 + 'px';
     whisper.el.style.top = hand.layout.rail - 54 + 'px';
+    touch.el.style.top = hand.layout.rail - 32 + 'px';
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(el);
@@ -431,11 +433,12 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 提問只有一句，選牌時說怎麼斬，等玩家決定時說還剩幾秒。
     const line = helping !== null ? rescue.pick !== null ? '再點一次，或按「斬！」' : helping === seat ? '選一張，請隊友斬掉' : `選一張，幫${nameOf(helping)}斬掉`
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
-    // 同一個位置一次只放一句：玩家正在查的說明最優先。
+    // 同一個位置一次只放一句：玩家正在查的說明最優先。選著牌時沒有追擊的提問，夥伴可以說；放下牌就換回提問。
     if (explain.showing) toast.hidden = true;
-    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing())) whisper.hide();
+    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing() && pick === null)) whisper.hide();
     ask.hidden = !line || !toast.hidden || explain.showing || whisper.showing;
     if (ask.textContent !== line) ask.textContent = line;
+    touch.render(helping === null && pick !== null ? cards[at(pick)] ?? null : null, session.battle.state(), seat, toast.hidden && ask.hidden && !explain.showing && !coach?.guide.showing);
     hand.el.hidden = helping !== null;
     hand.el.inert = ended || quiet > 0 || tempo.running;
     el.classList.toggle('auto', tempo.running);
@@ -541,9 +544,10 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     const lesson = !!coach?.guide.showing;
     yielding = session.acting.has(seat) ? comboTime : Math.max(0, yielding - gap); if (mooned > 0 && (mooned -= gap) <= 0) hand.dirty = true;
     if (whisper.showing) { if (lesson || actors.bare || actors.starring) whisper.hide(); else whisper.step(gap); if (!whisper.showing) hand.dirty = true; }
-    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick') whisper.look(session.shown, seat);
+    else if (!lesson && !actors.bare && !actors.starring && !sheet && !tempo.running && !yielding && !mooned && toast.hidden && ask.hidden && !explain.showing && el.dataset.state === 'pick' && !actors.words.shouting) { if (touch.look(session.shown, seat)) hand.dirty = true; else whisper.look(session.shown, seat); }
     // 牌多到排三排時戰況列會往上移，提醒跟著移，不蓋住它。
     if (whisper.showing) whisper.el.style.top = hand.layout.rail - 54 + 'px';
+    if (!touch.el.hidden) touch.el.style.top = hand.layout.rail - 32 + 'px';
     tempo.step(gap, !actors.changing && !actors.bare && !actors.starring && !foe.showing && quiet <= 0);
     coach?.step(gap, actors.starring || actors.bare || session.holding('deck') || tempo.running || !!sheet);
     el.classList.toggle('bare', actors.bare); el.classList.toggle('opening', actors.opening && actors.bare); el.classList.toggle('back', coming > 0);

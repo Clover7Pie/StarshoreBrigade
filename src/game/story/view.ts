@@ -26,6 +26,8 @@ export interface TellOptions {
 export type Ending = 'read' | 'skipped' | 'left';
 /** 對話中換天色要多久，秒。 */
 const skySeconds = 4;
+/** 開演時鏡頭不在鏡位，先花幾秒回去。 */
+const homeSeconds = .5;
 /** 前情剛蓋上來時，連點「略過」的第二下不算。 */
 const settleMs = 400;
 
@@ -188,11 +190,15 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
     for (const portrait of portraits.values()) portrait.advance(ms);
     for (const painting of paintings.values()) painting.advance(ms, seenView);
     boss?.advance(calm ? 0 : ms);
+    if (homing && !stage.away) lean();
     if (sleeper && !calm) { time += ms / 1000; const air = .5 - .5 * Math.cos(time * Math.PI * 2 / 5.2); sleeper.scale.set(1 + .004 * air, 1 + .016 * air, 1); }
   };
   let time = 0;
 
   const { place } = script;
+  /** 鏡頭還在回鏡位的路上，到了才開始慢慢推近。 */
+  let homing = false;
+  const lean = () => { homing = false; if (!calm) stage.push({ to: place.toward, by: place.by, seconds: place.seconds, hold: Infinity }); };
   if (!bare && first.sky !== null) stage.phase(first.sky, 0);
   const foot = !bare && place.footing !== undefined ? stage.footing(place.footing) : null;
   return {
@@ -201,7 +207,8 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       if (!alive || request) return;
       measure(); render(true);
       addEventListener('keydown', key, { capture: true });
-      if (!bare && !calm) stage.push({ to: place.toward, by: place.by, seconds: place.seconds, hold: Infinity });
+      // 剛打完的鏡頭還停在推近的地方，先回到鏡位，首領才不會被壓到對話框後面。本來就在原位的不用等。
+      if (!bare) { if (stage.away) { homing = true; stage.home(homeSeconds, true); } else lean(); }
       request = requestAnimationFrame(walk);
     },
     dispose() {

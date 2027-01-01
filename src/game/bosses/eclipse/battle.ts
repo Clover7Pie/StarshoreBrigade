@@ -45,6 +45,10 @@ export default {
     // 打贏之後太陽回來。
     sky: state => state.boss > 0 && moonlit(state) ? 1 : 0,
     weather,
+    // 這一波有光框的牌，日蝕是日光、月蝕是月光
+    touch: (['sun', 'moon'] as const).map(tone => ({ id: 'touch-light', when: ({ color }, state) => { const now = weather(state)?.now; return now?.tone === tone && now.colors.includes(color); }, tag: '這一波威力上升', chip: `bosses/eclipse-${tone}`, say: {
+      chidori: '有光框的牌，打起來更痛！', homura: '有光框！用它打，傷害更高！', yukino: '有光框的牌，傷害比較高。', yozuki: '有光框的……打得比較痛。',
+    } })),
     tips: [
       { id: 'moon', when: moonlit, say: {
         chidori: '天變了！換冰和暗威力上升！', homura: '換月蝕了！冰和暗威力上升！', yukino: '月蝕波。冰和暗威力上升。', yozuki: '月蝕……冰和暗，威力上升。',

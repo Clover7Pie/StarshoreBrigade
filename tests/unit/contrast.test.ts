@@ -22,14 +22,8 @@ const elsewhere: Readonly<Record<string, readonly string[] | string>> = {
   'battle .acts [data-look=off] .name': ['--ink'],
   'online .crewmates .away .doing, .crewmates .down .doing': ['--ink'],
 };
-/** 戰鬥、連線戰鬥和圖鑑由別張票處理，改好一條就從這裡拿掉一條。 */
-const waiting = new Set<string>([
-  'battle .mate-card .cry', // 隊友求救的紅條，紅底白字 3.24
-  'battle .rail .doomed b', // 會倒下的警告，紅底白字 3.66
-  'battle .tool-auto[aria-disabled=true]', // 自動鈕不能用時，灰底灰字 4.42，還半透明
-  'codex .codex-new', // 紅圓點裡的驚嘆號 3.24
-  'codex .codex-stamp', // 「未遇見」的灰章 3.34
-]);
+/** 已知不夠、還沒改的。改好一條就從這裡拿掉一條。 */
+const waiting = new Set<string>([]);
 
 const channels = (color: string) => { const raw = color.slice(1), full = raw.length <= 4 ? [...raw].map(digit => digit + digit).join('') : raw; return [0, 2, 4].map(at => parseInt(full.slice(at, at + 2), 16) / 255); };
 const light = (color: string) => { const [r, g, b] = channels(color).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4); return .2126 * r! + .7152 * g! + .0722 * b!; };
@@ -87,6 +81,14 @@ describe('文字看得清楚', () => {
     const surfaces = colorsIn(/background:\s*([^;]+)/.exec(all.find(({ name }) => name === 'port .port-new::before')!.body)![1]!);
     expect(surfaces).toHaveLength(2);
     for (const surface of surfaces) expect(contrast('#ffffff', surface), surface).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each([
+    ['battle .end-turn .doom::before', 4.5], // 收招鈕上的「會倒下！」
+    ['battle .foe-next .big::after', 3], // 「下一招」的圖示，沒有字
+  ])('%s：底色畫在偽元素上，另外和白色比', (name, need) => {
+    const bodies = all.filter(rule => rule.name === name), surfaces = colorsIn(/background:\s*([^;]+)/.exec(bodies.find(({ body }) => body.includes('linear-gradient'))!.body)![1]!);
+    expect(surfaces).toHaveLength(2);
+    for (const surface of surfaces) expect(contrast('#ffffff', surface), surface).toBeGreaterThanOrEqual(need);
   });
   it('不夠清楚的抓得到', () => {
     expect(check({ name: '假的 .a', body: 'color: #999; background: #fff' })).toMatchObject({ need: 4.5 });
