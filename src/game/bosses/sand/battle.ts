@@ -19,6 +19,10 @@ export default {
     // 沙帶的圖左右各多 7，和隔壁接起來就是一整條
     marks: { [left]: { image: 'bosses/sand-flow-left', box: [-7, -14, 114, 34.7] }, [right]: { image: 'bosses/sand-flow-right', box: [-7, -14, 114, 34.7] } },
     flow: { name: '流沙', ways: { [left]: -1, [right]: 1 }, pit: 'bosses/sand-pit', chip: 'bosses/sand-chip' },
+    // 最邊邊的那張會繞到另一頭，所以不寫往哪邊，照牌上的箭頭看
+    touch: [{ id: 'touch-flow', when: ({ mark }, state, seat) => (mark?.icon === left || mark?.icon === right) && sandy(state, seat), tag: '留著會順箭頭移位', chip: 'bosses/sand-chip', say: {
+      chidori: '這張留著，會被流沙帶走！', homura: '沒配掉的話，流沙會帶走它！', yukino: '這張留著，會順著箭頭移位。', yozuki: '留著它……流沙會帶走。',
+    } }],
     tips: [
       { id: 'flow', when: sandy, say: {
         chidori: '配完第一對，流沙就會動！', homura: '先看流沙會把牌帶去哪！', yukino: '按住牌，看流沙移完的樣子。', yozuki: '流沙會動……先看再配。',

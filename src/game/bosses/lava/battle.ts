@@ -17,6 +17,9 @@ export default {
   shell: ['#ff9a3c', '#3a2b46'], core: ['#fff3c4', '#ff9a24', '#9c2f0a'], card: 'bosses/lava-card',
   mechanic: {
     marks: { [bomb]: { image: 'bosses/lava-bomb', box: [-10, -13.22, 124, 119], blast: { name: '炸彈', icon: 'bosses/lava-bomb-lit', spent: 'bosses/lava-bomb-spent', at: [79, 23], light: ['#fff3b8', '#ff7a1a', '#7a1408'] } } },
+    touch: [{ id: 'touch-bomb', when: ({ mark }) => mark?.icon === bomb, tag: '配掉就不會爆', chip: 'bosses/lava-bomb-lit', say: {
+      chidori: '配掉這張，炸彈就不會爆！', homura: '配掉它，炸彈就拆掉了！', yukino: '配掉這張，就不會被炸傷。', yozuki: '配掉這張……就不會爆。',
+    } }],
     tips: [
       { id: 'bomb', when: armed, say: {
         chidori: '炸彈牌先打掉！留著會爆！', homura: '先拆炸彈，收招就會爆！', yukino: '炸彈牌配掉，就能拆除。', yozuki: '炸彈……趁爆開前消掉。',
