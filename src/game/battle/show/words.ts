@@ -76,10 +76,10 @@ export class Words {
     const { ceiling } = this, room = this.ground - 2 - low, split = room < 64 * this.scale, size = split ? Math.min(80 * this.scale, this.ground - 2 - ceiling) : Math.min(66 * this.scale, room);
     const y = split ? ceiling + (this.ground - ceiling - size) / 2 : low, half = lengthOf(text) * size / 2 * .94 + (split ? face + 2 : 0);
     // 自己的連數寫在左邊，留得住就往右讓一點。連數放大的那一瞬間早就過了，只看平常的大小。
-    const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = combo ? (combo[0] + combo[2]) / 2 + (combo[2] - combo[0]) / 2 / pop + half : 0;
-    const at = Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 80 * this.scale))), box: Box = [at - half, y, at + half, y + size];
+    const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = combo ? (combo[0] + combo[2]) / 2 + (combo[2] - combo[0]) / 2 / pop + 12 * this.scale + half : 0;
+    const at = Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 96 * this.scale))), box: Box = [at - half, y, at + half, y + size];
     for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, el.matches('.combo-pop') ? [other[0], other[1], edge - half, other[3]] : other, 0)) this.drop(el);
-    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1200, () => this.own.delete(el));
+    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1300, () => this.own.delete(el));
     this.claim(el, box);
     return split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2 } : null;
   }

@@ -113,7 +113,7 @@ export class Moonfall {
     if (aside) words.keep([aside.left - half, aside.y - half, aside.right + half, aside.y + half]);
     for (const el of old) {
       const to = aside && (el.dataset.side === '1' ? aside.right : aside.left);
-      if (to) { el.style.setProperty('--go', `${(to - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); }
+      if (to) { el.style.setProperty('--go', `${(to - size / 2 - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); }
       el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => { el.remove(); if (!this.faces.size) words.keep(null); }, flying);
     }
     stage.flash(mine ? .34 : .24, .22, light); stage.shake(mine ? 1.9 : 1.4, .6);
@@ -173,7 +173,7 @@ export class Moonfall {
   private place() {
     if (!this.faces.size) return;
     const { x, y, size, far } = this.seat(); this.reserve();
-    for (const el of this.faces.values()) { el.style.width = el.style.height = size.toFixed(1) + 'px'; el.style.left = (x + Number(el.dataset.side) * far).toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
+    for (const el of this.faces.values()) { el.style.width = el.style.height = size.toFixed(1) + 'px'; el.style.left = (x + Number(el.dataset.side) * far - size / 2).toFixed(1) + 'px'; el.style.top = (y - size / 2).toFixed(1) + 'px'; }
   }
   /** 一道光從打中的人身上衝向月亮，看得出是誰。 */
   private beam(seat: number, [x, y, z]: readonly [number, number, number], mine: boolean) {
