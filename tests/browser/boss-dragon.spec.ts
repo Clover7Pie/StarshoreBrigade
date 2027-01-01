@@ -200,8 +200,9 @@ test('沒破月：收招時月亮砸下來，每個人多扣 3 血，寫得出�
   await expect.poll(async () => (await seen(page)).lunar.join()).toContain('−3'); await shot(page, '砸下來');
   await expect(page.locator('.moon-faces i')).toHaveCount(0);
   // 月亮先落地，寫一次 −3；牌的傷害接著落下，寫總數，裡面還是標出月亮那 3 點
+  await expect.poll(async () => (await seen(page)).loss.some(text => /^月亮−\d+−3$/.test(text)), { timeout: 20_000 }).toBe(true);
   const { loss, order } = await seen(page); expect(order).toEqual(['crack']);
-  expect(loss[0]).toBe('月亮−3'); expect(loss.some(text => /^月亮−\d+−3$/.test(text))).toBe(true);
+  expect(loss[0]).toBe('月亮−3');
 });
 
 test('剩下的血不到 3：月亮砸下來時只寫真的扣的血', async ({ page, site }) => {
