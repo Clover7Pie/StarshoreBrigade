@@ -13,3 +13,20 @@ export async function expectTidy(page: Page, options: AuditOptions = {}) {
 export async function expectReadable(page: Page, options: Parameters<typeof auditContrast>[0] = {}) {
   await expect.poll(() => page.evaluate(auditContrast, options), { message: '文字對比', timeout: 10_000 }).toEqual([]);
 }
+
+/** 做完 `act` 之後，這個東西出現起連續 20 格各畫在哪裡。只閃一格的位置也量得到。 */
+export async function sampled(page: Page, selector: string, act: () => Promise<unknown>) {
+  const run = await page.evaluateHandle(selector => {
+    const boxes: { left: number; top: number; right: number; bottom: number }[] = [];
+    const look = () => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (el && !el.hidden) { const { left, top, right, bottom } = el.getBoundingClientRect(); boxes.push({ left, top, right, bottom }); }
+      if (boxes.length < 20) requestAnimationFrame(look);
+    };
+    look();
+    return boxes;
+  }, selector);
+  await act();
+  await expect.poll(() => run.evaluate(boxes => boxes.length), { timeout: 30_000 }).toBe(20);
+  return run.jsonValue();
+}

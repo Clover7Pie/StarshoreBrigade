@@ -72,7 +72,8 @@
 .port-team .port-new { right: 4px; }
 
 /* 說話 */
-.port-say { position: absolute; left: 0; top: 0; z-index: 4; padding: 8px 18px 8px 26px; white-space: nowrap; font-size: 16px; font-weight: 900; animation: port-pop 200ms var(--snap) backwards; transform-origin: 0 60%; pointer-events: none; }
+/* 位置不做轉場：減少動態時轉場是 1 毫秒，不是關掉，第一格會先畫在左上角。 */
+.port-say { position: absolute; left: 0; top: 0; transition: none; z-index: 4; padding: 8px 18px 8px 26px; white-space: nowrap; font-size: 16px; font-weight: 900; animation: port-pop 200ms var(--snap) backwards; transform-origin: 0 60%; pointer-events: none; }
 .port-say::before { clip-path: polygon(14px 0, 100% 0, calc(100% - 8px) 100%, 14px 100%, 14px 74%, 0 60%, 14px 46%); }
 @keyframes port-pop { from { scale: .6; opacity: 0; } }
 

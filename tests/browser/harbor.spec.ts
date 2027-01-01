@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { type BattleWindow, canPick } from './battle-hand';
 import { startButton, whole } from './player';
-import { expectTidy } from './shell-audit';
+import { expectTidy, sampled } from './shell-audit';
 import { arrived, expect, settled, stats, test } from './shell-site';
 
 // 只等狀態，不等秒數；雲端用軟體繪圖，時間放寬。
@@ -175,6 +175,14 @@ test('四個人都在，點人會做動作、輪流說三句以上', async ({ pa
   await expectTidy(page);
   // 說完自己收起來
   await expect(page.locator('.port-say')).toBeHidden({ timeout: 15_000 });
+});
+
+test('減少動態時，說的話從第一格就在那個人旁邊，不會先閃在左上角', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, site, { crab: rich });
+  await expect(page.locator('.port-say')).toBeHidden({ timeout: 15_000 });
+  const seen = await sampled(page, '.port-say', () => page.getByRole('button', { name: '千鳥', exact: true }).click()), chapter = (await page.locator('.port-chapter').boundingBox())!;
+  for (const box of seen) { expect(box.top).toBeGreaterThanOrEqual(chapter.y + chapter.height - 1); expect(box.left).toBeGreaterThan(page.viewportSize()!.width * .4); }
 });
 
 test('出發討伐帶著主線首領開戰，返回時從碼頭走回港口', async ({ page, site }) => {

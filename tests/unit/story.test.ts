@@ -22,7 +22,7 @@ import { letterMs, lineWidth, restMs, tableau, Teller, typeMs, widthOf } from '.
 import type { PictureLayout, Script } from '../../src/game/story/types';
 import { banned, voices } from '../../src/game/story/voices';
 
-const scripts = Object.entries(import.meta.glob<Script>('../../src/game/story/scripts/*/index.ts', { eager: true, import: 'default' })).map(([path, script]) => ({ folder: path.split('/').at(-2)!, script })).flatMap(({ folder, script }) => [{ folder, script }, ...script.then ? [{ folder: script.then.id, script: script.then }] : []]);
+const scripts = Object.entries(import.meta.glob<Script>('../../src/game/story/scripts/*/index.ts', { eager: true, import: 'default' })).map(([path, script]) => ({ folder: path.split('/').at(-2)!, script })).flatMap(({ folder, script }) => [{ folder, script }, ...script.then ? [{ folder: script.then.id, script: script.then }] : [], ...script.known ? [{ folder, script: { ...script, ...script.known } }] : []]);
 const find = (id: string) => scripts.find(({ folder }) => folder === id)!.script;
 /** 每段可以有幾句。 */
 const lengths: Record<string, readonly [number, number]> = { prologue: [12, 16], before: [4, 6], after: [2, 4], yukino: [6, 10], yozuki: [6, 10], chapter: [8, 15], ending: [8, 18] };

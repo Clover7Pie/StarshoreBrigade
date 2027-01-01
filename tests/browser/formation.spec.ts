@@ -137,7 +137,8 @@ test('從首領頁進來看得到弱點，返回回到地圖，也能直接出�
 });
 
 test('從地圖進來也能一次回到港口；從港口進來只放一顆返回', async ({ page, site }) => {
-  await port(page, site);
+  // 隊長帶著劍和被動，那一排最擠。
+  await port(page, site, { loadouts: [{ chidori: { weapon: 'crab', passive: 'stone' } }] });
   const open = (id: string) => page.evaluate(id => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open(id), id);
   await open('map');
   await arrived(page, 'map');
@@ -150,6 +151,8 @@ test('從地圖進來也能一次回到港口；從港口進來只放一顆返�
   for (const [width, height] of [[667, 375], [568, 320], [844, 390], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     await expectTidy(page, { text: 12 });
+    await expect(spot(page, 0).locator('.fm-core')).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/7-編成-${width}.png` });
     // 按鈕、標題、首領牌和右邊的面板由左到右排開，互不蓋住。最窄的手機沒有標題。
     const row = (await Promise.all([home, page.locator('.fm-title'), page.locator('.fm-foe'), page.locator('.fm-panel')].map(one => one.boundingBox()))).filter(box => box!.width > 2);
     expect(row).toHaveLength(width > 640 ? 4 : 3);

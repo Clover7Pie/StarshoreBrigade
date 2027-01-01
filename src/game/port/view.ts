@@ -3,7 +3,6 @@ import { Vector3 } from 'three';
 import { heroes } from '../../hunt/heroes';
 import { bosses } from '../../hunt/roster';
 import { settings } from '../shell/settings';
-import { chapterOf } from '../campaign/road';
 import { openCampaign } from '../campaign/store';
 import { loadPuppet, outfitsOf, puppets, swordIds } from '../puppet/load';
 import type { Puppet } from '../puppet/puppet';
@@ -13,6 +12,7 @@ import { buildings, spotOn, tallOf } from '../stage/sets/harbor/layout';
 import { pointed } from '../stage/sets/harbor/live';
 import type { Standee } from '../stage/standee';
 import { openHunt } from '../story/before';
+import { endingSeen } from '../screens/credits/spoilers';
 import { html, icon } from '../ui/dom';
 import { muteButton } from '../ui/mute';
 import { chapterCard, expedition, quarry } from './depart';
@@ -56,7 +56,7 @@ const fresh = '<i class="port-new" aria-hidden="true">!</i>';
 export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
   watch(nav);
   const campaign = openCampaign(), { save } = campaign, boss = quarry(save), chapter = chapterCard(save);
-  const talk = { boss, cleared: chapterOf(save).cleared };
+  const talk = { boss, cleared: endingSeen(save) };
   const el = html(`<div class="port" data-mode="coming">
     <div class="port-land"></div>
     <div class="port-folk"></div>

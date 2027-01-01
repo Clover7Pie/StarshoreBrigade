@@ -6,6 +6,7 @@ import { type BossId, bosses, bossIds } from '../../hunt/roster';
 import { recipe } from '../../hunt/rules';
 import { chapterOf, events, nextBoss } from '../campaign/road';
 import type { CampaignSave } from '../campaign/save';
+import { asTold, endingSeen } from '../screens/credits/spoilers';
 
 export type PlaceId = 'guild' | 'forge' | 'codex' | 'dock';
 export interface Place {
@@ -65,10 +66,10 @@ export function noticed<T extends Pick<CampaignSave, 'hints'>>(save: T, news: re
 /** 港口的天色，順序就是 3D 場景的第幾種氣氛。 */
 export const skies = ['clear', 'dusk', 'gloom', 'eclipse', 'dawn'] as const;
 export type Sky = typeof skies[number];
-type Records = Parameters<typeof chapterOf>[0];
-/** 第一章晴朗、第二章黃昏、第三章陰天，白龍也失控後黑日當空，結局後放晴。 */
-export function skyOf(records: Records): Sky {
-  const { chapter, cleared } = chapterOf(records);
+type Records = Parameters<typeof endingSeen>[0];
+/** 第一章晴朗、第二章黃昏、第三章陰天，白龍也失控後黑日當空，看完結局才放晴。 */
+export function skyOf(save: Records): Sky {
+  const records = asTold(save), { chapter, cleared } = chapterOf(records);
   if (cleared) return 'dawn';
   if (chapter === 3) return nextBoss(records) === 'eclipse' || records.dragon.wins > 0 ? 'eclipse' : 'gloom';
   return chapter === 2 ? 'dusk' : 'clear';

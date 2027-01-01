@@ -2,12 +2,14 @@
 import { requestBattle, requestedBattle } from '../../battle/request';
 import { openCampaign } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
+import type { Weapon } from '../../../hunt/rules';
 import type { Navigator } from '../../shell/navigator';
 import { expedition } from '../../port/depart';
 import { openStory } from '../../story/flow';
 import { joiningOf, playJoining } from '../../summon/flow';
 import { type CampaignEvent, events } from '../../campaign/road';
 import { rollCredits } from '../credits/request';
+import { keepForgePick } from '../trial/request';
 import { nextEvent } from './data';
 
 export type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'> & {
@@ -50,7 +52,9 @@ function viaPort(nav: Navigator, id: string) {
   watch.observe(page, { attributes: true, attributeFilter: ['data-screen'] });
   goHome(nav);
 }
-export const goForge: Then = nav => {
+/** 去工坊，停在剛打贏、可以打造的那一把。 */
+export const goForge = (sword: Weapon): Then => nav => {
+  keepForgePick(sword);
   if (nav.path.at(-1) === 'port') nav.open('forge');
   // 第一戰是從標題直接開始的，底下還沒有港口。
   else if (nav.path.includes('port')) nav.backTo('forge');
@@ -111,7 +115,7 @@ export async function playEvents(nav: Navigator, then: Then = goHome, campaign: 
   if (story) {
     const onward: Then = nav => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); });
     // 結局演完接製作名單，看完或略過再往下走。
-    return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: event.type === 'ending' ? nav => rollCredits(nav, onward) : onward });
+    return openStory(nav, story, { replace: !stack, partners: campaign.save, campaign: campaign as ReturnType<typeof openCampaign>, next: event.type === 'ending' ? nav => rollCredits(nav, onward) : onward });
   }
   const summon = summonOf(event);
   // 按下最後那張卡才記下來。演到一半關掉，下次整段從頭補播。
@@ -122,7 +126,11 @@ function openCard(nav: Navigator, booking: CardBooking) {
   card = booking;
   const top = nav.path.at(-1)!;
   if (top === 'port' || top === 'title') return nav.open('results');
-  // 公告卡底下要看到港口。第一戰底下只有標題，先把港口墊進去。
+  // 公告卡底下一定是港口。第一戰底下只有標題，先把港口墊進去。
   if (!nav.path.includes('port') && nav.has('port')) { nav.replace('port'); return nav.open('results'); }
-  nav.replace('results');
+  if (nav.path.at(-2) === 'port' || !nav.has('port')) return nav.replace('results');
+  // 從地圖、編成或工坊出發的先退回港口，不然地圖會在卡片後面把「新的討伐開放了」演完。
+  // 一退到就疊上去，不等港口走完進場；途中去了別處就算了。
+  const off = nav.onChange(() => { off(); if (nav.path.at(-1) === 'port') nav.open('results'); });
+  goHome(nav);
 }
