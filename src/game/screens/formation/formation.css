@@ -47,13 +47,13 @@
 .fm-act b { font-weight: 900; white-space: nowrap; }
 .fm-act::before { content: ""; position: absolute; z-index: -1; inset: 4px 2px; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .fm-act { filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 2px 2px #0a103888); }
-.fm-act.swap { color: #fff; } .fm-act.swap::before { background: linear-gradient(#5f7df0, var(--enamel-lo)); }
+.fm-act.swap { color: #fff; } .fm-act.swap::before { background: linear-gradient(#4a66d8, var(--enamel-lo)); }
 .fm-act.swap .ic { font-size: 17px; }
-.fm-act.join { color: #fff; } .fm-act.join::before { background: linear-gradient(var(--safe), var(--safe-lo)); }
+.fm-act.join { color: #fff; } .fm-act.join::before { background: linear-gradient(#0d8069, var(--safe-lo)); }
 .fm-act.still::before { background: linear-gradient(#ffe98d, #f7a823); }
 button.fm-act:active { scale: .93; }
 .fm-edge { position: absolute; left: 50%; top: -13px; translate: -50% 0; padding: 0 8px; font-size: 14px; line-height: 19px; font-style: normal; font-weight: 900; color: #fff; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-.fm-edge.good { background: linear-gradient(var(--safe), var(--safe-lo)); } .fm-edge.bad { background: #6a5f86; }
+.fm-edge.good { background: linear-gradient(#0d8069, var(--safe-lo)); } .fm-edge.bad { background: #6a5f86; }
 .fm-wait { margin-top: 2px; display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 14px; line-height: 17px; font-weight: 900; color: #fff; -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; }
 .fm-wait .ic { font-size: 22px; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 2px #000); }
 
@@ -62,14 +62,14 @@ button.fm-act:active { scale: .93; }
 .fm-size { display: flex; align-items: center; gap: 1px; }
 .fm-size > span { margin-right: 6px; font-size: 15px; }
 .fm-size button.plate { width: 48px; height: 46px; font-size: 20px; font-weight: 900; --slant: 8px; }
-.fm-size button[aria-disabled=true]::after { background: linear-gradient(#4b5273, #2b304f); } .fm-size button[aria-disabled=true] { color: #9aa1c4; }
+.fm-size button[aria-disabled=true]::after { background: linear-gradient(#4b5273, #2b304f); } .fm-size button[aria-disabled=true] { color: #c9cfe2; }
 .fm-presets { height: 46px; }
 .fm-presets .plate-row { padding: 0 14px; }
 
 /* 右邊：劍、被動、衣服、戰法 */
 .fm-panel { right: var(--sr); top: var(--st); bottom: calc(var(--sb) + 60px); width: var(--panel); padding: 8px 12px 9px 15px; display: flex; flex-direction: column; gap: 6px; }
 .fm-tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
-.fm-tabs button { position: relative; isolation: isolate; height: 48px; display: grid; justify-items: center; align-content: center; gap: 0; font-size: 14px; line-height: 17px; color: #6b5a3a; }
+.fm-tabs button { position: relative; isolation: isolate; height: 48px; display: grid; justify-items: center; align-content: center; gap: 0; font-size: 14px; line-height: 17px; color: #645335; }
 .fm-tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #e4d2a6; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .fm-tabs .ic { font-size: 23px; --cut: #e4d2a6; }
 .fm-tabs b { font-weight: 900; }
@@ -129,6 +129,12 @@ button.fm-act:active { scale: .93; }
   .fm-gear em { padding: 0 3px; } .fm-gear img { width: 24px; height: 24px; } .fm-gear .fm-core { width: 20px; height: 20px; }
   .fm-presets .plate-row { padding: 0 9px; } .fm-presets .ic { display: none; }
   .fm-panel { padding-inline: 13px 10px; }
+}
+/* 多一顆回港口時，窄的手機把首領牌往右讓，省掉小圖；最窄的再把「編成」兩字收起來，讀螢幕的人還聽得到。 */
+@media (max-width: 800px) { .fm-top:has(.home-button) ~ .fm-foe { left: calc(var(--sl) + 184px); padding-left: 14px; } .fm-top:has(.home-button) ~ .fm-foe .fm-beast { display: none; } }
+@media (max-width: 640px) {
+  .fm-top:has(.home-button) ~ .fm-foe { left: calc(var(--sl) + 102px); }
+  .fm-top:has(.home-button) .fm-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 640px) { .fm { --panel: 214px; --card: 132px; } .fm-foe .fm-beast { display: none; } .fm-card p > .ic { display: none; } .fm-spot { width: 46px; margin-left: -23px; } .fm-act { width: 46px; } .fm-act .ic { display: none; } .fm-act::before { inset-inline: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .fm-gear em { font-size: 12px; padding: 0 2px; } .fm-gear img { width: 20px; height: 20px; } .fm-size button.plate { width: 44px; } }
 @media (max-height: 350px) {

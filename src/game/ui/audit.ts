@@ -60,3 +60,44 @@ export function auditScreen({ hit = 44, text = 14, ignore = '' }: AuditOptions =
   if (page.scrollWidth > innerWidth + 1 || page.scrollHeight > innerHeight + 1) problems.push(`整頁可以捲動（${page.scrollWidth}×${page.scrollHeight}）`);
   return problems;
 }
+
+/**
+ * 檢查目前畫面每段字和它實際底色的對比：一般字 4.5，大字（24px 以上，或粗體 18.66px 以上）3。
+ * 有描邊的字和描邊比；沒有的往外找第一層實心的底（包括牌子用 ::before、::after 畫的），漸層比最差的那一段。
+ * 找不到底也沒有描邊，就是直接壓在場景上，也算問題。不能用的按鈕不查。和上面一樣整段送進瀏覽器執行。
+ */
+export function auditContrast({ ignore = '' }: { readonly ignore?: string } = {}): string[] {
+  const problems = new Set<string>();
+  type Rgb = readonly [number, number, number];
+  // 只收實心的顏色，半透明的疊色不算底。
+  const solid = (value: string): Rgb[] => [...value.matchAll(/rgba?\(([^)]+)\)|color\(srgb ([^)]+)\)/g)].flatMap(([, rgb, srgb]) => {
+    const [r = 0, g = 0, b = 0, alpha = 1] = (rgb ?? srgb)!.split(/[\s,/]+/).map(Number), unit = rgb ? 255 : 1;
+    return alpha > .9 ? [[r / unit, g / unit, b / unit] as const] : [];
+  });
+  const light = (color: Rgb) => { const [r, g, b] = color.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4); return .2126 * r! + .7152 * g! + .0722 * b!; };
+  const contrast = (a: Rgb, b: Rgb) => { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const behind = (from: Element): Rgb[] => {
+    for (let el: Element | null = from; el; el = el.parentElement) for (const part of ['::after', '::before', null]) {
+      const style = getComputedStyle(el, part);
+      if (part && (style.content === 'none' || style.position !== 'absolute' || Number(style.zIndex) >= 0)) continue;
+      const found = solid(style.backgroundImage);
+      if (found.length) return found;
+      const plain = solid(style.backgroundColor);
+      if (plain.length) return plain;
+    }
+    return [];
+  };
+  const walker = document.createTreeWalker(document.querySelector('#ui') ?? document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement, text = node.textContent?.trim();
+    if (!el || !text || el.closest('style, svg, [inert], [hidden], :disabled, [aria-disabled=true], .sr') || ignore && el.closest(ignore) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const style = getComputedStyle(el), [color] = solid(style.color), size = parseFloat(style.fontSize);
+    if (!color) continue;
+    const surfaces = parseFloat(style.webkitTextStrokeWidth) >= 2 ? solid(style.webkitTextStrokeColor) : behind(el);
+    const need = size >= 24 || size >= 18.66 && Number(style.fontWeight) >= 700 ? 3 : 4.5, label = `「${text.slice(0, 16)}」`;
+    if (!surfaces.length) { problems.add(`文字${label}直接壓在場景上，沒有描邊也沒有底`); continue; }
+    const worst = Math.min(...surfaces.map(surface => contrast(color, surface)));
+    if (worst < need) problems.add(`文字${label}對比只有 ${worst.toFixed(2)}，要 ${need}`);
+  }
+  return [...problems];
+}
