@@ -1,3 +1,4 @@
+import type { Hero } from '../../hunt/heroes';
 import type { Mood, Spot, Strand } from '../portrait/types';
 
 /** 一句話。沒寫 who 是旁白。 */
@@ -52,6 +53,8 @@ export interface Script {
   /** 略過之後讓玩家看的一句前情。 */
   readonly recap: string;
   readonly lines: readonly Line[];
+  /** 這一段是 who 第一次出場。她早就在隊上的舊玩家，打完時改演這一版；圖鑑館重看照樣是原本的。 */
+  readonly known?: { readonly who: Hero; readonly recap: string; readonly lines: readonly Line[] };
   /** 看完自動接著演的下一幕，可以換場景。兩幕算同一段：全部看完或在哪一幕略過，才算看過。 */
   readonly then?: Script;
 }

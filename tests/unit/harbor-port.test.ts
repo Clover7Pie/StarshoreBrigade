@@ -7,6 +7,7 @@ import { createBattle } from '../../src/game/core';
 import { chapterCard, expedition, quarry } from '../../src/game/port/depart';
 import { afterword, chatter, crowd, outfitFor, sayings, spots } from '../../src/game/port/people';
 import { digest, newsOf, noticed, places, skies, skyForm, skyOf } from '../../src/game/port/places';
+import { whereabouts } from '../../src/game/screens/title/where';
 import { moods } from '../../src/game/stage/sets/harbor/moods';
 import { banned, voices } from '../../src/game/story/voices';
 
@@ -102,6 +103,26 @@ describe('天色和出發', () => {
     expect(setup.seats.map(({ hero, cpu }) => [hero, cpu])).toEqual([['chidori', false], ['homura', true], ['yukino', true]]);
     expect(() => createBattle(setup)).not.toThrow();
     expect(quarry(campaign({ ...won(roadOrder), target: 'silk' }))).toBe('silk');
+  });
+
+  it('結局後狼已經趴在夜月旁邊：出發討伐不放魔狼，改放打贏次數最少的那一隻', () => {
+    const save = campaign({ ...won(roadOrder), target: 'eclipse' });
+    expect(quarry(save)).toBe('crab');
+    expect(expedition(save, 7).boss).toBe('crab');
+    expect(quarry({ ...save, crab: { ...save.crab, wins: 2 }, stone: { ...save.stone, wins: 3 } })).toBe('forest');
+    // 還沒打贏牠之前，牠就是下一站。
+    expect(quarry(campaign({ ...won(roadOrder.slice(0, -1)), target: 'eclipse' }))).toBe('eclipse');
+  });
+
+  it('打贏魔狼、結局還沒演：章節牌、天色和下一站都還是最後一戰，和標題一致', () => {
+    for (const pending of [['ending'], ['after:eclipse', 'ending']]) {
+      const save = campaign({ ...won(roadOrder), target: 'eclipse', pending });
+      expect(chapterCard(save)).toMatchObject({ title: '第三章', stops: [{ done: true }, { done: true }, { done: true }, { id: 'eclipse', done: false, now: true }] });
+      expect(quarry(save)).toBe('eclipse');
+      expect(skyOf(save)).toBe('eclipse');
+      expect(whereabouts(save)).toBe('第三章　蝕日魔狼');
+      expect(save.eclipse.wins).toBe(1);
+    }
   });
 
   it('編成裡的劍、被動和作戰風格帶進戰鬥', () => {

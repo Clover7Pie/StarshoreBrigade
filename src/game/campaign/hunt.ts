@@ -1,5 +1,6 @@
 import { recordHunt } from '../../hunt/records';
 import { bosses, type BossId } from '../../hunt/roster';
+import { markSkipped } from '../story/skipped';
 import { chapterGates, events, finalBoss, isOpen, openBosses, road, type CampaignEvent } from './road';
 import { addClaim, claimedTrip, isCount, type CampaignSave, type Trip } from './save';
 
@@ -8,6 +9,15 @@ export type HuntResult = {
 };
 
 const eventsFor = (ids: readonly string[]) => ids.map(id => events.get(id)!);
+
+/**
+ * 看過結局之後，章節開場說的事（三個方向、太陽缺了一角）早就過去了，不再演。
+ * 記成略過：不會再排進待播，圖鑑館的劇情回顧照樣看得到。
+ */
+function pastChapters(save: CampaignSave): CampaignSave {
+  const late = save.story.includes('ending') ? save.pending.filter(id => events.get(id)?.type === 'chapter') : [];
+  return late.reduce(markSkipped, late.length ? { ...save, pending: save.pending.filter(id => !late.includes(id)), story: [...save.story, ...late] } : save);
+}
 
 /** 出發。id 由呼叫端產生，每場不同。沒看過的戰前對話一併回傳，不列入回港後的待播。 */
 export function beginHunt(save: CampaignSave, boss: BossId, id: string) {
@@ -58,14 +68,14 @@ export function recordOutcome(save: CampaignSave, begun: Trip, result: HuntResul
   if (boss === finalBoss) ids.push('ending');
   // 舊玩家重打時補播沒看過的劇情，看過或已在待播的不再送。
   const fresh = ids.filter(id => !save.story.includes(id) && !save.pending.includes(id));
-  next.pending = [...save.pending, ...fresh];
-  return { save: next, trip: after, events: eventsFor(fresh) };
+  const told = pastChapters({ ...next, pending: [...save.pending, ...fresh] });
+  return { save: told, trip: after, events: eventsFor(fresh.filter(id => told.pending.includes(id))) };
 }
 
 /** 演出播完或略過後呼叫。劇情留在已看紀錄，地圖解鎖只移出待播。 */
 export function markPlayed(save: CampaignSave, id: string): CampaignSave {
   const seen = save.story.includes(id) || events.get(id)?.type === 'unlock';
-  return { ...save, story: seen ? save.story : [...save.story, id], pending: save.pending.filter(item => item !== id) };
+  return pastChapters({ ...save, story: seen ? save.story : [...save.story, id], pending: save.pending.filter(item => item !== id) });
 }
 
 export const dismissNotices = (save: CampaignSave): CampaignSave => ({ ...save, notices: [] });

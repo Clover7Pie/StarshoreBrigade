@@ -1,6 +1,7 @@
 // 其他畫面從這裡接劇情。只有流程，演出的程式進到那一段才載入。
 import { openCampaign } from '../campaign/store';
 import { markPlayed } from '../campaign/hunt';
+import type { CampaignSave } from '../campaign/save';
 import { stories } from '../shell/catalog';
 import type { Navigator } from '../shell/navigator';
 import type { ScreenContext } from '../shell/types';
@@ -29,9 +30,18 @@ export interface StoryOptions extends Pick<TellOptions, 'start' | 'bare'> {
   readonly next?: string | ((nav: Navigator) => void);
   /** 換掉目前的畫面，不是疊上去。返回時就不會再經過它。 */
   readonly replace?: boolean;
+  /** 打完接著演的：她早就在隊上的話，不演第一次見面。重看時不寫，看到的是原本那一版。 */
+  readonly partners?: Acquainted;
   /** 已經開好的存檔。畫面自己留著一份時傳進來，兩邊才會同步。 */
   readonly campaign?: Campaign;
 }
+
+type Acquainted = Pick<CampaignSave, 'partners' | 'pending'>;
+/** 剛打贏才加入的，加入那件事還排在後面，不算本來就認識。 */
+const castFor = (script: Script, save?: Acquainted): Script => {
+  const { known } = script;
+  return known && save?.partners.includes(known.who) && !save.pending.includes('join:' + known.who) ? { ...script, lines: known.lines, recap: known.recap } : script;
+};
 
 /** 下一段要演什麼，給故事畫面讀。 */
 export interface Booking { readonly script: Script; readonly options: StoryOptions }
@@ -44,7 +54,7 @@ export const booked = () => booking;
  *     await openStory(nav, 'prologue', { next: 'port' });
  */
 export async function openStory(nav: Navigator, id: string, options: StoryOptions = {}) {
-  const from = nav.path, script = await findStory(id);
+  const from = nav.path, script = castFor(await findStory(id), options.partners);
   // 載入時玩家自己去了別的畫面，就不要再蓋上來。去了又回來也算，那時已經是另一次進場。
   if (nav.path !== from) return;
   // 檢視入口的第幾句超過第一幕，就從下一幕算起。
