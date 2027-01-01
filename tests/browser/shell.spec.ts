@@ -1,5 +1,7 @@
-import { auditScreen } from '../../src/game/ui/audit';
-import { expectTidy } from './shell-audit';
+import { bossIds } from '../../src/hunt/roster';
+import { auditContrast, auditScreen } from '../../src/game/ui/audit';
+import { startButton, whole } from './player';
+import { expectReadable, expectTidy } from './shell-audit';
 import { arrived, expect, settled, stats, test } from './shell-site';
 
 const phone = (project: string) => project === '橫向觸控模擬';
@@ -31,8 +33,24 @@ test('載入有進度，標題只有一個主要按鈕，下載量在 4 MB 內',
 
   await expect(page.getByRole('heading', { name: '星岸破魔團' })).toBeVisible();
   await expect(page.locator('.go:visible')).toHaveCount(1);
-  await expect(page.getByRole('button')).toHaveText(['設定', '進度轉移', '製作名單', '開始冒險']);
+  await expect(page.getByRole('button')).toHaveText(['設定', '進度轉移', '製作名單', '', '繼續冒險']);
   await expectTidy(page);
+});
+
+const beaten = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, { seen: true, wins: 1 }]));
+for (const [who, save, name, where] of [
+  ['新玩家', null, '開始冒險', null],
+  ['打完教學戰', { scene: 'port', story: ['prologue', 'before:crab'] }, '繼續冒險', '第一章　潮甲巨蟹'],
+  ['打完結局', { scene: 'port', story: ['prologue'], ...beaten(...bossIds) }, '繼續冒險', '自由討伐'],
+] as const) test(`標題的主按鈕：${who}`, async ({ page, site }) => {
+  // beforeEach 放的是打完教學戰的存檔，這裡蓋掉。
+  await page.addInitScript(([key, text]) => { if (text) localStorage.setItem(key!, text); else localStorage.removeItem(key!); }, ['starshore.hunt.port.26', save && whole({ team: 2, maxTeam: 4, ...save })]);
+  await page.goto(site);
+  await arrived(page, 'title');
+  await expect(startButton(page)).toHaveText(name);
+  if (where) { await expect(page.locator('.title-where')).toHaveText(where); await expect(startButton(page)).toHaveAccessibleDescription(where); } else await expect(page.locator('.title-where')).toHaveCount(0);
+  for (const [width, height] of [[667, 375], [844, 390], [568, 320]] as const) { await page.setViewportSize({ width, height }); await expectTidy(page); }
+  await expectReadable(page);
 });
 
 test('走到港口不重新載入頁面，返回一層一層回去，在標題返回也不離開', async ({ page, site }) => {
@@ -41,7 +59,7 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
   await page.evaluate(() => Object.assign(window, { sameCanvas: document.querySelector('canvas') }));
   const same = () => page.evaluate(() => (window as unknown as { sameCanvas: Element }).sameCanvas === document.querySelector('canvas') && document.querySelectorAll('canvas').length === 1);
   const before = await stats(page);
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   expect(await same()).toBe(true);
   await expect(page.locator('.screen')).toHaveCount(1);
@@ -61,7 +79,7 @@ test('走到港口不重新載入頁面，返回一層一層回去，在標題�
   for (let i = 0; i < 2; i++) { await page.evaluate(() => history.back()); await page.waitForTimeout(200); }
   expect(await same()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.dataset.screen)).toBe('title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
 });
 
@@ -81,7 +99,7 @@ test('音樂等第一次點擊才開始，換到港口就換曲；製作名單�
   await expect(row.getByRole('link', { name: '作品頁' })).toHaveAttribute('href', 'https://opengameart.org/content/ocean-music-pack');
   await page.getByRole('button', { name: '關閉' }).click();
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ music: 'music-port' });
 });
@@ -109,7 +127,7 @@ test('直拿時提示轉橫並暫停，轉回來接著玩', async ({ page, site 
   await page.addInitScript(() => Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined }));
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('alertdialog', { name: '請把手機轉橫' })).toContainText('自動旋轉');
@@ -137,7 +155,7 @@ for (const [name, setup, calls] of [
   }, setup);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).tap();
+  await startButton(page).tap();
   await arrived(page, 'port');
   expect(await page.evaluate(() => (window as unknown as { calls: string[] }).calls)).toEqual(calls);
 });
@@ -208,7 +226,7 @@ test('走回標題時斷線，重試或改回港口都能繼續玩', async ({ pa
   const network = (on: boolean) => page.evaluate(on => { if (on) delete (window as { offline?: true }).offline; else Object.assign(window, { offline: true }); }, on);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   const retry = page.getByRole('button', { name: '再試一次' }), loading = page.locator('#loading');
 
@@ -285,4 +303,33 @@ test('畫面檢查抓得到太小、超出和被蓋住的東西', async ({ page 
   const found = (await page.evaluate(auditScreen, {})).join('\n');
   for (const problem of [/「小鈕」只有 30/, /「外面」超出/, /「底下」被「上面」蓋住/, /「小字」只有 10/, /「縮小」只有 10/]) expect(found).toMatch(problem);
   expect(found).not.toContain('不算');
+});
+
+test('對比檢查抓得到太淡的字和直接壓在場景上的字', async ({ page }) => {
+  await page.setContent(`<div id="ui" style="font:700 14px sans-serif"><p style="color:#999;background:#fff">太淡</p><p style="color:#fff">沒底</p>
+    <p style="color:#fff;-webkit-text-stroke:3px #161c46">描邊</p><p style="color:#161c46;background:linear-gradient(#fff9e8,#f1dfb8)">清楚</p></div>`);
+  const found = (await page.evaluate(auditContrast, {})).join('\n');
+  expect(found).toMatch(/「太淡」對比只有 2\.8/);
+  expect(found).toContain('「沒底」直接壓在場景上');
+  expect(found).not.toMatch(/描邊」|清楚」/);
+});
+
+test('標題、港口、設定、編成的字都看得清楚', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(site);
+  await arrived(page, 'title');
+  await expectReadable(page);
+  const open = (id: string) => page.evaluate(id => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open(id), id);
+  await startButton(page).click();
+  await arrived(page, 'port');
+  await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle');
+  await expectReadable(page);
+  await open('settings');
+  await arrived(page, 'settings');
+  for (const tab of await page.getByRole('tab').all()) { await tab.click(); await expectReadable(page); }
+  await page.goBack();
+  await arrived(page, 'port');
+  await open('formation');
+  await arrived(page, 'formation');
+  for (const tab of await page.locator('.fm-tabs button').all()) { await tab.click(); await expectReadable(page); }
 });

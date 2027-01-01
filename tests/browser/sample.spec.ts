@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { type BattleWindow, bestPair, canPick, spot } from './battle-hand';
+import { startButton } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
@@ -21,7 +22,7 @@ const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${process.env.SAMPLE_SHOTS}/${page.viewportSize()!.width}-${name}.png` });
 };
-const start = async (page: Page, site: string) => { await page.goto(site); await arrived(page, 'title'); await button(page, '開始冒險').click(); };
+const start = async (page: Page, site: string) => { await page.goto(site); await arrived(page, 'title'); await startButton(page).click(); };
 const port = async (page: Page) => { await arrived(page, 'port'); await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 20_000 }); };
 const toForge = async (page: Page) => { await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /工坊/ }).click(); await arrived(page, 'forge'); };
 
@@ -218,7 +219,7 @@ test('從標題到教學戰可以出牌，累計下載在 15 MB 以內', async (
   await page.goto(site);
   await arrived(page, 'title');
   await mark('標題');
-  await button(page, '開始冒險').click();
+  await startButton(page).click();
   await arrived(page, 'story');
   await read(page, 'prologue', still);
   await mark('序章');

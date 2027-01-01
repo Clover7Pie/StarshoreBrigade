@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, settled, test } from './shell-site';
 
@@ -12,11 +13,11 @@ const all = Object.fromEntries(['crab', 'stone', 'forest', 'lava', 'frost', 'san
 /** 帶著一份存檔，從港口走進圖鑑館。 */
 async function enter(page: Page, site: string, save: object = {}) {
   await page.addInitScript(([key, text]) => { if (location.protocol !== 'about:' && !localStorage.getItem(key!)) localStorage.setItem(key!, text!); },
-    [key, JSON.stringify({ version: 26, team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'], ...save })]);
+    [key, whole({ team: 2, maxTeam: 2, scene: 'port', story: ['prologue', 'before:crab'], ...save })]);
   await settled(page);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'port');
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle', { timeout: 20_000 });
   await page.getByRole('navigation', { name: '港口設施' }).getByRole('button', { name: /圖鑑館/ }).click();

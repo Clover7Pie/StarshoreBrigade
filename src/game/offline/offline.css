@@ -1,6 +1,8 @@
 /* 離線、更新與安裝的提示。顏色取自 tokens.css。 */
-/* 左邊讓出章節牌，右邊讓出返回和設定。 */
-.off-notices { position: absolute; z-index: 5; top: var(--st); left: calc(var(--sl) + 236px); right: calc(var(--sr) + 104px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+/* 左邊讓出章節牌，右邊讓出喇叭、返回和設定。 */
+.off-notices { position: absolute; z-index: 5; top: var(--st); left: calc(var(--sl) + 236px); right: calc(var(--sr) + 152px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+/* 窄的手機上，章節牌和三顆按鈕中間放不下，往下移一排 */
+@media (max-width: 800px) { .off-notices { top: calc(var(--st) + 54px); left: var(--sl); right: var(--sr); } }
 .off-notices > * { pointer-events: auto; }
 .off-note { display: flex; align-items: center; gap: 14px; max-width: 100%; box-sizing: border-box; padding: 8px 14px; line-height: 20px; margin: 0; }
 .off-note > div { display: flex; gap: 6px; flex: none; }

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './online';
 import { agree, bossOf, canPlay, fight, look, mate, openMenu, playOut, record, results, roomPage, start, vote, weaken } from './online-field';
 import { alert, enter, hunt, members, openRoom, refresh, rows, seed, turnTo, veteran, visit, wear, openLobby } from './online-lobby';
+import { startButton } from './player';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -146,7 +147,7 @@ test('瀏覽器上一頁：房間裡先問、戰鬥中開選單；打過一場�
   await seed(host, { story: ['prologue', 'before:crab'] });
   // 從新版遊戲的港口走碼頭進來。
   await host.goto('/?debug');
-  await host.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(host).click();
   await host.locator('.port-nav').getByRole('button', { name: '碼頭' }).click();
   await expect(host.getByRole('button', { name: '建立房間' })).toBeVisible({ timeout: 20_000 });
   await host.getByRole('button', { name: '建立房間' }).click();
@@ -188,7 +189,7 @@ test('還在連線就按上一頁離開：連線作廢，不會把人從港口�
   let asked = 0;
   await guest.route('**/api/rooms/**', async route => { asked++; await held; await route.continue().catch(() => {}); });
   await guest.goto('/?debug');
-  await guest.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(guest).click();
   await expect.poll(() => screenOf(guest), { timeout: 20_000 }).toBe('port');
   await guest.evaluate(() => (window as unknown as { starshore: { nav: { open(id: string): void } } }).starshore.nav.open('room'));
   await expect(rows(guest)).toHaveCount(1, { timeout: 20_000 });
@@ -235,7 +236,7 @@ test('大廳連不上：說清楚原因，按重整再試就好；沒有網路�
   const offline = await player();
   await seed(offline, { story: ['prologue', 'before:crab'] });
   await offline.goto('/?debug');
-  await offline.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(offline).click();
   await expect.poll(() => screenOf(offline), { timeout: 20_000 }).toBe('port');
   await offline.context().setOffline(true);
   await offline.locator('.port-nav').getByRole('button', { name: '碼頭' }).click();
