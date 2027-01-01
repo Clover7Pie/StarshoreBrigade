@@ -1,7 +1,7 @@
 import { audio, storyMusic } from '../audio';
 import type { Navigator } from '../shell/navigator';
 import type { ScreenDef } from '../shell/types';
-import { booked, openStory, playStory, storyIds } from './flow';
+import { booked, nextAct, openStory, playScript, storyIds } from './flow';
 
 // 直接看某一段：開發站或 VITE_STORY_VIEWER=1 的建置，開 ?debug&story=prologue&line=5。
 // 用逗號隔開就一段接一段演：story=prologue,before-crab。
@@ -30,10 +30,10 @@ export default {
   async open(context) {
     const now = booked(), { nav } = context;
     if (!now) { nav.back(); return { el: document.createElement('div') }; }
-    const { script, options: { start, bare, campaign, next } } = now, telling = await playStory(context, script.id, { start, bare, campaign });
+    const { script, options: { start, bare, campaign, next } } = now, telling = await playScript(context, script, { start, bare, campaign });
     let here = true;
-    void telling.done.then(() => {
-      if (!here) return;
+    void telling.done.then(ending => {
+      if (!here || nextAct(nav, now, ending)) return;
       if (typeof next === 'function') next(nav); else if (next) nav.replace(next); else nav.back();
     });
     if (viewer) Object.assign(window, { story: telling });

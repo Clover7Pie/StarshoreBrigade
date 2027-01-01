@@ -10,6 +10,6 @@ export default {
   lines: [
     { who: 'chidori', face: 'normal', text: '醒了……辛苦你了。好好睡一覺吧。' },
     { who: 'yukino', face: 'surprised', react: { chidori: 'surprised' }, text: '報告。沒有牠擋著，黑日……全露出來了。' },
-    { who: 'yozuki', face: 'closed', text: '……安靜。你們聽，有狼在叫。' },
+    { who: 'yozuki', face: 'closed', text: '……安靜。妳們聽，有狼在叫。' },
   ],
 } satisfies Script;

@@ -79,8 +79,8 @@ describe('誰有加入演出', () => {
     expect(staged({ id: 'join:homura', type: 'join', hero: 'homura' })).toBe(false);
     expect(staged({ id: 'unlock:stone', type: 'unlock', boss: 'stone' })).toBe(false);
   });
-  it('每隻首領的戰前、戰後都有劇本，公告卡不用替它們準備內容', () => {
-    for (const event of events.values()) if (event.type === 'before' || event.type === 'after') { expect(staged(event)).toBe(true); expect(stories.has(storyOf(event)!), event.id).toBe(true); }
+  it('戰前、戰後、各章開場和結局都有劇本，公告卡不用替它們準備內容', () => {
+    for (const event of events.values()) if (event.type !== 'unlock' && event.type !== 'join') { expect(staged(event)).toBe(true); expect(stories.has(storyOf(event)!), event.id).toBe(true); }
   });
   it('重看：有演出才開，疊在原本的畫面上；抽卡可以直接交自己的內容', () => {
     const nav = { path: ['title', 'port'], open: vi.fn(), replace: vi.fn() };

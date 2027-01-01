@@ -1,0 +1,122 @@
+[
+  {
+    "name": "@msgpack/msgpack",
+    "version": "2.8.0",
+    "license": "ISC",
+    "by": "The MessagePack Community",
+    "url": "https://msgpack.org/",
+    "shipped": true
+  },
+  {
+    "name": "eventemitter3",
+    "version": "4.0.7",
+    "license": "MIT",
+    "by": "Arnout Kazemier",
+    "url": "https://github.com/primus/eventemitter3",
+    "shipped": true
+  },
+  {
+    "name": "peerjs",
+    "version": "1.5.5",
+    "license": "MIT",
+    "by": "Michelle Bu and Eric Zhang",
+    "url": "https://peerjs.com",
+    "shipped": true
+  },
+  {
+    "name": "peerjs-js-binarypack",
+    "version": "2.1.0",
+    "license": "MIT",
+    "by": "Eric Zhang",
+    "url": "https://github.com/peers/js-binarypack",
+    "shipped": true
+  },
+  {
+    "name": "sdp",
+    "version": "3.2.3",
+    "license": "MIT",
+    "by": "Philipp Hancke",
+    "url": "https://github.com/fippo/sdp",
+    "shipped": true
+  },
+  {
+    "name": "three",
+    "version": "0.187.0",
+    "license": "MIT",
+    "by": "three.js authors",
+    "url": "https://threejs.org/",
+    "shipped": true
+  },
+  {
+    "name": "webrtc-adapter",
+    "version": "9.0.6",
+    "license": "BSD-3-Clause",
+    "by": "The WebRTC project authors、The adapter.js project authors",
+    "url": "https://github.com/webrtchacks/adapter",
+    "shipped": true
+  },
+  {
+    "name": "@playwright/test",
+    "version": "1.66.0",
+    "license": "Apache-2.0",
+    "by": "Microsoft Corporation",
+    "url": "https://playwright.dev",
+    "shipped": false
+  },
+  {
+    "name": "@types/node",
+    "version": "26.6.12",
+    "license": "MIT",
+    "by": "Microsoft Corporation",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
+    "shipped": false
+  },
+  {
+    "name": "@types/three",
+    "version": "0.187.0",
+    "license": "MIT",
+    "by": "Microsoft Corporation",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three",
+    "shipped": false
+  },
+  {
+    "name": "@types/ws",
+    "version": "8.18.2",
+    "license": "MIT",
+    "by": "Microsoft Corporation",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/ws",
+    "shipped": false
+  },
+  {
+    "name": "typescript",
+    "version": "7.0.2",
+    "license": "Apache-2.0",
+    "by": "Microsoft Corp",
+    "url": "https://www.typescriptlang.org/",
+    "shipped": false
+  },
+  {
+    "name": "vite",
+    "version": "8.4.2",
+    "license": "MIT",
+    "by": "VoidZero Inc. and Vite contributors",
+    "url": "https://vite.dev",
+    "shipped": false
+  },
+  {
+    "name": "vitest",
+    "version": "5.1.2",
+    "license": "MIT",
+    "by": "VoidZero Inc. and Vitest contributors",
+    "url": "https://vitest.dev",
+    "shipped": false
+  },
+  {
+    "name": "ws",
+    "version": "8.23.0",
+    "license": "MIT",
+    "by": "Einar Otto Stangvik、Arnout Kazemier and contributors、Luigi Pinca and contributors",
+    "url": "https://github.com/websockets/ws",
+    "shipped": false
+  }
+]

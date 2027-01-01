@@ -6,7 +6,7 @@ import type { Navigator } from '../shell/navigator';
 import type { ScreenContext } from '../shell/types';
 import { noteEnding } from './skipped';
 import type { Script } from './types';
-import type { Telling, TellOptions } from './view';
+import type { Ending, Telling, TellOptions } from './view';
 
 type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'>;
 
@@ -47,9 +47,21 @@ export async function openStory(nav: Navigator, id: string, options: StoryOption
   const from = nav.path, script = await findStory(id);
   // 載入時玩家自己去了別的畫面，就不要再蓋上來。去了又回來也算，那時已經是另一次進場。
   if (nav.path !== from) return;
+  // 檢視入口的第幾句超過第一幕，就從下一幕算起。
+  const { lines: { length }, then } = script, { start = 0 } = options;
+  if (then && start >= length) return showAct(nav, then, { ...options, start: start - length });
+  showAct(nav, script, options);
+}
+function showAct(nav: Navigator, script: Script, options: StoryOptions) {
   booking = { script, options };
   // 上一段演完直接接下一段時，換掉它，不能疊在同一個畫面上。
   if (options.replace || nav.path.at(-1) === 'story') nav.replace('story'); else nav.open('story');
+}
+/** 這一幕看完，還有下一幕就接著演；略過或演完了回傳 false。 */
+export function nextAct(nav: Navigator, { script, options }: Booking, ending: Ending): boolean {
+  if (!script.then || ending !== 'read') return false;
+  showAct(nav, script.then, { ...options, start: 0 });
+  return true;
 }
 
 /**
@@ -59,11 +71,19 @@ export async function openStory(nav: Navigator, id: string, options: StoryOption
  *     root.append(telling.el); telling.start();
  *     await telling.done; telling.dispose();
  */
-export async function playStory(context: Pick<ScreenContext, 'stage' | 'scope' | 'layer'>, id: string, { campaign, ...options }: TellOptions & { readonly campaign?: Campaign } = {}): Promise<Telling> {
-  const [script, { tellStory }] = await Promise.all([findStory(id), import('./view')]);
+export const playStory = async (context: Place, id: string, options: PlayOptions = {}) => playScript(context, await findStory(id), options);
+type Place = Pick<ScreenContext, 'stage' | 'scope' | 'layer'>;
+type PlayOptions = TellOptions & { readonly campaign?: Campaign };
+/** 同上，劇本已經在手上。後面還有一幕的，要看完最後一幕或略過才記成看過。 */
+export async function playScript(context: Place, script: Script, { campaign, ...options }: PlayOptions = {}): Promise<Telling> {
+  const { tellStory } = await import('./view');
   const book = campaign ?? openCampaign(), before = storySeen(script.event, book);
-  const telling = await tellStory(context, script, { ...options, seen: () => { rememberStory(script.event, book); options.seen?.(); } });
+  const telling: Telling = await tellStory(context, script, { ...options, seen: () => {
+    if (script.then && !telling.teller.skipped) return;
+    rememberStory(script.event, book); options.seen?.();
+  } });
   void telling.done.then(ending => {
+    if (script.then && ending === 'read') return;
     if (noteEnding(book.save, script.event, ending, before) !== book.save) book.update(save => ({ save: noteEnding(save, script.event, ending, before) }));
   });
   return telling;

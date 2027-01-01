@@ -5,7 +5,7 @@ import { arrived, expect, stats, test } from './story-site';
 
 interface Look { shown: boolean; there: number; figure: { mood: string; light: number; shut: number; now: number }; root: { visible: boolean; children: { geometry: { attributes: { position: { array: Float32Array } } } }[] } }
 type Tale = {
-  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; loaded: Promise<void>; done: Promise<string> };
+  story: { teller: { index: number; phase: string; shown: number }; portraits: Map<string, Look>; paintings: Map<string, { lens: { toArray(): number[] }; advance(ms: number, view: object): void }>; loaded: Promise<void>; done: Promise<string> };
   ending?: string;
   starshore: { stage: { line: number | null; standees: Set<unknown>; camera: { position: { z: number } }; current: string }; nav: { path: string[]; back(): void; open(id: string): void }; rebuild(): Promise<{ textures: number; geometries: number }> };
 };
@@ -89,7 +89,7 @@ test('開場圖沒載到：重試後照演，場上只有一隻巨蟹', async ({
     // 換頁時瀏覽器會丟掉還沒讀完的圖，那一張不用管。
     const response = await route.fetch(), body = await response.body().catch(() => null);
     if (!body) return route.abort().catch(() => {});
-    if (sizes.includes(body.length) && !broken++) await route.abort(); else await route.fulfill({ response });
+    if (sizes.includes(body.length) && !broken++) await route.abort(); else await route.fulfill({ response, body }).catch(() => {});
   });
   await page.goto(site + 'after-crab');
   await page.getByRole('button', { name: '再試一次' }).click({ timeout: 25_000 });
@@ -243,4 +243,63 @@ test('重進十次，貼圖和模型不會越用越多', async ({ page, site }) 
   await view(page, w => w.story.loaded); await page.waitForTimeout(400);
   expect(await count()).toEqual(first);
   expect(await view(page, w => w.starshore.rebuild())).toMatchObject({ textures: empty.textures, geometries: empty.geometries });
+});
+
+test('結局和第三章的圖：說到那幾句才出現，接著收掉、人站回來', async ({ page, site }) => {
+  // 減少動態時整句直接出來，點一下就換一句。
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const picture = (id: string) => expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
+  const people = () => view(page, w => [...w.story.portraits.values()].filter(({ shown }) => shown).length);
+  // 第一幕有 11 句，第二幕從第 12 句接著數。
+  for (const [from, script, first, shots] of [[1, 'ending', 1, ['', 'blackout-end', 'blackout-end', 'blackout-end', '', '', 'reunion', 'reunion', 'reunion', '']], [12, 'ending', 1, ['', 'blockade', 'blockade', '']], [27, 'ending', 16, ['', 'departure']], [2, 'chapter-3', 2, ['', 'homeworld', 'homeworld', 'homeworld', '']]] as const) {
+    await start(page, site + script + '&line=' + from);
+    for (const [i, id] of shots.entries()) {
+      await line(page, first + i); await picture(id);
+      if (id) expect(await people(), '圖在的時候人要退場').toBe(0);
+      if (i < shots.length - 1) { await phase(page, 'waiting'); await tap(page); }
+    }
+  }
+});
+
+/** 兩張截圖差多少：差得看得出來（超過 6 階）的像素有幾個，以及最大差幾階。顯示卡算同一格會有一階的誤差，不算在動。 */
+const gap = (page: Page, one: Buffer, two: Buffer) => page.evaluate(async shots => {
+  const [a, b] = await Promise.all(shots.map(async text => {
+    const map = await createImageBitmap(await (await fetch('data:image/png;base64,' + text)).blob()), pen = new OffscreenCanvas(map.width, map.height).getContext('2d')!;
+    pen.drawImage(map, 0, 0); return pen.getImageData(0, 0, map.width, map.height).data;
+  }));
+  let most = 0, many = 0;
+  for (let i = 0; i < a!.length; i += 4) { const far = Math.max(...[0, 1, 2].map(c => Math.abs(a![i + c]! - b![i + c]!))); most = Math.max(most, far); if (far > 6) many++; }
+  return { most, many };
+}, [one, two].map(shot => shot.toString('base64')) as [string, string]);
+for (const [script, from, id] of [['ending', 2, 'blackout-end'], ['ending', 7, 'reunion'], ['ending', 13, 'blockade'], ['ending', 28, 'departure'], ['chapter-3', 3, 'homeworld']] as const) test(`${id}：減少動態時停成靜圖，一出來就是亮的；平常會動`, async ({ page, site }) => {
+  const clip = () => { const { width, height } = page.viewportSize()!; return page.screenshot({ clip: { x: 0, y: 0, width: width * .7, height: height * .55 } }); };
+  for (const calm of [true, false]) {
+    await page.emulateMedia({ reducedMotion: calm ? 'reduce' : 'no-preference' });
+    await start(page, site + script + '&line=' + from);
+    await expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
+    await page.waitForTimeout(1500); const before = await clip(); await page.waitForTimeout(1500);
+    const { most, many } = await gap(page, before, await clip());
+    if (calm) expect(most, id + ' 要停著').toBeLessThanOrEqual(2); else expect(many, id + ' 要會動').toBeGreaterThan(200);
+  }
+});
+
+test('劇情圖的重點不會被右上角的按鈕和對話框擋住，三種尺寸都一樣', async ({ page, site, isMobile }) => {
+  test.skip(isMobile, '尺寸自己指定，只要在一個專案跑'); test.setTimeout(180_000); // 要重新打開九次
+  // 原圖上不能被擋住的地方：黑日、夜月的頭、小狼（推近那一句黑日會離開畫面，不算）；千鳥舉高的拳頭、每個人的臉。[左, 上, 右, 下]
+  const spots = [['chapter-3', 3, 'homeworld', [[164, 50, 290, 176], [1240, 168, 1295, 266], [1302, 422, 1375, 530]]], ['chapter-3', 5, 'homeworld', [[1240, 168, 1295, 266], [1302, 422, 1375, 530]]], ['ending', 28, 'departure', [[1448, 146, 1488, 188], [1300, 168, 1445, 271], [165, 161, 290, 266], [610, 154, 720, 256], [825, 144, 965, 261], [415, 326, 555, 436]]]] as const;
+  for (const [width, height] of [[667, 375], [844, 390], [1280, 720]] as const) for (const [script, from, id, boxes] of spots) {
+    await page.setViewportSize({ width, height });
+    await start(page, site + script + '&line=' + from);
+    await expect(story(page)).toHaveAttribute('data-picture', id, { timeout: 30_000 });
+    const ui = await page.locator('.story-tools .plate, .story-box, .story-name').evaluateAll(all => all.map(el => { const { left, top, right, bottom } = el.getBoundingClientRect(); return [left, top, right, bottom]; }));
+    // 一出來、推到一半、推到底。不用真的等，直接把圖快轉。
+    for (const ms of [0, 5000, 30_000]) {
+      const lens = await view(page, (w, { id, ms, width, height }) => { const painting = w.story.paintings.get(id)!; painting.advance(ms, { width, height, unit: 1, floor: height }); return painting.lens.toArray(); }, { id, ms, width, height });
+      for (const [x0, y0, x1, y1] of boxes) {
+        const spot = [(x0 - lens[0]!) * lens[2]!, (y0 - lens[1]!) * lens[2]!, (x1 - lens[0]!) * lens[2]!, (y1 - lens[1]!) * lens[2]!] as const, name = `${id} ${width}x${height} [${x0},${y0}]`;
+        expect(Math.min(spot[0], spot[1]), name + ' 要在畫面裡').toBeGreaterThanOrEqual(0); expect(spot[2], name).toBeLessThanOrEqual(width);
+        for (const [left, top, right, bottom] of ui) expect(spot[0] < right! && spot[2] > left! && spot[1] < bottom! && spot[3] > top!, `${name} 被擋住：${spot.map(Math.round)} 碰到 ${[left, top, right, bottom].map(n => Math.round(n!))}`).toBe(false);
+      }
+    }
+  }
 });

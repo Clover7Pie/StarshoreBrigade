@@ -72,7 +72,7 @@ test('音樂等第一次點擊才開始，換到港口就換曲；製作名單�
   expect(await sound()).toMatchObject({ context: null, wanted: 'music-title' });
   await page.getByRole('button', { name: '製作名單' }).click();
   await arrived(page, 'credits');
-  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ context: 'running', music: 'music-title' });
+  await expect.poll(sound, { timeout: 15_000 }).toMatchObject({ context: 'running', music: 'music-ending' });
   const row = page.locator('.credits dd', { hasText: 'Exploring the Ocean' });
   await expect(row).toContainText('Leonardo Paz');
   await expect(row).toContainText('CC BY 4.0');

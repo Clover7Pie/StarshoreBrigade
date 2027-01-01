@@ -6,7 +6,8 @@ import type { Navigator } from '../../shell/navigator';
 import { expedition } from '../../port/depart';
 import { openStory } from '../../story/flow';
 import { joiningOf, playJoining } from '../../summon/flow';
-import type { CampaignEvent } from '../../campaign/road';
+import { type CampaignEvent, events } from '../../campaign/road';
+import { rollCredits } from '../credits/request';
 import { nextEvent } from './data';
 
 export type Campaign = Pick<ReturnType<typeof openCampaign>, 'save' | 'update'> & {
@@ -77,13 +78,20 @@ export const bookedCard = () => card;
 
 /** 這件事要演哪一段劇本；用公告卡說的是 null。 */
 export function storyOf(event: CampaignEvent): string | null {
-  return event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : null;
+  return event.type === 'after' || event.type === 'before' ? `${event.type}-${event.boss}` : event.type === 'chapter' ? `chapter-${event.chapter}` : event.type === 'ending' ? 'ending' : null;
 }
 
 /** 加入的夥伴有沒有專屬的召喚演出；沒有就直接用公告卡。 */
 export const summonOf = (event: CampaignEvent) => event.type === 'join' ? joiningOf(event.hero) : null;
 /** 這件事要換到整個畫面演，不是在公告卡的面板上接著換。 */
 export const staged = (event: CampaignEvent) => storyOf(event) !== null || summonOf(event) !== null;
+
+/** 下一件要演的事。章節過場和結局先演，再公布新開放的首領：故事說完才知道為什麼要去。 */
+export function upNext({ save }: Pick<Campaign, 'save'>): CampaignEvent | null {
+  const event = nextEvent(save);
+  if (event?.type !== 'unlock') return event;
+  return save.pending.flatMap(id => events.get(id) ?? []).find(other => (other.type === 'chapter' || other.type === 'ending') && storyOf(other)) ?? event;
+}
 
 /** 接下一件事失敗時給玩家看的一句話。事件還記著，按鈕可以再按。 */
 export const retryText = '劇情沒載到，再按一次；還是不行就重新整理頁面。';
@@ -93,7 +101,7 @@ export const retryText = '劇情沒載到，再按一次；還是不行就重新
  * 戰鬥畫面上呼叫時會換掉戰鬥，返回不會回到打完的那一場。
  */
 export async function playEvents(nav: Navigator, then: Then = goHome, campaign: Campaign = openCampaign()): Promise<void> {
-  const event = nextEvent(campaign.save);
+  const event = upNext(campaign);
   markReplay(campaign);
   if (!event) return then(nav);
   for (const id of campaign.save.pending) tried.add(id);
@@ -101,7 +109,9 @@ export async function playEvents(nav: Navigator, then: Then = goHome, campaign: 
   const top = nav.path.at(-1)!, stack = top === 'port' || top === 'title';
   const story = storyOf(event);
   if (story) {
-    return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: () => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); }) });
+    const onward: Then = nav => void playEvents(nav, then, campaign).catch(cause => { console.warn('下一段沒接上', cause); goHome(nav); });
+    // 結局演完接製作名單，看完或略過再往下走。
+    return openStory(nav, story, { replace: !stack, campaign: campaign as ReturnType<typeof openCampaign>, next: event.type === 'ending' ? nav => rollCredits(nav, onward) : onward });
   }
   const summon = summonOf(event);
   // 按下最後那張卡才記下來。演到一半關掉，下次整段從頭補播。

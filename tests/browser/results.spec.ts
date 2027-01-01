@@ -191,10 +191,10 @@ test('只用鍵盤：焦點在主按鈕上，Enter 走完整個流程', async ({
 
 test('公告卡接著公告卡：在同一張面板上換', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
-  await seed(page, { pending: ['unlock:stone', 'chapter:2', 'unlock:forest'] });
+  await seed(page, { pending: ['unlock:stone', 'join:homura', 'unlock:forest'] });
   await enter(page, site);
   await ok(page, '新的討伐！');
-  await ok(page, '第二章');
+  await ok(page, '夥伴加入！');
   await ok(page, '新的討伐！');
   await expect(page.locator('.results-card')).toHaveCount(0);
   expect((await saved(page)).pending).toEqual([]);

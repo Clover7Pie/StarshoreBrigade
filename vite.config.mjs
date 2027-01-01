@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { brief } from './src/game/screens/credits/data.ts';
 
 const root = resolve('.preview');
 mkdirSync(root, { recursive: true });
@@ -93,8 +94,11 @@ function offline() {
   };
 }
 
+// 素材登記會跟著標題一起下載，打包時拿掉遊戲用不到的說明文字。
+const registry = { name: 'starshore-registry', apply: 'build', enforce: 'pre', transform: { filter: { id: /\/src\/assets\/[^?]+\/asset\.json$/ }, handler: code => ({ code: JSON.stringify(brief(JSON.parse(code))), map: null }) } };
+
 export default defineConfig({
-  plugins: [offline()],
+  plugins: [registry, offline()],
   root,
   base: './',
   publicDir: false,

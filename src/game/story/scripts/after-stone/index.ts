@@ -6,7 +6,7 @@ export default {
   place: { set: 'stone', shot: 'battle', toward: [0, 3, -8], by: .1, seconds: 24, footing: .62, phase: 0 },
   sides: { chidori: 'left', homura: 'right', yozuki: 'right' },
   extra: { image: 'bosses/stone-calm', x: 1.15, z: -4.2, height: 5.2, foot: .045 },
-  recap: '玄龜醒了，核心裡又有碎片。陌生女孩盯著它看。',
+  recap: '玄龜醒了，核心裡又有碎片。陌生的女劍士盯著它看。',
   lines: [
     { who: 'chidori', face: 'happy', text: '醒了！牠的眼睛不凶了！' },
     { who: 'homura', face: 'surprised', react: { chidori: 'surprised' }, text: '核心裡又卡著一塊，和上次那塊一樣。' },
