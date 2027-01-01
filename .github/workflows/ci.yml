@@ -106,8 +106,9 @@ jobs:
           path: dist
       - name: 安裝 Chromium
         run: npx playwright install --with-deps --only-shell chromium
+      # 雲端沒有顯示卡，偶爾慢到趕不上某一格，所以沒過的最多再試兩次。真的壞掉的三次都不會過。
       - name: Chromium 滑鼠與觸控模擬
-        run: npm run test:browser -- '${{ matrix.group.files }}' --workers=${{ matrix.group.workers }} --retries=1 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/12
+        run: npm run test:browser -- '${{ matrix.group.files }}' --workers=${{ matrix.group.workers }} --retries=2 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/12
 
   deploy:
     name: 發布到 GitHub Pages

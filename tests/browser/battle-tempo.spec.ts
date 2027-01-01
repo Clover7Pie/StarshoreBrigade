@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { type BattleWindow, canPick } from './battle-hand';
+import { type BattleWindow, canPick, pickStill } from './battle-hand';
 import { arrived, expect, test } from './shell-site';
 
 // 節奏控制：2 倍速、自動、暫停、續打。
@@ -24,11 +24,11 @@ const read = (page: Page) => page.evaluate(() => {
 });
 const board = async (page: Page) => { const { wave, boss, hands, health } = await read(page); return { wave, boss, hands, health }; };
 
-async function open(page: Page, site: string, extra = '') {
+async function open(page: Page, site: string, extra = '', ready: (page: Page) => Promise<unknown> = canPick) {
   await page.goto(`${site}&battle=crab&seed=242${extra}`);
   await arrived(page, 'battle');
   await page.mouse.click(300, 60);
-  await canPick(page);
+  await ready(page);
 }
 async function rebuild(page: Page, change?: object) {
   await page.evaluate(async change => {
@@ -185,8 +185,9 @@ test('暫停：規則時間不動，繼續後從原處走；Esc 先收選的牌�
 });
 
 test('重試這波要確認；招播到一半也能回到波初', async ({ page, site }) => {
-  await open(page, site);
+  await open(page, site, '', pickStill);
   const begun = await board(page);
+  await page.evaluate(() => (window as unknown as BattleWindow).battle.session.resume('test'));
   await pairUp(page);
   await tool(page, 'pause').click();
   await menu(page).getByRole('button', { name: '重試這波' }).click();
@@ -196,7 +197,7 @@ test('重試這波要確認；招播到一半也能回到波初', async ({ page,
   await menu(page).getByRole('button', { name: '重試這波' }).click();
   await menu(page).getByRole('button', { name: '重試', exact: true }).click();
   await arrived(page, 'battle');
-  await canPick(page);
+  await pickStill(page);
   expect(await board(page)).toEqual(begun);
 });
 

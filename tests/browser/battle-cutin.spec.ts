@@ -8,9 +8,13 @@ const view = <T>(page: Page, run: (window: Star) => T) => page.evaluate(source =
 // 一條測試要進場兩次，電腦忙的時候 30 秒不夠。
 test.describe.configure({ timeout: 120_000 });
 const skill = '.battle .skill';
-/** 充能滿了，特寫也準備好了。 */
+/** 充能滿了，特寫也準備好了。規則時間停著等，出招的那一刻才放行，隊友不會在這之前先打，兩次的戰況才比得起來。 */
 async function open(page: Page, site: string) {
-  await begin(page, site, { seed: 7, seats: { 0: { charge: 20 } } });
+  await begin(page, site, { seed: 7, seats: { 0: { charge: 20 } }, still: true });
+  await page.evaluate(() => {
+    const { session } = (window as unknown as Star).battle, send = session.command.bind(session);
+    session.command = command => { const ok = send(command); if (ok && command.kind === 'active') session.resume('test'); return ok; };
+  });
   await expect.poll(() => view(page, ({ battle }) => battle.actors.special.ready(battle.seat)), { timeout: 60_000 }).toBe(true);
 }
 const starring = (page: Page) => view(page, ({ battle }) => battle.actors.starring);
@@ -106,11 +110,7 @@ test('隊友放大招不演特寫；沒有特寫的角色照原本的方式出�
 });
 
 test('焰華一出手就打中：特寫播完，數字、火柱和揮劍聲才出來；滑鼠沒動不會跳出說明', async ({ page, site }) => {
-  await begin(page, site, { seed: 7, seats: { 1: { charge: 20 } } });
-  await page.evaluate(() => {
-    const { session } = (window as unknown as Star).battle;
-    session.hold('test');
-  });
+  await begin(page, site, { seed: 7, seats: { 1: { charge: 20 } }, still: true });
   await page.locator('.mates button').first().click();
   await expect.poll(() => view(page, ({ battle }) => battle.seat)).toBe(1);
   await expect.poll(() => view(page, ({ battle }) => battle.actors.special.ready(1)), { timeout: 60_000 }).toBe(true);

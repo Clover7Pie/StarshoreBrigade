@@ -130,7 +130,8 @@ test('倒下後點開首領的牌陣：關掉才蓋上結算，重試不會卡�
   await expect(page.locator('.results')).toHaveCount(0);
   await page.getByRole('button', { name: '關閉' }).click();
   // 從結算出現前就一直按著。焦點先離開牌陣的按鈕，不然 Enter 會再打開它。
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // 電腦慢的時候結算可能已經出現、拿走焦點了，那就不動它。
+  await page.evaluate(() => { const on = document.activeElement as HTMLElement | null; if (!on?.closest('.results')) on?.blur(); });
   await page.keyboard.down('Enter');
   await expect(page.locator('.results')).toHaveCount(1);
   for (let i = 0; i < 40; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(60); }

@@ -258,7 +258,12 @@ test('主動技連點：換成收招後，同一串的後幾下不算；停一�
   expect(swapped).toBeGreaterThanOrEqual(4);
   await expect(page.locator('.end-turn')).toBeVisible();
   await page.waitForTimeout(700);
-  await page.mouse.click(at.x, at.y);
+  // 一樣在頁面裡點：測試工具按下到放開太慢的話會變成長按。
+  await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y)!, init = { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1, pointerType: 'mouse' };
+    for (const kind of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(kind, init));
+    el.dispatchEvent(new MouseEvent('click', init));
+  }, at);
   await expect.poll(async () => (await kinds(page)).at(-1)).toMatch(/finish|settle/);
 });
 
