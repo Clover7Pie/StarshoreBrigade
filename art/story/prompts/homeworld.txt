@@ -22,8 +22,7 @@ WOMAN D: very long, straight, black hair down to her hips, dark red on the inner
 All women are adults in their twenties with natural proportions. All outfits are complete, closed and modest, exactly as in the reference pictures.
 
 COMPOSITION (important)
-- Wide 16:9 landscape picture, a pure painting from edge to edge. The lowest quarter shows ONLY the plain continuation of the ground or the sea: no face, no hand, no creature, nothing important there. All important things are in the upper two thirds.
-- No panel, no box, no banner, no plate, no frame and no empty field anywhere in the picture.
+- Wide 16:9 landscape picture. The lowest quarter will be covered by a dialogue box: keep it simple, put no face, no hand and nothing important there. All important things are in the upper two thirds.
 - Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
 - The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
 

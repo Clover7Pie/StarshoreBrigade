@@ -16,8 +16,7 @@ SCENE
 - No people, no creatures, no machines, no buildings except the tiny town.
 
 COMPOSITION (important)
-- Wide 16:9 landscape picture, a pure painting from edge to edge. The lowest third shows ONLY the plain continuation of the ground or the sea: no face, no hand, no creature, nothing important there. The black sun, the streaks and the landing places are in the upper two thirds; below that only dark, simple, near moor grass and rocks.
-- No panel, no box, no banner, no plate, no frame and no empty field anywhere in the picture.
+- Wide 16:9 landscape picture. The lowest third will be covered by a dialogue box: keep it simple, put no face, no hand and nothing important there. The black sun, the streaks and the landing places are in the upper two thirds; below that only dark, simple, near moor grass and rocks.
 - Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
 - The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
 
