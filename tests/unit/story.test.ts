@@ -156,7 +156,7 @@ describe('設定', () => {
   });
   it('魔狼戰後停在牠安靜下來：不先說結局，也不提這一場是誰出戰', () => {
     const said = (id: string) => { const { lines, recap } = find(id); return lines.map(({ text }) => text).join('') + recap; };
-    expect(said('after-eclipse')).toMatch(/項圈.*平穩.*看你.*我在這裡.*安靜/);
+    expect(said('after-eclipse')).toMatch(/項圈.*平穩.*看妳.*我在這裡.*安靜/);
     expect(said('after-eclipse')).not.toMatch(/回家|故鄉|日蝕|結束|黑日/);
     for (const id of ['before-eclipse', 'after-eclipse']) expect(said(id), id).not.toMatch(/上場|出戰|交給我|妳上|讓我/);
   });

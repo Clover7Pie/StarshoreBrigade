@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assets } from '../../src/game/shell/catalog';
 import { createBattle, resumeBattle, type BattleSetup, type BattleState } from '../../src/game/core';
@@ -5,6 +6,8 @@ import { seal } from '../../src/game/core/checkpoint';
 import { battleOf } from '../../src/game/bosses/battle';
 import { skies } from '../../src/game/bosses/eclipse/battle';
 import eclipse from '../../src/game/bosses/eclipse';
+import { BossPlayer } from '../../src/game/bosses/player';
+import { BossSkeleton } from '../../src/game/bosses/skeleton';
 import { heroIds, type Hero } from '../../src/hunt/heroes';
 import { bossHealth } from '../../src/game/battle/facts';
 import { elements } from '../../src/hunt/roster';
@@ -55,4 +58,17 @@ it('三次狼嚎各不相同；大場面的時刻一個接一個', () => {
 it('戰場、平靜圖和港口小圖都登記好了', () => {
   expect(set).toBe('eclipse');
   for (const id of ['bosses/eclipse', 'bosses/eclipse-show', 'bosses/eclipse-card', 'bosses/eclipse-calm', 'scenes/eclipse-plate', 'scenes/eclipse-mask', 'scenes/eclipse-orbs', 'scenes/eclipse-props', 'scenes/harbor-foe-eclipse']) expect(assets.get(id), id).toBeDefined();
+});
+
+it('黑焰和煙是慢慢變淡，不用帶白藍邊的消失方式', () => {
+  const soft = new Set(['wave', 'splash', 'blast', 'dust', 'dust-low', 'smoke', 'gust']);
+  for (const [name, { effects = [] }] of Object.entries(eclipse.actions)) for (const { art, keys } of effects) if ((typeof art === 'string' ? [art] : art.map(([, one]) => one)).some(one => soft.has(one))) { expect(Math.max(0, ...(keys?.cut ?? []).map(([, cut]) => cut)), `${name} ${art}`).toBe(0); expect(keys?.a?.at(-1)?.[1], `${name} ${art}`).toBe(0); }
+});
+
+it('蹲得再低，腳也不會被壓成一條線', () => {
+  const skeleton = new BossSkeleton(JSON.parse(readFileSync('src/assets/bosses/eclipse/layout.json', 'utf8')), eclipse.rig);
+  for (const action of Object.keys(eclipse.actions)) {
+    const player = new BossPlayer(skeleton, eclipse.actions); if (action !== 'idle') player.play(action);
+    for (let ms = 0, { length } = player; ms < length; ms += 40) { player.to(ms); const { frames } = player.posture(); for (const { id, low } of skeleton.limbs) expect(frames[low * 6 + 3], `${action} ${ms} ${id}`).toBeGreaterThan(.3); }
+  }
 });

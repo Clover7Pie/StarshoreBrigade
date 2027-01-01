@@ -1,6 +1,6 @@
 {
   "name": "蝕日魔狼",
-  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。有 -moon 的是月蝕時的樣子，動作裡只寫沒有 -moon 的名字，天象換成月蝕會自己換圖。特效圖由 art-src/bosses/eclipse/tools/fx.mjs 產生：黑焰、日月刃、光、星形和石塊沿用既有的手繪特效重新上色，黑日取自戰場的天體圖，日輪、月輪、斷開的項圈取自附加零件。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
+  "note": "給 scripts/art/boss-show.mjs 用。欄位和其他首領的 show.json 相同。有 -moon 的是月蝕時的樣子，動作裡只寫沒有 -moon 的名字，天象換成月蝕會自己換圖。特效圖由 art-src/bosses/eclipse/tools/fx.mjs 產生：黑焰、日月刃、光、星形和石塊沿用既有的手繪特效重新上色，黑日取自戰場的天體圖，日輪、月輪、斷開的項圈取自附加零件；黑焰底下攤在地上的那灘火由 tools/ground.mjs 接上。calm.paint＝眼皮的顏色：下緣的線、上半、下半。",
   "folder": "art-src/bosses/eclipse",
   "sheets": { "core": "final/fx-core.png", "sun": "final/fx-light-sun.png", "moon": "final/fx-light-moon.png", "star": "final/fx-star-sun.png", "star-moon": "final/fx-star-moon.png", "flame": "final/fx-flame-sun.png", "flame-moon": "final/fx-flame-moon.png", "claw": "final/fx-slash-sun.png", "claw-moon": "final/fx-slash-moon.png", "gust": "final/fx-gust.png", "orbs": "final/fx-orbs.png", "orbs-moon": "final/fx-orbs-moon.png", "growth": "final/fx-growth.png" },
   "pieces": {
@@ -15,10 +15,10 @@
     "slash-moon": {"sheet": "claw-moon", "box": [10, 10, 408, 278], "pivot": [0.5, 0.5], "many": true, "density": 0.95},
     "breath": {"sheet": "flame", "box": [21, 17, 955, 273], "pivot": [0.985, 0.57], "density": 0.8},
     "breath-moon": {"sheet": "flame-moon", "box": [21, 17, 955, 273], "pivot": [0.985, 0.57], "density": 0.8},
-    "splash": {"sheet": "flame", "box": [1008, 36, 513, 225], "pivot": [0.5, 0.97], "melt": 0.08, "density": 0.9},
-    "splash-moon": {"sheet": "flame-moon", "box": [1008, 36, 513, 225], "pivot": [0.5, 0.97], "melt": 0.08, "density": 0.9},
-    "wave": {"sheet": "flame", "box": [396, 435, 638, 193], "pivot": [0.5, 0.97], "melt": 0.08, "density": 0.9},
-    "wave-moon": {"sheet": "flame-moon", "box": [396, 435, 638, 193], "pivot": [0.5, 0.97], "melt": 0.08, "density": 0.9},
+    "splash": {"sheet": "flame", "box": [1008, 36, 513, 250], "pivot": [0.5, 0.85], "density": 0.9},
+    "splash-moon": {"sheet": "flame-moon", "box": [1008, 36, 513, 250], "pivot": [0.5, 0.85], "density": 0.9},
+    "wave": {"sheet": "flame", "box": [396, 435, 638, 222], "pivot": [0.5, 0.81], "density": 0.9},
+    "wave-moon": {"sheet": "flame-moon", "box": [396, 435, 638, 222], "pivot": [0.5, 0.81], "density": 0.9},
     "blast": {"sheet": "flame", "box": [1067, 333, 431, 348], "pivot": [0.5, 0.52], "density": 0.9},
     "blast-moon": {"sheet": "flame-moon", "box": [1067, 333, 431, 348], "pivot": [0.5, 0.52], "density": 0.9},
     "drop": {"sheet": "flame", "box": [715, 734, 172, 122], "pivot": [0.3, 0.3], "density": 0.8},

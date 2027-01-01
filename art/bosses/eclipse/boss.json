@@ -1,6 +1,6 @@
 {
   "name": "蝕日魔狼",
-  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。同一份骨架有兩套頭頸：平常的，和 howl- 開頭、仰頭狼嚎的；平常把狼嚎那套縮到看不見，動作裡互換。切法在 art-src/bosses/eclipse/tools/cut.mjs。signs：會跟著天象明暗的記號（日紋、月紋、眼睛）和核心，各存一張 <零件>.<記號>.png，貼在零件上；零件本身畫的是熄掉的灰銀色。holes：核心中間永遠是黑的，光照不進去。pieces 的 sign 也跟著天象明暗，halo 是背後帶一圈光。",
+  "note": "給 scripts/art/boss.mjs 用。座標一律是定稿座標（1536×1024，y 向下）。同一份骨架有兩套頭頸：平常的，和 howl- 開頭、仰頭狼嚎的；平常把狼嚎那套縮到看不見，動作裡互換。切法在 art-src/bosses/eclipse/tools/cut.mjs，大角度會露出來的切口再由 tools/mend.mjs 補毛（框也由它寫回 parts.json）。signs：會跟著天象明暗的記號（日紋、月紋、眼睛）和核心，各存一張 <零件>.<記號>.png，貼在零件上；零件本身畫的是熄掉的灰銀色。holes：核心中間永遠是黑的，光照不進去。pieces 的 sign 也跟著天象明暗，halo 是背後帶一圈光。",
   "folder": "art-src/bosses/eclipse",
   "base": "final/wolf-base.png",
   "parts": "final/parts",

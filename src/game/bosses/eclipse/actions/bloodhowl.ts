@@ -12,7 +12,7 @@ export default wolf({
   effects: [
     ...gather(.08, 'core', 13, 560, .44, .04), ...cry(call, hush + .1, 1.35), ring(call + .08, 640, 1.5), ring(call + .3, 640, 1.2, { extra: true }), flame(call + .1, 640, 1.5, { seconds: 1 }), flame(call + .14, 1240, 1.1, { seconds: .9 }), gust(call + .16, [980, 260], [560, -140], .8, { flip: true, tilt: -8 }), gust(call + .2, [240, 300], [-560, -100], .8, { tilt: 8 }), crack(call + .06, 640, 2, 1.4, floor + 6),
     wave(go - .06, 180, -420, 1.1, { seconds: .7 }), wave(go, 60, -400, 1.35, { seconds: .8, layer: 'front' }), wave(go + .08, 240, -560, 1, { seconds: .8, extra: true }),
-    ...[-300, 0, 280].flatMap((off, i) => [flame(hit + i * .05, target + off, 1.35 - .1 * i, { layer: i % 2 ? 'back' : 'front', seconds: .75 }), blast(hit + i * .05, [target + off, 860], .95, i ? { extra: true } : {})]), flare(hit, [target, 800], 1.7), ring(hit, target, 1.2), crack(hit + .02, target, 1.5, 1.5, floor + 6),
+    ...[-300, 0, 280].flatMap((off, i) => [flame(hit + i * .05, target + off, 1.35 - .1 * i, { layer: i % 2 ? 'back' : 'front', seconds: .75 }), blast(hit + i * .05, [target + off, 800], .95, i ? { extra: true } : {})]), flare(hit, [target, 800], 1.7), ring(hit, target, 1.2), crack(hit + .02, target, 1.5, 1.5, floor + 6),
     ...rubble(hit, [target, 940], 7, { speed: 1250, size: .5, spread: 70, seed: 31, wide: 300 }), ...embers(hit + .02, [target, 820], 12, { wide: 420, high: 120, wind: -120, rise: -640, seconds: .95, size: .5, seed: 32, gap: .02 }), mist(hit + .1, [target + 120, 950], 1, { drift: -120 }),
   ],
 });

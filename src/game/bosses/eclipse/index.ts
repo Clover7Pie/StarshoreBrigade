@@ -18,7 +18,8 @@ export default {
     body: { part: 'body', center: [790, 520], radius: [360, 190], shift: [18, 9] },
     // 正數靠近鏡頭。遠側的腳和尾巴在身體後面，轉身時往反方向移
     depth: { 'near-front-upper': .85, 'near-hind-upper': .8, 'far-front-upper': -.5, 'far-hind-upper': -.5, 'tail-a': -.3, neck: .5, chest: .5, 'howl-chest': .5, 'orbit-sun': -.9, 'orbit-moon': -.8 },
-    stout: .74,
+    // 蹲低時整隻腳一起縮短；小於 1 會讓膝蓋碰地，腳掌被壓成一條線
+    stout: 1,
     limbs: {
       'near-front': { upper: 'near-front-upper', lower: 'near-front-lower', tip: [500, 990], shade: 1.7 }, 'near-hind': { upper: 'near-hind-upper', lower: 'near-hind-lower', tip: [1040, 986], shade: 1.7 },
       'far-front': { upper: 'far-front-upper', lower: 'far-front-lower', tip: [146, 950], shade: 1.4 }, 'far-hind': { upper: 'far-hind-upper', lower: 'far-hind-lower', tip: [716, 912], shade: 1.2 },
