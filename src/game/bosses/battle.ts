@@ -201,7 +201,5 @@ export interface BossBattleDef {
 
 const found = import.meta.glob<BossBattleDef>('./*/battle.ts', { eager: true, import: 'default' });
 const defs = new Map(Object.entries(found).map(([path, def]) => [path.split('/')[1]!, def]));
-/** 還沒做的首領先借第一個戰場，用舊版的圖上場。 */
-const plain: BossBattleDef = { set: 'reef', tall: 4.3, strikes: {}, shell: ['#ff8a6a', '#a3132a'] };
-export const battleOf = (boss: BossId): BossBattleDef => defs.get(boss) ?? plain;
+export const battleOf = (boss: BossId): BossBattleDef => defs.get(boss)!;
 export const battleIds = () => [...defs.keys()];

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { PerspectiveCamera, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Motion } from '../../src/game/bosses/action';
-import { battleOf } from '../../src/game/bosses/battle';
+import { battleIds, battleOf } from '../../src/game/bosses/battle';
 import { Boss } from '../../src/game/bosses/boss';
 import { EffectMesh } from '../../src/game/bosses/effect-mesh';
 import { type BossPlay, BossPlayer } from '../../src/game/bosses/player';
@@ -11,7 +11,8 @@ import { skins } from '../../src/game/bosses/skins';
 import type { BossAction, BossDef, BossLayout, EffectSpec, Moment, Point, ShowLayout } from '../../src/game/bosses/types';
 import type { Spot } from '../../src/game/puppet/skeleton';
 import { budgets } from '../../src/game/shell/asset-rules';
-import type { BossId } from '../../src/hunt/roster';
+import { type BossId, bossIds } from '../../src/hunt/roster';
+import { assets } from '../../src/game/shell/catalog';
 // @ts-expect-error 素材工具是純 JavaScript，沒有型別
 import { bossProblems, showProblems } from '../../scripts/art/boss-check.mjs';
 
@@ -35,6 +36,11 @@ const listen = (player: BossPlayer, action: string, step: number, options: BossP
   return { heard, total };
 };
 const crab = bosses.find(({ id }) => id === 'crab')!;
+
+it('十隻首領的動作、戰鬥資料、小圖都有', () => {
+  expect(bosses.map(({ id }) => id).sort()).toEqual([...bossIds].sort()); expect(battleIds().sort()).toEqual([...bossIds].sort());
+  for (const id of bossIds) expect(assets.get('scenes/harbor-foe-' + id), id).toBeDefined();
+});
 
 const big = ['claws', 'surf', 'eddy', 'breaker'], evolves = ['evolve-2', 'evolve-3', 'evolve-4'];
 it('有巨蟹，十三個動作都在，每個都有中文名字', () => {

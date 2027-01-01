@@ -1,4 +1,5 @@
 // 把示意的一格畫成畫面。用的是戰鬥裡的牌、防禦框、首領血條、頭像和圓徽按鈕，只是擺在固定大小的小舞台上。
+import { foeImage } from '../../bosses/picture';
 import '../../battle/battle.css';
 import type { Hero } from '../../../hunt/heroes';
 import { heroes } from '../../../hunt/heroes';
@@ -9,7 +10,6 @@ import { face, sealed, tint } from '../../battle/faces';
 import { fortArt } from '../../battle/fort';
 import { badge } from '../../battle/skills';
 import type { BattleState } from '../../core';
-import { commissions } from '../../../hunt/commissions';
 import { assets, assetUrl } from '../../shell/catalog';
 import { html, icon } from '../../ui/dom';
 import { fingerArt, fingerTip } from '../../tutorial/finger';
@@ -21,12 +21,6 @@ import { type Card, type Demo, demoCrew, type Frame, type HandScene } from './da
 export const width = 480, height = 200;
 const gap = 4, corner = { button: [443, 161], deck: [451, 68] } as const;
 
-/** 首領小圖：有新版的圖就用，沒有就用舊版立繪。舊版是 SVG，每一份的內部編號要分開。 */
-export function portrait(id: BossId, key: string): string {
-  const art = assets.get('scenes/harbor-foe-' + id);
-  return art ? `<img src="${assetUrl(art, 'full')}" alt="" draggable="false">`
-    : commissions.bossPortrait(id, 0).replaceAll(`${id}-0-`, `${key}-${id}-0-`);
-}
 let drawn = 0;
 
 const cardArt = (color: number) => `<img src="${assetUrl(assets.get('cards/' + kinds[color])!, 'full')}" alt="" draggable="false">`;
@@ -48,7 +42,7 @@ const widest = (demo: Demo) => Math.max(6, ...demo.frames.flatMap(frame => frame
 export function createStage(demo: Demo) {
   const boss: BossId = demo.boss;
   const el = html(`<div class="rules-stage"><div class="rules-hands"></div><div class="rules-faces"></div><b class="rules-tag"></b><div class="rail tight rules-status"></div>
-    <div class="acts rules-act"></div><p class="note rules-say"></p><span class="rules-foe" aria-hidden="true">${portrait(demo.boss, 'stage' + drawn++)}<b class="rules-hurt ol"></b></span><b class="rules-pop ol"></b><span class="rules-finger" hidden>${fingerArt}</span></div>`);
+    <div class="acts rules-act"></div><p class="note rules-say"></p><span class="rules-foe" aria-hidden="true">${foeImage(demo.boss)}<b class="rules-hurt ol"></b></span><b class="rules-pop ol"></b><span class="rules-finger" hidden>${fingerArt}</span></div>`);
   const part = (name: string) => el.querySelector<HTMLElement>('.rules-' + name)!;
   const bar = demo.frames.some(frame => frame.boss) ? new BossBar(boss, demoCrew, () => {}) : null;
   if (bar) { el.prepend(bar.el); el.classList.add('has-bar'); }

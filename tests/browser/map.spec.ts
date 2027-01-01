@@ -51,12 +51,8 @@ test('選首領、看資料、出發開戰，返回停在同一隻；回港口�
   await expect(page.locator('.map-affinity')).toContainText('抗性　火');
   await expect(page.locator('.map-records dd')).toHaveText(['3次', '12連', '5波', '2次']);
   await expect(page.getByRole('group', { name: '戰利品' })).toContainText('赤潮劍');
-  // 巨蟹和玄龜的新畫面做好了
-  await expect(page.locator('.map-wip')).toHaveCount(0);
   // 可以先去調整隊伍
   await expect(page.getByRole('button', { name: '調整隊伍' })).toBeVisible();
-  await node(page, 'eclipse').click();
-  await expect(page.locator('.map-wip')).toHaveText('畫面製作中');
   await node(page, 'stone').click();
   const listeners = () => page.evaluate(() => (window as unknown as App).starshore.nav.listeners.size), before = await listeners();
   await depart(page).evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
@@ -108,10 +104,11 @@ test('減少動態時直接亮起', async ({ page, site }) => {
   await expect(title(page)).toHaveText('蒼岩玄龜');
 });
 
-test('舊素材的首領也打得起來', async ({ page, site, isMobile }) => {
+test('十隻首領在地圖上都有圖；最後一隻也從地圖打得起來', async ({ page, site, isMobile }) => {
   test.skip(isMobile, '和視窗大小無關');
   await enter(page, site, won('eclipse'));
   await expect(page.locator('.map-skip')).toBeHidden();
+  await expect.poll(() => page.locator('.map-node .map-figure img').evaluateAll(list => list.filter(img => (img as HTMLImageElement).naturalWidth > 100).length)).toBe(10);
   await node(page, 'eclipse').click();
   await depart(page).click();
   await arrived(page, 'battle');

@@ -1,3 +1,4 @@
+import { foeImage } from '../../bosses/picture';
 import { commissions } from '../../../hunt/commissions';
 import { passiveFor } from '../../../hunt/passives';
 import { bosses, type BossId, elements } from '../../../hunt/roster';
@@ -29,13 +30,8 @@ const at: { page: 'beasts' | 'stories'; boss: BossId | null; form: number; calm:
 const count = (value: number | null | undefined, unit: string) => value == null ? '—' : `${value} ${unit}`;
 const facts = (rows: readonly (readonly [string, string])[]) => `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 
-/** 舊版的立繪是 SVG。同一張圖可能出現好幾次，內部編號要各自獨立，漸層才不會指錯。 */
+/** 還沒遇過的首領只給剪影，用舊版的立繪。它是 SVG，同一張圖可能出現好幾次，內部編號要各自獨立，漸層才不會指錯。 */
 const drawing = (id: BossId, form: number, key: string) => commissions.bossPortrait(id, form).replaceAll(`${id}-${form}-`, `${key}-${id}-${form}-`);
-/** 小圖：有新版的圖就用，沒有就用舊版立繪。 */
-function thumb(id: BossId, key: string): string {
-  const art = assets.get('scenes/harbor-foe-' + id);
-  return art ? `<img src="${assetUrl(art, 'full')}" alt="" draggable="false">` : drawing(id, 0, key);
-}
 
 export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<ScreenView> {
   const campaign = openCampaign();
@@ -53,7 +49,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
       <div class="codex-pages" role="group" aria-label="館藏"><button class="plate" data-page="beasts"><span class="plate-row">巨獸</span></button><button class="plate" data-page="stories"><span class="plate-row">劇情回顧</span></button></div></header>
     <section class="codex-window" aria-label="首領大圖"><div class="codex-picture"></div><div class="codex-forms" role="group" aria-label="四階段"></div></section>
     <article class="codex-book" aria-live="polite"></article>
-    <nav class="codex-shelf" aria-label="選擇巨獸">${shelf.map(id => `<button data-boss="${id}"><span class="codex-frame">${thumb(id, 'shelf')}</span></button>`).join('')}</nav>
+    <nav class="codex-shelf" aria-label="選擇巨獸">${shelf.map(id => `<button data-boss="${id}"><span class="codex-frame">${foeImage(id)}</span></button>`).join('')}</nav>
     <div class="codex-stories" hidden></div>
     <div class="codex-notice" role="dialog" aria-modal="true" aria-label="學會新被動" hidden></div>
   </div>`);
@@ -215,7 +211,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
   function cover(memory: Memory): string {
     const { boss, hero, event } = memory;
     if (hero) return `<i class="codex-face" style="${faceStyle(hero)}"></i>`;
-    if (boss) { const calm = event.startsWith('after:') && calmArt(boss); return calm ? `<img src="${assetUrl(calm, 'small')}" alt="" draggable="false">` : thumb(boss, 'tale-' + memory.id); }
+    if (boss) { const calm = event.startsWith('after:') && calmArt(boss); return calm ? `<img src="${assetUrl(calm, 'small')}" alt="" draggable="false">` : foeImage(boss); }
     return `<i class="codex-face" style="${faceStyle('chidori')}"></i><i class="codex-face" style="${faceStyle('homura')}"></i>`;
   }
   const stateLabel = { unseen: '還沒看', skipped: '略過了', seen: '' } as const;
@@ -256,7 +252,7 @@ export async function openCodex({ nav, stage, scope }: ScreenContext): Promise<S
     const fresh = freshPassives(campaign.save);
     if (!fresh.length) return;
     notice.innerHTML = `<div class="sheet"><span class="plate sheet-title"><span>學會新被動</span></span>
-      <ul class="sheet-body${fresh.length > 2 ? ' many' : ''}">${fresh.map(id => `<li><span class="codex-frame">${thumb(id, 'notice')}</span><p><b>${bosses[id].passive}</b><small>第三次討伐${bosses[id].short}成功</small>${passiveFor(id)?.effect ?? ''}</p></li>`).join('')}</ul>
+      <ul class="sheet-body${fresh.length > 2 ? ' many' : ''}">${fresh.map(id => `<li><span class="codex-frame">${foeImage(id)}</span><p><b>${bosses[id].passive}</b><small>第三次討伐${bosses[id].short}成功</small>${passiveFor(id)?.effect ?? ''}</p></li>`).join('')}</ul>
       <p class="codex-where">${icon('guild')}到公會的編成畫面，點角色就能裝備${nav.has('formation') ? '' : '（之後開放）'}。</p>
       <div class="codex-answers">${nav.has('formation') ? '<button class="plate codex-equip"><span class="plate-row">去裝備</span></button>' : ''}<button class="go codex-ok"><b class="ol">知道了</b></button></div></div>`;
     notice.hidden = false;

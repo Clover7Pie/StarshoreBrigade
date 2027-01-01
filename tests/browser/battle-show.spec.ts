@@ -180,7 +180,7 @@ test('重試、離開、再進場，資源不會越用越多；第一次命中�
   expect(outside[1]).toEqual(outside[0]); expect(outside[2]).toEqual(outside[0]);
 });
 
-test('還沒有動作素材的九隻首領也能打', async ({ page, site }, info) => {
+test('其他九隻首領也打得到、會閃白', async ({ page, site }, info) => {
   test.skip(!mouse(info), '和螢幕大小無關，跑一次就好');
   for (const boss of ['lava', 'forest', 'thunder', 'sand', 'frost', 'eclipse', 'stone', 'silk', 'dragon']) {
     await page.goto(`${site}&battle=${boss}&seed=242`);

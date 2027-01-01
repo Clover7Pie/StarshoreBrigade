@@ -181,8 +181,8 @@ test('出發討伐帶著主線首領開戰，返回時從碼頭走回港口', as
   await enter(page, site, { team: 4, crab: rich, stone: rich, forest: rich, lava: rich, frost: rich, sand: rich, thunder: rich, silk: rich, dragon: rich });
   const depart = page.getByRole('button', { name: '出發討伐，蝕日魔狼' });
   await expect(depart).toBeVisible();
-  // 沒有新圖的首領先用舊圖，不能空著
-  await expect(page.locator('.port-foe svg')).toHaveCount(1);
+  // 首領小圖載得到，不能空著
+  await expect.poll(() => page.locator('.port-foe img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(100);
   await depart.click();
   await arrived(page, 'battle');
   expect(await page.evaluate(() => (window as unknown as App).starshore.nav.path)).toEqual(['title', 'port', 'battle']);
