@@ -111,7 +111,7 @@ export abstract class Foe {
   }
 }
 
-class Beast extends Foe {
+export class Beast extends Foe {
   private readonly standee: Standee;
   constructor(private readonly boss: Boss, private readonly id: BossId, stage: Stage, x: number) {
     super(x, foeSpot.z, stage);
@@ -240,14 +240,10 @@ class Beast extends Foe {
     this.lit = glow > 0;
   }
   private lit = false;
-  private base: readonly [x: number, y: number] | null = null;
   /** 整隻被壓扁一下、往後仰，腳底不動。疊在任何動作上，趴著被打也看得到反應。 */
   private squash(bump: number) {
-    const { root } = this.boss, k = bump < .02 ? 0 : bump;
-    if (!k && !this.base) return;
-    this.base ??= [root.scale.x, root.scale.y];
-    root.scale.x = this.base[0] * (1 + .035 * k); root.scale.y = this.base[1] * (1 - .06 * k); root.rotation.z = -.035 * k;
-    if (!k) this.base = null;
+    const k = bump < .02 ? 0 : bump;
+    this.boss.squash = k; this.boss.root.rotation.z = -.035 * k;
   }
 }
 

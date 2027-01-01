@@ -38,13 +38,16 @@ export class Boss {
   private readonly cover: BufferAttribute;
   private readonly look = { grade: { value: new Vector3(1, 1, 0) }, shine: { value: new Vector2(1, 0) }, sky: { value: new Vector3(1, 0, 1) } };
   /** 腳底不動，照階段放大整隻。 */
-  /** 四階體型不同的首領才多包一層，其他的直接掛在 `root`。 */
   private size = 1;
   /** 這一階的體型是第一階的幾倍；`shrink` 是矮畫面再縮小幾倍，改了下一格就生效。 */
   grown = 1;
   /** 各階再放大幾倍，乘在體型上，換階時跟著外觀一起慢慢變。圖鑑用它把每一階都放到剛好；要在 `join()` 前給。 */
   stature: readonly number[] = [];
   shrink = 1;
+  private flat = 0;
+  /** 剛被打中，整隻往下壓扁多少，0～1。馬上生效，定格中也看得到；體型同時在變也對得上。 */
+  get squash() { return this.flat; }
+  set squash(amount: number) { if (amount !== this.flat) { this.flat = amount; this.enlarge(); } }
   /** 天象：0 是日蝕、1 是月蝕；正在換的話從哪裡換到哪裡。 */
   private moon = 0;
   private turning: { readonly from: number; readonly to: number; readonly ms: number; past: number } | null = null;
@@ -269,7 +272,7 @@ export class Boss {
     this.calm?.mesh.position.copy(this.mesh.position);
     this.enlarge();
   }
-  private enlarge() { const scale = this.scale * this.size; this.root.scale.set(scale, -scale, scale); }
+  private enlarge() { const scale = this.scale * this.size; this.root.scale.set(scale * (1 + .035 * this.flat), -scale * (1 - .06 * this.flat), scale); }
 }
 
 /** 零件多久長回來；掉下去多久之後一定已經散掉，毫秒。 */

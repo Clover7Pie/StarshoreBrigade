@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { BufferGeometry, Group, Mesh, ShaderMaterial, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { assets } from '../../src/game/shell/catalog';
 import { createBattle, resumeBattle, type BattleSetup, type BattleState } from '../../src/game/core';
@@ -7,11 +8,14 @@ import { battleOf } from '../../src/game/bosses/battle';
 import { skies } from '../../src/game/bosses/eclipse/battle';
 import eclipse from '../../src/game/bosses/eclipse';
 import { floor } from '../../src/game/bosses/eclipse/wolf';
+import { Boss } from '../../src/game/bosses/boss';
 import { BossPlayer } from '../../src/game/bosses/player';
 import { BossSkeleton } from '../../src/game/bosses/skeleton';
 import { heroes, heroIds, type Hero } from '../../src/hunt/heroes';
 import { bossHealth } from '../../src/game/battle/facts';
 import { Drama } from '../../src/game/battle/show/drama';
+import { Beast } from '../../src/game/battle/show/foe';
+import type { Stage } from '../../src/game/stage/stage';
 import { finish, type Troupe } from '../../src/game/battle/show/scenes';
 import { raised, skyTold } from '../../src/game/battle/show/weather';
 import { elements } from '../../src/hunt/roster';
@@ -117,4 +121,21 @@ it('蹲得再低，腳也不會被壓成一條線', () => {
     const player = new BossPlayer(skeleton, eclipse.actions); if (action !== 'idle') player.play(action);
     for (let ms = 0, { length } = player; ms < length; ms += 40) { player.to(ms); const { frames } = player.posture(); for (const { id, low } of skeleton.limbs) expect(frames[low * 6 + 3], `${action} ${ms} ${id}`).toBeGreaterThan(.3); }
   }
+});
+
+it('受擊壓扁的途中換階或打倒：每一格都是當時的體型乘上壓扁的比例，結束後不會跳', () => {
+  const boss = new Boss(eclipse, JSON.parse(readFileSync('src/assets/bosses/eclipse/layout.json', 'utf8')), new Texture()), root = new Group();
+  root.add(new Mesh(new BufferGeometry(), new ShaderMaterial()));
+  const standee = { root, height: 1, at: { y: 0 }, place() {}, glow() {} }, stage = { calm: false, level: 'high', stand: () => standee, dismiss() {} } as unknown as Stage, foe = new Beast(boss, 'eclipse', stage, 0);
+  const natural = () => (boss as unknown as { scale: number }).scale * boss.grown * boss.shrink, { scale } = boss.root;
+  const watch = (ms: number) => { let pressed = 0; const sizes = new Set<string>(); for (let past = 0; past < ms; past += 16) {
+    foe.advance(16); const size = natural(), k = boss.squash; pressed = Math.max(pressed, k); sizes.add(size.toFixed(4));
+    expect(scale.x).toBeCloseTo(size * (1 + .035 * k), 8); expect(scale.y).toBeCloseTo(-size * (1 - .06 * k), 8); expect(scale.z).toBeCloseTo(size, 8);
+  } expect(pressed).toBeGreaterThan(.3); expect(boss.squash).toBe(0); expect(scale.x).toBeCloseTo(-scale.y, 10); return sizes.size; };
+  // 矮畫面：牠先縮小，才放得進血條下面
+  foe.form(0); foe.fit(2, 2.1); foe.advance(16); expect(boss.shrink).toBeLessThan(1);
+  foe.jolt(.5, 0, 0); foe.form(3); expect(watch(900)).toBeGreaterThan(1); expect(boss.grown).toBeCloseTo(1.24);
+  foe.evolve(2); for (let past = 0; past < 250; past += 16) foe.advance(16);
+  foe.jolt(.8, 60, 0); expect(watch(1200)).toBeGreaterThan(1);
+  foe.defeat(); foe.jolt(1, 40, 0); expect(watch(1500)).toBeGreaterThan(1); expect(boss.shrink).toBe(1);
 });
