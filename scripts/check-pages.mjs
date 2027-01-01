@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registryProblems, releaseProblems, titleProblems } from '../src/game/shell/asset-rules.ts';
+import { bossOf, budgets, registryProblems, releaseProblems, titleProblems } from '../src/game/shell/asset-rules.ts';
 
 // 檢查要公開的 dist/：只有清單上的檔案、素材都有登記授權、沒有混進不該公開的內容。
 export const dist = resolve('dist');
@@ -61,6 +61,11 @@ stop(titleProblems(bytes));
 const listed = JSON.parse(read('sw.js').match(/^const BUILD = (.*);$/m)[1]);
 for (const file of [...listed.shell, ...listed.files]) assert(stamp(resolve(dist, file.url)).bytes === file.bytes, '離線清單對不上 ' + file.url);
 console.log('到標題畫面最多', (bytes / 1024 / 1024).toFixed(2), 'MB（未壓縮）');
+// 上限由上面的檢查把關，這裡印出現在用了多少。
+const megabytes = files => (files.reduce((sum, file) => sum + file.bytes, 0) / 1024 / 1024).toFixed(2);
+const owners = [...Map.groupBy(folders.filter(item => bossOf(item.folder, item.entry)), item => bossOf(item.folder, item.entry))]
+  .map(([boss, items]) => [boss, Number(megabytes(items.flatMap(item => item.files)))]).sort((a, b) => b[1] - a[1]);
+console.log(`全部 ${megabytes(shipped)} MB（上限 ${budgets.total / 1024 / 1024}），每隻首領上限 ${budgets.boss / 1024 / 1024} MB，用最多的：`, owners.slice(0, 3).map(([boss, size]) => `${boss} ${size}`).join('、'));
 // 各頁共用的程式區塊：從入口往下追，只收實際被引用的檔案。
 const expected = new Set(base);
 for (let grown = true; grown;) {

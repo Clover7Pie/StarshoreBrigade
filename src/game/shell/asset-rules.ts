@@ -36,6 +36,9 @@ export const budgets = { title: 4 * MB, boss: 8 * MB, total: 80 * MB } as const;
 const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
 const megabytes = (bytes: number) => (bytes / MB).toFixed(2) + ' MB';
 
+/** 算在哪一份額度裡：登記寫明的首領優先，沒寫就照資料夾名稱。首領本體和牠的戰場算在同一隻。 */
+export const bossOf = (folder: string, entry: AssetEntry | null) => entry?.boss ?? /^(?:bosses|scenes)\/([\w-]+)$/.exec(folder)?.[1];
+
 /** 登記本身的問題：缺來源、缺授權、檔案對不上。空陣列代表可以用。 */
 export function registryProblems(folders: readonly AssetFolder[]): string[] {
   const problems: string[] = [], boss = new Map<string, number>();
@@ -50,8 +53,7 @@ export function registryProblems(folders: readonly AssetFolder[]): string[] {
     if (!entry.files?.full) problems.push(`${folder} 沒有登記檔案`);
     for (const name of listed) if (!files.some(file => file.name === name)) problems.push(`${folder} 登記的 ${name} 不存在`);
     for (const { name } of files) if (!listed.includes(name)) problems.push(`${folder}/${name} 沒有登記`);
-    // 首領本體和牠的戰場算在同一隻的額度裡。
-    const owner = entry.boss ?? /^(?:bosses|scenes)\/([\w-]+)$/.exec(folder)?.[1];
+    const owner = bossOf(folder, entry);
     if (owner) boss.set(owner, (boss.get(owner) ?? 0) + files.reduce((sum, file) => sum + file.bytes, 0));
   }
   for (const [name, bytes] of boss) if (bytes > budgets.boss) problems.push(`${name} 的素材共 ${megabytes(bytes)}，超過 ${megabytes(budgets.boss)}`);
