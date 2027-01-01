@@ -34,6 +34,7 @@ export interface Telling {
   readonly el: HTMLElement;
   readonly teller: Teller;
   readonly portraits: ReadonlyMap<string, Portrait>;
+  readonly paintings: ReadonlyMap<string, Painting>;
   /** 看完、略過，或還沒演完就被 `dispose()` 收掉（left）。 */
   readonly done: Promise<Ending>;
   /** 用到的圖全部載好了。 */
@@ -193,7 +194,7 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
   if (!bare && first.sky !== null) stage.phase(first.sky, 0);
   const foot = !bare && place.footing !== undefined ? stage.footing(place.footing) : null;
   return {
-    el, teller, portraits, done, loaded,
+    el, teller, portraits, paintings, done, loaded,
     start() {
       if (!alive || request) return;
       measure(); render(true);

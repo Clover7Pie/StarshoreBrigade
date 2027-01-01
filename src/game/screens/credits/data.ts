@@ -45,11 +45,12 @@ export const kinds: Readonly<Record<string, string>> = {
 const kindOf = ({ id }: AssetEntry) => kinds[id.split('/')[0]!] ?? id.split('/')[0]!;
 
 /** 用什麼做的，從登記的來源說明看出來。 */
+const made = /^(?:本機 (\S+) 內建生圖|以程式畫)/;
 function craft({ source }: AssetEntry): string {
   if (source.kind === 'external') return source.author!;
-  const tool = /^本機 (\S+) 內建生圖/.exec(source.method)?.[1];
+  const tool = made.exec(source.method)?.[1];
   if (tool) return `${tool} 內建生圖`;
-  return /^以程式畫/.test(source.method) ? '程式繪製' : '定稿圖裁切與合成';
+  return made.test(source.method) ? '程式繪製' : '定稿圖裁切與合成';
 }
 function pictures(entries: readonly AssetEntry[]): Credit[] {
   const groups = new Map<string, AssetEntry[]>();
@@ -74,6 +75,12 @@ function fonts(entries: readonly AssetEntry[]): Credit[] {
       : { role: use, name: source.method, by: source.author, url: source.url, license: license.name, covers: [id] }),
     { role: '其他文字', name: '裝置內建字型', note: '沒有另外附字型檔', covers: [] },
   ];
+}
+
+/** 打包時只留遊戲用得到的登記：做法、紀錄和條文的全文留在專案裡，不讓玩家開標題時就下載。名單列出來的要一模一樣。 */
+export function brief(entry: AssetEntry): AssetEntry {
+  if (isAudio(entry) || entry.kind === 'font' || entry.source.kind === 'external' || lettering.test(entry.source.method)) return entry;
+  return { ...entry, source: { kind: 'original', method: made.exec(entry.source.method)?.[0] ?? '' }, license: { name: entry.license.name, terms: '' } };
 }
 
 const program = ({ name, version, license, by, url }: Package): Credit => ({ name: `${name} ${version}`, by, license, url, covers: [name] });

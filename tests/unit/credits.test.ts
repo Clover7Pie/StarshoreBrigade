@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import album from '../../src/assets/story/album/layout.json';
 import { newCampaign } from '../../src/game/campaign/save';
 import type { AudioEntry } from '../../src/game/audio/registry';
-import { chapters, kinds, type Credit, type Package } from '../../src/game/screens/credits/data';
+import { brief, chapters, kinds, type Credit, type Package } from '../../src/game/screens/credits/data';
 import packages from '../../src/game/screens/credits/packages.json';
 import { photos } from '../../src/game/screens/credits/photos';
 import type { AssetEntry } from '../../src/game/shell/asset-rules';
@@ -37,6 +37,12 @@ describe('製作名單', () => {
     const extra = chapters([odd, { id: 'scenes/odd', use: '圖', scene: 'x', kind: 'image', files, source, license }, { id: 'fonts/odd', use: '內文', scene: 'x', kind: 'font', files, source, license }], []).flatMap(({ credits }) => credits);
     for (const id of ['audio/sfx-odd', 'scenes/odd', 'fonts/odd']) expect(extra.find(({ covers }) => covers.includes(id)), id).toMatchObject({ url: 'https://example.com/a', license: 'CC BY 4.0', by: id === 'scenes/odd' ? expect.any(String) : '某人' });
     expect(extra.find(({ covers }) => covers.includes('audio/sfx-odd'))!.name).toBe('怪聲，某人做的'); expect(extra.find(({ covers }) => covers.includes('scenes/odd'))!.name).toBe('某人');
+  });
+  it('打包時拿掉說明文字的登記，列出來的名單一模一樣，字少很多', () => {
+    const slim = registered.map(brief), size = (list: readonly AssetEntry[]) => JSON.stringify(list).length;
+    expect(chapters(slim, packages)).toEqual(chapters(registered, packages));
+    expect(size(registered) - size(slim)).toBeGreaterThan(10_000);
+    for (const [i, { id, use, files, scene }] of registered.entries()) expect(slim[i]).toMatchObject({ id, use, files, scene });
   });
   it('列出生圖工具、標題字型和程式套件；每一類圖片都有中文名稱', () => {
     expect(text(part('art')[0]!)).toMatch(/Codex 內建生圖 .*巨獸 \d+.* 專案自製/);

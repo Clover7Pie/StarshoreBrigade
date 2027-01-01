@@ -40,6 +40,8 @@ export class Painting {
   private sparks: Sparks | null = null;
   private readonly wide = new Vector2();
   private readonly shared;
+  /** 鏡頭：左上角是原圖哪一點、每像素放大幾倍。 */
+  readonly lens = new Vector3();
   private time = 0;
   private there = 0;
   private wanted = false;
@@ -111,7 +113,7 @@ export class Painting {
     if (!this.there) return;
     this.time += ms / 1000;
     const { time, calm, def } = this, still = calm ? 0 : 1, { t, scale, left, top } = shot(def, this.layout.size, view, calm ? def.seconds * .4 : time);
-    this.wide.set(view.width, view.height);
+    this.wide.set(view.width, view.height); this.lens.set(left, top, scale);
     this.shared.time.value = time * still; this.shared.fade.value = this.there * this.there * (3 - 2 * this.there);
     // 由暗轉亮：先是黑日底下的深藍紫，慢慢回到原本的顏色。
     const lit = def.dawn && !calm ? Math.min(1, time / def.dawn) : 1, ease = lit * lit * (3 - 2 * lit);
