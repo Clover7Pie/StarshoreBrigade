@@ -1,5 +1,6 @@
 import { DoubleSide, Mesh, MirroredRepeatWrapping, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from 'three';
 import { type Air, airy } from '../../air';
+import { sight } from '../../ground';
 import { cutout } from './cards';
 import { toned } from './moods';
 
@@ -89,8 +90,8 @@ export function lake(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeom
       ${placed} ${toned} ${airy} uniform sampler2D brush, prints; uniform vec3 shadeTint, rim, veilTint; uniform float shadow, veil, gust, time, flow, eclipse, flash; varying vec3 vAt; varying float vFar;
       void main() {
         // 定稿的鏡位看過去是圖上的哪裡；太靠近鏡頭的地方圖上沒有，停在最下緣
-        float away = max(${f(camera, 1)} - vAt.z, 4.6); vec2 way = vec2(vAt.x, -${f(eye, 1)}) / away, at = placed(way);
-        at.y = clamp(at.y, .004, ${f(brink - .004)});
+        vec2 way = ${sight(camera, eye)}, at = placed(way);
+        at.y = min(at.y, ${f(brink - .004)});
         vec2 p = vAt.xz; vec3 raw = texture2D(plate, at).rgb, s = sqrt(raw);
         // 倒影跟著天上的極光晃：只搬綠色和紫色的光斑，裂紋不動
         float tint = curtain(s) + smoothstep(.16, .30, s.b - s.g) * .8; vec2 warp = vec2(texture2D(brush, vec2(at.x * 2.2 - flow * .010, at.y * 1.4 + flow * .004)).r, texture2D(brush, vec2(at.x * 2.6 + flow * .007, at.y * 1.9 + .4)).r) - .5;

@@ -1,5 +1,6 @@
 import { DoubleSide, Mesh, MirroredRepeatWrapping, PlaneGeometry, ShaderMaterial, type Texture } from 'three';
 import { type Air, airy } from '../../air';
+import { sight } from '../../ground';
 import { cutout } from './cards';
 import { toned } from './moods';
 
@@ -127,7 +128,7 @@ export function deck(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGeom
       ${shared} ${toned} ${airy} uniform sampler2D prints; uniform vec3 shadeTint; uniform float shadow, spin, flash; varying vec3 vAt; varying float vFar;
       void main() {
         // 打倒時鏡頭壓低，會看到圖下緣以外的地面：翻過來接著畫，停在最下緣會拉成一條一條
-        float away = max(${f(camera, 1)} - vAt.z, 2.6), rim = ${f(brink + (high - brink) * 1.16 - 6, 1)}; vec2 p = onPlate(vec2(vAt.x, -${f(eye, 1)}) / away); p.y = min(p.y, 2. * rim - p.y);
+        float rim = ${f(brink + (high - brink) * 1.16 - 6, 1)}; vec2 p = onPlate(${sight(camera, eye)}); p.y = min(p.y, 2. * rim - p.y);
         float y = source(p.y), gust = texture2D(brush, vec2(vAt.x * .045 + flow * .050, vAt.z * .16)).r * .6 + texture2D(brush, vec2(vAt.x * .12 + flow * .090, vAt.z * .34)).r * .4;
         vec3 raw = screen(texture2D(plate, uvOf(vec2(p.x, max(y, ${f(brink + 2, 1)})))).rgb), v = toned(raw, 1.);
         v = glowed(v, p, 1.);

@@ -1,5 +1,6 @@
 import { DoubleSide, Mesh, MirroredRepeatWrapping, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from 'three';
 import { type Air, airy } from '../../air';
+import { sight } from '../../ground';
 import { cutout } from './cards';
 import { toned } from './moods';
 
@@ -66,7 +67,7 @@ export function ground(air: Air, look: ShaderMaterial['uniforms']): Mesh<PlaneGe
       float cut(float v, float at) { float w = fwidth(v) * .8 + .012; return smoothstep(at - w, at + w, v); }
       void main() {
         // 定稿的鏡位看過去是圖上的哪裡；太靠近鏡頭的地方圖上沒有，停在最下緣
-        float away = max(${camera.toFixed(1)} - vAt.z, 4.4); vec2 way = vec2(vAt.x, -${eye.toFixed(1)}) / away, at = placed(way);
+        vec2 way = ${sight(camera, eye)}, at = placed(way);
         vec3 raw = texture2D(clearing, vec2(at.x, min(at.y, ${(brink - .006).toFixed(4)}))).rgb, c = toned(raw);
         vec2 p = vAt.xz; vec4 near = texture2D(brush, p * vec2(.062, .085)), mark = texture2D(prints, clamp(vec2(p.x + 40., p.y + 20.) / vec2(80., 32.), 0., 1.));
         // 樹下的影子，加上慢慢移動的葉影
