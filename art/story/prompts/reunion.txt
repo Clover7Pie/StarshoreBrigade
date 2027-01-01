@@ -1,0 +1,35 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/yozuki.png: approved full picture of woman D: authority for her identity, hairstyle, costume and accessories
+- refs/yozuki-face.png: close-up of woman D with closed eyes: authority for her face and line quality
+- refs/wolf-calm.png: approved design of the calm wolf: authority for its face, fur, markings, eyes and crescent earring
+- refs/moor.png: the moor where they are: authority for the background, colors and painting style
+- refs/team.png: style reference for how people are painted in story pictures of this game
+
+PURPOSE: the emotional climax of a story: after years apart, a woman and her wolf have found each other again. Quiet, tender, relieved.
+
+SCENE
+- The wide golden moor of image 4 with its carved standing stones far behind on the left, right after a storm: warm golden late light from behind, a clear round sun low in the sky between soft pink-violet clouds, a few blades of grass and small light specks floating in the air.
+- In the center, large: the huge wolf lies on its belly on the RIGHT side, facing LEFT, its head raised to the height of the woman's head. Its head alone is as big as her whole upper body.
+- Woman D kneels on one knee on the LEFT side, facing RIGHT, seen in profile to three-quarter view. She leans forward and rests her forehead against the wolf's forehead. Her eyes are softly closed, a small, relieved, closed-mouth smile. One hand lies flat on the wolf's cheek, the other hand lies in the fur beside the ear with the crescent earring.
+- The wolf's visible eye is half closed and looks at her, warm honey-amber, full of trust. Its mouth is softly closed, its ears are lowered and relaxed.
+- On the ground in front of them lie a few broken pieces of a pale silver metal ring, dark and lifeless, with no light.
+- Exactly one woman and one wolf. She has two arms and two hands with five fingers each. She carries no weapon.
+
+WOMAN D: very long, straight, black hair down to her hips, dark red on the inner side, straight bangs, violet eyes, one silver crescent-moon hair clip. Long, closed, black asymmetrical coat with a high collar, thin red edging and silver buttons, a small white fang pendant on a cord, black gloves with fine silver lines, dark violet trousers, black boots with silver ornaments.
+
+THE WOLF: one huge, healthy, gentle wolf with charcoal and ink-navy fur drawn in big pointed clumps, ash-silver face mask, chest and belly, ash-silver tip of its one bushy tail, two ears, BOTH eyes warm honey-amber, one small silver crescent earring on one ear, a faded pale silver sun sign on the shoulder and a faded pale silver crescent on the hip. No collar on its neck, no metal, no flames, no glowing lines.
+
+All women are adults in their twenties with natural proportions. All outfits are complete, closed and modest, exactly as in the reference pictures.
+
+COMPOSITION (important)
+- Wide 16:9 landscape picture, a pure painting from edge to edge. The lowest third shows ONLY the plain continuation of the ground or the sea: no face, no hand, no creature, nothing important there. All important things are in the upper two thirds.
+- No panel, no box, no banner, no plate, no frame and no empty field anywhere in the picture.
+- Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
+- The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
+
+RENDERING STYLE: cute, soft and bright anime illustration for an original fantasy RPG
+- Thin, soft, colored outlines on characters and creatures, two-step cel shading with smooth pastel gradients, clean highlights, airy painted clouds and light exactly like the style reference picture.
+- One consistent light, clear separation between foreground, middle ground and far background (the picture will later be moved with a slow camera and parallax).
+- No text, no letters, no logo, no watermark, no signature, no frame, no user interface, no speech bubbles.

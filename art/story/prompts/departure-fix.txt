@@ -1,0 +1,11 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/departure-r1.png: the picture to edit
+
+TASK: precise edit of image 1. Remove the large cream-colored empty panel with the golden border in the lowest part of the picture and paint what is behind it: the same wet stone paving.
+
+RULES
+- Same canvas size, same framing, same perspective. All four women, the wolf, the quay, sea, sky and every other object keep exactly the same position, size, shape, color and line work as in image 1, pixel for pixel.
+- The filled area continues the same rectangular paving stones with the same perspective down to the lower edge, with a few small puddles and two or three pink petals, without any line, edge, shadow or ghost of the removed panel.
+- Do not add any new object, creature or person. No text, no watermark, no frame, no panel.

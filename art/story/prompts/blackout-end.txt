@@ -1,0 +1,27 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/blacksun.png: the black sun before it breaks: authority for its shape and golden corona
+- refs/moor.png: the land: authority for painting style and colors of sky and ground
+- refs/town.png: style reference and the seaside town that appears far away on the left
+
+PURPOSE: a turning point of a story: the black sun in the sky breaks open and all stolen light returns to the world. Grand, hopeful, breathtaking.
+
+SCENE
+- Very wide view with a low horizon, looking up into a huge sky.
+- In the upper center the black disc of image 1, large, breaks apart: wide, clean cracks run through it, several large black pieces drift away from each other, and behind and between them the bright, warm, round golden sun appears. Strong soft beams of light come out of the cracks.
+- From the disc dozens of streaks of light fly outward like shooting stars in wide, elegant arcs to all sides and down to the land, each with a bright round head and a long tail. Most are golden, some are teal-green.
+- The sky changes: dark navy and violet at the outer corners, and around the sun it already opens into warm gold, peach and fresh light blue, with painted clouds lit from inside.
+- Below, small and far away, from LEFT to RIGHT in one continuous landscape: a blue sea bay with a tiny seaside town, a green forest, a snowy mountain range, a high rocky mountain top, a golden moor. At each of these places one streak of light lands with a small soft glow.
+- No people, no creatures, no machines, no buildings except the tiny town.
+
+COMPOSITION (important)
+- Wide 16:9 landscape picture, a pure painting from edge to edge. The lowest third shows ONLY the plain continuation of the ground or the sea: no face, no hand, no creature, nothing important there. The black sun, the streaks and the landing places are in the upper two thirds; below that only dark, simple, near moor grass and rocks.
+- No panel, no box, no banner, no plate, no frame and no empty field anywhere in the picture.
+- Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
+- The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
+
+RENDERING STYLE: cute, soft and bright anime illustration for an original fantasy RPG
+- Thin, soft, colored outlines on characters and creatures, two-step cel shading with smooth pastel gradients, clean highlights, airy painted clouds and light exactly like the style reference picture.
+- One consistent light, clear separation between foreground, middle ground and far background (the picture will later be moved with a slow camera and parallax).
+- No text, no letters, no logo, no watermark, no signature, no frame, no user interface, no speech bubbles.

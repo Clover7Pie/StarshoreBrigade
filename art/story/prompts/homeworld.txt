@@ -1,0 +1,33 @@
+aspect: landscape 16:9
+transparent: false
+refs:
+- refs/yozuki.png: approved full picture of woman D: authority for her hairstyle and costume
+- refs/wolf-calm.png: design of the adult wolf: authority only for the fur color, the pointed fur clumps and the crescent earring; here it is a small cub
+- refs/blacksun.png: the black sun: authority for its shape
+- refs/town.png: style reference: authority for painting style and line quality
+
+PURPOSE: a memory picture of a story: a woman tells her friends that her home star was drained until it stopped shining. Lonely, quiet and beautiful, NOT horror.
+
+SCENE
+- Night on the surface of a very small, dark planet: a gently curved horizon of dark blue-violet stone meadow with dry pale grass. The curve of the small planet is clearly visible.
+- In the middle distance and far away many slim, tall, foreign machines stand in the ground like needles, smooth silver-white metal with thin cold cyan lights. From their tops long thin tubes rise in soft curves high into the sky and all run together at one place: a black disc with a narrow, faint, pale golden rim, high in the upper RIGHT of the picture, in the sky. Tiny last golden light specks travel up through the tubes.
+- The sky is deep navy and violet with only a few small stars.
+- In the foreground, at the LEFT third of the picture, woman D stands seen exactly FROM BEHIND, adult, full figure nearly half the picture height, standing still on a low rise, looking up at the sky. Her very long black hair and the hem of her coat move slightly in the wind. Her face is not visible. Her arms hang down, hands EMPTY.
+- Close beside her right leg sits one small wolf cub, only as high as her knee, also seen from behind as an almost black silhouette, two ears, one short bushy tail, looking up in the same direction.
+- A narrow cold blue rim light separates both figures from the dark background.
+- Exactly one woman and one cub. No other people, no faces.
+
+WOMAN D: very long, straight, black hair down to her hips, dark red on the inner side, straight bangs, violet eyes, one silver crescent-moon hair clip. Long, closed, black asymmetrical coat with a high collar, thin red edging and silver buttons, a small white fang pendant on a cord, black gloves with fine silver lines, dark violet trousers, black boots with silver ornaments.
+
+All women are adults in their twenties with natural proportions. All outfits are complete, closed and modest, exactly as in the reference pictures.
+
+COMPOSITION (important)
+- Wide 16:9 landscape picture, a pure painting from edge to edge. The lowest quarter shows ONLY the plain continuation of the ground or the sea: no face, no hand, no creature, nothing important there. All important things are in the upper two thirds.
+- No panel, no box, no banner, no plate, no frame and no empty field anywhere in the picture.
+- Leave a calm margin of about 6 percent on every side, nothing important touches the edges.
+- The ground or sea continues naturally down to the lower edge, without any horizontal line, band or change of pattern.
+
+RENDERING STYLE: cute, soft and bright anime illustration for an original fantasy RPG
+- Thin, soft, colored outlines on characters and creatures, two-step cel shading with smooth pastel gradients, clean highlights, airy painted clouds and light exactly like the style reference picture.
+- One consistent light, clear separation between foreground, middle ground and far background (the picture will later be moved with a slow camera and parallax).
+- No text, no letters, no logo, no watermark, no signature, no frame, no user interface, no speech bubbles.
