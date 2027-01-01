@@ -3,6 +3,8 @@ import type { Boss } from '../bosses/boss';
 import { loadBoss } from '../bosses/load';
 import { loadPortrait, people } from '../portrait/load';
 import type { Portrait, View } from '../portrait/portrait';
+import { assets, assetUrl } from '../shell/catalog';
+import { readDevice } from '../shell/device';
 import { disposeTree } from '../stage/resources';
 import type { Standee } from '../stage/standee';
 import type { ScreenContext } from '../shell/types';
@@ -40,6 +42,9 @@ export interface Telling {
   dispose(): void;
 }
 
+/** 只把圖檔先抓進瀏覽器，下一幕才不用等；抓不到沒關係。 */
+function warm(id: string) { const art = assets.get(id); if (art) new Image().src = assetUrl(art, readDevice().textures); }
+
 export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'stage' | 'scope' | 'layer'>, script: Script, { start = 0, bare = false, seen }: TellOptions = {}): Promise<Telling> {
   const { calm } = stage, teller = new Teller(script, calm, start), first = tableau(script, teller.index);
   const portraits = new Map<string, Portrait>(), paintings = new Map<string, Painting>();
@@ -60,13 +65,15 @@ export async function tellStory({ stage, scope, layer }: Pick<ScreenContext, 'st
       extra = stage.stand({ art: sleeper, height: who.height * 1.04, width: wide * 1.02, foot }).place(who.x, who.z);
     }
   };
-  const urgent = first.picture ? [picture(first.picture)] : [...first.cast.keys()].map(person);
+  // 開頭三句就要看到的圖也先等它，免得台詞講完了圖才出來；沒載到照樣開演。下一幕的圖趁這一幕先抓好。
+  const soon = new Set(script.lines.slice(start, start + 3).map(line => line.picture).filter(id => typeof id === 'string' && id !== first.picture)), early = [...soon].map(id => picture(id!).catch(error => console.warn(error)));
+  const urgent = [...first.picture ? [picture(first.picture)] : [...first.cast.keys()].map(person), ...early];
   const dismiss = () => { boss?.leave(); if (extra) stage.dismiss(extra); if (sleeper) disposeTree(sleeper); };
   // 有一樣沒載到就全部收掉再報錯。還在載的要等它載完，不然收完才站上去，重試後會有兩隻。
   const failed = (await Promise.allSettled([...urgent, company()])).find(job => job.status === 'rejected');
   if (failed) { dismiss(); throw failed.reason; }
-  const later = [...shots.filter(id => id !== first.picture).map(picture), ...cast.filter(id => first.picture || !first.cast.has(id)).map(person)].map(job => job.catch(error => console.warn(error)));
-  const loaded = Promise.all(later).then(() => {});
+  const later = [...shots.filter(id => id !== first.picture && !soon.has(id)).map(picture), ...cast.filter(id => first.picture || !first.cast.has(id)).map(person)].map(job => job.catch(error => console.warn(error)));
+  const loaded = Promise.all(later).then(() => { for (const { picture: id } of script.then?.lines ?? []) if (id) warm('story/' + id); });
 
   const el = html(`<div class="story" data-story="${script.id}">
     <button class="story-tap" aria-label="下一句" autofocus></button>

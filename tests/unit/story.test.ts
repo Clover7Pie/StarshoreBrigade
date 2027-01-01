@@ -16,7 +16,7 @@ import { rememberStory, storySeen } from '../../src/game/story/flow';
 import { moods } from '../../src/game/portrait/types';
 import { people } from '../../src/game/portrait/load';
 import { assets, bosses } from '../../src/game/shell/catalog';
-import { pictures, shot } from '../../src/game/story/picture';
+import { movingOf, pictures, shot } from '../../src/game/story/picture';
 import { letterMs, lineWidth, restMs, tableau, Teller, typeMs, widthOf } from '../../src/game/story/teller';
 import type { PictureLayout, Script } from '../../src/game/story/types';
 import { banned, voices } from '../../src/game/story/voices';
@@ -299,7 +299,9 @@ describe('劇情圖', () => {
   const views = [[844, 390, 1], [1280, 720, 1.5166], [667, 375, 1], [1024, 768, 1.2133], [932, 430, 1.1026]] as const;
   it.each([...pictures.values()])('$id：每一層都有寫怎麼動，鏡頭一直在走但不會露出圖的邊緣', def => {
     const layout: PictureLayout = JSON.parse(readFileSync(`src/assets/story/${def.id}/layout.json`, 'utf8'));
-    expect(def.layers.map(({ id }) => id).sort()).toEqual(layout.layers.map(({ id }) => id).sort());
+    // 切成好幾塊的層共用一份，代號是 `<代號>-<編號>`。
+    for (const { id } of layout.layers) expect(movingOf(def, id), id).toBeDefined();
+    for (const moving of def.layers) expect(layout.layers.some(({ id }) => movingOf(def, id) === moving), moving.id).toBe(true);
     for (const [width, height, unit] of views) {
       const view = { width, height, unit, floor: height - 110 * unit }, at = (time: number) => shot(def, layout.size, view, time);
       for (const time of [0, 3, 8, 30]) {

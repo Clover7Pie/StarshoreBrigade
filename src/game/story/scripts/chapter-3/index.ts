@@ -10,10 +10,10 @@ export default {
   lines: [
     { who: 'homura', face: 'normal', text: '夜月，那三台機器妳都會關。在哪學的？' },
     { who: 'yozuki', face: 'closed', react: { homura: 'surprised' }, text: '……在家裡。那種東西，以前到處都是。' },
-    { who: 'yozuki', face: 'normal', text: '我家是一顆星星。被他們抽到不亮了。' },
+    { who: 'yozuki', face: 'normal', picture: 'homeworld', text: '我家是一顆星星。被他們抽到不亮了。' },
     { who: 'chidori', face: 'sad', text: '就妳一個人逃出來？' },
     { who: 'yozuki', face: 'closed', text: '……本來不是。' },
-    { who: 'yukino', face: 'sad', text: '毀掉閣下故鄉的，和打碎片的……是同一批人？' },
+    { who: 'yukino', face: 'sad', picture: null, text: '毀掉閣下故鄉的，和打碎片的……是同一批人？' },
     { who: 'yozuki', face: 'sad', text: '同一批人。看到第一塊，就認出來了。' },
     { who: 'homura', face: 'angry', loud: true, react: { yozuki: 'surprised' }, text: '怎麼不早說！一個人悶著，爐火都會熄！' },
     { who: 'yozuki', face: 'closed', text: '說了，妳們就會想插手。' },

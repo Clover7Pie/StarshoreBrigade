@@ -1,0 +1,30 @@
+{
+  "id": "story/homeworld",
+  "use": "劇情圖：夜月的故鄉，光被機器抽走",
+  "scene": "story",
+  "kind": "image",
+  "files": {
+    "full": {
+      "file": "full.webp",
+      "width": 1672,
+      "height": 1512
+    },
+    "small": {
+      "file": "small.webp",
+      "width": 1256,
+      "height": 1136
+    },
+    "layout": {
+      "file": "layout.json"
+    }
+  },
+  "source": {
+    "kind": "original",
+    "method": "本機 Codex 內建生圖，完整圖和背景圖相減後切成前後兩層（art/story/pictures.mjs）",
+    "record": "art/story/README.md"
+  },
+  "license": {
+    "name": "專案自製",
+    "terms": "專案自行生成與加工，供本遊戲使用與散布"
+  }
+}

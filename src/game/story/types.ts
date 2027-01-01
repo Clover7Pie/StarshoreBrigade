@@ -64,6 +64,18 @@ export interface Moving {
   readonly strands?: readonly Strand[];
   /** 藍綠色的光一明一暗的強度。 */
   readonly glow?: number;
+  /** 胸口之類的地方一起一伏：以 at 為中心、reach 以內，往外脹 size 像素。 */
+  readonly breaths?: readonly { readonly at: Spot; readonly reach: number; readonly size: number; readonly period: number }[];
+  /** 從 pivot 往外散開，最後離中心多出幾成。一塊一塊各自轉一點點。 */
+  readonly scatter?: number;
+}
+
+/** 沿著線流動的光點。 */
+export interface Stream {
+  readonly path: readonly Spot[];
+  /** 同時有幾顆、走完要幾秒、多大、拖多長的尾巴（佔全長幾成）。 */
+  readonly count: number; readonly seconds: number; readonly size: number; readonly tail?: number;
+  readonly color: readonly [number, number, number];
 }
 
 /** 一張劇情圖怎麼演。素材在 `src/assets/story/<代號>/`，這份放 `pictures/<代號>.ts`。 */
@@ -75,7 +87,13 @@ export interface Picture {
   readonly seconds: number;
   /** 原圖這個高度以下沒有畫，要藏在對話框後面。 */
   readonly end?: number;
-  readonly weather?: 'rain' | 'glint' | 'motes';
+  readonly weather?: 'rain' | 'glint' | 'motes' | 'dust';
+  /** 背景裡跟著風擺的地方，例如草叢。 */
+  readonly back?: readonly Strand[];
+  readonly streams?: readonly Stream[];
+  /** 一出現是暗的，幾秒後轉亮。不閃白光，簡化演出時一開始就是亮的。 */
+  readonly dawn?: number;
+  /** 切成好幾塊的層（`<代號>-1`、`<代號>-2`…）只寫一份，每塊的節奏自動錯開。 */
   readonly layers: readonly Moving[];
 }
 
