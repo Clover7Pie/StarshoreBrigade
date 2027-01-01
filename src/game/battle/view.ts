@@ -433,9 +433,9 @@ export async function openBattle({ nav, stage, device, scope, layer }: ScreenCon
     // 提問只有一句，選牌時說怎麼斬，等玩家決定時說還剩幾秒。
     const line = helping !== null ? rescue.pick !== null ? '再點一次，或按「斬！」' : helping === seat ? '選一張，請隊友斬掉' : `選一張，幫${nameOf(helping)}斬掉`
       : session.holding('ask') ? `要援護嗎？${Math.ceil(askLeft / 1000)} 秒後電腦自己選` : choosing() && pick === null ? '追擊：補一刀就收招　繼續：再配一對，不追擊' : '';
-    // 同一個位置一次只放一句：玩家正在查的說明最優先。
+    // 同一個位置一次只放一句：玩家正在查的說明最優先。選著牌時沒有追擊的提問，夥伴可以說；放下牌就換回提問。
     if (explain.showing) toast.hidden = true;
-    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing())) whisper.hide();
+    if (whisper.showing && (explain.showing || helping !== null || session.holding('ask') || choosing() && pick === null)) whisper.hide();
     ask.hidden = !line || !toast.hidden || explain.showing || whisper.showing;
     if (ask.textContent !== line) ask.textContent = line;
     touch.render(helping === null && pick !== null ? cards[at(pick)] ?? null : null, session.battle.state(), seat, toast.hidden && ask.hidden && !explain.showing && !coach?.guide.showing);

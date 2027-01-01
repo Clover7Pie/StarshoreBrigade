@@ -34,8 +34,8 @@
 /* 左上角只有這麼寬，再長就蓋到魔狼的島。 */
 .map-title .ic { display: none; }
 
-/* 地點：首領站在島上，名牌在腳下 */
-.map-node { position: absolute; width: calc(80px * var(--s)); height: calc(80px * var(--s)); min-width: 66px; min-height: 66px; translate: -50% -58%; display: grid; place-items: center; }
+/* 地點：首領站在島上，名牌在腳下。大小不能有過場：減少動態時每種變化都會慢一格，地點先用放大的尺寸排一次，小手機上會壓到標題。 */
+.map-node { transition: none; position: absolute; width: calc(80px * var(--s)); height: calc(80px * var(--s)); min-width: 66px; min-height: 66px; translate: -50% -58%; display: grid; place-items: center; }
 .map-figure { position: absolute; left: 3%; right: 3%; top: 2%; height: 72%; pointer-events: none; transition: filter .9s ease, scale .5s var(--snap); animation: map-bob 2.8s ease-in-out infinite alternate; }
 .map-figure > *, .map-portrait > img, .map-portrait > svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 .map-figure > * { filter: drop-shadow(0 0 1.500px #fff) drop-shadow(0 3px 2px #0a103888); }

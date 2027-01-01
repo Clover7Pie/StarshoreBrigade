@@ -14,9 +14,9 @@ interface Play {
 }
 const view = <T, A = undefined>(page: Page, run: (window: Play, input: A) => T | Promise<T>, input?: A) => page.evaluate(([source, input]) => (0, eval)(`(${source})`)(window, input) as T, [run.toString(), input] as const);
 /** known 是之前說過的話。 */
-async function fight(page: Page, site: string, boss: string, known: string[], change?: object) {
+async function fight(page: Page, site: string, boss: string, known: string[], change?: object, query = '&seed=7') {
   await page.addInitScript(hints => { if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', JSON.stringify({ version: 26, team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints })); }, known);
-  await page.goto(`${site.replace('&puppet=chidori', '')}&battle=${boss}&seed=7`);
+  await page.goto(`${site.replace('&puppet=chidori', '')}&battle=${boss}${query}`);
   await arrived(page, 'battle');
   if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
@@ -53,6 +53,29 @@ test('第一次選到炸彈牌：夥伴說一句，說著的時候照樣能配�
   await card(page, bomb).click(); await expect(tag).toBeVisible(); await card(page, mate).click();
   await expect.poll(() => view(page, w => w.battle.session.shown.rows[w.battle.seat]!.hand.length), { timeout: 30_000 }).toBeLessThan(count);
   await expect(tag).toBeHidden();
+});
+
+test('等玩家選追擊或繼續時第一次選到炸彈牌：說明停著讓人看完，也記成看過；放下牌換回提問', async ({ page, site }) => {
+  // 種子 46：第一對就守得住，手上還留著配得到的炸彈牌
+  await fight(page, site, 'lava', ['boss:lava:bomb'], undefined, '&seed=46&follow=ask');
+  const whisper = page.locator('.whisper'), ask = page.locator('.ask');
+  await expect.poll(() => view(page, w => w.battle.session.command({ kind: 'pair', seat: w.battle.seat, indices: [5, 10] })), { timeout: 30_000 }).toBe(true);
+  await expect(ask).toContainText('追擊：補一刀就收招', { timeout: 30_000 });
+  await view(page, w => w.battle.session.hold('test'));
+  const { bomb } = await cards(page);
+  // 夥伴的話出現、收掉各記一筆
+  await page.evaluate(() => { const el = document.querySelector<HTMLElement>('.whisper')!, log: boolean[] = (window as unknown as { said: boolean[] }).said = []; new MutationObserver(() => { if (log.at(-1) !== !el.hidden) log.push(!el.hidden); }).observe(el, { attributes: true }); });
+  await card(page, bomb).click();
+  await expect(whisper).toBeVisible({ timeout: 10_000 }); await expect(whisper).toContainText('炸彈'); await expect(ask).toBeHidden();
+  await page.waitForTimeout(2000);
+  // 中間沒有閃掉再出來
+  expect(await page.evaluate(() => (window as unknown as { said: boolean[] }).said)).toEqual([true]);
+  await expect(whisper).toBeVisible();
+  await view(page, w => w.battle.hand.picker.clear());
+  await expect(whisper).toBeHidden(); await expect(ask).toContainText('追擊：補一刀就收招');
+  // 記成看過：再選一次只有短標籤
+  await card(page, bomb).click();
+  await expect(page.locator('.note.touch')).toHaveText('配掉就不會爆'); await expect(page.locator('.note.touch')).toBeVisible(); await expect(whisper).toBeHidden();
 });
 
 test('巨蟹第四階：夥伴提醒潮牌', async ({ page, site, isMobile }) => {

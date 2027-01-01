@@ -90,6 +90,8 @@ test('鍵盤打完一整場', async ({ page, site }, info) => {
     await page.keyboard.press('Enter');
     await expect(page.locator(`.hc[data-id="${first}"]`)).toHaveAttribute('aria-pressed', 'true');
     await go(second);
+    // 方向鍵換牌後，下一格才重畫預覽。和滑鼠那邊的 spot 一樣，等畫好才比，不然比到的是上一張的連數。
+    await page.waitForFunction(() => !(window as unknown as BattleWindow).battle.hand.dirty);
     await expect(page.locator('.peek')).toBeVisible();
     await page.keyboard.press('Space');
   }, async selector => {
