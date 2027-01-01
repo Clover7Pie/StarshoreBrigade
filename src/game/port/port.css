@@ -29,7 +29,7 @@
 
 /* 新東西：紅菱形，名牌和下方按鈕都有 */
 .port-new { position: absolute; right: -7px; top: -10px; z-index: 3; width: 24px; height: 24px; display: grid; place-items: center; font-size: 16px; line-height: 1; font-weight: 900; font-style: normal; color: #fff; -webkit-text-stroke: 0; animation: port-hop .6s ease-in-out infinite alternate; }
-.port-new::before { content: ""; position: absolute; inset: 2px; z-index: -1; rotate: 45deg; background: linear-gradient(135deg, #ff7d86, #d1122f); border: 2px solid #fff; }
+.port-new::before { content: ""; position: absolute; inset: 2px; z-index: -1; rotate: 45deg; background: linear-gradient(135deg, #dd2c40, #b80d26); border: 2px solid #fff; }
 @keyframes port-hop { to { transform: translateY(-4px); } }
 .port-nav .port-new { right: 7px; top: -10px; }
 

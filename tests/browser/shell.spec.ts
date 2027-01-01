@@ -324,6 +324,8 @@ test('標題、港口、設定、編成的字都看得清楚', async ({ page, si
   await startButton(page).click();
   await arrived(page, 'port');
   await expect(page.locator('.port')).toHaveAttribute('data-mode', 'idle');
+  // 驚嘆號晚一點才貼上，等它出現再量
+  await expect(page.locator('.port-new').first()).toBeVisible();
   await expectReadable(page);
   await open('settings');
   await arrived(page, 'settings');

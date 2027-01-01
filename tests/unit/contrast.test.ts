@@ -83,6 +83,11 @@ describe('文字看得清楚', () => {
     const color = (item: string) => tokens.get(item) ?? item;
     for (const text of texts) for (const surface of surfaces) expect(contrast(color(text), color(surface)), `${text} 在 ${surface}`).toBeGreaterThanOrEqual(need);
   });
+  it('港口的驚嘆號：底色畫在 ::before，另外比', () => {
+    const surfaces = colorsIn(/background:\s*([^;]+)/.exec(all.find(({ name }) => name === 'port .port-new::before')!.body)![1]!);
+    expect(surfaces).toHaveLength(2);
+    for (const surface of surfaces) expect(contrast('#ffffff', surface), surface).toBeGreaterThanOrEqual(4.5);
+  });
   it('不夠清楚的抓得到', () => {
     expect(check({ name: '假的 .a', body: 'color: #999; background: #fff' })).toMatchObject({ need: 4.5 });
     const { ratio, need } = check({ name: '假的 .a', body: 'color: #999; background: #fff' })!;
