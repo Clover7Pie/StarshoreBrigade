@@ -6,6 +6,7 @@ import { cascade, type Weapon } from '../../../hunt/rules';
 import { recordOutcome } from '../../campaign/hunt';
 import { events, type CampaignEvent } from '../../campaign/road';
 import type { CampaignSave, Trip } from '../../campaign/save';
+import type { SaveIssue } from '../../campaign/store';
 import type { BattleSetup, BattleState, HuntReport, SeatState } from '../../core';
 import { forgeSwords, stateOf } from '../forge/data';
 
@@ -49,7 +50,10 @@ export interface Defeat extends Shared {
   readonly left: number;
   readonly ore: number;
 }
-export type Summary = Victory | Defeat;
+export type Summary = (Victory | Defeat) & {
+  /** 這一場沒寫進存檔的原因。有寫進去就沒有這一項。 */
+  readonly unsaved?: SaveIssue;
+};
 
 /**
  * 記下一波結束的回報。`summary` 只有打贏或有人倒下時才有，中間的波次是 null（素材照樣記下）。
@@ -81,6 +85,15 @@ export function settleHunt(save: CampaignSave, { trip, report, state, setup, me 
     fallen: state.rows.flatMap((row, seat) => row.health ? [] : [team[seat]!]),
     advice: adviceFor(state, setup, driven, report.peak),
   } };
+}
+
+/**
+ * 沒寫進存檔時照實帶著原因，也不叫人拿存不下來的素材去鍛造。
+ * 每次寫的都是整份存檔，所以只看最後這一次有沒有寫進去。
+ */
+export function owned(summary: Summary, problem: SaveIssue | null): Summary {
+  if (!problem) return summary;
+  return summary.won ? { ...summary, unsaved: problem, forge: null } : { ...summary, unsaved: problem };
 }
 
 /** 現在打得出哪把劍，優先給剛打的這隻首領。 */

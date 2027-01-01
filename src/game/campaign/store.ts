@@ -20,19 +20,38 @@ const replacedKey = campaignKey + '.replaced';
 const olderKeys = [progressKey, ...legacyKeys, legacyBackupKey];
 const legacyVersion = 25;
 
+/** 進度沒寫進去時的那一句，單人和連線的結算都用它。 */
+export const unsavedText = '這次的進度存不起來';
+
+// 直接顯示給玩家看：發生什麼事、原本的進度還在不在。玩家可以做什麼由 ui/save-trouble.ts 補上。
 const messages = {
-  damaged: '目前的存檔已損毀，原檔會另外保留。',
-  restored: '已改用上一份備份，最後一次的變更可能沒有包含在內。',
-  repaired: '存檔有部分欄位損毀。能從備份找回的已經補上，其餘使用預設值，原檔會另外保留。',
-  legacyDamaged: '有一份舊版存檔已損毀，無法讀取，原檔沒有更動。',
-  legacyRepaired: '舊版存檔有部分欄位損毀，已用預設值補上，原檔沒有更動。',
-  newer: '這份存檔來自更新的版本，請先更新遊戲。原檔沒有更動，這次的進度不會保留。',
-  unreadable: '瀏覽器不允許讀取存檔，這次的進度不會保留。',
-  unwritable: '無法寫入存檔，原有進度已保留，這次的變更僅本次有效。',
-  conflict: '另一個分頁已更新存檔，這一頁的變更沒有寫入。請重新整理。',
+  damaged: '這台裝置上的進度壞掉了，讀不出來。壞掉的那一份有另外留著。',
+  restored: '已經接回上一次存好的進度，最後做的那件事可能要再做一次。',
+  repaired: '進度有一部分壞掉了。找得回來的都補好了，找不回來的會從頭算起。原本那一份有另外留著。',
+  legacyDamaged: '舊版留下的進度壞掉了，讀不出來。那一份還留著，沒有動過。',
+  legacyRepaired: '舊版留下的進度有一部分壞掉了，那些會從頭算起。原本那一份還留著，沒有動過。',
+  newer: '這份進度是更新版的遊戲存的，請先更新遊戲。原本的進度沒有動過，現在玩的不會存下來。',
+  unreadable: '瀏覽器不讓遊戲讀取進度，現在玩的不會存下來。',
+  unwritable: `${unsavedText}。之前存好的都還在。`,
+  conflict: '另一個分頁改過進度，這一頁的沒有存進去。重新整理就會接上最新的進度。',
 } as const;
 export type SaveIssue = { code: keyof typeof messages; message: string };
 const issue = (code: SaveIssue['code']): SaveIssue => ({ code, message: messages[code] });
+
+// 每個畫面各自開存檔，遇到的狀況集中記在這裡，才有辦法統一告訴玩家。只記錄，不影響讀寫。
+const met = new Map<SaveIssue['code'], SaveIssue>();
+const listeners = new Set<(code: SaveIssue['code']) => void>();
+function note(code: SaveIssue['code']) {
+  met.set(code, issue(code));
+  for (const listener of listeners) listener(code);
+}
+/** 這次開遊戲以來遇到的狀況，每種一筆，依發生順序。 */
+export const saveTroubles = (): readonly SaveIssue[] => [...met.values()];
+/** 每次遇到狀況都通知，同一種會重複。回傳取消用的函式。 */
+export function onSaveTrouble(listener: (code: SaveIssue['code']) => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 type Disk = Pick<Storage, 'getItem' | 'setItem'>;
 type Data = Record<string, unknown>;
@@ -86,7 +105,9 @@ function spareFor(disk: Disk): Data | undefined {
 export function openCampaign(access: () => Disk = () => localStorage) {
   const issues: SaveIssue[] = [];
   const report = (code: SaveIssue['code']) => {
-    if (!issues.some(item => item.code === code)) issues.push(issue(code));
+    if (issues.some(item => item.code === code)) return;
+    issues.push(issue(code));
+    note(code);
   };
   let save: CampaignSave | undefined;
   let known: string | null = null;       // 最後一次讀到或寫入的主檔原文
@@ -206,6 +227,7 @@ export function openCampaign(access: () => Disk = () => localStorage) {
       active = result.save;
       const code = stopped ?? commit(active);
       unsaved = code !== null;
+      if (code) note(code);
       return { result, problem: code && issue(code) };
     },
     /** 玩家確認匯入後整份取代。失敗時使用中的進度不變。 */

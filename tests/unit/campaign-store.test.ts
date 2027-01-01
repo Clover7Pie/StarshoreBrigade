@@ -67,7 +67,7 @@ describe('開啟與寫入', () => {
     const original = disk.get(campaignKey);
     disk.refuse = () => true;
     const { problem } = store.update(tokens(5));
-    expect(problem).toMatchObject({ code: 'unwritable', message: expect.stringContaining('原有進度已保留') });
+    expect(problem).toMatchObject({ code: 'unwritable', message: expect.stringContaining('之前存好的都還在') });
     expect(disk.get(campaignKey)).toBe(original);
     expect(store.save.gacha.tokens).toBe(5);
     disk.refuse = () => false;

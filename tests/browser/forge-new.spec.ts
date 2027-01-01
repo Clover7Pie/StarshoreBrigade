@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, stats, test } from './shell-site';
 
@@ -30,10 +31,10 @@ const pictures = (page: Page) => page.evaluate(() => {
 /** 帶著一份存檔走到港口。 */
 async function toPort(page: Page, site: string, data: object = { crab: rich }, calm = true, inPort = async () => {}) {
   if (calm) await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, ...data })]);
+  await page.addInitScript(([key, text]) => { if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!); }, [key, whole({ team: 2, maxTeam: 4, ...data })]);
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await mode(page, 'idle');
   await inPort();
 }
@@ -122,7 +123,7 @@ test('演出中重新整理：素材扣一次，劍一定拿得到', async ({ pa
   await phase(page, 'forging');
   await page.reload();
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await mode(page, 'idle');
   await walkIn(page);
   expect((await save(page)).crab).toMatchObject({ owned: true, ore: 2, core: 1 });
@@ -153,7 +154,7 @@ test('舊版存檔打好的劍顯示為已擁有，可以換人', async ({ page,
   await page.addInitScript(() => localStorage.setItem('starshore.hunt.port.25', JSON.stringify({ version: 25, team: 2, maxTeam: 2, party: ['chidori', 'homura', 'yukino', 'yozuki'], lava: { owned: true, wins: 2 }, wear: 'lava' })));
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await mode(page, 'idle');
   await walkIn(page);
   await rail(page, /煉獄劍/).click();

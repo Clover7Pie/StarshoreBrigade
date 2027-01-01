@@ -21,7 +21,9 @@
 .pause-main .pause-row { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .pause .plate-row { justify-content: center; padding: 0 8px; }
 .pause .plate-row .ic { font-size: 20px; }
-.pause-leave { justify-self: center; width: 190px; }
+.pause-foot { display: flex; justify-content: center; gap: 10px; }
+.pause-leave { width: 170px; }
+.pause .mute-button { width: 140px; }
 .pause-leave .plate-row { color: var(--hurt-lo); }
 .pause-confirm h3 { margin: 4px 0 0; font-size: 22px; font-weight: 900; }
 .pause-confirm p { font-size: var(--t-button); line-height: 1.6; white-space: pre-line; text-wrap: balance; }

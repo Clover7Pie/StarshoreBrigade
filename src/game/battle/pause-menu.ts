@@ -1,6 +1,7 @@
 // 暫停選單的畫面。重試和離開各再確認一次。
 import type { ScreenContext, ScreenView } from '../shell/types';
 import { html, icon } from '../ui/dom';
+import { muteButton } from '../ui/mute';
 import { bookedPause } from './pause';
 import './pause.css';
 
@@ -24,13 +25,15 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
         <button class="plate" data-do="rules"><span class="plate-row">${icon('hint')}圖解規則</span></button>
         <button class="plate" data-do="settings"><span class="plate-row">${icon('gear')}設定</span></button>
       </div>
-      <button class="plate sail pause-leave" data-do="leave"><span class="plate-row">${online ? '退出房間' : '離開戰鬥'}</span></button>
+      <div class="pause-foot"><button class="plate sail pause-leave" data-do="leave"><span class="plate-row">${online ? '退出房間' : '離開戰鬥'}</span></button></div>
     </div>
     <div class="pause-confirm" hidden role="alertdialog" aria-labelledby="pause-ask" aria-describedby="pause-why">
       <h3 id="pause-ask"></h3><p id="pause-why"></p>
       <div class="pause-row"></div>
     </div></div></div>`);
   const find = <T extends HTMLElement>(selector: string) => el.querySelector<T>(selector)!;
+  const mute = muteButton({ wide: true });
+  find('.pause-foot').append(mute.el);
   const main = find('.pause-main'), confirm = find('.pause-confirm'), row = confirm.querySelector<HTMLElement>('.pause-row')!;
   find('.pause-where').textContent = host?.title ?? '';
   find<HTMLButtonElement>('[data-do=retry]').disabled = !host?.canRetry();
@@ -64,5 +67,5 @@ export function openPauseMenu({ nav }: ScreenContext): ScreenView {
   });
   // 確認中按 Esc 只退回選單，不整個關掉。
   el.addEventListener('keydown', event => { if (event.key === 'Escape' && asking) { event.stopPropagation(); back(); } });
-  return { el };
+  return { el, dispose: mute.dispose };
 }

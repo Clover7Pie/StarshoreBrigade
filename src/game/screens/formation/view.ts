@@ -10,6 +10,7 @@ import { skillText } from '../../battle/skills';
 import { type CampaignSave, defaultCostume } from '../../campaign/save';
 import { openCampaign } from '../../campaign/store';
 import { expedition, quarry } from '../../port/depart';
+import { homeButton } from '../../port/home';
 import { outfitFor } from '../../port/people';
 import { skyForm, skyOf } from '../../port/places';
 import { loadPortrait } from '../../portrait/load';
@@ -350,6 +351,8 @@ export async function openFormation({ nav, stage, scope, layer, device }: Screen
     say(next ? `${joinText(next)}，再來 ${n} 人出戰` : '夥伴還不夠');
   };
   part('.fm-back').onclick = () => nav.back();
+  // 從地圖、圖鑑進來時，返回鍵只退一層，另外給一顆直接回港口的。從港口進來的返回鍵就是回港口，不重複放。
+  if (below !== 'port') part('.fm-back').after(homeButton(nav));
   part('.fm-presets').onclick = () => nav.open('presets');
   part('.fm-go').onclick = () => {
     if (el.inert) return;

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
 
@@ -315,9 +316,9 @@ async function read(page: Page, id: string, name: string) {
 
 test('公告卡、港口用新的小圖；從港口出發，看完戰前開打，打贏接著看戰後', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, JSON.stringify({ ...save, pending: ['unlock:dragon'] })] as const);
+  await page.addInitScript(([key, text]) => { if (localStorage.getItem(key!)) return; localStorage.setItem(key!, text!); localStorage.setItem('starshore.hunt.results.replay', '1'); }, [key, whole({ ...save, pending: ['unlock:dragon'] })] as const);
   await page.goto(plain(site)); await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   const card = page.locator('.results-card[data-armed]');
   await expect(card).toContainText('白龍', { timeout: 40_000 });
   expect(await card.locator('.results-beast img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300);
