@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { assets } from '../../src/game/shell/catalog';
 import { createBattle, resumeBattle, type BattleSetup, type BattleState } from '../../src/game/core';
 import { seal } from '../../src/game/core/checkpoint';
-import { battleOf } from '../../src/game/bosses/battle';
+import { battleIds, battleOf, skyAfter } from '../../src/game/bosses/battle';
 import { skies } from '../../src/game/bosses/eclipse/battle';
 import eclipse from '../../src/game/bosses/eclipse';
 import { floor } from '../../src/game/bosses/eclipse/wolf';
@@ -18,7 +18,8 @@ import { Beast } from '../../src/game/battle/show/foe';
 import type { Stage } from '../../src/game/stage/stage';
 import { finish, type Troupe } from '../../src/game/battle/show/scenes';
 import { raised, skyTold } from '../../src/game/battle/show/weather';
-import { elements } from '../../src/hunt/roster';
+import afterEclipse from '../../src/game/story/scripts/after-eclipse';
+import { type BossId, elements } from '../../src/hunt/roster';
 import { eclipseBattle } from '../../src/hunt/bosses/eclipse/battle';
 
 const { mechanic, strikes, set, pace, voice } = battleOf('eclipse');
@@ -74,13 +75,29 @@ it('三次狼嚎各不相同；大場面的時刻一個接一個', () => {
   for (const { action, wind } of Object.values(strikes)) { expect(wind).toBeLessThan(1000); expect(eclipse.actions[action]).toBeDefined(); }
 });
 
+/** 什麼都不做的舞台。 */
+const nothing: unknown = new Proxy(() => {}, { get: (_, name) => name === Symbol.iterator ? function* () { yield 0; yield 0; yield 0; } : name === Symbol.toPrimitive ? () => 0 : nothing, apply: () => nothing });
+const party = (more: object, news: object = {}) => {
+  const fighter = new Proxy({}, { get: (_, name) => name === 'chest' ? [0, 1, 0] : name === 'x' ? 0 : () => {} });
+  return { stage: nothing, effects: nothing, titles: nothing, foe: new Proxy({}, { get: (_, name) => name === 'beats' ? pace : name === 'where' ? () => [0, 1, 0] : name === 'x' || name === 'z' ? 0 : name === 'gem' ? true : () => {} }), fighters: [fighter], lead: () => fighter, name: '', forms: [], gem: nothing, calmSky: () => 0, news: { noise() {}, evolved() {}, beaten() {}, won() {}, formed() {}, ...news }, ...more } as unknown as Troupe;
+};
+const blow = { contact: { x: 0, y: 0, z: 0, angle: 0 }, sword: { light: ['', '', ''] }, points: 1 } as never;
+
+it('打倒後黑日還在，和接著演的戰後對話同一個天空；結局看過再打贏就是正常的太陽。其他首領都回到平靜', () => {
+  expect(afterEclipse.place.phase).toBe(skyAfter('eclipse', false)); expect(skyAfter('eclipse', false)).toBe(2); expect(skyAfter('eclipse', true)).toBe(0);
+  for (const boss of battleIds()) if (boss !== 'eclipse') expect(skyAfter(boss as BossId, false), boss).toBe(0);
+  for (const calm of [false, true]) for (const skip of [false, true]) for (const sky of [2, 0]) {
+    const seen: number[] = [], drama = new Drama(), stage = new Proxy({}, { get: (_, name) => name === 'calm' ? calm : name === 'phase' ? (to: number) => seen.push(to) : nothing });
+    drama.run(finish(party({ stage, calmSky: () => sky }), blow));
+    if (skip) drama.skip(); else for (let ms = 0; ms < 20_000; ms += 50) drama.advance(50);
+    expect(seen, `簡化 ${calm} 跳過 ${skip}`).toEqual([sky]);
+  }
+});
+
 it('最後一聲狼嚎等演到那一刻才響；跳過、或讀到已經打完的戰況都不會響', () => {
-  /** 什麼都不做的舞台。 */
-  const nothing: unknown = new Proxy(() => {}, { get: (_, name) => name === Symbol.iterator ? function* () { yield 0; yield 0; yield 0; } : name === Symbol.toPrimitive ? () => 0 : nothing, apply: () => nothing });
   const play = (until: number) => {
-    const heard: number[] = [], drama = new Drama(), fighter = new Proxy({}, { get: (_, name) => name === 'chest' ? [0, 1, 0] : name === 'x' ? 0 : () => {} });
-    const troupe = { stage: nothing, effects: nothing, titles: nothing, foe: new Proxy({}, { get: (_, name) => name === 'beats' ? pace : name === 'where' ? () => [0, 1, 0] : name === 'x' || name === 'z' ? 0 : name === 'gem' ? true : () => {} }), fighters: [fighter], lead: () => fighter, name: '', forms: [], gem: nothing, lament: voice!.last!.at, news: { noise() {}, evolved() {}, beaten() {}, won() {}, formed() {}, lament: () => heard.push(drama.past) } } as unknown as Troupe;
-    drama.run(finish(troupe, { contact: { x: 0, y: 0, z: 0, angle: 0 }, sword: { light: ['', '', ''] }, points: 1 } as never));
+    const heard: number[] = [], drama = new Drama();
+    drama.run(finish(party({ lament: voice!.last!.at }, { lament: () => heard.push(drama.past) }), blow));
     for (let ms = 0; ms < until; ms += 50) drama.advance(50);
     if (drama.playing) drama.skip();
     return heard;

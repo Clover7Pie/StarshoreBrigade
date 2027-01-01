@@ -19,6 +19,8 @@ export interface Troupe {
   readonly news: News;
   /** 天色平靜下來時，天象也一起恢復，花幾秒。 */
   clear?(seconds: number): void;
+  /** 打倒後天空停在第幾階。 */
+  calmSky(): number;
   /** 這隻首領自己的鏡頭。 */
   readonly closeups?: BossBattleDef['closeups'];
   /** 倒下的第幾毫秒發出最後一聲，和 `foe.beats.defeat` 同一個時鐘。沒寫就沒有。 */
@@ -39,6 +41,8 @@ export interface News {
   lament?(): void;
   /** 大字出來的那一刻。 */
   won(): void;
+  /** 結局看過了沒。 */
+  ended?(): boolean;
 }
 /** 核心各處的顏色。原本是藍的；首領在自己的 `battle.ts` 寫了 `core` 就照牠的三個顏色配。 */
 const blue = { main: '#58d8ff', face: '#8fe8ff', deep: '#1f7fe0', shade: '#2a8fe8', pale: '#9befff', rays: '#8fe4ff', haze: '#bff0ff', flash: '#d8f6ff' };
@@ -190,7 +194,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
       }],
       ...troupe.lament === undefined ? [] : [[on(troupe.lament), () => news.lament?.()] as const],
       [on(land), () => { stage.shake(.8, .4); dust(troupe, foe.x, foe.z, 13, 1.2); rattle(troupe, foe.x, foe.z, 12, 4); }],
-      [on(soothe), () => { stage.phase(0, 1.1); stage.moon?.mend(1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
+      [on(soothe), () => { stage.phase(troupe.calmSky(), 1.1); stage.moon?.mend(1.1); troupe.clear?.(1.1); if (near) stage.focus({ to: [foe.x - .4, 2, foe.z], ...near, seconds: (fly - soothe) / 1000 - .2, soft: true }); }],
       [on(fly) - 120, () => together(troupe, .75)],
       [on(fly), () => gift(troupe, home - fly)],
       [on(home), () => {
@@ -205,7 +209,7 @@ export function finish(troupe: Troupe, { contact: { x, y, z, angle }, sword, poi
     ],
     end(skipped) {
       if (!skipped) return;
-      foe.calm(); stage.phase(0, .4); stage.moon?.mend(.4); troupe.clear?.(.4); order.forEach(cheer); together(troupe, .2); win(true);
+      foe.calm(); stage.phase(troupe.calmSky(), .4); stage.moon?.mend(.4); troupe.clear?.(.4); order.forEach(cheer); together(troupe, .2); win(true);
     },
   };
 }

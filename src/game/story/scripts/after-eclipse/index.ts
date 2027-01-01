@@ -3,7 +3,7 @@ import type { Script } from '../../types';
 // 停在「牠安靜下來了」。日蝕結束、回到夜月身邊、之後的事都留給結局。
 export default {
   id: 'after-eclipse', title: '魔狼戰後', event: 'after:eclipse',
-  place: { set: 'eclipse', shot: 'battle', toward: [.4, 1.6, -8], by: .16, seconds: 26, footing: .62, phase: 0 },
+  place: { set: 'eclipse', shot: 'battle', toward: [.4, 1.6, -8], by: .16, seconds: 26, footing: .62, phase: 2 },
   sides: { chidori: 'left', homura: 'right', yukino: 'right', yozuki: 'right' },
   extra: { image: 'bosses/eclipse-calm', x: .5, z: -2.8, height: 4.2, foot: .04 },
   recap: '項圈碎了，魔狼安靜下來，一直看著夜月。',

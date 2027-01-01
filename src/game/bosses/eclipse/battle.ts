@@ -20,6 +20,8 @@ const moonlit = (state: BattleState) => describeMechanic('eclipse', state).stage
 /** 魔狼：單數波日蝕、雙數波月蝕。天空和身上的記號在開波的同一刻一起換。 */
 export default {
   set: 'eclipse', tall: 3.7, brow: .74,
+  // 黑日還在，只是安靜下來。等結局才裂開。
+  calmSky: 2,
   strikes: {
     eclipse1: { action: 'dusk', wind: 480, swing: 180 },
     eclipse2: { action: 'bloodhowl', wind: 640, swing: 200 },

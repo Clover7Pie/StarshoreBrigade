@@ -195,6 +195,8 @@ export interface BossBattleDef {
   readonly pace?: Partial<Pace>;
   /** 大場面自己的鏡頭：enter 咆哮時、evolve 換階時、defeat 平靜下來之後慢慢靠近牠。沒寫的照平常。 */
   readonly closeups?: { readonly enter?: Closeup; readonly evolve?: Closeup; readonly defeat?: Closeup };
+  /** 打倒後天空停在第幾階（0～3），接著演的劇情也要用同一階。沒寫是 0，回到最平靜的樣子。結局看過之後再打贏一律是 0。 */
+  readonly calmSky?: number;
   /** 自己的聲音：換階炸開時、最後被打倒時、換天象時。沒寫就只有平常的。 */
   readonly voice?: { evolve?(to: number): readonly Note[]; readonly last?: { /** 被打倒的第幾毫秒，和 `pace.defeat` 同一個時鐘。跳過就不播。 */ readonly at: number; readonly notes: readonly Note[] }; sky?(moon: 0 | 1): readonly Note[] };
 }
@@ -204,4 +206,6 @@ const defs = new Map(Object.entries(found).map(([path, def]) => [path.split('/')
 export const battleOf = (boss: BossId): BossBattleDef => defs.get(boss)!;
 /** 第幾階（0～3）的那一招怎麼演。 */
 export const strikeOf = (boss: BossId, form: number): StrikeSpec | undefined => Object.values(battleOf(boss).strikes)[form];
+/** 打倒後天空停在第幾階。`ended` 是結局看過了沒。 */
+export const skyAfter = (boss: BossId, ended: boolean) => ended ? 0 : battleOf(boss).calmSky ?? 0;
 export const battleIds = () => [...defs.keys()];
