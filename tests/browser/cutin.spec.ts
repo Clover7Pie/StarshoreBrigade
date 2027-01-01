@@ -27,8 +27,8 @@ const still = async (page: Page, spots: readonly (readonly [number, number])[]) 
 };
 
 let noise: string[];
-// 要讀 3D 畫面的顏色，不能省著畫。
-test.use({ thrifty: false });
+// 要看特寫每一刻的顏色，每格都畫，只減少像素。
+test.use({ thrifty: 'small' });
 test.beforeEach(({ page }) => { noise = []; page.on('console', message => { if (message.type() === 'error') noise.push(message.text()); }); });
 test.afterEach(() => expect(noise, '主控台不能有錯誤').toEqual([]));
 

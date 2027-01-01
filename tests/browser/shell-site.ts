@@ -7,12 +7,12 @@ import { drawing, saveDrawing } from './drawing';
 import { whole } from './player';
 
 // 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
-export const test = base.extend<{ errors: string[]; thrifty: boolean }, { site: string }>({
+export const test = base.extend<{ errors: string[]; thrifty: boolean | 'small' }, { site: string }>({
   // 怎麼畫 3D 畫面見 drawing.ts。測試都不依賴畫面速度。
   launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
-  /** 沒有顯示卡時省著畫。真的要讀 3D 畫面顏色的測試設成 false。 */
+  /** 沒有顯示卡時省著畫。真的要讀 3D 畫面顏色的測試設成 false，只看大概顏色的設成 'small'。 */
   thrifty: [true, { option: true }],
-  context: async ({ context, thrifty }, use) => { if (thrifty) await saveDrawing(context); await use(context); },
+  context: async ({ context, thrifty }, use) => { if (thrifty) await saveDrawing(context, thrifty === 'small' ? 0 : undefined); await use(context); },
   site: [async ({}, use) => {
     const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
     await build({ logLevel: 'error', build: { outDir } });

@@ -1,4 +1,5 @@
 // 連線測試共用：在大廳和房間的畫面上操作，以及準備每位玩家的存檔。
+import { patient } from './drawing';
 import type { Page } from '@playwright/test';
 import { bossIds } from '../../src/hunt/roster';
 import { expect } from './online';
@@ -23,7 +24,7 @@ export const roomEntrance = '/room.html';
 export async function openLobby(page: Page, url = roomEntrance) {
   await page.goto(url);
   // 要先經過首頁才到房間；測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
-  await page.getByRole('textbox', { name: '玩家 ID' }).waitFor({ timeout: 30_000 });
+  await page.getByRole('textbox', { name: '玩家 ID' }).waitFor({ timeout: patient(30_000) });
 }
 
 /** 走進大廳，換上名字和顏色。 */

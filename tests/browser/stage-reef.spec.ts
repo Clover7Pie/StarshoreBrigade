@@ -2,6 +2,9 @@ import { inflateSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 import { arrived, expect, stats, test } from './shell-site';
 
+// 要讀 3D 畫面的顏色，不能省著畫。
+test.use({ thrifty: false });
+
 interface ReefStage {
   quality: string; calm: boolean; readonly level: string;
   readonly set: { readonly body: { readonly scene: { readonly children: readonly { readonly isGroup?: boolean; visible: boolean }[] } } };

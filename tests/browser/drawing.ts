@@ -10,10 +10,11 @@ export const drawing = (options: LaunchOptions): LaunchOptions => ({ ...options,
 /**
  * 軟體畫時省著畫：3D 畫布用很少的像素，而且隔一陣子才真的畫一次，中間留著上一張。
  * 只省掉畫的那一步；每格的時間、動作、規則、介面和版面都照常，網頁上的尺寸也不變。
- * 真的要讀 3D 畫面顏色的測試用 `test.use({ thrifty: false })` 關掉。要在開頁面之前呼叫。
+ * 要在開頁面之前呼叫。`every` 是隔幾毫秒畫一次，0 是每格都畫、只減少像素。
+ * 真的要讀 3D 畫面顏色的測試用 `test.use({ thrifty: false })` 關掉；看得出大概顏色就好的用 `'small'`。
  */
-export const saveDrawing = (context: BrowserContext) => soft ? context.addInitScript(() => {
-  const every = 500, stage = (gl: WebGL2RenderingContext) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.isConnected;
+export const saveDrawing = (context: BrowserContext, every = 500) => soft ? context.addInitScript(every => {
+  const stage = (gl: WebGL2RenderingContext) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.isConnected;
   // 只有舞台會問這個值；網頁本身的縮放不變，版面不會跑掉。
   Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => .25 });
   // 軟體畫沒有平行編譯著色器，three 每次都會提一句。和遊戲無關，不算主控台的警告。
@@ -30,4 +31,6 @@ export const saveDrawing = (context: BrowserContext) => soft ? context.addInitSc
     // 畫到貼圖上的是之後要用的東西，照畫。
     (gl as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) { if (open || elsewhere.has(this) || !stage(this)) real.apply(this, args); };
   }
-}) : Promise.resolve();
+}, every) : Promise.resolve();
+/** 沒有顯示卡時等久一點。 */
+export const patient = (ms: number, slower = 4) => soft ? ms * slower : ms;

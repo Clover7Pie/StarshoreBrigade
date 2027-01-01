@@ -1,4 +1,5 @@
 // 連線戰鬥測試共用：進房、開戰、在新戰鬥畫面上操作，以及讀各端的規則狀態來比對。
+import { patient } from './drawing';
 import type { Locator, Page } from '@playwright/test';
 import type { BattleState } from '../../src/game/core';
 import { expect } from './online';
@@ -182,7 +183,7 @@ export const rejoin = (page: Page) => rows(page).getByRole('button', { name: '�
 /** 同一個瀏覽器（同一份憑證）開新頁回到大廳。 */
 export async function comeBack(page: Page, name: string) {
   const back = await page.context().newPage();
-  back.setDefaultTimeout(10_000);
+  back.setDefaultTimeout(patient(10_000, 6));
   await back.goto(roomPage);
   await back.getByRole('textbox', { name: '玩家 ID' }).fill(name);
   await back.getByRole('button', { name: '重整大廳' }).click();

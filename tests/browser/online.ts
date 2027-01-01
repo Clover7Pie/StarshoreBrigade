@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { type BrowserContext, type Page, test as base } from '@playwright/test';
-import { drawing, saveDrawing } from './drawing';
+import { drawing, patient, saveDrawing } from './drawing';
 import { createServer } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { lobbyResponse, RoomDirectory } from '../../worker/rooms';
@@ -86,14 +86,15 @@ export const test = base.extend<{ player: () => Promise<Page> }, { site: { url: 
     const contexts: BrowserContext[] = [];
     const { viewport, isMobile, hasTouch } = test.info().project.use;
     // 每位玩家都開一個完整的遊戲頁面，預設的 30 秒在電腦忙或沒有顯示卡時不夠；測試自己訂的時限照用。
-    test.info().setTimeout(Math.max(test.info().timeout, 90_000));
+    test.info().setTimeout(Math.max(test.info().timeout, patient(90_000)));
     await use(async () => {
       const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: site.url,
         permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
-      await saveDrawing(context);
+      // 一條測試同時開好幾個遊戲頁，畫得更省。
+      await saveDrawing(context, 1500);
       const page = await context.newPage();
-      page.setDefaultTimeout(8000);
+      page.setDefaultTimeout(patient(8000, 6));
       return page;
     });
     for (const context of contexts) await context.close();
