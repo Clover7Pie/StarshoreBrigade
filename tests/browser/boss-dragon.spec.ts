@@ -142,6 +142,23 @@ for (const size of sizes) test(`兩人合力破月${size ? '（667×375）' : ''
   await expect(page.locator('.banner')).toHaveAttribute('data-kind', 'skip'); await expect(page.locator('.banner')).toContainText('跳過第四階！');
 });
 
+test('最窄的手機排成三排牌時，戰場最矮：「破月！」照樣夠大，不被牌子蓋住；「月亮裂了」沒地方就不寫', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '小手機只跑一次');
+  await page.setViewportSize({ width: 667, height: 375 });
+  await fight(page, site, { seed: 11, crew: 4, boss: dark[4] });
+  await spy(page); await go(page);
+  // 戰場這麼矮時「月亮裂了」可能沒地方寫，所以等戰況裡有人打中
+  await page.waitForFunction(() => { const w = window as unknown as Dragon; if (!w.battle.session.shown.moonHits.length || !document.querySelector('.moon-faces i')) return false; w.battle.session.hold('test'); return true; }, null, { timeout: 30_000 });
+  await shot(page, '三排-裂月');
+  expect(await page.evaluate(() => document.querySelector('.rail')!.getBoundingClientRect().top)).toBeLessThan(160);
+  await strike(page, 'break'); await go(page); await struck(page, 'break'); await shot(page, '三排-破月');
+  await expect(page.locator('.banner')).toBeHidden(); await go(page);
+  await expect(page.locator('.fx .shout[data-tone=moon]')).toHaveCount(0);
+  const all = await seen(page);
+  expect([...new Set(all.clash)]).toEqual([]); expect(all.text).toContain('破月！'); expect(all.faces).toBe(2); expect(all.big).toBeGreaterThan(50);
+  await expect(page.locator('.banner')).toBeVisible();
+});
+
 test('夥伴先打裂，自己補上就破月；月蝕那一階也一樣，收招時月亮不會砸下來', async ({ page, site }) => {
   await fight(page, site, { seed: 11, crew: 4, boss: dark[4] });
   await spy(page); await go(page); await struck(page, 'crack');

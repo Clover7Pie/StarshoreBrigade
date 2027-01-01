@@ -103,7 +103,7 @@ export class Moonfall {
     this.host.noise('crack', mine);
     const { x, y, r } = this.view(), el = html(`<div class="moon-word"><b class="ol">${rule.crack.shout}</b></div>`), wide = 96;
     words.settled();
-    if (words.board('moon', el, { x: x - wide / 2, y: Math.max(y + r, this.seat().low) + 3, from: [0, 0], reach: 130 })) this.note = told;
+    if (words.board('moon', el, { x: x - wide / 2, y: Math.max(y + r, this.seat().low) + 3, from: [0, words.ceiling], reach: 130 })) this.note = told;
   }
   private shatter(seat: number) {
     const { stage, effects, rule, words, foe } = this.host, mine = seat === this.host.me(), at = this.spot(), [light, main] = rule.light;
@@ -115,7 +115,7 @@ export class Moonfall {
     words.keep(aside ? box : [box[0], y - half, box[2], box[3]]); setTimeout(() => { if (!this.faces.size) words.keep(null); }, shouting);
     for (const el of old) {
       const to = aside && (el.dataset.side === '1' ? aside.right : aside.left);
-      if (to) { el.style.setProperty('--go', `${(to - size / 2 - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); }
+      if (to) { el.style.setProperty('--go', `${(to - size / 2 - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); if (aside.tight) el.style.setProperty('--off', '0px'); }
       el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => el.remove(), flying);
     }
     stage.flash(mine ? .34 : .24, .22, light); stage.shake(mine ? 1.9 : 1.4, .6);

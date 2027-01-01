@@ -11,6 +11,10 @@ type Box = readonly [left: number, top: number, right: number, bottom: number];
 interface Mate { readonly el: HTMLElement; readonly label: string | null; readonly points: number; readonly tint: string; readonly at: At; /** 最想放的地方，左上角。 */ readonly x: number; readonly y: number; readonly wide: number; readonly tall: number; /** 不能擺到這裡的左邊、上面。 */ readonly from?: readonly [left: number, top: number]; box: Box }
 /** 大字剛出來時放大幾倍、消失前往上飄多少像素。和 battle.css 的 damage 動畫一致。 */
 const pop = 1.7, drift = 12;
+/** 首領的名字和血條到畫面上方多少像素為止，再加上指玩家的箭頭多高。 */
+const topmost = 66;
+/** 血條和階段刻度的下緣，像素。 */
+const barred = 58;
 const touching = (a: Box, b: Box, gap: number) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
 /** 一行字大約幾個字寬：中文 1，數字和空格比較窄。 */
 const lengthOf = (text: string) => [...text].reduce((sum, letter) => sum + (letter === ' ' ? .28 : letter < '\x7f' ? .62 : 1), 0);
@@ -62,27 +66,29 @@ export class Words {
   }
   /** 玩家操作的是誰。null 是先收起來。 */
   point(at: At | null) {
-    if (this.here.hidden !== !at) this.here.hidden = !at;
-    if (!at) return;
-    const [x, y] = this.stage.screen(...at);
+    const [x, y] = at ? this.stage.screen(...at) : [0, 0], off = !at || y * this.tall < topmost;
+    // 場地很矮時頭頂會伸到首領的名字和血條後面，只露出一角會像是名字旁邊多了一個符號，不如不指。
+    if (this.here.hidden !== off) this.here.hidden = off;
+    if (off) return;
     this.here.style.left = (x * 100).toFixed(2) + '%'; this.here.style.top = (y * 100).toFixed(2) + '%';
   }
   /**
    * 「破月！」：全場最大的字，寫在月亮正下方。x 是月亮的中間，low 是月亮上頭像的下緣，face 是頭像含外框多寬。
    * 場地矮、下面寫不大時，字直接寫在月亮的位置，頭像讓到字的兩邊，傳回兩邊頭像的中心。隊友的字全部收掉，自己的只留不會碰到它的。
+   * 三排牌的小手機連橫條底下都放不下，改寫在血條下面、「下一招」的左邊，這段時間橫條和自己的連數讓給它（over）。
    * 寫著的這段時間，後來的連數寫在它左邊，別的字都不把它收掉。box 是整塊占的地方，頭像除外。
    */
-  part(text: string, x: number, low: number, face: number): { readonly aside: { readonly left: number; readonly right: number; readonly y: number } | null; readonly box: Box } {
+  part(text: string, x: number, low: number, face: number): { readonly aside: { readonly left: number; readonly right: number; readonly y: number; /** 右邊緊貼著「下一招」，頭像不能再往旁邊飛。 */ readonly tight: boolean } | null; readonly box: Box } {
     for (const [seat] of [...this.mates]) this.gone(seat);
-    const { ceiling } = this, room = this.ground - 2 - low, split = room < 64 * this.scale, size = split ? Math.min(80 * this.scale, this.ground - 2 - ceiling) : Math.min(66 * this.scale, room);
+    const over = this.ground - 2 - this.ceiling < 56 * this.scale, ceiling = over ? barred : this.ceiling, room = this.ground - 2 - low, split = over || room < 64 * this.scale, size = split ? Math.min((over ? 64 : 80) * this.scale, this.ground - 2 - ceiling) : Math.min(66 * this.scale, room);
     const y = split ? ceiling + (this.ground - ceiling - size) / 2 : low, half = lengthOf(text) * size / 2 * .94 + (split ? face + 2 : 0);
     // 左邊留給自己的連數，接著打出來的也放得下。連數放大的那一瞬間不算，只看平常的大小。
     const combo = [...this.own].find(([el]) => el.matches('.combo-pop'))?.[1], edge = .26 * this.wide + (combo ? (combo[2] - combo[0]) / 2 / pop : 66 * this.scale) + 12 * this.scale + half;
-    const at = Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 96 * this.scale))), box: Box = [at - half, y, at + half, y + size];
-    for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, el.matches('.combo-pop') ? [other[0], other[1], edge - half, other[3]] : other, 0)) this.drop(el);
-    const el = this.add(`<b class="ol shout" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1300, () => this.own.delete(el));
+    const at = over ? Math.min(x, this.next().left - 6 - half) : Math.min(.9 * this.wide - half, Math.max(x, Math.min(edge, x + 96 * this.scale))), box: Box = [at - half, y, at + half, y + size];
+    for (const [el, other] of [...this.own]) if (el.matches('.shout') || el !== this.spare && touching(box, !over && el.matches('.combo-pop') ? [other[0], other[1], edge - half, other[3]] : other, 0)) this.drop(el);
+    const el = this.add(`<b class="ol shout${over ? ' over' : ''}" data-tone="moon" style="left:${at.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(1)}px">${text}</b>`, 1300, () => this.own.delete(el));
     this.claim(el, box);
-    return { aside: split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2 } : null, box };
+    return { aside: split ? { left: at - half + face / 2, right: at + half - face / 2, y: y + size / 2, tight: over } : null, box };
   }
   /** 「破月！」還寫著。 */
   private get parted() { return [...this.own.keys()].some(el => el.matches('.shout[data-tone=moon]')); }
@@ -152,6 +158,7 @@ export class Words {
   }
   /** 玩家自己的連數，一次只有一個。 */
   combo(depth: number) {
+    if (this.fx.querySelector('.shout.over')) return;
     this.fx.querySelectorAll<HTMLElement>('.combo-pop, .shout:not([data-tone=moon]), .extra').forEach(el => this.drop(el));
     const el = this.add(`<b class="ol combo-pop" data-heat="${Math.min(depth, 8)}"><i>${depth}</i><small>連${depth >= 3 ? '！' : ''}</small></b>`, depth >= 5 ? 1100 : 820, () => this.own.delete(el)), more = Math.min(3, Math.max(0, depth - 5)), half = (depth >= 5 ? 150 + more * 16 : 110) * this.scale;
     this.claim(el, [.26 * this.wide - half, this.ground - (depth >= 5 ? 130 + more * 14 : 105) * this.scale, .26 * this.wide + half, this.ground]);
