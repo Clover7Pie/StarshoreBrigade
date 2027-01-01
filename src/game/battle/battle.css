@@ -76,7 +76,7 @@
 .foe-next::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--sail), var(--sail-lo)); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 8px 100%); }
 .foe-next .big { position: absolute; left: -6px; top: -5px; width: 50px; height: 44px; display: grid; place-items: center; color: #fff; }
 .foe-next .big::before, .foe-next .big::after { content: ""; position: absolute; clip-path: polygon(20% 0, 100% 8%, 84% 100%, 0 90%); }
-.foe-next .big::before { inset: 0; background: var(--ink); } .foe-next .big::after { inset: 3px; background: linear-gradient(#ff6b57, #b1132c); }
+.foe-next .big::before { inset: 0; background: var(--ink); } .foe-next .big::after { inset: 3px; background: linear-gradient(#ee4a3a, #b1132c); }
 .foe-next .big .ic { position: relative; z-index: 1; font-size: 28px; --cut: #b1132c; }
 .foe-next b { font-size: 16px; font-weight: 900; white-space: nowrap; }
 .foe-next .deal-size { display: flex; align-items: center; gap: 4px; font-size: 18px; }
@@ -543,7 +543,7 @@
 .end-turn[data-tone=fatal]::before { content: ""; position: absolute; inset: -4px -9px -9px; background: linear-gradient(#ff5a4d, #c3001f); clip-path: polygon(50% 0, 59% 12%, 71% 4%, 75% 18%, 90% 15%, 87% 30%, 100% 36%, 90% 47%, 100% 59%, 87% 66%, 92% 81%, 77% 81%, 73% 96%, 60% 88%, 50% 100%, 40% 88%, 27% 96%, 23% 81%, 8% 81%, 13% 66%, 0 59%, 10% 47%, 0 36%, 13% 30%, 10% 15%, 25% 18%, 29% 4%, 41% 12%); }
 .end-turn[data-tone=fatal] > .ic { font-size: 29px; margin-top: 9px; color: #fff; --cut: #4a1030; }
 .end-turn .doom { position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 2; padding: 0 9px; font-size: 16px; line-height: 21px; font-weight: 900; white-space: nowrap; color: #fff; isolation: isolate; }
-.end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ff2f45, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
+.end-turn .doom::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#d3142e, #a3001c); box-shadow: inset 0 0 0 2px #fff; }
 .acts .end-turn > .name { font-size: 18px; bottom: -4px; }
 .acts .next-go { min-width: 148px; height: 62px; padding: 0 26px; font-size: 24px; animation: toast .3s var(--snap); }
 .battle[data-state=end] .hc { opacity: .5; } .battle[data-state=end] .hc:has(.wilt, .blast) { opacity: 1; }
