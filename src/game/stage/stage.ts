@@ -82,6 +82,44 @@ export class Stage {
     } catch (error) { scope.release(); throw error; }
   }
 
+  /**
+   * 畫面不蓋住就換場景：舊的繼續畫，新的載好、貼圖和著色器送進顯示卡後才換，中間不會閃黑，也看不到空場景。
+   * `place` 在換上的同一刻呼叫，把角色站上去；舊場景的角色這時已經收掉。`wanted` 變成 false 就放棄，傳回沒有換。
+   * 載入時兩個場景會同時在記憶體裡，只給場景本身不大、又沒有轉場遮罩的畫面用。
+   */
+  async swap(id: string, shot: string, wanted: () => boolean, place: () => void): Promise<boolean> {
+    if (this.set?.id === id) return false;
+    const load = sets.get(id);
+    if (!load) throw Error('沒有這個 3D 場景：' + id);
+    const from = this.set, scope = this.scope(), still = () => this.set === from && wanted();
+    let body: StageSet | null = null;
+    try {
+      const def = await load();
+      if (still()) body = await def.load(scope);
+      if (body && still()) { body.tune?.(this.grade, this.rig.calm); await this.renderer.compileAsync(body.scene, this.camera); }
+      // 一格送一張，舊場景才不會頓一下。
+      if (body && still()) await scope.upload(still);
+    } catch (error) { if (body) disposeTree(body.scene); scope.release(); throw error; }
+    if (!body || !still()) { if (body) disposeTree(body.scene); scope.release(); return false; }
+    // 從這裡到畫好第一格之前停著不畫，畫布上還是舊場景的最後一格。
+    this.hold('swap');
+    try {
+      this.clear();
+      const set = this.set = { id, body, scope };
+      // 不走 tune()：那會重設畫布大小，把還沒站上首領的場景先畫出來。
+      body.tune?.(this.grade, this.rig.calm);
+      this.shot = shot;
+      this.aim(this.find(shot));
+      body.enter?.(this.renderer);
+      place();
+      this.spark();
+      this.warmGrades();
+      await this.renderer.compileAsync(body.scene, this.camera);
+      if (this.set === set) this.slow.restart();
+    } finally { this.resume('swap'); }
+    return true;
+  }
+
   /** 直接切到鏡位，並先把貼圖和著色器送進顯示卡，揭開畫面時不會頓一下。 */
   async cut(shot: string) {
     const { body } = this.need();

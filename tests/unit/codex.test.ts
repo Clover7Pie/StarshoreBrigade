@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCampaign, type CampaignSave } from '../../src/game/campaign/save';
 import { accessOf, firstBoss, freshPassives, memories, passivesTold, type Tale } from '../../src/game/screens/codex/data';
+import { fieldAtDoor, fieldOf } from '../../src/game/screens/codex/place';
 import { noteEnding } from '../../src/game/story/skipped';
 
 const tales: Tale[] = ['after:crab', 'before:crab', 'prologue', 'join:yukino', 'ending']
@@ -17,6 +18,13 @@ describe('圖鑑館', () => {
     expect([accessOf(now, 'crab'), accessOf(now, 'stone'), accessOf(now, 'dragon')]).toEqual(['complete', 'basic', 'unknown']);
     expect(firstBoss(now)).toBe('stone');
     expect(firstBoss(save())).toBe('crab');
+  });
+
+  it('首領站在自己的戰場；還沒遇過的不透露牠的戰場', () => {
+    const now = save({ crab: { seen: true, wins: 1 }, stone: { seen: true, wins: 0 } });
+    expect([fieldOf(now, 'crab'), fieldOf(now, 'stone'), fieldOf(now, 'dragon')]).toEqual(['reef', 'stone', null]);
+    expect(fieldAtDoor(now)).toBe('stone');
+    expect(fieldAtDoor(save())).toBe('reef');
   });
 
   it('第三勝的被動通知一次，知道了就不再說', () => {

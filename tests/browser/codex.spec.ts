@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
-import { arrived, expect, settled, test } from './shell-site';
+import { arrived, expect, settled, stats, test } from './shell-site';
 
 test.describe.configure({ timeout: 120_000 });
 const key = 'starshore.hunt.port.26';
@@ -138,6 +138,9 @@ interface Codex {
   codex: { boss: { where(mark: string): unknown; skeleton: { rig: { middle: number; ground: number } }; scale: number; size: number; stand: { x: number; z: number }; spots: { array: Float32Array }; cover: { array: Float32Array }; skins: { art: { kind?: string }; count: number }[]; player: { action: string; posture(): { value(name: string): number } } } | null };
   starshore: { stage: { screen(x: number, y: number, z: number): [number, number] } };
 }
+const shelved = Object.keys(all);
+/** 翻到第幾隻，等牠和牠的戰場都換好。 */
+async function turnTo(page: Page, i: number) { await shelf(page).nth(i).click(); await expect(page.locator(`.codex-window.live[data-shown=${shelved[i]}]`)).toBeVisible({ timeout: 20_000 }); }
 const learned = Object.keys(all).map(id => 'codex:passive:' + id);
 /** 現在這隻的動作、平靜了幾成，還有看得到的零件在畫面上佔的範圍（不含水和光）。 */
 const beast = (page: Page) => page.evaluate(() => {
@@ -157,7 +160,7 @@ for (const reduced of [true, false]) test(`平靜：直接點、從每一階點�
   await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await enter(page, site, { ...all, hints: learned });
   for (let i = 9; i >= 0; i--) {
-    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    await turnTo(page, i);
     for (const from of i === 9 ? [null, 0, 1, 2, 3] : [3]) {
       if (from !== null) await forms(page).nth(from).click();
       await forms(page).last().click();
@@ -180,7 +183,7 @@ test('招式：十隻的四招都會演出來，每招不一樣', async ({ page,
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await enter(page, site, { ...all, hints: learned });
   for (let i = 0; i < 10; i++) {
-    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    await turnTo(page, i);
     await page.getByRole('tab', { name: '招式' }).click();
     const acts: string[] = [];
     for (const move of [0, 1, 2, 3]) {
@@ -196,7 +199,7 @@ for (const [width, height] of [[667, 375], [844, 390], [1280, 720]] as const) te
   await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, site, { ...all, hints: learned });
   for (let i = 0; i < 10; i++) {
-    await shelf(page).nth(i).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+    await turnTo(page, i);
     const tops: number[] = [];
     for (const form of [0, 1, 2, 3]) {
       await forms(page).nth(form).click(); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -215,7 +218,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`換階�
   test.skip(isMobile, '和視窗大小無關');
   await page.emulateMedia({ reducedMotion });
   await enter(page, site, { ...all, hints: learned });
-  await shelf(page).nth(9).click(); await expect(page.locator('.codex-window.live')).toBeVisible();
+  await turnTo(page, 9);
   /** 點下去、換好外觀的那一刻多大，最後停在多大。 */
   const change = async (form: string) => {
     const [before, now] = await page.evaluate(async form => {
@@ -231,4 +234,57 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`換階�
     expect(Math.abs(after / before - 1), told).toBeGreaterThan(.02);
     expect(Math.abs(now / (reducedMotion === 'reduce' ? after : before) - 1), told).toBeLessThan(.001);
   }
+});
+
+/** 每畫一格記一筆：在哪個場景、場上有沒有首領。 */
+interface Watched { drawn: [string | null, number][]; starshore: { stage: { current: string | null; set: { body: { scene: object } } | null; standees: Set<{ root: { visible: boolean } }>; renderer: { render(scene: object, camera: object): void; getRenderTarget(): unknown } } } }
+const watchFrames = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as Watched, { stage } = w.starshore, { renderer } = stage, render = renderer.render.bind(renderer);
+  w.drawn = [];
+  renderer.render = (scene, camera) => {
+    render(scene, camera);
+    if (renderer.getRenderTarget() || scene !== stage.set?.body.scene) return;
+    const now: [string | null, number] = [stage.current, [...stage.standees].filter(({ root }) => root.visible).length], last = w.drawn.at(-1);
+    if (last?.join() !== now.join()) w.drawn.push(now);
+  };
+});
+const field = (page: Page) => page.evaluate(() => (window as unknown as Watched).starshore.stage.current);
+
+test('每隻首領站在自己的戰場：換的時候沒有一格是空場景，來回換不會越積越多', async ({ page, site, isMobile }) => {
+  await enter(page, site, { ...all, hints: learned });
+  expect(await field(page)).toBe('eclipse');
+  await watchFrames(page);
+  const order = isMobile ? [0, 5, 8] : shelved.map((_, i) => i);
+  for (const i of order) { await turnTo(page, i); expect(await field(page)).toBe(i ? shelved[i] : 'reef'); }
+  const settled = async () => { await page.waitForTimeout(600); const { textures, geometries } = await stats(page); return { textures, geometries }; };
+  await turnTo(page, 5); const first = await settled();
+  await turnTo(page, 8); await turnTo(page, 0); await turnTo(page, 5); expect(await settled()).toEqual(first);
+  // 每一格都剛好一隻首領，場景也只在換的那一刻變
+  const drawn = await page.evaluate(() => (window as unknown as Watched).drawn);
+  expect(drawn.filter(([, count]) => count !== 1)).toEqual([]);
+  // 連翻好幾隻：只停在最後一隻，中間的不載
+  await page.evaluate(() => { (window as unknown as Watched).drawn = []; for (const id of ['stone', 'forest', 'lava', 'frost']) document.querySelector<HTMLElement>(`.codex-shelf [data-boss=${id}]`)!.click(); });
+  await expect(page.locator('.codex-window.live[data-shown=frost]')).toBeVisible({ timeout: 20_000 });
+  expect(await field(page)).toBe('frost');
+  expect(new Set(await page.evaluate(() => (window as unknown as Watched).drawn.map(([set]) => set)))).toEqual(new Set(['sand', 'frost']));
+  // 載到一半就離開，港口照常
+  await shelf(page).nth(6).click();
+  await page.getByRole('button', { name: '回港口' }).click();
+  await arrived(page, 'port');
+  expect(await field(page)).toBe('harbor');
+});
+
+test('還沒遇過的首領不透露牠的戰場；戰場沒載到就留在原來的場景', async ({ page, site }) => {
+  await enter(page, site, { crab: beaten(1), stone: { seen: true, wins: 0 }, forest: { seen: true, wins: 0 } });
+  expect(await field(page)).toBe('forest');
+  await shelf(page).nth(8).click();
+  await expect(page.getByRole('heading', { name: '？？？' })).toBeVisible();
+  await expect(page.locator('.codex-window[data-shown=dragon]:not(.live)')).toBeVisible();
+  expect(await field(page)).toBe('forest');
+  // 巨蟹看過一次，動作已經載好；之後圖片都拿不到，只有戰場載不到
+  await turnTo(page, 0); await turnTo(page, 1); expect(await field(page)).toBe('stone');
+  await page.route(/\.webp/, route => route.abort());
+  await turnTo(page, 0);
+  expect(await field(page)).toBe('stone');
+  expect(await page.evaluate(() => { const { codex } = window as unknown as Codex; return codex.boss!.stand !== null; })).toBe(true);
 });

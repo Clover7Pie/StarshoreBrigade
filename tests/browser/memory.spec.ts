@@ -46,7 +46,7 @@ for (const [name, group] of groups) test(`${name}各走兩輪戰場、圖鑑、�
     await facilities(page, /圖鑑館/); await arrived(page, 'codex');
     const fine = page.getByRole('button', { name: '知道了' }); if (await fine.isVisible()) await fine.click();
     await page.getByRole('navigation', { name: '選擇巨獸' }).getByRole('button').nth(all.indexOf(boss)).click();
-    await expect(page.locator('.codex-window.live')).toBeVisible();
+    await expect(page.locator(`.codex-window.live[data-shown=${boss}]`)).toBeVisible();
     await page.getByRole('button', { name: '劇情回顧' }).click();
     await page.locator(`.codex-card[data-tale="after-${boss}"]`).click();
     await story(page, 'after-' + boss, 'skip'); await arrived(page, 'codex');
