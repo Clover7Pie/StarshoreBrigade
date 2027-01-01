@@ -23,7 +23,7 @@ const isAudio = (entry: AssetEntry): entry is AudioEntry => entry.kind === 'audi
 
 /** 署名文字的寫法是「作品 — 作者，授權（條款網址），作品網址，改動」，疊了好幾個檔案的用「；」接起來。 */
 const signed = /^(.+?) — (.+?)，([^，（]+)（(https:[^）]+)），(https:[^，\s]+)(?:，(.+))?$/;
-function sounds(entries: readonly AudioEntry[], roles: boolean): Credit[] {
+function sounds(entries: readonly AudioEntry[], role?: (use: string) => string): Credit[] {
   const works = new Map<string, Credit>();
   for (const { id, use, sound, source, license } of entries) for (const text of sound.credit.split('；')) {
     const found = signed.exec(text);
@@ -31,8 +31,9 @@ function sounds(entries: readonly AudioEntry[], roles: boolean): Credit[] {
       ? { name: found[1]!, by: found[2]!, license: found[3]!, licenseUrl: found[4]!, url: found[5]!, note: found[6] }
       // 寫法不同就整段照抄，不能漏掉署名。
       : { name: text, by: source.author, license: license.name, licenseUrl: sound.licenseUrl, url: source.url };
-    const key = `${work.name}|${work.by}`, before = works.get(key), role = [...new Set([...before?.role?.split('、') ?? [], use])].join('、');
-    works.set(key, { ...work, ...roles ? { role } : {}, covers: [...before?.covers ?? [], id] });
+    const key = `${work.name}|${work.by}`, before = works.get(key);
+    const roles = role && [...new Set([...before?.role?.split('、') ?? [], role(use)])].join('、');
+    works.set(key, { ...work, ...roles ? { role: roles } : {}, covers: [...before?.covers ?? [], id] });
   }
   return [...works.values()];
 }
@@ -88,12 +89,13 @@ export function brief(entry: AssetEntry): AssetEntry {
 
 const program = ({ name, version, license, by, url }: Package): Credit => ({ name: `${name} ${version}`, by, license, url, covers: [name] });
 
-export function chapters(entries: readonly AssetEntry[], packages: readonly Package[]): Chapter[] {
+/** `role` 決定曲子的用途怎麼寫，還沒遇到的不先說破。 */
+export function chapters(entries: readonly AssetEntry[], packages: readonly Package[], role = (use: string) => use): Chapter[] {
   const audio = entries.filter(isAudio), rest = entries.filter(entry => !isAudio(entry)), music = (entry: AssetEntry) => entry.id.startsWith('audio/music-');
   const typed = (entry: AssetEntry) => entry.kind === 'font' || lettering.test(entry.source.method);
   return [
-    { id: 'music', title: '音樂', credits: sounds(audio.filter(music), true) },
-    { id: 'sound', title: '音效', credits: sounds(audio.filter(entry => !music(entry)), false) },
+    { id: 'music', title: '音樂', credits: sounds(audio.filter(music), role) },
+    { id: 'sound', title: '音效', credits: sounds(audio.filter(entry => !music(entry))) },
     { id: 'art', title: '美術', credits: pictures(rest.filter(entry => !typed(entry))) },
     { id: 'font', title: '字型', credits: fonts(rest.filter(typed)) },
     { id: 'program', title: '程式套件', credits: packages.filter(({ shipped }) => shipped).map(program) },

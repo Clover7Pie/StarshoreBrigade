@@ -16,6 +16,8 @@ const shot = async (page: Page, name: string) => { if (process.env.ENDING_SHOTS)
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}') as { pending: string[]; story: string[]; hints: string[]; eclipse: { wins: number } }, key);
 const music = (page: Page) => view(page, w => w.audio.status().wanted);
 const film = (page: Page) => page.locator('.film'), roll = (page: Page) => page.locator('.film-roll');
+/** 螢幕報讀器讀得到的後日談；藏起來的元素 getByRole 找不到。 */
+const after = (page: Page) => film(page).getByRole('listitem').filter({ hasText: /：.+。$/ });
 const top = (page: Page) => roll(page).evaluate(el => el.scrollTop);
 
 const everyone = ['chidori', 'homura', 'yukino', 'yozuki'], won = { seen: true, wins: 1 }, all = ['crab', 'stone', 'forest', 'lava', 'frost', 'sand', 'thunder', 'silk', 'dragon', 'eclipse'];
@@ -170,6 +172,10 @@ test('名單自己往上捲；玩家滑動時讓他滑，停手再接著走；�
   await enter(page, site, finale());
   await skip(page, 'ending'); await arrived(page, 'credits');
   await expect.poll(() => top(page), { timeout: 20_000 }).toBeGreaterThan(40);
+  // 相片上的 14 句在名單裡有一份可朗讀的，換相片時不動。
+  await expect(after(page)).toHaveCount(14); await expect(after(page).first()).toHaveText('潮甲巨蟹：又趴回外海擋浪。海鷗也搬回來了。');
+  await expect(page.locator('.film-roll [aria-live], .film-roll[aria-live]')).toHaveCount(0);
+  const spoken = await page.locator('.film-after').elementHandle();
   await roll(page).hover(); await page.mouse.wheel(0, 900);
   await expect.poll(() => top(page)).toBeGreaterThan(700);
   const rest = await top(page); await expect.poll(() => top(page), { timeout: 20_000 }).toBeGreaterThan(rest + 40);
@@ -177,6 +183,7 @@ test('名單自己往上捲；玩家滑動時讓他滑，停手再接著走；�
   // 最後一頁換成全隊出發的圖，相片讓開。
   await expect(film(page)).toHaveClass(/over/); await expect(page.locator('.film-last')).toHaveCSS('opacity', '1'); expect(await page.locator('.film-last').evaluate(el => el.childElementCount)).toBeGreaterThan(0);
   await expect(page.locator('.film-photo:not(.gone)')).toHaveAttribute('data-photo', 'yozuki');
+  expect(await spoken!.evaluate(el => el.isConnected && el.querySelectorAll('li').length)).toBe(14);
   await page.getByRole('button', { name: '繼續' }).click();
   await arrived(page, 'port');
 });
@@ -189,9 +196,20 @@ test('減少動態：名單不自己動，從標題打開，鍵盤也能看完',
   // 新玩家還沒見過的人和首領，出演表和相片都不先說破
   for (const cast of await page.locator('.film-cast').all()) await expect(cast).not.toContainText(/夜月|魔狼/);
   await expect(page.locator('.film-cast').last()).toContainText('？？？'); await expect(page.locator('.film-album')).not.toContainText(/夜月|狼/);
+  await expect(film(page)).not.toContainText(/白龍|魔狼|夜月|結局/); await expect(film(page)).toContainText('某一場大戰的音樂'); await expect(film(page)).toContainText('Boss Battle 6 Metal');
+  await expect(after(page)).toHaveCount(0); await expect(page.locator('.film-after')).toHaveCount(0);
   await expect(roll(page)).toBeFocused();
   await page.keyboard.press('End'); await expect.poll(() => top(page)).toBeGreaterThan(1000);
   await page.keyboard.press('Escape'); await arrived(page, 'title');
+});
+
+test('打贏魔狼但結局還沒演：從標題打開名單，不提結局和之後的事', async ({ page, site }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify(finale())] as const);
+  await page.goto(site); await arrived(page, 'title');
+  await page.getByRole('button', { name: '製作名單' }).click(); await arrived(page, 'credits');
+  await expect(film(page)).toContainText('蝕日魔狼戰音樂'); await expect(film(page)).not.toContainText(/結局|那是狼|陪她們走到這裡/);
+  await expect(after(page)).toHaveCount(0); await expect(page.locator('.film-last')).toHaveCount(0);
 });
 
 test('三種尺寸的劇情和名單都放得下', async ({ page, site, isMobile }) => {

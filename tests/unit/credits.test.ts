@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import album from '../../src/assets/story/album/layout.json';
+import { bosses } from '../../src/hunt/roster';
+import { roadOrder } from '../../src/game/campaign/road';
 import { newCampaign } from '../../src/game/campaign/save';
 import type { AudioEntry } from '../../src/game/audio/registry';
 import { brief, chapters, kinds, type Credit, type Package } from '../../src/game/screens/credits/data';
 import packages from '../../src/game/screens/credits/packages.json';
 import { photos } from '../../src/game/screens/credits/photos';
+import { endingSeen, roleFor } from '../../src/game/screens/credits/spoilers';
 import type { AssetEntry } from '../../src/game/shell/asset-rules';
 import { assets, screens } from '../../src/game/shell/catalog';
 
@@ -54,6 +57,30 @@ describe('製作名單', () => {
   });
   it('名單上沒有電子郵件', () => expect(JSON.stringify([list, packages])).not.toMatch(/[\w.+-]+@[\w-]+\.\w/));
   it('正式的名單取代暫代的那一份', () => { expect(screens.get('credits')).toMatchObject({ kind: 'panel' }); expect(screens.get('credits')!.placeholder).toBeUndefined(); });
+});
+
+describe('名單不先說破', () => {
+  const save = newCampaign(), beaten = (...ids: (typeof roadOrder)[number][]) => ({ ...save, ...Object.fromEntries(ids.map(id => [id, { ...save[id], wins: 1 }])) });
+  const shown = (from: typeof save, ended: boolean) => chapters(registered, packages, roleFor(from, ended));
+  const roles = (from: typeof save, ended = false) => shown(from, ended).flatMap(({ credits }) => credits.map(({ role }) => role ?? ''));
+  it('新玩家：整份名單沒有任何首領的名字，也不提結局', () => {
+    const page = JSON.stringify(shown(save, false).map(({ title, credits }) => [title, credits.map(({ role, name, by, note }) => [role, name, by, note])]));
+    for (const id of roadOrder) expect(page).not.toContain(bosses[id].short);
+    expect(page).not.toContain('結局'); expect(roles(save)).toContain('某一場大戰的音樂'); expect(roles(save)).toContain('製作名單音樂');
+  });
+  it('打贏哪一隻就寫哪一隻；結局看過才全部寫出來', () => {
+    expect(roles(beaten('dragon'))).toContain('白龍戰音樂'); expect(roles(beaten('dragon')).join()).not.toMatch(/魔狼|結局/);
+    expect(roles(beaten('eclipse'))).toContain('蝕日魔狼戰音樂'); expect(roles(beaten('eclipse')).join()).not.toMatch(/白龍|結局/);
+    expect(shown(save, true)).toEqual(chapters(registered, packages));
+  });
+  it('只換用途：作品、作者、授權、網址、改動和涵蓋的登記一項都沒少', () => {
+    const plain = (list: ReturnType<typeof chapters>) => list.map(({ credits, ...rest }) => ({ ...rest, credits: credits.map(credit => ({ ...credit, role: undefined })) }));
+    expect(plain(shown(save, false))).toEqual(plain(chapters(registered, packages)));
+  });
+  it('打贏最後一戰、結局還等著演，不算看過', () => {
+    expect(endingSeen(save)).toBe(false);
+    expect(endingSeen({ ...beaten('eclipse'), pending: ['after:eclipse', 'ending'] })).toBe(false); expect(endingSeen(beaten('eclipse'))).toBe(true);
+  });
 });
 
 describe('片尾的相片', () => {

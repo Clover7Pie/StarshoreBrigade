@@ -1,7 +1,7 @@
 import { heroes } from '../../../hunt/heroes';
 import { bosses } from '../../../hunt/roster';
 import { audio } from '../../audio';
-import { chapterOf, partnerOrder, roadOrder } from '../../campaign/road';
+import { partnerOrder, roadOrder } from '../../campaign/road';
 import { openCampaign } from '../../campaign/store';
 import type { Box, PortraitLayout, Spot } from '../../portrait/types';
 import { assets, assetUrl } from '../../shell/catalog';
@@ -13,6 +13,7 @@ import { chapters, type Credit } from './data';
 import packages from './packages.json';
 import { type Photo, photos } from './photos';
 import { takeNext } from './request';
+import { endingSeen, roleFor } from './spoilers';
 import './credits.css';
 
 /** 每秒往上捲幾像素（844×390 的尺）。整份大約一分半。 */
@@ -59,7 +60,7 @@ function farewell(): string {
 }
 
 export function openCredits({ nav, stage }: ScreenContext): ScreenView {
-  const next = takeNext(), { save } = openCampaign(), ended = next !== null || chapterOf(save).cleared, { calm } = stage;
+  const next = takeNext(), { save } = openCampaign(), ended = next !== null || endingSeen(save), { calm } = stage;
   const shots = photos(save, ended), known = (wins: number, text: string) => ended || wins > 0 ? text : '？？？';
   const el = html(`<div class="film${calm ? ' calm' : ''}">
     <div class="film-sky" aria-hidden="true"><i class="film-day" style="background-image:url('${assetUrl(assets.get('title/sky')!, 'full')}')"></i><i class="film-night"></i><i class="film-shade"></i>${ended ? '<i class="film-last"></i>' : ''}</div>
@@ -67,7 +68,8 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
       <header class="film-head"><img src="${assetUrl(assets.get('title/logo')!, 'full')}" alt="星岸破魔團" draggable="false">${calm ? '<p>往下滑，看完整份名單</p>' : ''}</header>
       ${people('星岸破魔團', partnerOrder.map(hero => [ended || save.partners.includes(hero) ? heroes[hero].job : '？？？', ended || save.partners.includes(hero) ? heroes[hero].name : '？？？']))}
       ${people('十隻巨獸', roadOrder.map(id => [known(save[id].wins, bosses[id].place), known(save[id].wins, bosses[id].name)]))}
-      ${chapters([...assets.values()], packages).map(({ id, title, credits }) => `<section data-part="${id}"><h2>${title}</h2><dl class="credits">${credits.map(entry).join('')}</dl>
+      ${ended ? `<div class="film-after"><h2>後來的大家</h2><ul>${shots.map(({ name, text }) => `<li>${name}：${text}</li>`).join('')}</ul></div>` : ''}
+      ${chapters([...assets.values()], packages, roleFor(save, ended)).map(({ id, title, credits }) => `<section data-part="${id}"><h2>${title}</h2><dl class="credits">${credits.map(entry).join('')}</dl>
         ${id === 'program' ? '<p class="film-more"><a href="./licenses.txt" target="_blank" rel="noreferrer">程式套件的授權全文</a></p>' : ''}</section>`).join('')}
       <footer class="film-end"><p>${ended ? '謝謝你，陪她們走到這裡。' : '謝謝你來玩。'}</p><button class="go film-done"><b class="ol">${next ? '繼續' : '看完了'}</b></button></footer>
     </div>
@@ -82,7 +84,7 @@ export function openCredits({ nav, stage }: ScreenContext): ScreenView {
   part('.film-close').onclick = leave;
   part('.film-done').onclick = leave;
 
-  // ── 相片：捲到哪裡就換哪一張 ──
+  // ── 相片：捲到哪裡就換哪一張。只給看的；報讀器讀名單裡的 .film-after，不會每換一張就被打斷 ──
   let shown = -1;
   // 最後一頁：相片收掉，換成全隊出發的那張圖。快到了才放進去，不跟前面的搶下載。
   const finale = el.querySelector<HTMLElement>('.film-last');
