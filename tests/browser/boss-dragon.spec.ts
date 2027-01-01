@@ -259,6 +259,15 @@ test('減少動態：月亮不掉下來，字和頭像照樣說清楚', async ({
   expect(await seen(page)).toMatchObject({ fall: 0 });
 });
 
+test('減少動態時破月：頭像直接換到字的兩邊，不留在字的後面', async ({ page, site, isMobile }) => {
+  test.skip(!isMobile, '跑一次就好');
+  await page.setViewportSize({ width: 667, height: 375 }); await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fight(page, site, { seed: 1, crew: 4, boss: 262 });
+  await spy(page); await strike(page, 'crack'); await go(page); await struck(page, 'break'); await shot(page, '減少動態-破月'); await go(page);
+  await expect(page.locator('.fx .shout[data-tone=moon]')).toHaveCount(0);
+  const all = await seen(page); expect([...new Set(all.clash)]).toEqual([]); expect(all).toMatchObject({ faces: 2, mine: 1 });
+});
+
 test('低畫質：一樣破得了月', async ({ page, site, isMobile }) => {
   test.skip(!isMobile, '跑一次就好');
   await page.addInitScript(() => localStorage.setItem('starshore-quality-wanted', 'low'));
