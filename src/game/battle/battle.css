@@ -90,6 +90,8 @@
   .foe-next .big { top: -3px; } .foe-next .move-name { font-size: 14px; line-height: 15px; } .foe-next .deal-size { line-height: 19px; } .foe-next .more { font-size: 0; gap: 0; } .foe-next .more .ic { font-size: 15px; }
 }
 @media (max-width: 932px) and (min-height: 351px) { .foe-next { right: calc(var(--sr) + 62px); } .battle .tools.aux { right: calc(var(--sr) + 6px); top: calc(var(--st) + 102px); } }
+/* 可以收招又還能放主動技時，拇指區會多一格頂到牌陣下面：提示鈕先讓到「下一招」下面。 */
+@media (max-width: 932px) and (min-height: 351px) { .battle:has(.act-more:not(:empty)) .tools.aux { right: calc(var(--sr) + 78px); top: calc(var(--st) + 92px); } }
 .foe-deck { right: var(--sr); top: calc(var(--st) + 48px); width: 58px; height: 52px; color: #ffb9a8; }
 .foe-deck .ic { font-size: 40px; margin: 0 auto; --cut: #7a1026; filter: drop-shadow(0 2px 1px #0a103888); }
 .foe-deck b { position: absolute; left: 0; right: 0; bottom: 0; font-size: 16px; line-height: 1.1; text-align: center; }

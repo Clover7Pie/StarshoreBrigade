@@ -16,7 +16,7 @@ const skill = '.act-main .skill', told = '.told';
 
 /** 這些東西彼此不能重疊。 */
 const overlaps = (page: Page) => page.evaluate(() => {
-  const parts = ['.banner:not(:empty)', '.foe-bar', '.foe-next', '.foe-deck', '.mates', '.rail', '.tray', '.told:not([hidden])', '.ask:not([hidden])', '.hc', '.acts button:not([hidden])']
+  const parts = ['.banner:not(:empty)', '.foe-bar', '.foe-next', '.foe-deck', '.tools.aux', '.mates', '.rail', '.tray', '.told:not([hidden])', '.ask:not([hidden])', '.hc', '.acts button:not([hidden])']
     .flatMap(name => [...document.querySelectorAll(name)].map((el, i) => ({ name: name + i, box: el.getBoundingClientRect() }))).filter(({ box }) => box.width);
   const same = /^\.(rail|tray|hc)/, found: string[] = [];
   parts.forEach((a, i) => parts.slice(i + 1).forEach(b => {
@@ -211,6 +211,22 @@ test('可以收招時，還能放的主動技換到最上面一格，兩顆都�
   }
   await page.locator('.act-more .skill').click();
   expect(await kinds(page)).toEqual(['pair', 'active']);
+});
+
+test('手機上多一格主動技時，提示鈕讓開，兩顆都按得到；放完回到牌陣下面', async ({ page, site }, info) => {
+  test.skip(!touch(info), '只看小螢幕');
+  await begin(page, site, { seed: 8, ask: true, seats: { 0: { charge: 20 } } });
+  await playPair(page, true);
+  await clock(page, false);
+  await expect(page.locator('.act-more .skill')).toBeVisible();
+  for (const [width, height] of [[812, 375], [844, 390], [932, 430]] as const) {
+    await page.setViewportSize({ width, height });
+    await tidy(page);
+    await expect.poll(() => overlaps(page), { message: `${width}×${height}` }).toEqual([]);
+  }
+  const hint = async () => (await page.locator('.tools.aux').boundingBox())!.x, aside = await hint();
+  await page.locator('.act-more .skill').click(); await clock(page, true);
+  await expect.poll(hint).toBeGreaterThan(aside + 40);
 });
 
 test('主動技連點：換成收招後，同一串的後幾下不算；停一下再按才收招', async ({ page, site }) => {
