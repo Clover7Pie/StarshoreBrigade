@@ -232,7 +232,11 @@ export class Words {
     const free = (box: Box) => !(box[2] > plate.left - 4 && box[1] < plate.bottom + 4) && !taken.some(other => touching(box, other, 2));
     let best: Box | null = null, least = Infinity;
     const [near, high] = mate.from ?? [0, this.kept ? this.ceiling : 0];
-    for (let left = Math.max(.05 * this.wide, near); left <= .88 * this.wide - wide; left += 8 * k) for (let top = Math.max(.165 * this.tall, high); top <= this.ground - 2 - tall; top += 5 * k) {
+    const tops: number[] = [], lowest = this.ground - 2 - tall;
+    for (let top = Math.max(.165 * this.tall, high); top <= lowest; top += 5 * k) tops.push(top);
+    // 演出要擺的東西，原本想放的高度也試：場地矮時空位可能比一格還窄。
+    if (mate.from && y >= high && y <= lowest) tops.push(y);
+    for (let left = Math.max(.05 * this.wide, near); left <= .88 * this.wide - wide; left += 8 * k) for (const top of tops) {
       const box: Box = [left, top, left + wide, top + tall];
       const far = Math.hypot(left - x, (top - y) * 1.4) + (before ? .6 * Math.hypot((before[0] + before[2]) / 2 - left - wide / 2, before[1] - top) : 0);
       if (far < least && free(box)) { least = far; best = box; }
