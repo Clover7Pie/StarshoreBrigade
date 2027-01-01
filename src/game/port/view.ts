@@ -14,6 +14,7 @@ import { pointed } from '../stage/sets/harbor/live';
 import type { Standee } from '../stage/standee';
 import { openHunt } from '../story/before';
 import { html, icon } from '../ui/dom';
+import { muteButton } from '../ui/mute';
 import { chapterCard, expedition, quarry } from './depart';
 import { interruptedPrompt } from './interrupted';
 import { crowd, outfitFor, type Person, sayings } from './people';
@@ -209,6 +210,8 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
     button.onpointerleave = button.onblur = () => { if (mode === 'idle' && pointed.at === place.id) pointed.at = null; };
   }
   part('[data-act=back]').onclick = () => nav.back();
+  const mute = muteButton();
+  part('.port-tools').prepend(mute.el);
   part('[data-act=settings]').onclick = () => nav.open('settings');
   part('.port-team').onclick = () => void visit(placeOf('guild')!, () => nav.open('formation'));
   part('.port-depart').onclick = () => void visit(placeOf('dock')!, () => {
@@ -353,7 +356,7 @@ export function openPort({ nav, stage, scope }: ScreenContext): ScreenView {
       cancelAnimationFrame(request);
       clearTimeout(hello); clearTimeout(quiet);
       removeEventListener('popstate', popped); removeEventListener('pointerdown', hurry);
-      unwatch(); resized.disconnect();
+      unwatch(); mute.dispose(); resized.disconnect();
       pointed.at = null;
       for (const { body } of people) if (body) stage.dismiss(body.standee);
     },
