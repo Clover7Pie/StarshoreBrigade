@@ -10,7 +10,7 @@ const falling: readonly (readonly [readonly Spot[], 0 | 1])[] = [
 ];
 
 export default {
-  id: 'blackout-end', from: { at: [838, 300], zoom: 1.16 }, to: { at: [838, 380], zoom: 1 }, seconds: 12, dawn: 4,
+  id: 'blackout-end', from: { at: [838, 410], zoom: 1 }, to: { at: [838, 370], zoom: 1.09 }, seconds: 12, dawn: 4,
   streams: falling.map(([path, color], i) => ({ path, count: 1, seconds: 3.4 + i % 4 * .5, size: 17, tail: .42, color: color ? jade : gold })),
   layers: [{ id: 'shard', near: 0, pivot: [840, 245], scatter: .42, period: 3.4 }],
 } satisfies Picture;

@@ -17,6 +17,7 @@ import { moods } from '../../src/game/portrait/types';
 import { people } from '../../src/game/portrait/load';
 import { assets, bosses } from '../../src/game/shell/catalog';
 import { movingOf, pictures, shot } from '../../src/game/story/picture';
+import { along } from '../../src/game/story/sparks';
 import { letterMs, lineWidth, restMs, tableau, Teller, typeMs, widthOf } from '../../src/game/story/teller';
 import type { PictureLayout, Script } from '../../src/game/story/types';
 import { banned, voices } from '../../src/game/story/voices';
@@ -215,7 +216,7 @@ describe('設定', () => {
   });
   it('結局交代日蝕、魔狼、那群人、殘留能量復發、夜月的去留；略過的人看前情也知道', () => {
     const first = find('ending'), home = first.then!, said = [...first.lines, ...home.lines].map(({ text }) => text).join('');
-    for (const word of ['黑日……裂開了', '太陽出來了', '夜月腳邊，把頭靠上去', '不會走散了', '那群人', '把機器拆光', '把偷的光還回去', '殘留能量', '復發', '是我家', '不走', '雲全散了']) expect(said).toContain(word);
+    for (const word of ['黑日……裂開了', '太陽出來了', '額頭輕輕靠上夜月的額頭', '不會走散了', '那群人', '把機器拆光', '把偷的光還回去', '殘留能量', '復發', '是我家', '不走', '雲全散了']) expect(said).toContain(word);
     expect(home.recap).toBe(first.recap);
     for (const word of ['日蝕結束', '狼回到夜月身邊', '留下來', '殘留能量', '復發']) expect(first.recap).toContain(word);
     // 黑日的天色在對話中放晴，兩幕都是。
@@ -313,6 +314,26 @@ describe('劇情圖', () => {
       }
       expect(at(6).scale).toBeGreaterThan(at(0).scale * 1.01);
     }
+  });
+});
+
+describe('結局的圖', () => {
+  const shown = (script: Script) => script.lines.flatMap((_, i) => { const { picture } = tableau(script, i); return picture ? [[i + 1, picture]] : []; });
+  it('圖蓋住的句子剛好是那一段，接著的對話回到場景', () => {
+    const first = find('ending'), home = first.then!;
+    expect(shown(find('chapter-3'))).toEqual([[3, 'homeworld'], [4, 'homeworld'], [5, 'homeworld']]);
+    expect(shown(first)).toEqual([[2, 'blackout-end'], [3, 'blackout-end'], [4, 'blackout-end'], [7, 'reunion'], [8, 'reunion'], [9, 'reunion']]);
+    expect(shown(home)).toEqual([[2, 'blockade'], [3, 'blockade'], [17, 'departure']]);
+    expect(home.lines.filter(({ text }) => text.startsWith('報告。')).map(({ text }) => text)).toEqual(['報告。那群人搭船想逃，全被巨蟹堵在外海。', '報告。今天沒有風。']);
+  });
+  it('大小和序章的三張差不多', () => {
+    const bytes = (id: string, size: string) => readFileSync(`src/assets/story/${id}/${size}.webp`).length, old = ['town', 'rampage', 'team'];
+    for (const size of ['full', 'small']) for (const id of ['homeworld', 'blackout-end', 'reunion', 'blockade', 'departure']) expect(bytes(id, size), id).toBeLessThanOrEqual(Math.max(...old.map(one => bytes(one, size))));
+  });
+  it('流動的光點沿著線走，從頭到尾都在線上', () => {
+    const walk = along([[0, 0], [100, 0], [100, 100]]);
+    expect(walk(0)).toEqual([0, 0]); expect(walk(1)).toEqual([100, 100]); expect(walk(.5)).toEqual([100, 0]);
+    for (const { streams = [] } of pictures.values()) for (const { path } of streams) for (let k = 0; k <= 1; k += .05) for (const value of along(path)(k)) { expect(value).toBeGreaterThan(0); expect(value).toBeLessThan(1672); }
   });
 });
 
