@@ -206,7 +206,7 @@ test('減少動態：名單不自己動，從標題打開，鍵盤也能看完',
 
 test('打贏魔狼但結局還沒演：從標題打開名單，不提結局和之後的事', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, JSON.stringify(finale())] as const);
+  await page.addInitScript(([key, text]) => localStorage.setItem(key!, text!), [key, whole(finale())] as const);
   await page.goto(site); await arrived(page, 'title');
   await page.getByRole('button', { name: '製作名單' }).click(); await arrived(page, 'credits');
   await expect(film(page)).toContainText('蝕日魔狼戰音樂'); await expect(film(page)).not.toContainText(/結局|那是狼|陪她們走到這裡/);
