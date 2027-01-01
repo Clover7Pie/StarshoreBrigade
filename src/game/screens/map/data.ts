@@ -4,8 +4,9 @@ import { waveDamage } from '../../../hunt/damage';
 import { huntAccess } from '../../../hunt/records';
 import { bosses, type BossId, elements } from '../../../hunt/roster';
 import { recipe } from '../../../hunt/rules';
-import { chapterOf, missingWins, nextBoss, road, roadOrder } from '../../campaign/road';
+import { missingWins, nextBoss, road, roadOrder } from '../../campaign/road';
 import type { CampaignSave } from '../../campaign/save';
+import { endingSeen } from '../credits/spoilers';
 
 export type NodeState = 'locked' | 'open' | 'beaten';
 export function stateOf(save: CampaignSave, boss: BossId): NodeState {
@@ -63,5 +64,5 @@ export function loot(save: CampaignSave, boss: BossId) {
   };
 }
 
-/** 結局後再打的首領：是殘留能量復發。 */
-export const relapse = (save: CampaignSave, boss: BossId) => chapterOf(save).cleared && save[boss].wins > 0;
+/** 看完結局後再打的首領：是殘留能量復發。結局還等著演的時候不先說破，和港口、標題一致。 */
+export const relapse = (save: CampaignSave, boss: BossId) => endingSeen(save) && save[boss].wins > 0;
