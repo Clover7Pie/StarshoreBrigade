@@ -34,6 +34,8 @@ for (const [width, height] of [[844, 390], [1280, 720], [667, 375], [568, 320]] 
   await page.setViewportSize({ width, height });
   await enter(page, site, { team: 4, ...won('crab', 'stone') });
   await expect(page.locator('.map-node')).toHaveCount(10);
+  // 左上角的標題不能蓋到魔狼島
+  expect(await page.evaluate(() => { const t = document.querySelector('.map-title')!.getBoundingClientRect(); return [...document.querySelectorAll<HTMLElement>('.map-node')].filter(el => { const r = el.getBoundingClientRect(); return r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top; }).map(el => el.dataset.boss); })).toEqual([]);
   await expectTidy(page, { text: 12 });
   await expect(depart(page)).toBeInViewport({ ratio: 1 });
   await node(page, 'eclipse').click();

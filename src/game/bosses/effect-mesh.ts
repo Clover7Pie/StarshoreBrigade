@@ -80,7 +80,7 @@ export class EffectMesh {
 const vertexShader = `
   attribute vec3 local; attribute vec4 look; varying vec2 vUv; varying vec3 vLocal; varying vec4 vLook; varying float vFar;
   void main() { vUv = uv; vLocal = local; vLook = look; vec4 view = modelViewMatrix * vec4(position, 1.); vFar = -view.z; gl_Position = projectionMatrix * view; }`;
-// 散掉時不是整片變透明，而是從外緣破成一塊一塊，破口留一圈白沫。
+// 散掉時不是整片變透明，而是從外緣破成一塊一塊。偏藍的水和冰，破口留一圈白沫；火、煙、沙、葉子用自己的顏色亮一階，才不會鑲白藍邊。
 const fragmentShader = `
   uniform sampler2D map; uniform vec3 key; uniform float flash; varying vec2 vUv; varying vec3 vLocal; varying vec4 vLook; varying float vFar; ${airy}
   float dot2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
@@ -93,7 +93,7 @@ const fragmentShader = `
       a *= smoothstep(-w, w, left); edge = 1. - smoothstep(.03, .03 + w * 2., left);
     }
     if (a < .004) discard;
-    vec3 c = mix(t.rgb, vec3(.93, .98, 1.), max(vLook.z, edge * .9));
+    vec3 foam = vec3(.93, .98, 1.), rim = mix(min(t.rgb * 1.45 + .03, 1.), foam, smoothstep(.04, .22, t.b - t.r)), c = mix(mix(t.rgb, rim, edge * .9), foam, vLook.z);
     c = airy(c * mix(key, vec3(1.), vLook.w), vFar) * (1. + flash * .3);
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>

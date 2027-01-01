@@ -14,7 +14,7 @@
 .codex-pages { display: flex; gap: 4px; }
 .codex-pages button { height: 44px; position: relative; }
 .codex-top > .home-button { margin-left: auto; width: 52px; }
-.codex-new { position: absolute; right: -2px; top: -4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: var(--hurt); color: #fff; font: 900 14px/18px var(--font); text-align: center; font-style: normal; pointer-events: none; }
+.codex-new { position: absolute; right: -2px; top: -4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: #d3203a; color: #fff; font: 900 14px/18px var(--font); text-align: center; font-style: normal; pointer-events: none; }
 
 /* 大圖的窗 */
 .codex-window { position: absolute; left: var(--sl); top: var(--top); right: calc(var(--sr) + var(--page) + 10px); bottom: var(--floor); box-sizing: border-box; border: 4px solid var(--brass); box-shadow: 0 0 0 2px var(--brass-lo), inset 0 0 0 2px var(--brass-hi), inset 0 0 22px #0a103866, 0 6px 12px #0008; }
@@ -33,9 +33,9 @@
 .codex-book { position: absolute; right: var(--sr); width: var(--page); top: var(--top); bottom: var(--floor); box-sizing: border-box; display: flex; flex-direction: column; padding: 8px 12px 8px 18px; color: var(--ink); background: linear-gradient(90deg, #b9966355, #0000 14px), linear-gradient(var(--sail), var(--sail-lo)); border: 3px solid var(--brass); box-shadow: -6px 0 0 -2px #e7d3a5, -6px 0 0 0 var(--brass-lo), 0 6px 12px #0008; }
 .codex-book header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .codex-book h2 { font-size: 21px; line-height: 26px; font-weight: 900; white-space: nowrap; }
-.codex-stamp { flex: none; font-style: normal; font-size: 14px; line-height: 18px; font-weight: 900; padding: 1px 7px; border: 2.500px double currentColor; rotate: -6deg; color: #7b7590; }
+.codex-stamp { flex: none; font-style: normal; font-size: 14px; line-height: 18px; font-weight: 900; padding: 1px 7px; border: 2.500px double currentColor; rotate: -6deg; color: #5f5975; }
 .codex-stamp.s-basic { color: var(--enamel); }
-.codex-stamp.s-complete { color: var(--go-lo); }
+.codex-stamp.s-complete { color: #b32709; }
 .codex-tabs { display: flex; gap: 3px; margin: 2px 0 4px; border-bottom: 2px solid var(--brass-lo); }
 .codex-tabs button { flex: 1; height: var(--hit); font-size: 15px; font-weight: 900; color: var(--enamel-lo); background: #e9d6aa; border: 2px solid #c7a86c; border-bottom: 0; border-radius: 6px 6px 0 0; }
 .codex-tabs button[aria-selected=true] { color: var(--sail); background: linear-gradient(var(--enamel), var(--enamel-lo)); border-color: var(--brass); }

@@ -37,14 +37,23 @@ export function spores(air: Air, look: ShaderMaterial['uniforms']): Mesh<BufferG
   return mesh;
 }
 
-/** 從洞頂垂下來的細絲：[左右, 遠近, 尾端離地幾公尺, 粗幾公尺]。中央和首領的頭附近不放。 */
-const lines = [[-11.6, -7.6, 2.9, .030], [-10.4, -6.8, 3.7, .026], [-7.6, -7.2, 4.1, .026], [-3.6, -8.2, 4.4, .024], [-1.2, -8.6, 4.7, .022], [9.8, -7.4, 4.0, .026], [11.2, -6.6, 3.1, .030], [12.6, -7.8, 3.7, .026]] as const, bends = 10, roof = 9;
+/**
+ * 從洞頂垂下來的細絲：[左右, 遠近, 尾端離地幾公尺, 粗幾公尺, 尾端往旁邊偏幾公尺, 中間鼓出去幾公尺, 露珠半徑]。露珠 0 是沒有。
+ * 兩三條一叢、叢和叢之間空著，粗的長、細的短，才不會像柵欄。中央和首領的頭附近不放。
+ */
+const lines = [
+  [-12.5, -7.9, 1.9, .046, .30, -.22, .13], [-12.1, -7.5, 4.9, .016, -.25, .10, 0], [-11.4, -7.0, 3.6, .024, .15, .12, .08],
+  [-9.3, -6.7, 5.7, .014, .10, 0, .05], [-8.0, -7.5, 2.7, .038, -.35, .26, .12], [-7.7, -7.2, 4.8, .018, .30, -.08, 0],
+  [-4.6, -8.5, 5.5, .014, -.10, .06, 0], [-2.5, -8.3, 4.1, .028, .22, -.14, .09], [-2.2, -8.7, 5.3, .014, -.18, .05, .05],
+  [9.5, -7.7, 5.2, .016, .20, -.06, 0], [10.3, -7.2, 2.5, .042, -.28, .20, .12], [10.7, -7.5, 4.5, .018, .24, .05, .06],
+  [13.0, -6.8, 3.4, .030, -.20, -.16, .10], [13.3, -7.9, 5.4, .014, .10, 0, 0],
+] as const, bends = 10, roof = 9;
 /** 垂絲：越下面晃得越多，尾端一顆露珠，露珠會慢慢變大、亮一下。 */
 export function strands(air: Air, look: ShaderMaterial['uniforms']): Mesh<BufferGeometry, ShaderMaterial> {
   const at: number[] = [], way: number[] = [], geometry = new BufferGeometry();
-  lines.forEach(([x, z, low, thick], n) => {
-    for (let k = 0; k < bends; k++) for (const [i, j] of quad) { const t = (k + (j + 1) / 2) / bends; at.push(x, roof + (low - roof) * t, z); way.push(i * thick / 2, 0, t, n); }
-    for (const [i, j] of quad) { at.push(x, low, z); way.push(i * .10, j * .10, 1, n + 100); }
+  lines.forEach(([x, z, low, thick, lean, bow, drop], n) => {
+    for (let k = 0; k < bends; k++) for (const [i, j] of quad) { const t = (k + (j + 1) / 2) / bends; at.push(x + lean * t * t + bow * Math.sin(t * Math.PI), roof + (low - roof) * t, z); way.push(i * thick / 2 * (1 - .45 * t), 0, t, n); }
+    if (drop) for (const [i, j] of quad) { at.push(x + lean, low, z); way.push(i * drop, j * drop, 1, n + 100); }
   });
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); geometry.setAttribute('way', new BufferAttribute(new Float32Array(way), 4));
   const mesh = new Mesh(geometry, new ShaderMaterial({
@@ -52,7 +61,7 @@ export function strands(air: Air, look: ShaderMaterial['uniforms']): Mesh<Buffer
     vertexShader: `
       attribute vec4 way; uniform float flow, swing; varying vec2 vAt; varying float vDrop, vSeed;
       void main() {
-        vDrop = step(50., way.w); vSeed = mod(way.w, 100.); vAt = way.xy * mix(vec2(1. / .03, 1.), vec2(10.), vDrop);
+        vDrop = step(50., way.w); vSeed = mod(way.w, 100.); vAt = sign(way.xy);
         vec3 p = position; p.x += swing * .20 * way.z * way.z * sin(flow * (.6 + .08 * vSeed) + vSeed * 2.4);
         vec4 view = viewMatrix * vec4(p, 1.); view.xy += way.xy; gl_Position = projectionMatrix * view;
       }`,
