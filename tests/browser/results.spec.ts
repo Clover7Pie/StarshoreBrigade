@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './shell-site';
 
@@ -27,11 +28,11 @@ const seed = (page: Page, data: object) => page.addInitScript(([key, text]) => {
   sessionStorage.setItem('seeded', '1');
   localStorage.setItem(key!, text!);
   localStorage.setItem('starshore.hunt.results.replay', '1');
-}, [key, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', crab: { seen: true, wins: 1 }, ...data })]);
+}, [key, whole({ team: 2, maxTeam: 4, scene: 'port', crab: { seen: true, wins: 1 }, ...data })]);
 const enter = async (page: Page, site: string) => {
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
 };
 /** 劇情略過，看完前情點掉。 */
 const skipStory = async (page: Page) => {
@@ -274,16 +275,16 @@ test('公告卡只用鍵盤也能看完', async ({ page, site }) => {
 
 test('正式網址沒有 ?debug，走進港口也會接著播', async ({ page, site }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key]) => {
+  await page.addInitScript(([key, text]) => {
     if (localStorage.getItem(key!)) return;
-    localStorage.setItem(key!, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port', story: ['prologue', 'before:crab'],
-      crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] }));
+    localStorage.setItem(key!, text!);
     localStorage.setItem('starshore.hunt.results.replay', '1');
-  }, [key]);
+  }, [key, whole({ team: 2, maxTeam: 4, scene: 'port', story: ['prologue', 'before:crab'],
+    crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] })]);
   await page.goto(site.replace('?debug', ''));
   await arrived(page, 'title');
   expect(await page.evaluate(() => 'starshore' in window)).toBe(false);
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await arrived(page, 'story');
   await skipStory(page);
   await expect.poll(async () => (await saved(page)).pending).toEqual(['join:yukino', 'unlock:stone']);
@@ -292,16 +293,16 @@ test('正式網址沒有 ?debug，走進港口也會接著播', async ({ page, s
 test('中途關掉頁面，下次走進港口從沒播完的那一件接著播', async ({ page, site, isMobile }) => {
   test.skip(isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(([key]) => {
-    if (!localStorage.getItem(key!)) localStorage.setItem(key!, JSON.stringify({ version: 26, team: 2, maxTeam: 4, scene: 'port',
-      crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] }));
+  await page.addInitScript(([key, text]) => {
+    if (!localStorage.getItem(key!)) localStorage.setItem(key!, text!);
     // 打贏時留下的記號；播完會清掉
     if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('starshore.hunt.results.replay', '1'); }
-  }, [key]);
+  }, [key, whole({ team: 2, maxTeam: 4, scene: 'port',
+    crab: { seen: true, wins: 1, ore: 3, core: 1 }, pending: ['after:crab', 'join:yukino', 'unlock:stone'] })]);
   const enter = async () => {
     await page.goto(site);
     await arrived(page, 'title');
-    await page.getByRole('button', { name: '開始冒險' }).click();
+    await startButton(page).click();
   };
   await enter();
   // 劇情演到一半就重新整理：還沒看完，要從頭接
@@ -344,7 +345,7 @@ test('停在結算畫面就關掉頁面，下次走進港口照樣補播', async
   await show(page, site, 'win', '&save');
   await page.goto(site);
   await arrived(page, 'title');
-  await page.getByRole('button', { name: '開始冒險' }).click();
+  await startButton(page).click();
   await skipStory(page);
   await meet(page);
   await later(page, '先回港口');

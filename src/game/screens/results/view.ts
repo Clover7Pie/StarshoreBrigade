@@ -1,8 +1,9 @@
 // 勝利和失敗的結算，疊在戰場上。左邊留給歡呼的小人，內容排在右邊，右下角是現在最該按的那一顆。
 import { bosses } from '../../../hunt/roster';
 import { audio } from '../../audio';
-import { openCampaign } from '../../campaign/store';
+import { openCampaign, unsavedText } from '../../campaign/store';
 import type { BattleSetup } from '../../core';
+import { gotoAfterReload } from '../../shell/goto';
 import type { Navigator } from '../../shell/navigator';
 import { html, icon } from '../../ui/dom';
 import { heldOpening } from '../trial/record';
@@ -41,7 +42,11 @@ const stamp = '<em class="results-record">新紀錄！</em>';
 const stat = (label: string, value: number, unit: string, record: boolean, step: number) =>
   `<div class="results-stat results-in" style="--d:${step}s">${record ? stamp : ''}<small>${label}</small><p><b>${value}</b>${unit}</p></div>`;
 
-function victory(s: Victory, textures: 'full' | 'small', practice: boolean) {
+/** 進度沒寫進去：照實說。是別的分頁改過的話，重新整理就能接上。 */
+const unsaved = ({ unsaved: why }: Summary, step: number) => `<p class="results-kept results-unsaved results-in" role="alert" style="--d:${step}s"><span class="ol">${unsavedText}</span>${why?.code === 'conflict'
+  ? '<button class="plate" data-act="reload"><span class="plate-row">重新整理</span></button>' : ''}</p>`;
+
+function victory(s: Summary & Victory, textures: 'full' | 'small', practice: boolean) {
   const boss = bosses[s.boss];
   const loot = [...s.ore ? [['ore', boss.ore, s.ore] as const] : [], ...s.core ? [['core', boss.core, s.core] as const] : []];
   return `
@@ -55,7 +60,7 @@ function victory(s: Victory, textures: 'full' | 'small', practice: boolean) {
     </div>
     ${practice ? '<p class="results-kept results-in ol" style="--d:.95s">練習不會拿到素材</p>' : `<div class="results-loot" role="group" aria-label="戰利品">
       ${loot.map(([kind, name, count], i) => `<span class="results-item" style="--d:${(.95 + i * .2).toFixed(2)}s" role="img" aria-label="${name}，${count} 個"><i style="${oreStyle(s.boss, kind, textures)}"></i><span><b>${name}</b><strong>×${count}</strong></span></span>`).join('')}
-    </div>`}
+    </div>${s.unsaved ? unsaved(s, 1.2) : ''}`}
     <div class="results-actions results-in" style="--d:1.45s">
       ${practice ? '<button class="go results-main" data-act="back" autofocus><b class="ol">完成</b></button>' : `${s.forge ? '<button class="plate" data-act="home"><span class="plate-row">回港口</span></button>' : ''}
       <button class="plate" data-act="again"><span class="plate-row">再打一次</span></button>
@@ -63,7 +68,7 @@ function victory(s: Victory, textures: 'full' | 'small', practice: boolean) {
     </div>`;
 }
 
-function defeat(s: Defeat, practice: boolean, falls: number) {
+function defeat(s: Summary & Defeat, practice: boolean, falls: number) {
   const boss = bosses[s.boss], anew = !practice && falls > 1;
   const button = (act: string, text: string, main: boolean) => main ? `<button class="go results-main" data-act="${act}" autofocus><b class="ol">${text}</b></button>` : `<button class="plate" data-act="${act}"><span class="plate-row">${text}</span></button>`;
   return `
@@ -72,7 +77,7 @@ function defeat(s: Defeat, practice: boolean, falls: number) {
     <div class="results-crew" aria-label="出戰隊伍">${s.team.map((hero, i) => { const down = s.fallen.includes(hero);
       return `<span class="results-in ${down ? 'down' : ''}" style="--d:${(.28 + i * .08).toFixed(2)}s">${face(hero)}${down ? '<small class="ol">倒下</small>' : ''}</span>`; }).join('')}</div>
     <p class="note results-advice results-in" style="--d:.7s">${icon('hint')}<span>${s.advice}</span></p>
-    ${s.ore && !practice ? `<p class="results-kept results-in ol" style="--d:.9s">這場拿到的${boss.ore} ×${s.ore} 已經收好</p>` : ''}
+    ${s.unsaved ? unsaved(s, .9) : s.ore && !practice ? `<p class="results-kept results-in ol" style="--d:.9s">這場拿到的${boss.ore} ×${s.ore} 已經收好</p>` : ''}
     <div class="results-actions results-in" style="--d:1.1s">
       ${practice ? button('back', '離開', false) : button('home', '回港口', false)}
       ${practice ? '' : anew ? button('retry', '重試這波', false) : button('again', '從頭再打', false)}
@@ -118,7 +123,8 @@ export function showResults(host: HTMLElement, summary: Summary, options: Result
     const act = (event.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
     if (!act) return;
     audio.play('button');
-    if (act === 'retry') { dispose(); options.retry(); }
+    if (act === 'reload') gotoAfterReload('port');
+    else if (act === 'retry') { dispose(); options.retry(); }
     else if (act === 'back') { if (!left) { left = true; nav.back(); } }
     else if (act === 'trial') { requestTrial({ held: true }); leave(goTrial); }
     else leave(act === 'forge' ? goForge : act === 'again' ? goAgain(setup, !summary.won && (options.campaign ?? openCampaign()).save.scene === 'tutorial', options.campaign ?? openCampaign()) : goHome);

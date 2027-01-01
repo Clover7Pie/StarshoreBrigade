@@ -22,7 +22,7 @@
 .results.rushed, .results.rushed * { animation: none !important; }
 
 .results-boss { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; white-space: nowrap; }
-.results-record { display: inline-block; padding: 1px 9px; font-size: 14px; line-height: 20px; font-style: normal; font-weight: 900; white-space: nowrap; color: #fff; background: linear-gradient(var(--go), var(--go-lo)); border: 2px solid var(--brass-hi); rotate: -4deg; box-shadow: 0 2px 4px #0a1038aa; animation: results-stamp 360ms var(--snap) 1.3s backwards; }
+.results-record { display: inline-block; padding: 1px 9px; font-size: 14px; line-height: 20px; font-style: normal; font-weight: 900; white-space: nowrap; color: #fff; background: linear-gradient(var(--go-mid), var(--go-lo)); border: 2px solid var(--brass-hi); rotate: -4deg; box-shadow: 0 2px 4px #0a1038aa; animation: results-stamp 360ms var(--snap) 1.3s backwards; }
 @keyframes results-stamp { from { scale: 2.8; opacity: 0; } }
 
 .results-crew { display: flex; gap: 10px; }
@@ -56,6 +56,11 @@
 .results-advice { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 9px 20px; font-size: 15px; line-height: 21px; }
 .results-advice .ic { font-size: 28px; color: var(--go); --cut: #fff; }
 .results-kept { font-size: 15px; white-space: nowrap; }
+/* 進度沒存進去：比平常的說明醒目，但不搶主要按鈕 */
+.results-unsaved { display: flex; align-items: center; gap: 10px; }
+/* 打贏的內容本來就排滿了，多這一行要收起頭像；小人就站在左邊 */
+.win .results-side:has(.results-unsaved) .results-crew { display: none; }
+.results-unsaved .ol { --stroke: var(--hurt-lo); font-size: 17px; }
 
 .results-actions { align-self: stretch; display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px !important; }
 .results-actions .plate { height: 48px; }

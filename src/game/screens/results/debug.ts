@@ -6,7 +6,7 @@ import type { BattleSession } from '../../battle/session';
 import { openCampaign } from '../../campaign/store';
 import type { BattleState, HuntReport } from '../../core';
 import type { Navigator } from '../../shell/navigator';
-import { settleHunt } from './data';
+import { owned, settleHunt } from './data';
 import { type Campaign, markReplay, playEvents, practiceCampaign } from './flow';
 import { showResults } from './view';
 
@@ -40,11 +40,11 @@ function stage(nav: Navigator, query: URLSearchParams, campaign: Campaign) {
   const report: HuntReport = { event: 'progress', boss: setup.boss, manual: '', paid: won ? 3 : 1, won, peak: won ? 7 : 3, wave: won ? 6 : 4,
     flawless: kind === 'record' || kind === 'forge', opening: null, skip: false, dead: !won };
   const trip = { id: 'debug-' + kind, boss: setup.boss, paid: 0, won: false, skip: false };
-  const { result } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
+  const { result, problem } = campaign.update(save => settleHunt(save, { trip, report, state, setup, me: 0 }));
   markReplay(campaign);
   if (won) { actors.foe.defeat(); for (const fighter of actors.fighters) fighter.cheer(); }
   else actors.fighters[0]!.hurt(true);
-  showResults(root, result.summary!, { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });
+  showResults(root, owned(result.summary!, problem), { nav, setup, campaign, retry: () => { session.resume('won'); session.command({ kind: 'retry' }); } });
 }
 
 export function watchDebugEntry(query: URLSearchParams) {

@@ -1,6 +1,7 @@
 // 連線的結算：和單人同一套樣式，按鈕換成房主帶大家重試或回房間，其他人等房主。
 import type { BattleSetup } from '../core';
 import { bosses } from '../battle/facts';
+import { unsavedText } from '../campaign/store';
 import { face, oreStyle } from '../screens/results/art';
 import type { Summary } from '../screens/results/data';
 import '../screens/results/results.css';
@@ -36,7 +37,7 @@ export function showCrewResults(host: HTMLElement, summary: Summary, { crew, set
     ${won ? `<div class="results-stats">${stat('最高連數', summary.peak, '連')}${stat('打倒用了', summary.wave, '波')}${summary.flawless ? `<div class="results-stat results-flawless">${icon('shield')}<p><b>無傷</b></p></div>` : ''}</div>`
       : `<p class="note results-advice">${icon('hint')}<span>${advice}</span></p>`}
     ${summary.ore || core ? `<div class="results-loot" role="group" aria-label="戰利品">${item('ore', about.ore, summary.ore)}${item('core', about.core, core)}</div>` : ''}
-    ${stored ? '' : '<p class="results-kept ol" role="alert">無法存檔，僅本次有效</p>'}
+    ${stored ? '' : `<p class="results-kept ol" role="alert">${unsavedText}</p>`}
     <div class="results-actions">${!leading ? '<button class="go results-main" disabled><b class="ol">等待房主</b></button>'
       : won ? '<button class="go results-main" data-act="finish" autofocus><b class="ol">回房間</b></button>'
       : '<button class="plate" data-act="finish"><span class="plate-row">回房間</span></button><button class="go results-main" data-act="retry" autofocus><b class="ol">重試這波</b></button>'}</div></div></div>`);

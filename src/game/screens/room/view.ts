@@ -10,7 +10,7 @@ import { limitInput } from '../../../online/typing';
 import { audio } from '../../audio';
 import { face, tint } from '../../battle/faces';
 import { skillText } from '../../battle/skills';
-import { openCampaign } from '../../campaign/store';
+import { openCampaign, unsavedText } from '../../campaign/store';
 import { openClub } from '../../online/club';
 import { costumeName, describe } from '../../online/kit';
 import { skyForm, skyOf } from '../../port/places';
@@ -227,7 +227,7 @@ export async function openRoom({ nav, stage, scope, layer, device }: ScreenConte
     part('#copied').textContent = club.copied;
     const saved = part('#saveState');
     saved.hidden = club.stored === null;
-    saved.textContent = club.stored ? '本機共用存檔' : '無法存檔，僅本次有效';
+    saved.textContent = club.stored ? '本機共用存檔' : unsavedText;
     saved.classList.toggle('error', club.stored === false);
     ready.querySelector('b')!.textContent = prepared ? '取消準備' : '準備開始';
     ready.classList.toggle('dim', prepared);
