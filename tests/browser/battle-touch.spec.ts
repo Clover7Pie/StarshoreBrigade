@@ -128,7 +128,14 @@ test('568×320 三排牌：夥伴的話折成兩行，不碰到「下一招」�
   await expect(whisper).toBeVisible({ timeout: 20_000 }); await view(page, w => w.battle.session.hold('test'));
   expect(await talking()).toEqual([]);
   const note = (await whisper.locator('.note').boundingBox())!, rail = (await page.locator('.rail').boundingBox())!;
-  expect(note.y + note.height).toBeLessThanOrEqual(rail.y); expect(await whisper.locator('.note').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  expect(note.y + note.height).toBeLessThanOrEqual(rail.y);
+  // 每一行的字都在框裡：行數乘行高放得下，左右不超出（字型自帶的上下留白不算）
+  const lines = await whisper.locator('.note').evaluate(el => {
+    const range = document.createRange(); range.selectNodeContents(el);
+    const box = el.getBoundingClientRect(), rects = [...range.getClientRects()].filter(r => r.width > 1);
+    return { tall: new Set(rects.map(r => Math.round(r.top))).size * parseFloat(getComputedStyle(el).lineHeight) <= el.clientHeight, wide: rects.every(r => r.left >= box.left && r.right <= box.right), some: rects.length > 0 };
+  });
+  expect(lines).toEqual({ tall: true, wide: true, some: true });
   // 第三階快打倒時一樣是三排，橫條寫著「跳過第四階」
   await toSkip(page, site, 'frost');
   expect(await rows()).toBe(3);
