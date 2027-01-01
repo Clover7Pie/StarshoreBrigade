@@ -5,8 +5,7 @@ import type { ResourceScope } from '../../stage/resources';
 import type { Stage } from '../../stage/stage';
 import type { Standee } from '../../stage/standee';
 import type { BossId } from '../../../hunt/roster';
-import { bosses } from '../facts';
-import { battleOf, type Pace } from '../../bosses/battle';
+import { battleOf, type Pace, strikeOf } from '../../bosses/battle';
 import { foeSpot } from './spots';
 
 /** 命中後先停一下看清楚，再加快收招。 */
@@ -194,7 +193,7 @@ class Beast extends Foe {
   }
   private pick(form: number) {
     // 沒寫的招用第一個有命中的動作，還在做的首領也能先進戰鬥看。
-    const { motions } = this.boss.player, { id } = bosses[this.id].moves[form]!, spec = battleOf(this.id).strikes[id], name = spec && motions.has(spec.action) ? this.pose(spec.action) : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
+    const { motions } = this.boss.player, spec = strikeOf(this.id, form), name = spec && motions.has(spec.action) ? this.pose(spec.action) : [...motions.values()].find(({ moments }) => moments.some(({ name }) => name === 'hit'))!.id;
     const motion = motions.get(name)!, hit = motion.touch * 1000, launch = Math.min(hit, (motion.moments.find(({ name }) => name === 'launch')?.at ?? motion.touch * .85) * 1000), { wind, swing } = spec ?? { wind: 520, swing: 150 };
     return { name, wind: [wind, launch], hit: [wind + swing, hit] } as const;
   }

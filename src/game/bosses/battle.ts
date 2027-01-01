@@ -182,7 +182,7 @@ export interface BossBattleDef {
   readonly crown?: Readonly<Record<string, number>>;
   /** 站在地上的大傢伙：眉毛在第一階全身的幾成高（0～1）。畫面太矮、眼睛會被血條蓋住時，先往下站半公尺，還不夠再縮小。沒寫就不管。 */
   readonly brow?: number;
-  /** 規則裡的招式代號 → 怎麼演。四招都要寫。 */
+  /** 四招怎麼演，照階段的順序寫。要拿某一階的用 `strikeOf`：規則裡的招式代號可能重複，也可能和這裡的名字不同。 */
   readonly strikes: Readonly<Record<string, StrikeSpec>>;
   /** 打中時飛出的碎片是什麼顏色：[亮, 暗]。 */
   readonly shell: readonly [string, string];
@@ -202,4 +202,6 @@ export interface BossBattleDef {
 const found = import.meta.glob<BossBattleDef>('./*/battle.ts', { eager: true, import: 'default' });
 const defs = new Map(Object.entries(found).map(([path, def]) => [path.split('/')[1]!, def]));
 export const battleOf = (boss: BossId): BossBattleDef => defs.get(boss)!;
+/** 第幾階（0～3）的那一招怎麼演。 */
+export const strikeOf = (boss: BossId, form: number): StrikeSpec | undefined => Object.values(battleOf(boss).strikes)[form];
 export const battleIds = () => [...defs.keys()];
