@@ -53,19 +53,20 @@ function plan() {
   const times = JSON.parse(readFileSync(data, 'utf8')), titles = list(), all = cases(titles);
   const matrix = [], assigned = [];
   mkdirSync(dir, { recursive: true });
-  for (const [online, count, workers] of [[false, 13, 4], [true, 6, 3]]) {
+  for (const [online, count, workers] of [[false, 14, 4], [true, 5, 3]]) {
     // 單人第一組要逐格讀取短動畫。這台只開一個瀏覽器，按實測的吞吐量少配工作。
     const jobs = Array.from({ length: count }, (_, i) => {
       const timing = !online && i === 0;
-      return { lines: [], load: 0, workers: timing ? 1 : workers, capacity: timing ? .32 : 1 };
+      return { lines: [], load: 0, workers: timing ? 1 : workers, capacity: timing ? .23 : 1 };
     });
     // 同檔相鄰的短測試盡量一起跑，不必為每一小段重開瀏覽器和建置測試站。
     const blocks = [];
     for (const item of all.filter(test => test.file.startsWith('online-') === online)) {
       const seconds = times[item.key]?.[item.index] ?? 15;
-      const timing = !online && (item.file === 'boss-dragon.spec.ts' && /破月|減少動態|破得了月/.test(item.title)
+      const timing = !online && (item.file === 'boss-dragon.spec.ts' && /兩人合力破月|最窄的手機|夥伴先打裂|夥伴兩個人|破月之後馬上/.test(item.title)
         || item.title.includes('按住預覽：戰況列寫「巨鹿') || item.title.includes('頭像寫的血量、充能')
-        || item.title.includes('保留援護剛跳出來的連點'));
+        || item.title.includes('保留援護剛跳出來的連點') || item.title.includes('只剩電腦在等')
+        || item.title.includes('改選、取消、拖到不能配的牌'));
       let block = blocks.at(-1);
       if (block?.key !== item.key || block.timing !== timing || block.load + seconds > 45) {
         block = { key: item.key, load: 0, titles: [], timing };

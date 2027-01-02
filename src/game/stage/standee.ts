@@ -9,6 +9,8 @@ export interface StandeeSpec {
    * 會跳起來的物件每格把兩隻腳的位置寫在 `userData.soles`（見 `Sole`），腳下的影子才知道離地多高。
    */
   readonly art: Texture | HTMLImageElement | HTMLCanvasElement | Object3D;
+  /** 僅靠圖層順序、材質不讀寫深度的角色，暫存圖不需要深度附件。 */
+  readonly layered?: boolean;
   /** 整張圖在場景裡多高，公尺。 */
   readonly height: number;
   /** 整張圖多寬，公尺。貼圖可以不寫，會照圖的比例；物件一定要寫，寬高要裝得下所有動作。 */
@@ -40,11 +42,11 @@ export class Standee {
   /** 會動的角色這一格沒有換姿勢，就沿用上次畫好的那張圖，省一次繪圖。大小變了還是會重畫。 */
   still = false;
 
-  constructor(private readonly air: Air, { art, height, width, foot = 0 }: StandeeSpec) {
+  constructor(private readonly air: Air, { art, height, width, foot = 0, layered = false }: StandeeSpec) {
     let map: Texture;
     if (isObject(art)) {
       if (!width) throw Error('會動的角色要寫寬度');
-      const target = new WebGLRenderTarget(4, 4, { samples: 4, colorSpace: SRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter });
+      const target = new WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: !layered, colorSpace: SRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter });
       const camera = new OrthographicCamera(-width / 2, width / 2, height * (1 - foot), -height * foot, -50, 50), scene = new Scene();
       scene.add(art);
       this.live = { scene, camera, target };

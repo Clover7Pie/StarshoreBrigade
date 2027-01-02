@@ -9,7 +9,11 @@ export const drawing = (options: LaunchOptions): LaunchOptions => {
   const args = process.env.STARSHORE_GL === 'mesa' && process.platform === 'linux'
     ? ['--ozone-platform=x11', '--enable-gpu', '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-compositing']
     : soft ? ['--disable-gpu', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
-  return { ...options, args: [...options.args ?? [], ...args] };
+  const launch = { ...options, args: [...options.args ?? [], ...args] };
+  if (process.env.STARSHORE_SHM === '1' && !options.ignoreDefaultArgs) {
+    launch.ignoreDefaultArgs = ['--disable-dev-shm-usage'];
+  }
+  return launch;
 };
 
 /**

@@ -233,7 +233,13 @@ test('改選、取消、拖到不能配的牌、連點、多指、轉向、切�
 
   // 連點能配的牌很多下，只出一招；出招途中再點也不會接著出招
   if (await pick() !== first) await finger.tap(a2);
+  const started = await page.evaluate(() => performance.now());
   for (let i = 0; i < 6; i++) await finger.tap(b2);
+  console.log('連點六次', await page.evaluate(start => ({
+    ms: Math.round(performance.now() - start),
+    commands: (window as unknown as BattleWindow).sent,
+    played: (window as unknown as BattleWindow).played.length,
+  }), started));
   expect(await sent(page)).toBe(1);
   await page.waitForFunction(() => (window as unknown as BattleWindow).played.length === 1, null, { timeout: 60_000 });
   expect(await sent(page)).toBe(1);

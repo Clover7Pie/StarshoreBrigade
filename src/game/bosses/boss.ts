@@ -105,7 +105,7 @@ export class Boss {
   standing(height = this.def.height) {
     this.resize(height);
     const { side, up, down } = this.skeleton.rig.room, tall = up + down, most = this.scale * Math.max(1, ...this.forms.map((_, i) => this.build(i)));
-    return { art: this.root, width: side * 2 * most, height: tall * most, foot: down / tall };
+    return { art: this.root, layered: true, width: side * 2 * most, height: tall * most, foot: down / tall };
   }
   /** 站上場。之後 `advance()` 會自己更新站位，也會跟著舞台的簡化演出和畫質。 */
   join(stage: Stage, { x, z = 0, height = this.def.height }: { readonly x: number; readonly z?: number; readonly height?: number }): Standee {

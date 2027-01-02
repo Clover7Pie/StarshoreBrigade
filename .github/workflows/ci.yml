@@ -152,25 +152,25 @@ jobs:
       fail-fast: false
       matrix:
         name:
-          - 單人 1／13
-          - 單人 2／13
-          - 單人 3／13
-          - 單人 4／13
-          - 單人 5／13
-          - 單人 6／13
-          - 單人 7／13
-          - 單人 8／13
-          - 單人 9／13
-          - 單人 10／13
-          - 單人 11／13
-          - 單人 12／13
-          - 單人 13／13
-          - 連線 1／6
-          - 連線 2／6
-          - 連線 3／6
-          - 連線 4／6
-          - 連線 5／6
-          - 連線 6／6
+          - 單人 1／14
+          - 單人 2／14
+          - 單人 3／14
+          - 單人 4／14
+          - 單人 5／14
+          - 單人 6／14
+          - 單人 7／14
+          - 單人 8／14
+          - 單人 9／14
+          - 單人 10／14
+          - 單人 11／14
+          - 單人 12／14
+          - 單人 13／14
+          - 單人 14／14
+          - 連線 1／5
+          - 連線 2／5
+          - 連線 3／5
+          - 連線 4／5
+          - 連線 5／5
     concurrency:
       group: browser-${{ matrix.name }}-${{ github.ref }}
       cancel-in-progress: true
@@ -239,6 +239,11 @@ jobs:
         shell: bash
         run: |
           nproc
+          # 獨立執行器有足夠共享記憶體時，讓瀏覽器直接在記憶體交換影像。
+          df -h /dev/shm
+          if (( $(df -B1 --output=avail /dev/shm | tail -1) > 4294967296 )); then
+            export STARSHORE_SHM=1
+          fi
           head -n1 /proc/stat
           trap 'head -n1 /proc/stat' EXIT
           runner=()

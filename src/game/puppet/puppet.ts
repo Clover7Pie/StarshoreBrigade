@@ -58,7 +58,7 @@ export class Puppet {
   standing(height: number) {
     this.scale = height / this.skeleton.rig.tall;
     this.root.scale.set(this.scale, -this.scale, this.scale);
-    return { art: this.root, height: roomFor.height * height, width: roomFor.width * height, foot: roomFor.foot };
+    return { art: this.root, layered: true, height: roomFor.height * height, width: roomFor.width * height, foot: roomFor.foot };
   }
 
   /** 換衣服。動作不中斷。 */
