@@ -342,6 +342,12 @@ test('天鵬共鳴：同一條橫條標出每一色還差幾張', async ({ page,
   await begin(page, site, { boss: 'thunder', life: 200, still: true });
   const parts = page.locator('.banner .need');
   await expect(parts).toHaveCount(4);
+  // 能選牌時最後幾張可能還在飛，等發牌的平移結束再量橫條、手牌和首領血條的位置。
+  await page.waitForFunction(() => {
+    const hand = document.querySelector('.hand');
+    return hand && !hand.classList.contains('dealt') && !hand.getAnimations({ subtree: true })
+      .some(animation => animation instanceof CSSTransition && animation.transitionProperty === 'translate');
+  });
   expect(await overlaps(page)).toEqual([]);
   await tidy(page);
   await clock(page, true);

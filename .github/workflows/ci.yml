@@ -18,6 +18,9 @@ env:
 
 jobs:
   unit:
+    # 先讓耗時較久的瀏覽器組啟動，建置完成後接著跑單元。
+    needs: [build]
+    if: ${{ !cancelled() }}
     name: 單元測試與戰鬥基準比對
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -45,7 +48,6 @@ jobs:
       cancel-in-progress: true
     outputs:
       index_sha: ${{ steps.site.outputs.index_sha }}
-      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,13 +61,12 @@ jobs:
       - name: TypeScript 型別檢查
         run: npm run typecheck
       - name: 列出所有瀏覽器測項，依歷史耗時分配
-        id: plan
         run: node scripts/browser-plan.mjs
       - name: 傳遞各組清單
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-plan
-          path: .scratch/browser-plan/*.txt
+          path: .scratch/browser-plan/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -138,18 +139,40 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  # 19 組和單元測試可同時執行。連線每項開二到四個完整頁面，每台用較少的程序。
+  # 同時準備 19 組，等同一輪的清單與系統套件齊了才跑。連線每項開二到四個完整頁面，每台用較少的程序。
   browser:
     name: 瀏覽器驗收 ${{ matrix.name }}
-    needs: [build, fonts]
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       # 一份失敗時其他份照樣跑完，一次看到所有問題。
       fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+      matrix:
+        name:
+          - 單人 1／13
+          - 單人 2／13
+          - 單人 3／13
+          - 單人 4／13
+          - 單人 5／13
+          - 單人 6／13
+          - 單人 7／13
+          - 單人 8／13
+          - 單人 9／13
+          - 單人 10／13
+          - 單人 11／13
+          - 單人 12／13
+          - 單人 13／13
+          - 連線 1／6
+          - 連線 2／6
+          - 連線 3／6
+          - 連線 4／6
+          - 連線 5／6
+          - 連線 6／6
     concurrency:
-      group: browser-${{ matrix.id }}-${{ github.ref }}
+      group: browser-${{ matrix.name }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,15 +184,37 @@ jobs:
           cache: npm
       - name: 依鎖檔安裝套件
         run: npm ci
+      - name: 下載 Chromium 並預建測試站
+        shell: bash
+        run: |
+          npx playwright install --only-shell chromium &
+          download=$!
+          if [[ "${{ matrix.name }}" == 單人* ]]; then node scripts/browser-sites.mjs; fi
+          wait "$download"
+      - name: 等待本次驗收的測試分組、網站與系統套件
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..60}; do
+            names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name') || names=""
+            if grep -qx browser-plan <<< "$names" && grep -qx site <<< "$names" && grep -qx chromium-packages <<< "$names"; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "本輪缺少驗收檔案" >&2
+          exit 1
       - name: 取得測試分組
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: browser-plan
           path: .scratch/browser-plan
       - name: 核對本組 Playwright 實際選取的每一項
-        run: node scripts/browser-plan.mjs check ${{ matrix.id }}
+        id: select
+        run: node scripts/browser-plan.mjs select "${{ matrix.name }}" ${{ strategy.job-index }} ${{ strategy.job-total }}
       - name: 取得建置結果
-        if: matrix.site
+        if: steps.select.outputs.site == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
@@ -181,12 +226,6 @@ jobs:
       - name: 安裝 Chromium 並核對所有系統依賴
         shell: bash
         run: |
-          npx playwright install --only-shell chromium &
-          download=$!
-          if [[ ${{ matrix.id }} == solo-* ]]; then
-            node scripts/browser-sites.mjs &
-            sites=$!
-          fi
           if compgen -G 'packages/*.deb' > /dev/null; then
             # 讓 apt 排好互相依賴的套件升級順序。只在本次指令停用鏡像來源，
             # 避免同版本字型已在手邊，卻仍從 Ubuntu 下載一次。
@@ -195,8 +234,6 @@ jobs:
           fi
           # 輪替映像期間各台預裝內容可能不同，缺套件時照 Playwright 原流程補齊。
           npx playwright install-deps --dry-run chromium || npx playwright install-deps chromium
-          wait "$download"
-          if [[ -n ${sites:-} ]]; then wait "$sites"; fi
       # 雲端沒有顯示卡，偶爾慢到趕不上某一格，所以沒過的最多再試兩次。真的壞掉的三次都不會過。
       - name: Chromium 滑鼠與觸控模擬
         shell: bash
@@ -208,13 +245,15 @@ jobs:
           if command -v xvfb-run && command -v xauth; then
             runner=(xvfb-run -a)
             export STARSHORE_GL=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1
+            # 每個 Chromium 有多個獨立繪圖程序，避免各自佔滿四個核心。
+            export STARSHORE_RASTER_THREADS=1
           fi
-          time "${runner[@]}" node scripts/browser-run.mjs --test-list=.scratch/browser-plan/${{ matrix.id }}.txt --workers=${{ matrix.workers }} --retries=2 --fully-parallel --max-failures=20
+          time "${runner[@]}" node scripts/browser-run.mjs --test-list=.scratch/browser-plan/${{ steps.select.outputs.id }}.txt --workers=${{ steps.select.outputs.workers }} --retries=2 --fully-parallel --max-failures=20
 
   deploy:
     name: 發布到 GitHub Pages
     if: github.ref == 'refs/heads/main'
-    needs: [build, unit, browser]
+    needs: [build, fonts, unit, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

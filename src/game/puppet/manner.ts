@@ -1,7 +1,7 @@
 // 個性：同一套動作資料，照角色自己的設定調整重心、步伐、幅度和快慢感。設定寫在角色資料的 rig.manner，動作不認得是誰在演。
 // 每個時刻（揮中、落地…）的時間和動作總長都不變。沒有設定的角色完全照動作資料演。
 import type { Action } from './action';
-import { type Channel, type Pose, stance } from './pose';
+import { type Pose, stance } from './pose';
 import { smooth } from './skeleton';
 import type { Manner } from './types';
 
@@ -30,7 +30,7 @@ export function acted(action: Action, t: number, manner?: Manner): Pose {
   // 劍跟著前臂一起多甩，手腕就不會折得更多。揮中或擋到的那一刻劍要在原本的位置，越靠近就放大得越少。
   const loose = swing * Math.min(1, ...(action.spec.moments ?? []).filter(([, name]) => name === 'hit' || name === 'block').map(([at]) => t < at ? smooth(0, .1, at - t) : smooth(.12, .4, t - at)));
   if (loose) {
-    const past = action.sample(t - span), next = action.sample(t + span), more = (name: Channel) => loose * (pose[name] - (past[name] + next[name]) / 2), wrist = more('n2');
+    const more = (name: 'n1' | 'n2') => loose * (pose[name] - (action.armAngle(name, t - span) + action.armAngle(name, t + span)) / 2), wrist = more('n2');
     pose.n1 += more('n1'); pose.n2 += wrist; pose.sw += wrist;
   }
   // 已經蹲到底（跪地）就不再往下加；騰空時也不加。

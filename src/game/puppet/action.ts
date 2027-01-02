@@ -22,6 +22,7 @@ export type Flight = readonly [lift: number, land: number] | null;
 
 export class Action {
   private readonly tracks: readonly (readonly [Channel, Track])[];
+  private readonly arm: Partial<Record<'n1' | 'n2', Track>> = {};
   /** 自然速度的總長（秒），含命中時的停頓。 */
   readonly seconds: number;
   /** 依時間排好，時間含停頓。 */
@@ -39,6 +40,7 @@ export class Action {
       keys.forEach(([t], i) => { if (i && t <= keys[i - 1]![0]) throw wrong(`${name} 的時間沒有遞增（${t}）`); if (t < 0 || t > spec.seconds + 1e-9) throw wrong(`${name} 的時間 ${t} 超出動作長度`); });
       return [channel, keys.map(([t, v, easing = 'io']) => { if (!curves[easing]) throw wrong(`${name} 沒有「${easing}」這種緩動`); return { t, v: v === 'S' ? stance[channel] : v, ease: curves[easing] }; })];
     });
+    for (const [name, track] of this.tracks) if (name === 'n1' || name === 'n2') this.arm[name] = track;
     this.seconds = this.stretched(spec.seconds);
     this.moments = [...(spec.moments ?? []).map(([t, name]) => ({ at: this.stretched(t), name })), ...spec.loop ? [] : [{ at: this.seconds, name: 'end' as const }]].sort((a, b) => a.at - b.at);
     const flight = (name: 'ny' | 'fy'): Flight => {
@@ -66,9 +68,18 @@ export class Action {
     }
     return t;
   }
+  private position(t: number) {
+    const { seconds, loop } = this.spec;
+    return loop ? ((t % seconds) + seconds) % seconds : Math.min(seconds, Math.max(0, t));
+  }
+  /** 額外取樣前後兩個時刻的揮劍角度，不必重算整個人的姿勢。 */
+  armAngle(name: 'n1' | 'n2', t: number) {
+    const track = this.arm[name];
+    return track ? read(track, this.position(t)) : stance[name];
+  }
   /** 第 t 秒（動作時間）的姿勢。 */
   sample(t: number): Pose {
-    const { seconds, loop, face, hand, behind, tool, blink, breath = .25 } = this.spec, at = loop ? ((t % seconds) + seconds) % seconds : Math.min(seconds, Math.max(0, t));
+    const { loop, face, hand, behind, tool, blink, breath = .25 } = this.spec, at = this.position(t);
     const pose: Pose = { ...stance, face: latest(face, at, 'normal'), hand: latest(hand, at, 'relax'), behind: behind?.some(([from, to]) => at >= from && at < to) ?? false, tool: latest(tool, at, null) };
     for (const [name, track] of this.tracks) pose[name] = read(track, at);
     pose.br = breath * (.5 + .5 * Math.sin((t - .35) * Math.PI));

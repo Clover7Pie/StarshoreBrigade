@@ -62,8 +62,9 @@ export class Cloth {
     for (let j = 1; j <= n; j++) { p[j * 2]! += kx; p[j * 2 + 1]! += ky; }
     p[0] = o[0]; p[1] = o[1];
     const speed = (o[0] - last.p[0]!) / dt, rush = leg ? 0 : Math.max(0, speed) * .16, lift = leg ? 0 : Math.max(0, -speed) * .05, wave = chain.wave * pose.wind * this.amount;
+    const wx = -560 * pose.wind + 90 * wave * Math.sin(t * 2.1 + phase) - pose.gust * 1500 - rush;
     for (let j = 1; j <= n; j++) {
-      const u = j / n, wx = -560 * pose.wind + 90 * wave * Math.sin(t * 2.1 + phase) - pose.gust * 1500 - rush;
+      const u = j / n;
       const wy = -lift + wave * (150 * Math.sin(t * 6.3 - u * 5.2 + phase) + 90 * Math.sin(t * 3.7 - u * 3.1 + phase * 2.3));
       v[j * 2]! += chain.air * (wx - v[j * 2]!) * dt; v[j * 2 + 1]! += (chain.gravity + chain.air * (wy - v[j * 2 + 1]!)) * dt;
       p[j * 2]! += v[j * 2]! * dt; p[j * 2 + 1]! += v[j * 2 + 1]! * dt;
@@ -88,8 +89,15 @@ export class Cloth {
       moved[j * 2] = x - p[j * 2]!; moved[j * 2 + 1] = y - p[j * 2 + 1]!;
       p[j * 2] = x; p[j * 2 + 1] = y;
     }
-    for (let j = 1; j <= n; j++) for (const k of [0, 1]) v[j * 2 + k] = (p[j * 2 + k]! - last.p[j * 2 + k]! - (k ? ky : kx)) / dt - (j < n ? .9 * moved[j * 2 + 2 + k]! / dt : 0);
-    for (let j = 1; j <= n; j++) { const m = Math.hypot(v[j * 2]!, v[j * 2 + 1]!); if (m > 14000) { v[j * 2]! *= 14000 / m; v[j * 2 + 1]! *= 14000 / m; } }
+    for (let j = 1; j <= n; j++) {
+      const i = j * 2;
+      const x = v[i] = (p[i]! - last.p[i]! - kx) / dt - (j < n ? .9 * moved[i + 2]! / dt : 0);
+      const y = v[i + 1] = (p[i + 1]! - last.p[i + 1]! - ky) / dt - (j < n ? .9 * moved[i + 3]! / dt : 0);
+      // 兩分量都在 ±9800 內，速度必定低於 14000。
+      if (Math.abs(x) <= 9800 && Math.abs(y) <= 9800) continue;
+      const m = Math.hypot(x, y);
+      if (m > 14000) { v[i] = x * (14000 / m); v[i + 1] = y * (14000 / m); }
+    }
     return next;
   }
 }

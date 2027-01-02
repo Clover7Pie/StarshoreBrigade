@@ -64,7 +64,8 @@ function plan() {
     for (const item of all.filter(test => test.file.startsWith('online-') === online)) {
       const seconds = times[item.key]?.[item.index] ?? 15;
       const timing = !online && (item.file === 'boss-dragon.spec.ts'
-        || item.title.includes('按住預覽：戰況列寫「巨鹿') || item.title.includes('頭像寫的血量、充能'));
+        || item.title.includes('按住預覽：戰況列寫「巨鹿') || item.title.includes('頭像寫的血量、充能')
+        || item.title.includes('保留援護剛跳出來的連點'));
       let block = blocks.at(-1);
       if (block?.key !== item.key || block.timing !== timing || block.load + seconds > 45) {
         block = { key: item.key, load: 0, titles: [], timing };
@@ -91,13 +92,26 @@ function plan() {
   }
   deepStrictEqual(assigned.sort(), titles.sort());
   console.log('完整分配', titles.length, '項');
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include: matrix }) + '\n');
+  writeFileSync(resolve(dir, 'matrix.json'), JSON.stringify(matrix) + '\n');
 }
 
-const [, , mode, arg] = process.argv;
-if (mode === 'record') record(arg);
-else if (mode === 'check') {
-  // 由 Playwright 重新解析實際將執行的名單，漏掉或多選任何一項都不通過。
-  const path = resolve(dir, arg + '.txt');
+// 由 Playwright 重新解析實際將執行的名單，漏掉或多選任何一項都不通過。
+function check(id) {
+  const path = resolve(dir, id + '.txt');
   deepStrictEqual(list('--test-list', path).sort(), clean(readFileSync(path, 'utf8')).filter(Boolean).sort());
+}
+
+const [, , mode, arg, index, count] = process.argv;
+if (mode === 'record') record(arg);
+else if (mode === 'check') check(arg);
+else if (mode === 'select') {
+  // 讓瀏覽器和清單同時開始準備。固定的矩陣必須和這次重算的分組完全對應。
+  const matrix = JSON.parse(readFileSync(resolve(dir, 'matrix.json'), 'utf8'));
+  deepStrictEqual(matrix.length, Number(count));
+  const job = matrix[Number(index)];
+  deepStrictEqual(job.name, arg);
+  check(job.id);
+  const output = 'id=' + job.id + '\nworkers=' + job.workers + '\nsite=' + job.site + '\n';
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
+  else console.log(output);
 } else plan();

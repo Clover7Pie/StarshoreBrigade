@@ -50,7 +50,7 @@ export class Player {
   /** 這個動作實際的總長（毫秒）。 */
   get length() { return this.run.action.seconds * 1000 / this.run.rate; }
   /** 身體從一開始到現在總共移動了多遠，骨架像素。 */
-  get travel() { return this.run.base + this.run.move * this.timing().pose.go; }
+  get travel() { return this.run.move === 0 ? this.run.base : this.run.base + this.run.move * this.timing().pose.go; }
   /** 正在出劍。 */
   get swinging() { return this.run.action.swinging(this.timing().t); }
   /** 衣物擺動幅度 0～1，隨時可以改。 */
@@ -61,7 +61,7 @@ export class Player {
   play(id: string, { ms, move = 0, on }: PlayOptions = {}) {
     const action = actions.get(id);
     if (!action) throw Error('沒有這個動作：' + id);
-    const { pose: from, rootN, rootF } = this.timing(), base = this.travel, to = acted(action, 0, this.skeleton.rig.manner), gap: Run['gap'] = {};
+    const { pose: from, rootN, rootF, root: base } = this.timing(), to = acted(action, 0, this.skeleton.rig.manner), gap: Run['gap'] = {};
     const { run } = this, { spec } = run.action, past = this.clock - run.start, rate = ms !== undefined ? action.seconds * 1000 / Math.max(1, ms) : 1;
     const unwind = !!spec.unwind || run.unwind && past < Math.max(settle, run.leave);
     // 打到或擋到的那一刻姿勢一定要到位，不能為了慢慢接而錯過。
