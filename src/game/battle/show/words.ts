@@ -100,12 +100,15 @@ export class Words {
   /** 血條、橫條和「下一招」的牌子到哪裡為止。 */
   get ceiling() { return Math.max(88, this.next().bottom) + 4; }
   /** 場上有別的東西（月亮上的頭像）占住一塊，每一種字都讓開。null 是空出來了。 */
-  keep(box: Box | null) {
-    if (box && this.kept?.every((edge, i) => Math.abs(edge - box[i]!) < 1.5)) return;
+  keep(box: Box | null, paths?: readonly Box[]) {
+    if (box && paths === this.paths && this.kept?.every((edge, i) => Math.abs(edge - box[i]!) < 1.5)) return;
+    this.paths = paths;
     this.kept = box;
     if (box) for (const [seat, mate] of [...this.mates]) if (touching(mate.box, box, 2)) this.settle(seat, mate);
   }
   private kept: Box | null = null;
+  /** 破月頭像會飛過的區域，排隊友數字時優先讓出來。 */
+  private paths?: readonly Box[];
   /** 大字放大的那一下過了：只留平常大小的地方，旁邊才擠得下別的字。 */
   settled() {
     for (const [el, [left, top, right, bottom]] of this.own) {
@@ -230,7 +233,7 @@ export class Words {
   private settle(seat: number, mate: Mate, before?: Box) {
     const { wide, tall, x, y } = mate, k = this.scale, plate = this.next(), taken = [...this.own.values(), ...[...this.mates].filter(([other]) => other !== seat).map(([, { box }]) => box), this.face(), ...this.kept ? [this.kept] : []];
     const free = (box: Box) => !(box[2] > plate.left - 4 && box[1] < plate.bottom + 4) && !taken.some(other => touching(box, other, 2));
-    let best: Box | null = null, least = Infinity;
+    let best: Box | null = null, least = Infinity, crosses = true;
     const [near, high] = mate.from ?? [0, this.kept ? this.ceiling : 0];
     const tops: number[] = [], lowest = this.ground - 2 - tall;
     for (let top = Math.max(.165 * this.tall, high); top <= lowest; top += 5 * k) tops.push(top);
@@ -238,8 +241,11 @@ export class Words {
     if (mate.from && y >= high && y <= lowest) tops.push(y);
     for (let left = Math.max(.05 * this.wide, near); left <= .88 * this.wide - wide; left += 8 * k) for (const top of tops) {
       const box: Box = [left, top, left + wide, top + tall];
+      // 頭像還會往外飛。窄螢幕若沒有別的位置，仍保留原本放得下的數字。
+      const inPath = this.paths?.some(path => touching(box, path, 2)) ?? false;
+      if (inPath && !crosses) continue;
       const far = Math.hypot(left - x, (top - y) * 1.4) + (before ? .6 * Math.hypot((before[0] + before[2]) / 2 - left - wide / 2, before[1] - top) : 0);
-      if (far < least && free(box)) { least = far; best = box; }
+      if ((inPath !== crosses || far < least) && free(box)) { least = far; best = box; crosses = inPath; }
     }
     // 真的沒有空位就不寫，傷害從血條看得到。
     if (!best) return this.gone(seat);

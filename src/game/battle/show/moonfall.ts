@@ -112,12 +112,18 @@ export class Moonfall {
     this.note = 0; words.unboard('moon'); this.host.aside(parting);
     const { aside, box } = words.part(rule.shatter.shout, x, low + 5, size + 2 * ring), half = size / 2 + ring;
     // 頭像先停一下讓人看清楚，再跟著碎片飛開；字寫在月亮的位置時，一左一右讓到字的兩邊
-    words.keep(aside ? box : [box[0], y - half, box[2], box[3]]); setTimeout(() => { if (!this.faces.size) words.keep(null); }, shouting);
-    for (const el of old) {
+    const paths = old.map(el => {
+      const from = parseFloat(el.style.left) + size / 2;
       const to = aside && (el.dataset.side === '1' ? aside.right : aside.left);
-      if (to) { el.style.setProperty('--go', `${(to - size / 2 - parseFloat(el.style.left)).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); if (aside.tight) el.style.setProperty('--off', '0px'); }
+      if (to) { el.style.setProperty('--go', `${(to - from).toFixed(1)}px`); el.style.setProperty('--lift', `${(aside.y - y).toFixed(1)}px`); if (aside.tight) el.style.setProperty('--off', '0px'); }
       el.classList.remove('fresh'); el.classList.add('fly'); setTimeout(() => el.remove(), flying);
-    }
+      // 和 moon-fly 一致，最後往外飛 46px、往上 18px。頭像起點也要留空。
+      const end = (to ?? from) + (aside?.tight ? 0 : Number(el.dataset.side) * 46), lift = aside?.y ?? y;
+      return [Math.min(from, end) - half, Math.min(y, lift - 18) - half,
+        Math.max(from, end) + half, Math.max(y, lift) + half] as const;
+    });
+    words.keep(aside ? box : [box[0], y - half, box[2], box[3]], paths);
+    setTimeout(() => { if (!this.faces.size) words.keep(null); }, shouting);
     stage.flash(mine ? .34 : .24, .22, light); stage.shake(mine ? 1.9 : 1.4, .6);
     if (mine) effects.hush(.8, 260, stage.screen(...at), main);
     effects.add({ shape: 'rays', at, life: 420, size: mine ? 5 : 3.8, angle: .2, core: '#ffffff', tint: main });

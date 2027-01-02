@@ -181,7 +181,8 @@ jobs:
         shell: bash
         run: |
           if compgen -G 'packages/*.deb' > /dev/null; then
-            sudo apt-get install -y --no-install-recommends ./packages/*.deb || npx playwright install-deps chromium
+            # apt-get 可能把同版本的本機檔案改從鏡像站再抓一次。直接安裝這次驗收準備好的檔案。
+            sudo env DEBIAN_FRONTEND=noninteractive dpkg -i ./packages/*.deb || npx playwright install-deps chromium
           fi
           # 輪替映像期間各台預裝內容可能不同，缺套件時照 Playwright 原流程補齊。
           npx playwright install-deps --dry-run chromium || npx playwright install-deps chromium
