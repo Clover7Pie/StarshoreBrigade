@@ -181,8 +181,10 @@ jobs:
         shell: bash
         run: |
           if compgen -G 'packages/*.deb' > /dev/null; then
-            # apt-get 可能把同版本的本機檔案改從鏡像站再抓一次。直接安裝這次驗收準備好的檔案。
-            sudo env DEBIAN_FRONTEND=noninteractive dpkg -i ./packages/*.deb || npx playwright install-deps chromium
+            # 讓 apt 排好互相依賴的套件升級順序。只在本次指令停用鏡像來源，
+            # 避免同版本字型已在手邊，卻仍從 Ubuntu 下載一次。
+            sudo apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+              install -y --no-install-recommends ./packages/*.deb || npx playwright install-deps chromium
           fi
           # 輪替映像期間各台預裝內容可能不同，缺套件時照 Playwright 原流程補齊。
           npx playwright install-deps --dry-run chromium || npx playwright install-deps chromium
