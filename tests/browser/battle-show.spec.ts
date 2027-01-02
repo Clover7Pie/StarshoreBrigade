@@ -1,6 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test';
 import type { BattleSession, Cue } from '../../src/game/battle/session';
-import { arrived, expect, stats, test } from './shell-site';
+import { arrived, expect, practice, stats, test } from './shell-site';
 
 // 這裡的時鐘由測試推進，一格就是一格，不受電腦快慢影響。
 interface Fighter { x: number; lift: number; down: boolean; busy: boolean; body: { player: { action: string }; play(id: string, options?: object): void } }
@@ -25,12 +25,7 @@ async function open(page: Page, site: string, query: string, change?: object) {
   await page.clock.install({ time: 0 });
   // 留一秒餘裕：電腦忙的時候，停得太早會變成「停在過去」。要是 16 的倍數，規則時間才對得齊。
   await page.clock.pauseAt(1008);
-  await page.goto(`${site}&battle=${query}`);
-  await settled();
-  if (change) {
-    await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change);
-    await settled();
-  }
+  await practice(page, `${site}&battle=${query}`, change, settled);
 }
 const walk = (page: Page, ms: number) => page.clock.runFor(ms);
 /** 每格畫圖之前記下畫面上的狀況。 */

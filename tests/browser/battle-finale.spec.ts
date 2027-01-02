@@ -2,7 +2,7 @@ import { saveDrawing } from './drawing';
 import type { Page, TestInfo } from '@playwright/test';
 import type { Entry } from '../../src/game/core';
 import type { BattleSession, Cue } from '../../src/game/battle/session';
-import { expect, stats, test } from './shell-site';
+import { expect, practice, stats, test } from './shell-site';
 
 // 登場、換階、最後一擊三段大場面。時鐘由測試推進，一格 16 毫秒，不受電腦快慢影響。
 interface Show {
@@ -35,9 +35,7 @@ async function ready(page: Page) {
 async function open(page: Page, site: string, query: string, change?: object) {
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1008);
-  await page.goto(`${site}&battle=${query}`);
-  await ready(page);
-  if (change) await again(page, change);
+  await practice(page, `${site}&battle=${query}`, change, ready);
 }
 /** 重建同一場，可以順便改首領的血。打贏之後就改不了了，要先重建一次。 */
 async function again(page: Page, change?: object) {

@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
 import type { Battle, BattleState, PairPreview } from '../../src/game/core';
-import { arrived, expect } from './shell-site';
+import { expect, practice } from './shell-site';
 
 export interface Played {
   /** 出招當下畫面標的連數（預覽開著時是預覽的連數）。 */
@@ -16,9 +16,8 @@ interface Debug {
 }
 export type BattleWindow = { battle: Debug; played: Played[]; sent: string[]; starshore: { rebuild(): Promise<unknown>; nav: { path: string[] } } };
 
-export async function enter(page: Page, site: string, seed = 20261224, boss = 'crab') {
-  await page.goto(`${site}&battle=${boss}&seed=${seed}`);
-  await arrived(page, 'battle');
+export async function enter(page: Page, site: string, seed = 20261224, boss = 'crab', change?: { boss: number; rival?: number }) {
+  await practice(page, `${site}&battle=${boss}&seed=${seed}`, change);
 }
 export const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]:not(.deaf)', { timeout: 60_000 });
 
@@ -30,16 +29,6 @@ export async function pickStill(page: Page) {
     return true;
   }, null, { timeout: 60_000 });
   await canPick(page);
-}
-
-/** 從指定的首領血量與牌陣張數重新開場。 */
-export async function rehearse(page: Page, change: { boss?: number; rival?: number }) {
-  await page.evaluate(async change => {
-    const w = window as unknown as BattleWindow;
-    w.battle.rehearse(change);
-    await w.starshore.rebuild();
-  }, change);
-  await arrived(page, 'battle');
 }
 
 /** 記下每次出招：當下的標示、核心的預覽、實際打出的結果。 */

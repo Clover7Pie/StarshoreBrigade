@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { type BattleWindow, canPick, enter, pickStill, rehearse } from './battle-hand';
+import { type BattleWindow, canPick, enter, pickStill } from './battle-hand';
 import { expect, test } from './shell-site';
 
 type SoundWindow = BattleWindow & { heard: string[]; audio: { play(name: string, options?: object): void; status(): { wanted: string | null } } };
@@ -31,8 +31,7 @@ test('進戰鬥換戰鬥音樂；選牌、揮劍、連消都有聲音', async ({
 });
 
 test('打倒首領換成勝利的音樂', async ({ page, site }) => {
-  await enter(page, site);
-  await rehearse(page, { boss: 1 });
+  await enter(page, site, undefined, 'crab', { boss: 1 });
   // 首領只剩 1 血，先停住規則時間，隊友才不會搶先打倒。
   await pickStill(page);
   await strike(page);

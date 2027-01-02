@@ -28,10 +28,10 @@ export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean
 export const expect = patientExpect(plainExpect);
 
 /** 第一場就用指定的練習戰況。只限開場佈置，測試中途重建畫面的步驟照常執行。 */
-export async function practice(page: Page, url: string, change?: object) {
+export async function practice(page: Page, url: string, change?: object, ready?: (page: Page) => Promise<void>) {
   const initial = change && await page.addInitScript(value => { Object.assign(window, { initialRehearsal: value }); }, change);
   try { await page.goto(url); } finally { await initial?.dispose(); }
-  await arrived(page, 'battle');
+  if (ready) await ready(page); else await arrived(page, 'battle');
   if (change) plainExpect(await page.evaluate(() => 'initialRehearsal' in window)).toBe(false);
 }
 

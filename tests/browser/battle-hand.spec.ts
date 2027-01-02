@@ -1,5 +1,5 @@
 import type { Page, TestInfo } from '@playwright/test';
-import { agree, type BattleWindow, bestPair, canPick, enter, picker, pickStill, played, record, rehearse, sent, spot, Touch, turn } from './battle-hand';
+import { agree, type BattleWindow, bestPair, canPick, enter, picker, pickStill, played, record, sent, spot, Touch, turn } from './battle-hand';
 import { expectTidy } from './shell-audit';
 import { expect, test } from './shell-site';
 
@@ -275,8 +275,7 @@ test('收招按鈕寫的扣血，和實際扣的一樣', async ({ page, site }) 
 });
 
 test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊都在', async ({ page, site }) => {
-  await enter(page, site);
-  await rehearse(page, { boss: 200, rival: 290 });
+  await enter(page, site, undefined, 'crab', { boss: 200, rival: 290 });
   // 隊友出牌會改變血量和牌陣張數：一能選牌就停住規則時間，等畫面上的牌陣和戰況一致再一項一項比
   const rival = () => page.evaluate(() => (window as unknown as BattleWindow).battle.session.shown.rival);
   await pickStill(page);
@@ -311,8 +310,7 @@ test('第四階 28 張牌：每張至少 44×52，看得出接續方向，資訊
 });
 
 test('打贏後收掉下一招和守備提示，蓋上結算', async ({ page, site }) => {
-  await enter(page, site, 11);
-  await rehearse(page, { boss: 2, rival: 290 });
+  await enter(page, site, 11, 'crab', { boss: 2, rival: 290 });
   // 首領只剩 2 血，隊友隨時會打倒牠：輪到玩家的那一刻就停住時間，由玩家打最後一下。
   await page.waitForFunction(() => {
     if (!document.querySelector('.battle[data-state=pick]')) return false;

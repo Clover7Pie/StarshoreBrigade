@@ -1,5 +1,5 @@
 import type { Page, TestInfo } from '@playwright/test';
-import { agree, bestPair, canPick, enter, played, record, rehearse, spot, Touch } from './battle-hand';
+import { agree, bestPair, canPick, enter, played, record, spot, Touch } from './battle-hand';
 import { clock, log, options, seat, state, type TeamWindow, until, watch } from './battle-team';
 import { expectTidy } from './shell-audit';
 import { expect, test } from './shell-site';
@@ -151,8 +151,7 @@ test('自己沒守住時，援護斬鈕會亮，可以請守住的隊友斬自�
 });
 
 test('援護選到一半首領倒下：關掉選牌，放開手指也不出招', async ({ page, site }) => {
-  await enter(page, site, 18);
-  await rehearse(page, { boss: 133 });
+  await enter(page, site, 18, 'crab', { boss: 133 });
   await watch(page);
   await until(page, battle => battle.options(2).aid === null);
   await mate(page, 2).click();
@@ -351,8 +350,7 @@ test('只用鍵盤：選頭像、看牌、按住 Enter 不會誤斬、再按一�
 });
 
 test('頭像、提示都不蓋住血量和守備數字；28 張牌時頭像不擠到手牌', async ({ page, site }, info) => {
-  await enter(page, site, 225);
-  await rehearse(page, { boss: 200, rival: 290 });
+  await enter(page, site, 225, 'crab', { boss: 200, rival: 290 });
   await canPick(page);
   await clock(page, false);
   await expect(page.locator('.hc')).toHaveCount(28);
