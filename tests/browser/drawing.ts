@@ -9,7 +9,6 @@ export const drawing = (options: LaunchOptions): LaunchOptions => {
   const args = process.env.STARSHORE_GL === 'mesa' && process.platform === 'linux'
     ? ['--ozone-platform=x11', '--enable-gpu', '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-compositing']
     : soft ? ['--disable-gpu', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
-  if (process.env.STARSHORE_RASTER_THREADS === '1') args.push('--num-raster-threads=1');
   return { ...options, args: [...options.args ?? [], ...args] };
 };
 

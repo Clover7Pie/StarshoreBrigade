@@ -278,6 +278,19 @@ test('空間不夠時照常能玩，清出空間可以再試', async ({ page, ap
   await downloaded(page);
 });
 
+// 網頁退出全螢幕後，Chromium 的視窗有時仍是全螢幕，這時無法用 setViewportSize 轉換尺寸。
+async function windowed(page: Page) {
+  await page.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : undefined);
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { windowId, bounds } = await session.send('Browser.getWindowForTarget');
+    if (bounds.windowState !== 'normal') {
+      await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
+      await expect.poll(async () => (await session.send('Browser.getWindowBounds', { windowId })).bounds.windowState).toBe('normal');
+    }
+  } finally { await session.detach(); }
+}
+
 test.describe('iPhone', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch: true });
   const guide = (page: Page) => page.getByRole('dialog', { name: '加到主畫面' });
@@ -293,7 +306,7 @@ test.describe('iPhone', () => {
     await expect(guide(page)).toContainText('先匯出進度');
     await expectTidy(page);
     await shot(page, 'guide', info.project.name);
-    await page.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : undefined);
+    await windowed(page);
     const size = page.viewportSize()!;
     await page.setViewportSize({ width: 667, height: 375 });
     await expectTidy(page);
@@ -326,7 +339,7 @@ test.describe('iPhone', () => {
     expect(box.x).toBeGreaterThanOrEqual(chapter.x + chapter.width);
     await shot(page, 'backup', info.project.name);
     // 不蓋住章節牌，也不蓋住右上角的喇叭、返回和設定。窄的手機往下移一排。
-    await page.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : undefined);
+    await windowed(page);
     const size = page.viewportSize()!;
     for (const [width, height] of [[667, 375], [844, 390]] as const) {
       await page.setViewportSize({ width, height });

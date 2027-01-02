@@ -245,8 +245,6 @@ jobs:
           if command -v xvfb-run && command -v xauth; then
             runner=(xvfb-run -a)
             export STARSHORE_GL=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1
-            # 每個 Chromium 有多個獨立繪圖程序，避免各自佔滿四個核心。
-            export STARSHORE_RASTER_THREADS=1
           fi
           time "${runner[@]}" node scripts/browser-run.mjs --test-list=.scratch/browser-plan/${{ steps.select.outputs.id }}.txt --workers=${{ steps.select.outputs.workers }} --retries=2 --fully-parallel --max-failures=20
 

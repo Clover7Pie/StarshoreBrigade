@@ -54,16 +54,16 @@ function plan() {
   const matrix = [], assigned = [];
   mkdirSync(dir, { recursive: true });
   for (const [online, count, workers] of [[false, 13, 4], [true, 6, 3]]) {
-    // 單人第一組要逐格讀取短動畫。只開兩個瀏覽器，按上次實測的吞吐量少配工作。
+    // 單人第一組要逐格讀取短動畫。這台只開一個瀏覽器，按實測的吞吐量少配工作。
     const jobs = Array.from({ length: count }, (_, i) => {
       const timing = !online && i === 0;
-      return { lines: [], load: 0, workers: timing ? 2 : workers, capacity: timing ? .65 : 1 };
+      return { lines: [], load: 0, workers: timing ? 1 : workers, capacity: timing ? .32 : 1 };
     });
     // 同檔相鄰的短測試盡量一起跑，不必為每一小段重開瀏覽器和建置測試站。
     const blocks = [];
     for (const item of all.filter(test => test.file.startsWith('online-') === online)) {
       const seconds = times[item.key]?.[item.index] ?? 15;
-      const timing = !online && (item.file === 'boss-dragon.spec.ts'
+      const timing = !online && (item.file === 'boss-dragon.spec.ts' && /破月|減少動態|破得了月/.test(item.title)
         || item.title.includes('按住預覽：戰況列寫「巨鹿') || item.title.includes('頭像寫的血量、充能')
         || item.title.includes('保留援護剛跳出來的連點'));
       let block = blocks.at(-1);
