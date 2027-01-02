@@ -54,22 +54,28 @@ function plan() {
   const matrix = [], assigned = [];
   mkdirSync(dir, { recursive: true });
   for (const [online, count, workers] of [[false, 13, 4], [true, 6, 3]]) {
-    const jobs = Array.from({ length: count }, () => ({ lines: [], load: 0 }));
+    // 單人第一組要逐格讀取短動畫。只開兩個瀏覽器，按上次實測的吞吐量少配工作。
+    const jobs = Array.from({ length: count }, (_, i) => {
+      const timing = !online && i === 0;
+      return { lines: [], load: 0, workers: timing ? 2 : workers, capacity: timing ? .65 : 1 };
+    });
     // 同檔相鄰的短測試盡量一起跑，不必為每一小段重開瀏覽器和建置測試站。
     const blocks = [];
     for (const item of all.filter(test => test.file.startsWith('online-') === online)) {
       const seconds = times[item.key]?.[item.index] ?? 15;
+      const timing = !online && (item.file === 'boss-dragon.spec.ts'
+        || item.title.includes('按住預覽：戰況列寫「巨鹿') || item.title.includes('頭像寫的血量、充能'));
       let block = blocks.at(-1);
-      if (block?.key !== item.key || block.load + seconds > 45) {
-        block = { key: item.key, load: 0, titles: [] };
+      if (block?.key !== item.key || block.timing !== timing || block.load + seconds > 45) {
+        block = { key: item.key, load: 0, titles: [], timing };
         blocks.push(block);
       }
       block.load += seconds;
       block.titles.push(item.title);
     }
     // 先派最長的測試，每次都給目前總秒數最短的一組。
-    for (const block of blocks.sort((a, b) => b.load - a.load)) {
-      const job = jobs.reduce((a, b) => a.load <= b.load ? a : b);
+    for (const block of blocks.sort((a, b) => Number(b.timing) - Number(a.timing) || b.load - a.load)) {
+      const job = block.timing ? jobs[0] : jobs.reduce((a, b) => a.load / a.capacity <= b.load / b.capacity ? a : b);
       job.load += block.load;
       job.lines.push(...block.titles);
     }
@@ -80,7 +86,7 @@ function plan() {
       console.log(name, job.lines.length, '項，歷史合計', job.load, '秒');
       writeFileSync(resolve(dir, id + '.txt'), job.lines.join('\n') + '\n');
       assigned.push(...job.lines);
-      matrix.push({ id, name, workers, site: job.lines.some(line => line.includes(' › redirects.spec.ts:')) });
+      matrix.push({ id, name, workers: job.workers, site: job.lines.some(line => line.includes(' › redirects.spec.ts:')) });
     }
   }
   deepStrictEqual(assigned.sort(), titles.sort());

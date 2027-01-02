@@ -49,7 +49,11 @@ test('頭像寫的血量、充能、守住、出招，隨時和核心演到的�
   const seen = { busy: 0, safe: 0, unsafe: 0 };
   for (let i = 0; i < 40; i++) {
     await clock(page, true);
-    await page.waitForTimeout(90);
+    // 軟體繪圖忙碌時，90 毫秒內可能完全沒有更新。每次至少讓戰鬥走過一格。
+    await Promise.all([
+      page.waitForTimeout(90),
+      page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => done()))),
+    ]);
     await clock(page, false);
     const rows = await page.evaluate(() => new Promise<{ told: string; real: string }[]>(done => requestAnimationFrame(() => requestAnimationFrame(() => {
       const { session } = (window as unknown as TeamWindow).battle, acting = (session as unknown as { acting: Set<number> }).acting;

@@ -183,6 +183,10 @@ jobs:
         run: |
           npx playwright install --only-shell chromium &
           download=$!
+          if [[ ${{ matrix.id }} == solo-* ]]; then
+            node scripts/browser-sites.mjs &
+            sites=$!
+          fi
           if compgen -G 'packages/*.deb' > /dev/null; then
             # 讓 apt 排好互相依賴的套件升級順序。只在本次指令停用鏡像來源，
             # 避免同版本字型已在手邊，卻仍從 Ubuntu 下載一次。
@@ -192,6 +196,7 @@ jobs:
           # 輪替映像期間各台預裝內容可能不同，缺套件時照 Playwright 原流程補齊。
           npx playwright install-deps --dry-run chromium || npx playwright install-deps chromium
           wait "$download"
+          if [[ -n ${sites:-} ]]; then wait "$sites"; fi
       # 雲端沒有顯示卡，偶爾慢到趕不上某一格，所以沒過的最多再試兩次。真的壞掉的三次都不會過。
       - name: Chromium 滑鼠與觸控模擬
         shell: bash

@@ -82,6 +82,8 @@ html:has(#rotate:not([hidden])) .crew-hud { visibility: hidden; }
 
 .crew-hud #chatBar { position: absolute; right: calc(var(--sr) + 98px); top: var(--st); display: flex; gap: 2px; }
 /* 結算的標題和按鈕都在右半邊，聊天讓到左上角。 */
+/* 戰鬥中預留主動技的 78px 和間隔，聊天面板彈出時也不會往右下蓋住操作區。 */
+#ui:has(.battle) .crew-hud #chatPanel { right: calc(var(--sr) + 88px); transform-origin: bottom right; }
 #ui:has(.crew-results) .crew-hud :is(#chatBar, #chatPanel) { left: var(--sl); right: auto; }
 .crew-hud #chatBar .plate { width: 46px; height: 44px; --slant: 8px; }
 .crew-hud #chatBar .ic { font-size: 22px; --cut: var(--enamel-lo); }

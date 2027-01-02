@@ -974,13 +974,13 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
     };
   }
   function previewPair(seat: number, a: number, b: number): PairPreview | null {
-    return refusal({ kind: 'pair', seat, indices: [a, b] }) ? null : preview(snapshot(), seat, a, b);
+    return refusal({ kind: 'pair', seat, indices: [a, b] }) ? null : preview(snapshotSource(), seat, a, b);
   }
   function previewPartners(seat: number, first: number): PairPartner[] {
     const partners = (players[seat]?.row ?? []).flatMap((_, index) =>
       refusal({ kind: 'pair', seat, indices: [first, index] }) ? [] : [index]);
     if (!partners.length) return [];
-    const from = snapshot();
+    const from = snapshotSource();
     return partners.map(index => ({ index, ...preview(from, seat, first, index) }));
   }
 
@@ -1020,13 +1020,17 @@ function openBattle(setup: BattleSetup, saved: BattleSnapshot | null, watch: Wat
       seats: players.map(p => ({ hero: p.hero, weapon: p.weapon, passive: p.passive, style: p.cpuStyle, cpu: p.auto, name: p.name })),
     } });
   }
-  function snapshot(): BattleSnapshot {
-    return structuredClone({
+  // 只供同步預覽借用。openBattle 會為每種配法複製所有可寫狀態。
+  function snapshotSource(): BattleSnapshot {
+    return {
       version: snapshotVersion, setup, autoFollow, time, tasks, lastTask, start, rolls, rolled, drawn: huntWave.drawn,
       team: { wave, phase, boss, total, aid, best, bestOpening, flawless, paid, settled, teamHit, roarLoss, brokenBy,
         landed: [...landed], dragonCards, scattered, burnt, oldCount },
       encounter, seats: players,
-    });
+    };
+  }
+  function snapshot(): BattleSnapshot {
+    return structuredClone(snapshotSource());
   }
 
   if (saved) {

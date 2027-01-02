@@ -45,7 +45,8 @@ export const saveDrawing = async (context: BrowserContext, every = 500) => { if 
       deferred = !open;
       const changed: Figure[] = [];
       for (const figure of view.standees) {
-        if (!open && !figure.still && !firstAppearance(figure)) {
+        // 畫主畫布的格子也要記住已上傳的部件，避免下一格又當成第一次出現。
+        if (!figure.still && !firstAppearance(figure) && !open) {
           pending.add(figure);
           figure.still = true;
           changed.push(figure);

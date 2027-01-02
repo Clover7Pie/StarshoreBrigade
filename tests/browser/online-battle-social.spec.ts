@@ -116,6 +116,14 @@ for (const [width, height] of [[844, 390], [667, 375]] as const) {
     const { host, guest } = await battle(player);
     await host.setViewportSize({ width, height });
     await agree([host, guest]);
+    // 解析度改變後，等原尺寸的手牌移到新位置，再打開面板逐一檢查。
+    await host.evaluate(async () => {
+      const frame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
+      await frame(); await frame();
+      const moves = [...document.querySelectorAll('.hand .hc')].flatMap(card => card.getAnimations())
+        .filter(a => a instanceof CSSTransition && a.transitionProperty === 'translate');
+      await Promise.all(moves.map(move => move.finished.catch(() => {})));
+    });
     // 這幾塊的外框不能碰到任何一張手牌、主動技和援護斬；裡面的按鈕至少 44。
     const check = (selector: string) => host.evaluate(selector => {
       const box = (node: Element) => node.getBoundingClientRect(), problems: string[] = [], panel = document.querySelector(selector)!, area = box(panel);

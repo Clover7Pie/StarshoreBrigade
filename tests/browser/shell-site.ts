@@ -1,12 +1,9 @@
 import { expect as plainExpect, type Page, test as base } from '@playwright/test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { build, preview } from 'vite';
+import { serveSite } from './site-build';
 import { drawing, patient, patientExpect, patientPage, patientTest, quiet, saveDrawing } from './drawing';
 import { whole } from './player';
 
-// 每個測試程序自己建置一份遊戲（約 1 秒），用完刪掉，不依賴 dist/ 裡現有的內容。
+// 每個測試程序都有自己的伺服器，不依賴 dist/ 裡現有的內容。
 export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean | 'small' }, { site: string }>({
   // 怎麼畫 3D 畫面見 drawing.ts。測試都不依賴畫面速度。
   launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
@@ -19,15 +16,7 @@ export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean
     await use(context);
   },
   page: async ({ page }, use) => use(patientPage(page)),
-  site: [async ({}, use) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
-    await build({ logLevel: 'error', build: { outDir }, define: rehearsal });
-    const server = await preview({ configFile: false, build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
-    try { await use(server.resolvedUrls!.local[0]! + '?debug'); } finally {
-      await server.close();
-      await rm(outDir, { recursive: true, force: true });
-    }
-  }, { scope: 'worker', timeout: 60_000 }],
+  site: [async ({}, use) => serveSite('shell', use), { scope: 'worker', timeout: 60_000 }],
   /** 頁面上沒接住的錯誤，測試結束時必須是空的。 */
   errors: [async ({ page }, use) => {
     const errors: string[] = [];
@@ -37,8 +26,6 @@ export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean
   }, { auto: true }],
 }));
 export const expect = patientExpect(plainExpect);
-
-export const rehearsal = { 'import.meta.env.STARSHORE_TEST_REHEARSAL': 'true' };
 
 /** 第一場就用指定的練習戰況。只限開場佈置，測試中途重建畫面的步驟照常執行。 */
 export async function practice(page: Page, url: string, change?: object) {

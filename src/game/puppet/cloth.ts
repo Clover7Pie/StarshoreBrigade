@@ -11,10 +11,20 @@ const floor = 1306;
 
 export class Cloth {
   private strands: Map<string, Strand>;
+  private readonly scratch = new Map<string, Strand>();
+  private readonly moved: Float64Array;
   /** 擺動幅度，1 是完整。減少動態或低畫質時調小：風變弱，也比較不跟著身體轉。 */
   amount = 1;
 
-  constructor(private readonly skeleton: Skeleton, start: Posture) { this.strands = this.rest(start); }
+  constructor(private readonly skeleton: Skeleton, start: Posture) {
+    this.strands = this.rest(start);
+    let size = 0;
+    for (const [name, { p }] of this.strands) {
+      this.scratch.set(name, { p: new Float64Array(p.length), v: new Float64Array(p.length) });
+      size = Math.max(size, p.length);
+    }
+    this.moved = new Float64Array(size);
+  }
 
   /** 回到原形，掛在身上。 */
   private rest(posture: Posture) {
@@ -26,20 +36,26 @@ export class Cloth {
   }
   reset(posture: Posture) { this.strands = this.rest(posture); }
   /** 往前算一步。ms 是這一步結束的時刻。 */
-  step(posture: Posture, ms: number) { this.strands = this.next(posture, ms, clothStep); }
+  step(posture: Posture, ms: number) {
+    for (const [name, strand] of this.strands) {
+      this.strands.set(name, this.swing(this.skeleton.chains.get(name)!, strand, this.scratch.get(name)!, posture, ms / 1000, clothStep / 1000));
+      this.scratch.set(name, strand);
+    }
+  }
   /** 離上一步 since 毫秒時的樣子，不影響之後的計算。 */
   peek(posture: Posture, ms: number, since: number): Drape {
-    return new Map([...since > .01 ? this.next(posture, ms, since) : this.strands].map(([name, { p }]) => [name, p]));
-  }
-
-  private next(posture: Posture, ms: number, span: number) {
-    const made = new Map<string, Strand>();
-    for (const [name, strand] of this.strands) made.set(name, this.swing(this.skeleton.chains.get(name)!, strand, posture, ms / 1000, span / 1000));
+    const made = new Map<string, Float64Array>();
+    for (const [name, strand] of this.strands) {
+      const shown = since > .01 ? this.swing(this.skeleton.chains.get(name)!, strand, this.scratch.get(name)!, posture, ms / 1000, since / 1000) : strand;
+      // 外部可能保留這一格，不能讓後續的固定步長改寫它。
+      made.set(name, shown.p.slice());
+    }
     return made;
   }
 
-  private swing(chain: Chain, last: Strand, posture: Posture, t: number, dt: number): Strand {
-    const { links: n, phase, leg, turns, segment } = chain, { pose } = posture, p = last.p.slice(), v = last.v.slice(), [o, whole] = posture.hook(chain);
+  private swing(chain: Chain, last: Strand, next: Strand, posture: Posture, t: number, dt: number): Strand {
+    const { links: n, phase, leg, turns, segment } = chain, { pose } = posture, { p, v } = next, [o, whole] = posture.hook(chain);
+    p.set(last.p); v.set(last.v);
     const share = dt * 1000 / clothStep, pull = (s: number) => s >= 1 ? 1 : 1 - (1 - s) ** share, { stiff } = chain, inertia = chain.inertia * mix(.4, 1, this.amount), { follow } = chain, hang = (follow ? follow * Math.tanh(whole / follow) : whole) * mix(.3, 1, this.amount);
     // 掛點移動時大部分直接帶著走，剩下的就是延遲。
     const kx = (o[0] - last.p[0]!) * (1 - inertia), ky = (o[1] - last.p[1]!) * (1 - inertia);
@@ -54,7 +70,7 @@ export class Cloth {
     }
     // 從根部往外把每節拉回固定長度。before 是上一節相對原形轉了多少，這一節會被拉向同樣的角度。
     let before = hang;
-    const moved = new Float64Array((n + 1) * 2), bone = leg && posture[`leg${leg}`], lean = bone ? (Math.atan2(bone.ay, bone.ax) - bone.limb.angle * Math.PI / 180) * (chain.cling ?? .62) : 0;
+    const moved = this.moved, bone = leg && posture[`leg${leg}`], lean = bone ? (Math.atan2(bone.ay, bone.ax) - bone.limb.angle * Math.PI / 180) * (chain.cling ?? .62) : 0;
     for (let j = 1; j <= n; j++) {
       const x0 = p[j * 2 - 2]!, y0 = p[j * 2 - 1]!, rest = turns[j - 1]!, want = rest + before + (j === 1 ? lean : 0);
       let dx = p[j * 2]! - x0, dy = p[j * 2 + 1]! - y0;
@@ -74,6 +90,6 @@ export class Cloth {
     }
     for (let j = 1; j <= n; j++) for (const k of [0, 1]) v[j * 2 + k] = (p[j * 2 + k]! - last.p[j * 2 + k]! - (k ? ky : kx)) / dt - (j < n ? .9 * moved[j * 2 + 2 + k]! / dt : 0);
     for (let j = 1; j <= n; j++) { const m = Math.hypot(v[j * 2]!, v[j * 2 + 1]!); if (m > 14000) { v[j * 2]! *= 14000 / m; v[j * 2 + 1]! *= 14000 / m; } }
-    return { p, v };
+    return next;
   }
 }

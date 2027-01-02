@@ -2,16 +2,13 @@ import type { Page } from '@playwright/test';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, preview } from 'vite';
+import { preview } from 'vite';
+import { withSite } from './site-build';
 import { arrived, expect, test as base } from './shell-site';
 
 // 離線測試要能「換版」和「關掉伺服器」，所以每個測試用自己的一份建置和伺服器。
 export const test = base.extend<{ app: { url: string; dir: string; stop(): Promise<void> } }, { built: string }>({
-  built: [async ({}, use) => {
-    const outDir = await mkdtemp(join(tmpdir(), 'starshore-off-'));
-    await build({ logLevel: 'error', build: { outDir } });
-    try { await use(outDir); } finally { await rm(outDir, { recursive: true, force: true }); }
-  }, { scope: 'worker', timeout: 60_000 }],
+  built: [async ({}, use) => withSite('offline', use), { scope: 'worker', timeout: 60_000 }],
   app: async ({ built }, use) => {
     const dir = await mkdtemp(join(tmpdir(), 'starshore-off-site-'));
     await cp(built, dir, { recursive: true });

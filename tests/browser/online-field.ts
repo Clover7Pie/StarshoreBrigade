@@ -11,7 +11,9 @@ export const roomPage = roomEntrance + '?debug';
 
 export const create = (page: Page, name: string, { seats = 2, room = '討伐房', password = '', tint = '' } = {}) => openRoom(page, name, { seats, room, password, tint, url: roomPage });
 export const join = (page: Page, name: string, { room = '討伐房', tint = '' } = {}) => enter(page, name, room, { tint, url: roomPage });
-export const start = async (pages: readonly Page[]) => { for (const page of pages) await page.getByRole('button', { name: '準備開始' }).click(); };
+export const start = async (pages: readonly Page[]) => {
+  await Promise.all(pages.map(page => page.getByRole('button', { name: '準備開始' }).click()));
+};
 
 export const field = (page: Page) => page.locator('.battle');
 /** 戰鬥畫面進場了（不一定能出招）。 */
@@ -33,7 +35,7 @@ interface Party {
 export async function fight(player: () => Promise<Page>, names: readonly string[], party: Party = {}): Promise<[Page, Page, Page, Page]> {
   const pages = await gather(player, names, party);
   await start(pages);
-  for (const page of pages) await canPlay(page);
+  await Promise.all(pages.map(canPlay));
   return pages;
 }
 /** 只進房，還沒按準備。 */
@@ -44,11 +46,14 @@ export async function gather(player: () => Promise<Page>, names: readonly string
     if (save) await seed(page, save);
     await prepare?.(page, seat);
     await visit(page, name, { tint: tints[seat], url: roomPage });
+    if (!seat) {
+      await form(page, { seats: Math.max(2, names.length), room });
+      await inside(page, room);
+    }
     return page;
   }));
-  for (const [seat, page] of pages.entries()) {
-    if (seat) await knock(page, room);
-    else await form(page, { seats: Math.max(2, names.length), room });
+  for (const page of pages.slice(1)) {
+    await knock(page, room);
     await inside(page, room);
   }
   await expect(members(pages[0]!)).toHaveCount(names.length);
@@ -154,7 +159,7 @@ export const waveOver = (page: Page) => expect(nextButton(page).or(results(page)
 export async function playToDefeat(pages: readonly Page[]) {
   for (let wave = 0; wave < 10; wave++) {
     await Promise.all(pages.map(page => playOut(page, true)));
-    for (const page of pages) await waveOver(page);
+    await Promise.all(pages.map(waveOver));
     if (await results(pages[0]!).isVisible()) return;
     await nextButton(pages[0]!).click();
     for (const page of pages) await canPlay(page);
