@@ -27,13 +27,13 @@ test('全員準備後倒數 3、2、1 並發出聲音，結束後房間開始', 
   await expect(members(guest)).toHaveText([/小熊.*房主.*準備$/, /小狐.*未準備$/]);
   await expect(countdown(host)).toHaveText('');
 
+  // 每個數字只出現一秒，隔一陣子看一次會漏掉，所以從頭記下來。
+  for (const page of [host, guest]) await page.evaluate(() => {
+    const counted: string[] = (window as unknown as { counted: string[] }).counted = [];
+    new MutationObserver(() => { const text = document.querySelector('#countdown')?.textContent?.trim(); if (text && text !== counted.at(-1)) counted.push(text); }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
   await press(guest, '準備開始');
-  await expect(countdown(host)).toHaveText('3');
-  await expect(countdown(guest)).toHaveText('3');
-  await expect(countdown(guest)).toHaveText('2');
-  await expect(countdown(guest)).toHaveText('1');
-  await expect(countdown(host)).toHaveText('開始！');
-  await expect(countdown(guest)).toHaveText('開始！');
+  for (const page of [host, guest]) await expect.poll(() => page.evaluate(() => (window as unknown as { counted: string[] }).counted), { timeout: 15_000 }).toEqual(['3', '2', '1', '開始！']);
   expect(await countBeeps(host)).toBe(4);
   expect(await countBeeps(guest)).toBe(4);
 });

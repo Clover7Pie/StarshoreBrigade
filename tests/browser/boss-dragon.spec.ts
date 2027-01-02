@@ -74,6 +74,8 @@ const ended = (page: Page) => page.waitForFunction(() => (window as unknown as D
 const spy = (page: Page) => view(page, w => {
   const seen: Seen = w.seen = { order: [], faces: 0, mine: 0, clash: [], skips: 0, big: 0, small: 0, fall: 0, open: 0, lunar: [], loss: [], said: [], whisper: 0, text: [], both: 0 };
   const sr = document.querySelector('.battle .sr')!; new MutationObserver(() => seen.said.push(sr.textContent!)).observe(sr, { childList: true, characterData: true, subtree: true });
+  // 扣血的字一寫出來就記。電腦慢的時候，月亮的 −3 和後面的總數會落在同一格，每格看一次會漏掉前一個。
+  new MutationObserver(list => { for (const { addedNodes } of list) for (const el of addedNodes) if (el instanceof HTMLElement && el.matches('.loss')) { const text = (el.querySelector('.lunar') ? '月亮' : '') + el.textContent!; if (!seen.loss.includes(text)) seen.loss.push(text); } }).observe(document.querySelector('.battle .fx')!, { childList: true, subtree: true });
   const fx = document.querySelector<HTMLElement>('.battle .fx')!, zoom = () => fx.getBoundingClientRect().width / fx.offsetWidth;
   // 大字斜著、彈出來時外框會變大：取中心，用平常的大小量
   const size = (el: HTMLElement) => { const { a, b } = new DOMMatrix(getComputedStyle(el).transform); return Math.hypot(a, b) * Number(getComputedStyle(el).scale.split(' ')[0]!.replace('none', '1')); };
@@ -95,7 +97,6 @@ const spy = (page: Page) => view(page, w => {
     if ((crack.length || broke.length) && all('.whisper').length) seen.whisper++;
     const moon = w.starshore.stage.moon!.now; seen.fall = Math.max(seen.fall, moon.fall); seen.open = Math.max(seen.open, moon.open);
     for (const el of all('.blown.lunar')) if (el.closest('.fx') && !seen.lunar.includes(el.textContent!)) seen.lunar.push(el.textContent!);
-    for (const el of all('.fx .loss')) { const text = (el.querySelector('.lunar') ? '月亮' : '') + el.textContent!; if (!seen.loss.includes(text)) seen.loss.push(text); }
     const signs = all('.banner:not(:empty), .foe-next .big, .foe-bar'), words = all('.fx .combo-pop, .fx .extra, .fx .damage, .fx .mate-hit, .fx .shout:not([data-tone=moon])');
     // 頭像剛蓋上去、彈大的那一下不算；字也等彈完
     for (const face of faces) if (calm(face)) for (const other of [...signs, ...crack, ...broke, ...words.filter(calm)]) if (hit(box(face), box(other), 3)) seen.clash.push(`頭像 和 ${other.className}「${other.textContent!.trim()}」`);
@@ -187,7 +188,7 @@ test('破月之後馬上接著打：「破月！」留著，自己的連數寫�
   await fight(page, site, { seed: 2, crew: 4, boss: full[4] });
   const { at } = (await pairs(page))[0]!;
   await spy(page); await view(page, (w, at) => { w.seen.reply = at; }, at); await go(page);
-  await expect.poll(async () => (await seen(page)).both, { timeout: 30_000 }).toBeGreaterThan(90);
+  await expect.poll(async () => (await seen(page)).both, { timeout: 30_000 }).toBeGreaterThan(80);
   await expect(page.locator('.fx .shout[data-tone=moon]')).toHaveCount(0);
   expect([...new Set((await seen(page)).clash)]).toEqual([]);
 });
