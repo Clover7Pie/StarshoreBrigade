@@ -145,8 +145,22 @@ test('記號看過就消失並存檔，重新整理也不再出現', async ({ pa
   await expect(forge).toHaveAccessibleName(/有新東西：可以打造赤潮劍了/);
   await expect(page.locator('.port-new')).toHaveCount(4);
   expect(await hints(page)).toEqual([]);
+  // 減少動態時工坊進場很快，click 回來前港口可能已卸載。先記下實際出現的整份清單。
+  const notices = await page.evaluateHandle(() => {
+    const text: string[] = [];
+    const observer = new MutationObserver(() => {
+      const items = document.querySelectorAll('.port-card li');
+      if (!items.length) return;
+      text.push(...Array.from(items, li => li.textContent!.trim()));
+      observer.disconnect();
+    });
+    observer.observe(document.querySelector('.port-card')!, { childList: true, subtree: true });
+    return text;
+  });
   await forge.click();
-  await expect(page.locator('.port-card li')).toHaveText(['可以打造赤潮劍了']);
+  await expect.poll(() => notices.jsonValue()).toEqual(['可以打造赤潮劍了']);
+  await notices.dispose();
+  await arrived(page, 'forge');
   await page.getByRole('button', { name: '回港口' }).click();
   await mode(page, 'idle');
   await expect(forge).toHaveAccessibleName('工坊');

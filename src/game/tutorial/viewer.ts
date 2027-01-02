@@ -93,11 +93,10 @@ export async function openViewer(context: ScreenContext): Promise<ScreenView> {
     todo = null;
   };
   /** 每格往前推一點，直到引導出現。 */
-  const drive = (parts: Parts, gap: number) => {
+  const drive = (parts: Parts) => {
     const { session, hand, book } = parts;
     if (!todo || !coach) return;
     if (coach.guide.showing && (!todo.open || parts.rescue.seat !== null)) return reached(parts);
-    session.speed = beat === 'chain' ? 1 : Math.min(6, stride / Math.max(1, gap));
     if (session.holding('cast')) return session.resume('cast');
     if (coach.guide.showing) { view.el.querySelector<HTMLElement>('.mate-card.need')?.click(); return; }
     const send = (command: Command) => { session.command(command); };
@@ -112,12 +111,18 @@ export async function openViewer(context: ScreenContext): Promise<ScreenView> {
   return {
     el: view.el,
     enter() {
+      // 戰鬥會在 enter 時登記 tick。先用當格間隔決定檢視器快進速度，
+      // 免得上一格很快、這一格很慢時，一步越過隊友求援的時間。
+      const pace = context.stage.onFrame(gap => {
+        if (todo) parts.session.speed = beat === 'chain' ? 1 : Math.min(6, stride / Math.max(1, gap));
+      });
       view.enter?.();
       const parts = (window as unknown as { battle: Parts }).battle;
       const field: Field = { el: view.el, setup, session: parts.session, book: parts.book, hand: parts.hand, rescue: parts.rescue, aidBook: new AidBook(parts.session, setup), get seat() { return parts.seat; } };
       coach = new Coach(field, memory, { calm: () => context.device.calm, textures: context.device.textures });
       Object.assign(window, { coach });
-      unhook = context.stage.onFrame(gap => { drive(parts, gap); coach!.step(gap, view.el.classList.contains('starring') || parts.session.holding('deck')); });
+      const guide = context.stage.onFrame(gap => { drive(parts); coach!.step(gap, view.el.classList.contains('starring') || parts.session.holding('deck')); });
+      unhook = () => { pace(); guide(); };
     },
     leave() { unhook(); view.leave?.(); },
     dispose() { unhook(); coach?.dispose(); view.dispose?.(); },

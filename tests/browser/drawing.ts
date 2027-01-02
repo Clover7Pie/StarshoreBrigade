@@ -20,10 +20,19 @@ export const saveDrawing = async (context: BrowserContext, every = 500) => { if 
   let last = -Infinity, open = true;
   // 角色暫存圖只供這一格的主畫布取樣。主畫布原本就不畫的格子仍換姿勢、算尺寸、
   // 更新腳底與影子，僅把重複覆寫同張圖的工作併到下次取樣。新建或改尺寸照常畫。
-  type Figure = { still: boolean };
+  type Figure = { still: boolean; live: { scene: { traverseVisible(visit: (part: object) => void): void } } | null };
   type View = { standees: Set<Figure>; refresh(): void; set?: { body: { scene: object } };
     renderer: { getRenderTarget(): unknown; render(scene: object, camera: object): void } };
   const pending = new WeakSet<Figure>();
+  // 新露出的部件必須在這一格上傳。即使只出現一格，資源檢查也要看得到它。
+  const seen = new WeakSet<object>();
+  function firstAppearance(figure: Figure) {
+    let fresh = false;
+    figure.live?.scene.traverseVisible(part => {
+      if (!seen.has(part)) { seen.add(part); fresh = true; }
+    });
+    return fresh;
+  }
   function batch(view: View) {
     const refresh = view.refresh.bind(view), { renderer } = view, render = renderer.render.bind(renderer);
     let deferred = false;
@@ -31,7 +40,7 @@ export const saveDrawing = async (context: BrowserContext, every = 500) => { if 
       deferred = !open;
       const changed: Figure[] = [];
       for (const figure of view.standees) {
-        if (!open && !figure.still) {
+        if (!open && !figure.still && !firstAppearance(figure)) {
           pending.add(figure);
           figure.still = true;
           changed.push(figure);
