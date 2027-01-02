@@ -76,8 +76,6 @@ jobs:
   browser:
     name: 瀏覽器驗收 ${{ matrix.group.name }} ${{ matrix.part }}／12
     needs: build
-    # 暫時：main 不跑瀏覽器驗收，只憑建置那一關發布。要恢復就刪掉下一行，並把 deploy 的 needs 改回 [build, browser]。
-    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -115,7 +113,7 @@ jobs:
   deploy:
     name: 發布到 GitHub Pages
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
