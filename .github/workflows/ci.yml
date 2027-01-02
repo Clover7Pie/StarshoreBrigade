@@ -138,7 +138,7 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  # 19 組和單元測試可同時執行。連線每項開二到四個完整頁面，同一台一次一項。
+  # 19 組和單元測試可同時執行。連線每項開二到四個完整頁面，每台用較少的程序。
   browser:
     name: 瀏覽器驗收 ${{ matrix.name }}
     needs: [build, fonts]
@@ -169,6 +169,7 @@ jobs:
       - name: 核對本組 Playwright 實際選取的每一項
         run: node scripts/browser-plan.mjs check ${{ matrix.id }}
       - name: 取得建置結果
+        if: matrix.site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
@@ -180,6 +181,8 @@ jobs:
       - name: 安裝 Chromium 並核對所有系統依賴
         shell: bash
         run: |
+          npx playwright install --only-shell chromium &
+          download=$!
           if compgen -G 'packages/*.deb' > /dev/null; then
             # 讓 apt 排好互相依賴的套件升級順序。只在本次指令停用鏡像來源，
             # 避免同版本字型已在手邊，卻仍從 Ubuntu 下載一次。
@@ -188,10 +191,23 @@ jobs:
           fi
           # 輪替映像期間各台預裝內容可能不同，缺套件時照 Playwright 原流程補齊。
           npx playwright install-deps --dry-run chromium || npx playwright install-deps chromium
-          npx playwright install --only-shell chromium
+          wait "$download"
       # 雲端沒有顯示卡，偶爾慢到趕不上某一格，所以沒過的最多再試兩次。真的壞掉的三次都不會過。
       - name: Chromium 滑鼠與觸控模擬
-        run: npm run test:browser -- --test-list=.scratch/browser-plan/${{ matrix.id }}.txt --workers=${{ matrix.workers }} --retries=2 --fully-parallel --max-failures=20
+        shell: bash
+        run: |
+          nproc
+          head -n1 /proc/stat
+          trap 'head -n1 /proc/stat' EXIT
+          runner=()
+          case "${{ matrix.id }}" in
+            solo-1|solo-4|solo-7|solo-10|solo-13|online-3|online-6) ;;
+            *) if command -v xvfb-run && command -v xauth; then
+                 runner=(xvfb-run -a)
+                 export STARSHORE_GL=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1
+               fi ;;
+          esac
+          time "${runner[@]}" node scripts/browser-run.mjs --test-list=.scratch/browser-plan/${{ matrix.id }}.txt --workers=${{ matrix.workers }} --retries=2 --fully-parallel --max-failures=20
 
   deploy:
     name: 發布到 GitHub Pages

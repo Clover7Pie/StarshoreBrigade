@@ -5,7 +5,12 @@ import type { BrowserContext, LaunchOptions, Page } from '@playwright/test';
 export const soft = process.platform !== 'win32' || !!process.env.SOFT;
 
 /** 開瀏覽器的參數。軟體畫時介面不經過模擬的顯示卡，只有 3D 畫布用。 */
-export const drawing = (options: LaunchOptions): LaunchOptions => ({ ...options, args: [...options.args ?? [], ...soft ? ['--disable-gpu', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']] });
+export const drawing = (options: LaunchOptions): LaunchOptions => {
+  const args = process.env.STARSHORE_GL === 'mesa' && process.platform === 'linux'
+    ? ['--ozone-platform=x11', '--enable-gpu', '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist']
+    : soft ? ['--disable-gpu', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
+  return { ...options, args: [...options.args ?? [], ...args] };
+};
 
 /**
  * 軟體畫時省著畫：3D 畫布用很少的像素，而且隔一陣子才真的畫一次，中間留著上一張。

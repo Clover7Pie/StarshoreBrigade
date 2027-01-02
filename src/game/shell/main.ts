@@ -11,7 +11,7 @@ import { watchOrientation } from '../ui/rotate';
 import { watchScale } from '../ui/scale';
 import { showUnsupported } from '../ui/unsupported';
 import { setCurrentNav } from './current';
-import { missing3D, readDevice } from './device';
+import { open3D, readDevice } from './device';
 import { arrival, gotoAfterReload, peekArrival, rememberRoom } from './goto';
 import { settings } from './settings';
 
@@ -25,13 +25,25 @@ async function boot() {
   watchScale();
   // 「減少動態」以玩家的設定為準；沒選過時 settings 會跟著系統。
   const device = { ...readDevice(), get calm() { return settings.calm; } }, loading = new Loading(find('#loading')), game = find('#game');
-  const problem = missing3D();
-  if (problem) { showUnsupported(problem, device); loading.hide(); return; }
+  const canvas = find<HTMLCanvasElement>('#stage'), gl = open3D(canvas);
+  if (typeof gl === 'string') { showUnsupported(gl, device); loading.hide(); return; }
   loading.progress(.1);
+  // 載入舞台程式期間也要允許瀏覽器還回繪圖資源，之後由 Stage 接手。
+  const restore = (event: Event) => event.preventDefault();
+  canvas.addEventListener('webglcontextlost', restore);
   try {
     const { App } = await import('./app');
+    if (gl.isContextLost()) {
+      // 瀏覽器可能無法還原。讓玩家能重試，顯示卡問題不必清除離線資料。
+      const restored = await new Promise<boolean>(done => {
+        const resume = () => { clearTimeout(timer); done(true); };
+        const timer = setTimeout(() => { canvas.removeEventListener('webglcontextrestored', resume); done(false); }, 10_000);
+        canvas.addEventListener('webglcontextrestored', resume, { once: true });
+      });
+      if (!restored) { loading.fail(() => location.reload()); return; }
+    }
     loading.progress(.35);
-    const app = new App(find('#ui'), find<HTMLCanvasElement>('#stage'), loading, device);
+    const app = new App(find('#ui'), canvas, loading, device);
     watchOrientation(device, blocked => {
       game.inert = blocked;
       if (blocked) app.stage.hold('portrait'); else app.stage.resume('portrait');
@@ -71,7 +83,7 @@ async function boot() {
     console.error(error);
     // 壞掉的快取也可能讓遊戲開不起來：有網路就先清掉程式的快取再重來。
     loading.fail(() => void resetOffline().finally(() => location.reload()));
-  }
+  } finally { canvas.removeEventListener('webglcontextlost', restore); }
 }
 
 void boot();

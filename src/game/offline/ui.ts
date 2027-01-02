@@ -2,7 +2,7 @@
 import { openCampaign } from '../campaign/store';
 import type { Navigator } from '../shell/navigator';
 import { html } from '../ui/dom';
-import { applyUpdate, onOffline, snapshot } from './client';
+import { applyUpdate, hasUpdate, onOffline } from './client';
 import { backupDue, beatenCount, disk, standalone, writeBackup } from './install';
 import './offline.css';
 
@@ -51,7 +51,7 @@ export function watchNotices(nav: Navigator, apple: boolean) {
   function paint() {
     const top = nav.path.at(-1), home = top === 'title' || top === 'port';
     if (top === 'port' && !reminding) reminding = backupDue(apple, standalone(), openCampaign().save, disk());
-    const wanted = home ? [snapshot().update && !later ? update : null, top === 'port' && reminding ? backup : null] : [];
+    const wanted = home ? [hasUpdate() && !later ? update : null, top === 'port' && reminding ? backup : null] : [];
     // 沒變就不重放，鍵盤焦點才不會掉。
     const now = wanted.filter((item): item is HTMLElement => !!item);
     if (now.length !== bar.children.length || now.some((item, i) => bar.children[i] !== item)) bar.replaceChildren(...now);

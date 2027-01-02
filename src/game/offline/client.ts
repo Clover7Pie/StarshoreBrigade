@@ -42,6 +42,8 @@ export function snapshot(): Snapshot {
   const files = current ? withNext(current.files, next?.files ?? []) : [];
   return { status, bytes: sizeOf(files, have), total: sizeOf(files), all, have, update: updateReady };
 }
+/** 首頁提示只看有沒有新版，不必每下載一個檔案就重算整份清單大小。 */
+export const hasUpdate = () => updateReady;
 export function onOffline(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
 
 /** 沒網路時這隻首領還不能打。離線功能沒啟用、清單還沒拿到時不擋。 */
@@ -61,12 +63,21 @@ function ask(worker: ServiceWorker): Promise<Manifest> {
 async function scan(files: readonly OfflineFile[]) {
   const cache = await caches.open(FILES);
   const keys = new Set((await cache.keys()).map(request => request.url));
+  const pending: OfflineFile[] = [];
   for (const file of files) {
     const url = absolute(file.url);
     if (!keys.has(url)) { have.delete(file.url); continue; }
-    if (have.has(file.url)) continue;
-    const hit = await cache.match(url, { ignoreVary: true });
-    if (hit && (await hit.blob()).size === file.bytes) have.add(file.url); else await cache.delete(url, { ignoreVary: true });
+    if (!have.has(file.url)) pending.push(file);
+  }
+  // 一次只讀幾份，避免幾百個檔案逐一等待，也不讓所有圖和音樂一起進記憶體。
+  const batch = 4;
+  for (let i = 0; i < pending.length; i += batch) {
+    const results = await Promise.allSettled(pending.slice(i, i + batch).map(async file => {
+      const url = absolute(file.url);
+      const hit = await cache.match(url, { ignoreVary: true });
+      if (hit && (await hit.blob()).size === file.bytes) have.add(file.url); else await cache.delete(url, { ignoreVary: true });
+    }));
+    for (const result of results) if (result.status === 'rejected') throw result.reason;
   }
 }
 
@@ -95,7 +106,11 @@ async function pump() {
     const cache = await caches.open(FILES);
     const wanted = () => {
       const save = openCampaign().save;
-      return [...new Set([...next ? downloadOrder(next.files, save) : [], ...downloadOrder(current!.files, save)])];
+      const currentOrder = downloadOrder(current!.files, save);
+      if (!next) return currentOrder;
+      // 新舊清單的同一個檔案是兩個物件，按含雜湊的網址去重，仍先抓新版。
+      const first = downloadOrder(next.files, save), urls = new Set(first.map(file => file.url));
+      return [...first, ...currentOrder.filter(file => !urls.has(file.url))];
     };
     await scan(wanted());
     for (;;) {
@@ -212,7 +227,12 @@ export async function startOffline(reload: () => void) {
   // 安裝時空間不足，只有 service worker 知道。
   new BroadcastChannel('starshore-offline-news').onmessage = event => { if (event.data === 'full' && !current) set('full'); };
   addEventListener('online', resume);
-  addEventListener('offline', () => { if (current) void scan(current.files).then(() => set(snapshot().bytes === snapshot().total ? 'done' : 'offline')); });
+  addEventListener('offline', () => {
+    if (current) void scan(current.files).then(() => {
+      const { bytes, total } = snapshot();
+      set(bytes === total ? 'done' : 'offline');
+    });
+  });
   await setup();
 }
 

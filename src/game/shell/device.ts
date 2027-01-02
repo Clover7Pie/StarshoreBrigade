@@ -19,14 +19,12 @@ export function readDevice(): Device {
   };
 }
 
-/** 3D 需要 WebGL 2。能用回傳 null，不能用回傳原因。 */
-export function missing3D(): 'unsupported' | 'blocked' | null {
+/** 直接在舞台開 WebGL 2，讓 Stage 的 WebGLRenderer 沿用同一個繪圖環境。 */
+export function open3D(canvas: HTMLCanvasElement): WebGL2RenderingContext | 'unsupported' | 'blocked' {
   try {
-    const context = document.createElement('canvas').getContext('webgl2');
-    if (!context) return 'WebGL2RenderingContext' in window ? 'blocked' : 'unsupported';
-    // 只是試開，馬上還回去，免得佔用瀏覽器有限的名額。
-    context.getExtension('WEBGL_lose_context')?.loseContext();
-    return null;
+    // 第一次開啟時決定抗鋸齒與顯示卡選擇，須和 Stage 一致。其他屬性沿用 WebGL 2 預設值。
+    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+    return context ?? ('WebGL2RenderingContext' in window ? 'blocked' : 'unsupported');
   } catch { return 'blocked'; }
 }
 

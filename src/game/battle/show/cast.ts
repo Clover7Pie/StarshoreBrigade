@@ -94,15 +94,17 @@ const accents = ['#ff8a3c', '#8fe4ff', '#ffe14a', '#c77bff'] as const;
 /** costumes 是每一席穿哪一套，沒給就照這台裝置的存檔；nameOf 是場上的字怎麼稱呼這一席。 */
 export async function loadCast({ stage, scope, layer, setup, session, me, news, costumes = setup.seats.map(({ hero }) => wornBy(hero)), nameOf = seat => heroes[setup.seats[seat]!.hero].name }: { readonly costumes?: readonly string[]; readonly nameOf?: (seat: number) => string; readonly stage: Stage; readonly scope: ResourceScope; readonly layer: Group; readonly setup: BattleSetup; readonly session: BattleSession; readonly me: number; readonly news: News }): Promise<Cast> {
   const crew = setup.seats.length, homes = stations(crew, me), spots = perches(crew, me), effects = new Effects(stage, layer);
+  // 大招特寫和首領、隊員同時載入。特寫的素材與預熱工作由同一份 scope 收尾。
+  const special = new Special(stage, scope, layer, setup, session, costumes);
+  const priming = special.prepare(me);
   const [enter, ...people] = await Promise.all([loadFoe(scope, stage, setup.boss), ...setup.seats.map(async ({ hero, weapon: wanted }, seat) => {
     const weapon = wanted && swordIds().includes(wanted) ? wanted : plain;
     const [body, { art }] = await Promise.all([loadBody(scope, hero, weapon, costumes[seat]!), loadSword(scope, weapon)]);
     return { body, art };
   })]);
   // 全部載完才上場。之後不管是離開還是出錯，都由 scope 收。
-  // 大招特寫也在載入畫面後面先準備好，登場時才不會頓；網路太慢就不等，之後在背景補。
-  const special = new Special(stage, scope, layer, setup, session, costumes);
-  await Promise.race([special.prepare(me), new Promise(done => setTimeout(done, 4000))]);
+  // 隊員載好後仍給特寫原有的四秒，太慢時繼續在背景補。
+  await Promise.race([priming, new Promise(done => setTimeout(done, 4000))]);
   const foe = enter(), fighters = people.map(({ body, art }, seat) => new Fighter(stage, effects, body, art, homes[seat]!, spots[seat]!));
   // 冰晶護盾和反擊只有雪乃有，隊伍裡沒有她就不準備。
   const ices = setup.seats.map(({ hero }) => { if (hero !== 'yukino') return null; const ice = new Ice(stage, effects); layer.add(ice.root); return ice; });
