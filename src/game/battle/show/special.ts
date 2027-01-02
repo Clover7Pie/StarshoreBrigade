@@ -17,6 +17,7 @@ export class Special {
   private readonly people = new Map<number, Cutin | null>();
   private on: Cutin | null = null;
   private past = 0;
+  private shown = false;
 
   constructor(private readonly stage: Stage, private readonly scope: ResourceScope, private readonly layer: Group, private readonly setup: BattleSetup, private readonly session: BattleSession, private readonly costumes: readonly string[]) {}
 
@@ -41,7 +42,7 @@ export class Special {
   /** 還沒準備好就不演，不讓玩家等。 */
   play(seat: number, title: string) {
     if (!this.ready(seat)) return;
-    this.on = this.people.get(seat)!; this.past = 0;
+    this.on = this.people.get(seat)!; this.past = 0; this.shown = false;
     this.session.hold(reason);
     void this.on.play({ title });
   }
@@ -49,7 +50,9 @@ export class Special {
   /** ms 已經乘過倍速。 */
   advance(ms: number) {
     if (!this.on) return;
-    this.past += ms;
+    // 第一格的間隔包含出招前的時間。防連點從特寫真的上畫面那格開始算。
+    if (this.shown) this.past += ms;
+    this.shown = true;
     this.on.advance(ms);
     if (!this.on.playing) this.stop();
   }

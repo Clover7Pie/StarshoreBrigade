@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Battle } from '../../src/game/core';
 import { type BattleWindow, canPick, pickStill } from './battle-hand';
-import { arrived } from './shell-site';
+import { practice } from './shell-site';
 
 /** 這一份測試會用到、battle-hand.ts 沒有列出的部分。 */
 export type TeamWindow = Omit<BattleWindow, 'battle'> & { battle: BattleWindow['battle'] & { session: { holding(why: string): boolean }; rescue: { seat: number | null; pick: number | null } }; log: { kind: string; seat?: number; indices?: number[] }[] };
@@ -34,16 +34,8 @@ export async function until(page: Page, ready: (battle: Battle) => boolean) {
 
 /** 從指定的戰況開場。ask 是守住後由玩家選追擊或繼續配對；seats 是席位編號對應要改的血量、充能、護符。 */
 export async function begin(page: Page, site: string, { boss = 'crab', seed = 7, ask = false, life, seats, still = false }: { boss?: string; seed?: number; ask?: boolean; life?: number; /** 一能選牌就停住規則時間，隊友不會搶先出招。 */ still?: boolean; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> } = {}) {
-  await page.goto(`${site}&battle=${boss}&seed=${seed}${ask ? '&follow=ask' : ''}`);
-  await arrived(page, 'battle');
-  if (life !== undefined || seats) {
-    await page.evaluate(async change => {
-      const w = window as unknown as { battle: { rehearse(change: object): void }; starshore: { rebuild(): Promise<unknown> } };
-      w.battle.rehearse(change);
-      await w.starshore.rebuild();
-    }, { ...life === undefined ? {} : { boss: life }, ...seats ? { seats } : {} });
-    await arrived(page, 'battle');
-  }
+  const change = life !== undefined || seats ? { ...life === undefined ? {} : { boss: life }, ...seats ? { seats } : {} } : undefined;
+  await practice(page, `${site}&battle=${boss}&seed=${seed}${ask ? '&follow=ask' : ''}`, change);
   await (still ? pickStill : canPick)(page);
   await watch(page);
 }

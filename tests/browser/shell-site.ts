@@ -21,7 +21,7 @@ export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean
   page: async ({ page }, use) => use(patientPage(page)),
   site: [async ({}, use) => {
     const outDir = await mkdtemp(join(tmpdir(), 'starshore-game-'));
-    await build({ logLevel: 'error', build: { outDir } });
+    await build({ logLevel: 'error', build: { outDir }, define: rehearsal });
     const server = await preview({ configFile: false, build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
     try { await use(server.resolvedUrls!.local[0]! + '?debug'); } finally {
       await server.close();
@@ -37,6 +37,16 @@ export const test = patientTest(base.extend<{ errors: string[]; thrifty: boolean
   }, { auto: true }],
 }));
 export const expect = patientExpect(plainExpect);
+
+export const rehearsal = { 'import.meta.env.STARSHORE_TEST_REHEARSAL': 'true' };
+
+/** 第一場就用指定的練習戰況。只限開場佈置，測試中途重建畫面的步驟照常執行。 */
+export async function practice(page: Page, url: string, change?: object) {
+  const initial = change && await page.addInitScript(value => { Object.assign(window, { initialRehearsal: value }); }, change);
+  try { await page.goto(url); } finally { await initial?.dispose(); }
+  await arrived(page, 'battle');
+  if (change) plainExpect(await page.evaluate(() => 'initialRehearsal' in window)).toBe(false);
+}
 
 /** 等到某個畫面進場完成、可以操作。 */
 export const arrived = (page: Page, id: string) => page.waitForFunction(id => document.documentElement.dataset.screen === id, id, { timeout: 25_000 });

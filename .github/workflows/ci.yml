@@ -200,13 +200,10 @@ jobs:
           head -n1 /proc/stat
           trap 'head -n1 /proc/stat' EXIT
           runner=()
-          case "${{ matrix.id }}" in
-            solo-1|solo-4|solo-7|solo-10|solo-13|online-3|online-6) ;;
-            *) if command -v xvfb-run && command -v xauth; then
-                 runner=(xvfb-run -a)
-                 export STARSHORE_GL=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1
-               fi ;;
-          esac
+          if command -v xvfb-run && command -v xauth; then
+            runner=(xvfb-run -a)
+            export STARSHORE_GL=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1
+          fi
           time "${runner[@]}" node scripts/browser-run.mjs --test-list=.scratch/browser-plan/${{ matrix.id }}.txt --workers=${{ matrix.workers }} --retries=2 --fully-parallel --max-failures=20
 
   deploy:

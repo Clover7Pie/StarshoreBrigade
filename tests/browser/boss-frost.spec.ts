@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { log, type TeamWindow, until, watch } from './battle-team';
 import { startButton, whole } from './player';
@@ -32,9 +33,7 @@ const plain = (site: string) => site.replace('&puppet=chidori', '');
 const shot = async (page: Page, name: string) => { if (process.env.FROST_SHOTS) await page.screenshot({ path: `${process.env.FROST_SHOTS}/${page.viewportSize()!.width}x${page.viewportSize()!.height}-${name}.png` }); };
 const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
 async function fight(page: Page, site: string, change?: object, seed = 7) {
-  await page.goto(`${plain(site)}&battle=frost&seed=${seed}`);
-  await arrived(page, 'battle');
-  if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+  await practice(page, `${plain(site)}&battle=frost&seed=${seed}`, change);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);
   await page.waitForSelector('.battle:not(.deaf)');

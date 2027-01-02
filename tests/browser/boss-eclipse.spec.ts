@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
@@ -37,10 +38,7 @@ const starts = [828, 660, 468, 252] as const;
 interface Start { seed?: number; crew?: 1 | 2 | 4; wave?: number; boss?: number; seats?: Record<number, { health?: number; charge?: number; ward?: boolean }> }
 /** 進場之後規則時間先停著，隊友不會搶先出招。 */
 async function fight(page: Page, site: string, { seed = 7, crew = 4, ...change }: Start = {}) {
-  await page.goto(`${plain(site)}&battle=eclipse&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`);
-  await arrived(page, 'battle');
-  await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change);
-  await arrived(page, 'battle'); await pause(page);
+  await practice(page, `${plain(site)}&battle=eclipse&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`, change); await pause(page);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);
 }

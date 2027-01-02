@@ -1,5 +1,6 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
-import { log, type TeamWindow, until, watch } from './battle-team';
+import { clock, log, type TeamWindow, until, watch } from './battle-team';
 import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
 import { arrived, expect, test } from './puppet-site';
@@ -32,10 +33,9 @@ test.afterEach(() => expect(noise, '主控台不能有錯誤').toEqual([]));
 const plain = (site: string) => site.replace('&puppet=chidori', '');
 const shot = async (page: Page, name: string) => { if (process.env.LAVA_SHOTS) await page.screenshot({ path: `${process.env.LAVA_SHOTS}/${page.viewportSize()!.width}-${name}.png` }); };
 const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
-async function fight(page: Page, site: string, change?: object, seed = 7) {
-  await page.goto(`${plain(site)}&battle=lava&seed=${seed}`);
-  await arrived(page, 'battle');
-  if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+async function fight(page: Page, site: string, change?: object, seed = 7, still = false) {
+  await practice(page, `${plain(site)}&battle=lava&seed=${seed}`, change);
+  if (still) await clock(page, false);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);
   await page.waitForSelector('.battle:not(.deaf)');
@@ -89,7 +89,8 @@ async function told(page: Page, { ids, loss, markLoss, safe }: Choice) {
 }
 
 test('炸彈有自己的圖，不印表情符號；預覽寫出總共扣幾血、其中炸彈幾血，和核心算的相同', async ({ page, site }) => {
-  await fight(page, site, { boss: 100 });
+  // 比對同一手牌的全部預覽時停住規則時間，避免隊友在兩次讀取之間拆掉炸彈。
+  await fight(page, site, { boss: 100 }, 7, true);
   await expect.poll(() => view(page, w => w.starshore.stage.current)).toBe('lava');
   const bombs = await view(page, w => w.battle.session.battle.state().rows[w.battle.seat]!.hand.filter(({ mark }) => mark).map(({ id }) => id));
   expect(bombs.length).toBeGreaterThan(1);

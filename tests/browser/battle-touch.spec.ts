@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { patient } from './drawing';
 import { whole } from './player';
@@ -18,9 +19,7 @@ const view = <T, A = undefined>(page: Page, run: (window: Play, input: A) => T |
 /** known 是之前說過的話。 */
 async function fight(page: Page, site: string, boss: string, known: string[], change?: object, query = '&seed=7') {
   await page.addInitScript(save => { if (!localStorage.getItem('starshore.hunt.port.26')) localStorage.setItem('starshore.hunt.port.26', save); }, whole({ team: 4, maxTeam: 4, scene: 'port', story: ['prologue'], hints: known }));
-  await page.goto(`${site.replace('&puppet=chidori', '')}&battle=${boss}${query}`);
-  await arrived(page, 'battle');
-  if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+  await practice(page, `${site.replace('&puppet=chidori', '')}&battle=${boss}${query}`, change);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await page.waitForSelector('.battle[data-state=pick]:not(.deaf)', { timeout: 60_000 });
 }

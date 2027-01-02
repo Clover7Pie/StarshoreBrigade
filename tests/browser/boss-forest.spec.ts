@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { log, type TeamWindow, until, watch } from './battle-team';
 import { startButton, whole } from './player';
@@ -29,9 +30,7 @@ const plain = (site: string) => site.replace('&puppet=chidori', '');
 const shot = async (page: Page, name: string) => { if (process.env.FOREST_SHOTS) await page.screenshot({ path: `${process.env.FOREST_SHOTS}/${page.viewportSize()!.width}-${name}.png` }); };
 const canPick = (page: Page) => page.waitForSelector('.battle[data-state=pick]', { timeout: 60_000 });
 async function fight(page: Page, site: string, change?: object) {
-  await page.goto(`${plain(site)}&battle=forest&seed=7`);
-  await arrived(page, 'battle');
-  if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+  await practice(page, `${plain(site)}&battle=forest&seed=7`, change);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);
   // 跳過登場後有一小段時間不收點擊

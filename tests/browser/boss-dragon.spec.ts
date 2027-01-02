@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
@@ -36,10 +37,7 @@ const state = (page: Page) => view(page, w => w.battle.session.shown);
 const full = { 1: 87, 2: 174, 4: 367 } as const, dark = { 1: 39, 2: 77, 4: 163 } as const;
 /** 進場之後規則時間先停著，隊友不會搶先出招。 */
 async function fight(page: Page, site: string, { seed, crew, boss, seats }: { seed: number; crew: 1 | 2 | 4; boss: number; seats?: Record<number, { health: number }> }) {
-  await page.goto(`${plain(site)}&battle=dragon&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`);
-  await arrived(page, 'battle');
-  await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, { boss, ...seats ? { seats } : {} });
-  await arrived(page, 'battle');
+  await practice(page, `${plain(site)}&battle=dragon&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`, { boss, ...seats ? { seats } : {} });
   await pause(page);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);

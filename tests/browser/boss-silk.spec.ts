@@ -1,3 +1,4 @@
+import { practice } from './shell-site';
 import type { Page } from '@playwright/test';
 import { startButton, whole } from './player';
 import { expectTidy } from './shell-audit';
@@ -34,9 +35,7 @@ const pause = (page: Page) => view(page, w => w.battle.session.hold('test')), go
 interface Way { boss?: string; seed?: number; crew?: number; change?: object }
 /** 進場之後規則時間先停著，隊友不會搶先消牌。 */
 async function fight(page: Page, site: string, { boss = 'silk', seed = 7, crew = 4, change }: Way = {}) {
-  await page.goto(`${plain(site)}&battle=${boss}&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`);
-  await arrived(page, 'battle');
-  if (change) { await view(page, (w, change) => { w.battle.rehearse(change); document.documentElement.dataset.screen = ''; void w.starshore.rebuild(); }, change); await arrived(page, 'battle'); }
+  await practice(page, `${plain(site)}&battle=${boss}&seed=${seed}${crew < 4 ? `&crew=${crew}` : ''}`, change);
   await pause(page);
   await page.mouse.click(page.viewportSize()!.width * .35, 60);
   await canPick(page);

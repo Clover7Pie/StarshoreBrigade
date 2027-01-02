@@ -53,7 +53,7 @@ function plan() {
   const times = JSON.parse(readFileSync(data, 'utf8')), titles = list(), all = cases(titles);
   const matrix = [], assigned = [];
   mkdirSync(dir, { recursive: true });
-  for (const [online, count, workers] of [[false, 13, 4], [true, 6, 2]]) {
+  for (const [online, count, workers] of [[false, 13, 4], [true, 6, 3]]) {
     const jobs = Array.from({ length: count }, () => ({ lines: [], load: 0 }));
     // 同檔相鄰的短測試盡量一起跑，不必為每一小段重開瀏覽器和建置測試站。
     const blocks = [];

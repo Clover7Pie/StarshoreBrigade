@@ -76,7 +76,17 @@ function soloBattle({ setup, resume, pinFollow }: Pick<BattleRequest, 'setup' | 
 }
 
 export async function openBattle({ nav, stage, device, scope, layer }: ScreenContext): Promise<ScreenView> {
-  const booked = requestedBattle(), online = booked.online ?? null;
+  let booked = requestedBattle();
+  // 只在測試站佈置練習戰。仍走相同的開局、存檔和續打流程，免畫出立即拆掉的第一場。
+  if (import.meta.env.STARSHORE_TEST_REHEARSAL && debugging() && booked.practice && !booked.online && !booked.resume && !booked.tutorial) {
+    const seed = window as Window & { initialRehearsal?: Parameters<typeof rehearse>[2] };
+    if (seed.initialRehearsal) {
+      rehearse(booked.setup, soloBattle(booked), seed.initialRehearsal);
+      delete seed.initialRehearsal;
+      booked = requestedBattle();
+    }
+  }
+  const online = booked.online ?? null;
   const match = online ? { ...booked, setup: online.match.setup, trip: online.trip } : admit(booked, booked.practice ? null : openCampaign());
   // 這一場已經打完或放棄了，瀏覽器的下一頁又走進來：回港口，不從頭開一場新的。
   if (!match) { nav.backTo('port'); return { el: document.createElement('div') }; }
