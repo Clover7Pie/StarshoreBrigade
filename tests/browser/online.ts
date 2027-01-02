@@ -1,7 +1,10 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { type BrowserContext, expect as plainExpect, type Page, test as base } from '@playwright/test';
 import { drawing, patient, patientExpect, patientPage, patientTest, saveDrawing } from './drawing';
-import { createServer } from 'vite';
+import { build, preview } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { lobbyResponse, RoomDirectory } from '../../worker/rooms';
 
@@ -40,19 +43,31 @@ function localDirectory() {
   });
 }
 
-async function startSite() {
-  const signal = await signalServer();
+interface Site { url: string; signal: number; reset(): void }
+
+async function serve(outDir: string, port: number, use: (site: Site) => Promise<void>) {
+  // 每個 worker 只打包一次。保留原開發站的功能開關（含不啟用離線下載），
+  // 配對和大廳只連本機，設定也不會串到下一個測試站。
+  await build({
+    logLevel: 'error',
+    build: { outDir },
+    define: {
+      'import.meta.env.DEV': 'true',
+      'import.meta.env.PROD': 'false',
+      'import.meta.env.VITE_SIGNAL_PORT': JSON.stringify(String(port)),
+      'import.meta.env.VITE_LOBBY_URL': JSON.stringify('/api/rooms'),
+    },
+  });
   // 每個測試換一份新的大廳，前一個測試留下的房間不會影響下一個。
   const lobby = { directory: localDirectory() };
-  process.env.VITE_SIGNAL_PORT = String(signal.port);
-  process.env.VITE_LOBBY_URL = '/api/rooms';
-  const vite = await createServer({
-    server: { host: '127.0.0.1', port: 0, hmr: false },
-    clearScreen: false,
+  const vite = await preview({
+    configFile: false,
+    build: { outDir },
+    preview: { host: '127.0.0.1', port: 0 },
     logLevel: 'error',
     plugins: [{
       name: 'test-lobby',
-      configureServer(server) {
+      configurePreviewServer(server) {
         server.middlewares.use(async (incoming, outgoing, next) => {
           if (!incoming.url?.startsWith('/api/rooms')) return next();
           const chunks: Buffer[] = [];
@@ -67,18 +82,22 @@ async function startSite() {
       },
     }],
   });
-  await vite.listen();
-  const url = vite.resolvedUrls?.local[0];
-  if (!url) throw Error('無法取得測試站網址');
-  return { url, signal: signal.port, reset: () => { lobby.directory = localDirectory(); }, close: async () => { await vite.close(); await signal.close(); } };
+  try {
+    const url = vite.resolvedUrls?.local[0];
+    if (!url) throw Error('無法取得測試站網址');
+    await use({ url, signal: port, reset: () => { lobby.directory = localDirectory(); } });
+  } finally { await vite.close(); }
 }
 
-export const test = patientTest(base.extend<{ player: () => Promise<Page> }, { site: { url: string; signal: number; reset(): void } }>({
+export const test = patientTest(base.extend<{ player: () => Promise<Page> }, { site: Site }>({
   // 戰鬥畫面是 3D 的，怎麼畫見 drawing.ts。
   launchOptions: [async ({ launchOptions }, use) => use(drawing(launchOptions)), { scope: 'worker' }],
   site: [async ({}, use) => {
-    const site = await startSite();
-    try { await use(site); } finally { await site.close(); }
+    const outDir = await mkdtemp(join(tmpdir(), 'starshore-online-'));
+    try {
+      const signal = await signalServer();
+      try { await serve(outDir, signal.port, use); } finally { await signal.close(); }
+    } finally { await rm(outDir, { recursive: true, force: true }); }
   }, { scope: 'worker' }],
   // 每位玩家各自一個獨立的瀏覽器環境，不共用本機儲存。
   player: async ({ browser, site }, use) => {
@@ -97,7 +116,7 @@ export const test = patientTest(base.extend<{ player: () => Promise<Page> }, { s
       page.setDefaultTimeout(patient(8000, 6));
       return page;
     });
-    for (const context of contexts) await context.close();
+    await Promise.all(contexts.map(context => context.close()));
   },
 }));
 export const expect = patientExpect(plainExpect);

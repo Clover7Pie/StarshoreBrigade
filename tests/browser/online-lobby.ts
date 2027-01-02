@@ -23,7 +23,7 @@ export const roomEntrance = '/room.html';
 /** 打開網址，等到大廳出現。 */
 export async function openLobby(page: Page, url = roomEntrance) {
   await page.goto(url);
-  // 要先經過首頁才到房間；測試站剛啟動時，第一次開頁要一層一層抓六百多個沒打包的檔案，電腦忙的時候會超過平常的 8 秒。
+  // 要先經過首頁才到房間，等真正能輸入名稱再操作。
   await page.getByRole('textbox', { name: '玩家 ID' }).waitFor({ timeout: patient(30_000) });
 }
 

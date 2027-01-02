@@ -3,7 +3,7 @@ import { patient } from './drawing';
 import type { Locator, Page } from '@playwright/test';
 import type { BattleState } from '../../src/game/core';
 import { expect } from './online';
-import { enter, members, openRoom, rows, seed, roomEntrance } from './online-lobby';
+import { enter, form, inside, knock, members, openRoom, rows, seed, roomEntrance, visit } from './online-lobby';
 export { members, rows };
 
 /** 帶 ?debug 才讀得到規則狀態。 */
@@ -38,13 +38,18 @@ export async function fight(player: () => Promise<Page>, names: readonly string[
 }
 /** 只進房，還沒按準備。 */
 export async function gather(player: () => Promise<Page>, names: readonly string[], { room = '討伐房', tints = [], save, prepare }: Party = {}) {
-  const pages: Page[] = [];
-  for (const [seat, name] of names.entries()) {
-    const page = await player(), tint = tints[seat];
-    pages.push(page);
+  // 不同玩家可以同時載入大廳。建房、重整清單、加入仍照席次進行，避免隨網速換座位。
+  const pages = await Promise.all(names.map(async (name, seat) => {
+    const page = await player();
     if (save) await seed(page, save);
     await prepare?.(page, seat);
-    if (seat) await join(page, name, { room, tint }); else await create(page, name, { seats: Math.max(2, names.length), room, tint });
+    await visit(page, name, { tint: tints[seat], url: roomPage });
+    return page;
+  }));
+  for (const [seat, page] of pages.entries()) {
+    if (seat) await knock(page, room);
+    else await form(page, { seats: Math.max(2, names.length), room });
+    await inside(page, room);
   }
   await expect(members(pages[0]!)).toHaveCount(names.length);
   return pages as [Page, Page, Page, Page];

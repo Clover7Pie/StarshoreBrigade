@@ -17,8 +17,26 @@ env:
   LOBBY_URL: https://starshore-lobby.combo-master-tcg.workers.dev/api/rooms
 
 jobs:
+  unit:
+    name: 單元測試與戰鬥基準比對
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: unit-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+
   build:
-    name: 規則與網站建置
+    name: 型別、網站建置與測試分組
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # 同一分支有新的推送就取消還在驗收的舊版，免得舊版較晚跑完、蓋掉新版。
@@ -27,6 +45,7 @@ jobs:
       cancel-in-progress: true
     outputs:
       index_sha: ${{ steps.site.outputs.index_sha }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,8 +58,17 @@ jobs:
         run: npm ci
       - name: TypeScript 型別檢查
         run: npm run typecheck
-      - name: 單元測試與戰鬥基準比對
-        run: npm run test:unit
+      - name: 列出所有瀏覽器測項，依歷史耗時分配
+        id: plan
+        run: node scripts/browser-plan.mjs
+      - name: 傳遞各組清單
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-plan
+          path: .scratch/browser-plan/*.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Vite 正式建置
         run: npm run build:site
         env:
@@ -71,23 +99,18 @@ jobs:
           path: dist
           include-hidden-files: true
 
-  # 完整瀏覽器測試分成單人和連線兩組，各拆 12 份同時跑，每份都測上面建置的同一份網站；任何一份沒過就不發布。
-  # 連線測試一條就開二到四個遊戲頁，所以一次只跑一條。
+  # 19 組和單元測試可同時執行。連線每項開二到四個完整頁面，同一台一次一項。
   browser:
-    name: 瀏覽器驗收 ${{ matrix.group.name }} ${{ matrix.part }}／12
+    name: 瀏覽器驗收 ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       # 一份失敗時其他份照樣跑完，一次看到所有問題。
       fail-fast: false
-      matrix:
-        group:
-          - { name: 單人, files: 'browser.(?!online-)', workers: 2 }
-          - { name: 連線, files: 'browser.online-', workers: 1 }
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     concurrency:
-      group: browser-${{ matrix.group.name }}-${{ matrix.part }}-${{ github.ref }}
+      group: browser-${{ matrix.id }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +122,13 @@ jobs:
           cache: npm
       - name: 依鎖檔安裝套件
         run: npm ci
+      - name: 取得測試分組
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-plan
+          path: .scratch/browser-plan
+      - name: 核對本組 Playwright 實際選取的每一項
+        run: node scripts/browser-plan.mjs check ${{ matrix.id }}
       - name: 取得建置結果
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -108,12 +138,12 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       # 雲端沒有顯示卡，偶爾慢到趕不上某一格，所以沒過的最多再試兩次。真的壞掉的三次都不會過。
       - name: Chromium 滑鼠與觸控模擬
-        run: npm run test:browser -- '${{ matrix.group.files }}' --workers=${{ matrix.group.workers }} --retries=2 --fully-parallel --max-failures=20 --shard=${{ matrix.part }}/12
+        run: npm run test:browser -- --test-list=.scratch/browser-plan/${{ matrix.id }}.txt --workers=${{ matrix.workers }} --retries=2 --fully-parallel --max-failures=20
 
   deploy:
     name: 發布到 GitHub Pages
     if: github.ref == 'refs/heads/main'
-    needs: [build, browser]
+    needs: [build, unit, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

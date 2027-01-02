@@ -18,8 +18,48 @@ export const saveDrawing = async (context: BrowserContext, every = 500) => { if 
   // 只有舞台會問這個值；網頁本身的縮放不變，版面不會跑掉。
   Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => .25 });
   let last = -Infinity, open = true;
-  // 比舞台早登記，所以每一格都先跑。
-  requestAnimationFrame(function beat(now) { requestAnimationFrame(beat); open = now - last >= every; if (open) last = now; });
+  // 角色暫存圖只供這一格的主畫布取樣。主畫布原本就不畫的格子仍換姿勢、算尺寸、
+  // 更新腳底與影子，僅把重複覆寫同張圖的工作併到下次取樣。新建或改尺寸照常畫。
+  type Figure = { still: boolean };
+  type View = { standees: Set<Figure>; refresh(): void; set?: { body: { scene: object } };
+    renderer: { getRenderTarget(): unknown; render(scene: object, camera: object): void } };
+  const pending = new WeakSet<Figure>();
+  function batch(view: View) {
+    const refresh = view.refresh.bind(view), { renderer } = view, render = renderer.render.bind(renderer);
+    let deferred = false;
+    view.refresh = () => {
+      deferred = !open;
+      const changed: Figure[] = [];
+      for (const figure of view.standees) {
+        if (!open && !figure.still) {
+          pending.add(figure);
+          figure.still = true;
+          changed.push(figure);
+        } else if (open && pending.delete(figure) && figure.still) {
+          // 這一格姿勢未變，但上次改姿勢後還沒畫過。
+          figure.still = false;
+          changed.push(figure);
+        }
+      }
+      try { refresh(); } finally { for (const figure of changed) figure.still = open; }
+    };
+    // 暫停時改尺寸、或切鏡位等著色器期間跨格，也必須在主畫布取樣前補齊。
+    renderer.render = (scene, camera) => {
+      if (open && deferred && scene === view.set?.body.scene && !renderer.getRenderTarget()) view.refresh();
+      render(scene, camera);
+    };
+  }
+  let batched = false;
+  // 比舞台早登記，所以每一格都先跑。逐格讀色的測試不合併。
+  requestAnimationFrame(function beat(now) {
+    requestAnimationFrame(beat);
+    open = now - last >= every;
+    if (open) last = now;
+    if (every && !batched) {
+      const view = (window as unknown as { starshore?: { stage: View } }).starshore?.stage;
+      if (view) { batch(view); batched = true; }
+    }
+  });
   const canvas = HTMLCanvasElement.prototype, get = canvas.getContext;
   canvas.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) { return get.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...options, antialias: false } : options); } as typeof get;
   const gl = WebGL2RenderingContext.prototype, elsewhere = new WeakSet<WebGL2RenderingContext>(), bind = gl.bindFramebuffer;

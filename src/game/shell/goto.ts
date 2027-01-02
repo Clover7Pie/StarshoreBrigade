@@ -8,6 +8,11 @@ export function gotoAfterReload(screen: string) {
   location.reload();
 }
 
+/** 預看目的地；還要先載入標題時，保留到載入完成再取出。 */
+export function peekArrival() {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+
 /** 取出並清掉要去的畫面。 */
 export function arrival(): string | null {
   try {

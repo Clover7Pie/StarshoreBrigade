@@ -265,15 +265,25 @@ test('打贏接戰後對話：鏡頭先回到鏡位，首領的位置和直接�
 
 test('重進十次，貼圖和模型不會越用越多', async ({ page, site }) => {
   test.setTimeout(120_000);
+  // loaded 只等資產。立繪第一格還沒走進來，Three 尚未登記它的貼圖與模型。
+  // 每次都在同一句、千鳥完整入場並畫過之後量，保留原本至少 400 毫秒的等待。
+  const ready = async () => {
+    await view(page, w => w.story.loaded);
+    await Promise.all([
+      page.waitForTimeout(400),
+      page.waitForFunction(() => (window as unknown as Tale).story.portraits.get('chidori')?.there === 1),
+    ]);
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => done())));
+    await line(page, 1);
+  };
   await start(page, site + 'before-crab');
-  await view(page, w => w.story.loaded);
-  await page.waitForTimeout(400);
+  await ready();
   const count = async () => { const { textures, geometries } = await stats(page); return { textures, geometries }; };
   await view(page, w => w.starshore.rebuild());
-  await view(page, w => w.story.loaded); await page.waitForTimeout(400);
+  await ready();
   const first = await count(), empty = await view(page, w => w.starshore.rebuild());
   for (let i = 0; i < 9; i++) await view(page, w => w.starshore.rebuild());
-  await view(page, w => w.story.loaded); await page.waitForTimeout(400);
+  await ready();
   expect(await count()).toEqual(first);
   expect(await view(page, w => w.starshore.rebuild())).toMatchObject({ textures: empty.textures, geometries: empty.geometries });
 });

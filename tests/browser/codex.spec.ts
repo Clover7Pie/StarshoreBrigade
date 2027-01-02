@@ -267,6 +267,8 @@ test('每隻首領站在自己的戰場：換的時候沒有一格是空場景�
   await page.evaluate(() => { (window as unknown as Watched).drawn = []; for (const id of ['stone', 'forest', 'lava', 'frost']) document.querySelector<HTMLElement>(`.codex-shelf [data-boss=${id}]`)!.click(); });
   await expect(page.locator('.codex-window.live[data-shown=frost]')).toBeVisible({ timeout: 20_000 });
   expect(await field(page)).toBe('frost');
+  // swap 恢復舞台時先登記下一格，data-shown 隨即更新；等這一格真的畫完再核對完整紀錄。
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => done())));
   expect(new Set(await page.evaluate(() => (window as unknown as Watched).drawn.map(([set]) => set)))).toEqual(new Set(['sand', 'frost']));
   // 載到一半就離開，港口照常
   await shelf(page).nth(6).click();

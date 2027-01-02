@@ -115,6 +115,9 @@ test('結局前後的港口：還沒看結局時照最後一戰寫，看完只�
   // 下次進港口時補演，演完章節牌換掉，按鈕改放別隻。
   await page.evaluate(() => localStorage.setItem('starshore.hunt.results.replay', '1'));
   await begin(page, site);
+  // 先到港口才會非同步載入補播程式。等結局進場，免得把載入中的港口當成已經演完。
+  await arrived(page, 'story');
+  await expect(page.locator('.story')).toHaveAttribute('data-story', 'ending');
   expect(await homeward(page)).toEqual(['ending', 'credits']);
   await expect(page.locator('.port')).toHaveAttribute('data-crew', 'ready', { timeout: 30_000 });
   await page.waitForTimeout(800);

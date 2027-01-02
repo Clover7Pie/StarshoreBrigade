@@ -13,6 +13,8 @@ const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export class Stage {
   readonly camera = new PerspectiveCamera(36, 2, .1, 900);
   private readonly renderer: WebGLRenderer;
+  private width = 0;
+  private height = 0;
   private readonly held = new Set<string>();
   private set: { id: string; body: StageSet; scope: ResourceScope } | null = null;
   private shot = '';
@@ -340,13 +342,17 @@ export class Stage {
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, sharpness[this.grade]));
-    this.renderer.setSize(width, height, false);
+    // 調整設定、換場景和 ResizeObserver 可能連續通知。重設相同尺寸也會清空畫布。
+    const ratio = Math.min(devicePixelRatio, sharpness[this.grade]);
+    if (width === this.width && height === this.height && ratio === this.renderer.getPixelRatio()) return;
+    this.renderer.setDrawingBufferSize(width, height, ratio);
+    this.width = width;
+    this.height = height;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.settle();
     // 改尺寸會清空畫布，暫停中也要補一格。
-    if (this.set) this.renderer.render(this.set.body.scene, this.camera);
+    if (this.set && this.base) this.renderer.render(this.set.body.scene, this.camera);
   }
 
   private run() {
@@ -372,12 +378,14 @@ export class Stage {
     this.time += moving;
     if (this.walk) this.step(moving); else this.settle();
     this.set.body.update?.(this.time, moving, this.camera);
-    this.refresh();
     if (this.burst) {
       this.burst.left = Math.max(0, this.burst.left - delta);
       this.burst.mesh.visible = this.burst.left > 0;
       this.burst.mesh.material.uniforms.power!.value = this.burst.power * (this.burst.left / this.burst.seconds) ** 1.5;
     }
+    // prepare 到 cut 之間仍在載入遮罩下，時間照走，等鏡位就緒再把角色和場景畫出來。
+    if (!this.base) return;
+    this.refresh();
     this.renderer.render(this.set.body.scene, this.camera);
   };
 

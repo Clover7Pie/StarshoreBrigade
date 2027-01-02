@@ -33,6 +33,7 @@ export class Standee {
   private readonly body: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly shade: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly spot = new Vector3();
+  private readonly clearColor = new Color();
   private readonly own: { map: { value: Texture | null }; packed: { value: number }; size: { value: Vector2 }; foot: { value: number }; feet: { value: Vector3 }; facing: { value: number }; soles: { value: [Vector3, Vector3] }; glow: { value: Color }; glowing: { value: number }; fade: { value: number } };
   private readonly live: { scene: Scene; camera: OrthographicCamera; target: WebGLRenderTarget } | null = null;
   private readonly made: Texture | null = null;
@@ -104,10 +105,11 @@ export class Standee {
     const grown = tall > target.height * 1.12 || tall < target.height * .7;
     if (grown) target.setSize(wide, tall);
     if (this.still && !grown) return;
-    const before = renderer.getRenderTarget(), color = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
+    const before = renderer.getRenderTarget(), color = renderer.getClearColor(this.clearColor), alpha = renderer.getClearAlpha();
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 0);
-    renderer.clear();
+    // render 預設會先清空貼圖。只有關掉自動清除時才需要自己清。
+    if (!renderer.autoClear || !renderer.autoClearColor || !renderer.autoClearDepth || !renderer.autoClearStencil) renderer.clear();
     renderer.render(scene, camera);
     renderer.setClearColor(color, alpha);
     renderer.setRenderTarget(before);

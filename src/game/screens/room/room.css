@@ -35,12 +35,13 @@
 /* 別人選走的顏色畫上禁止符號 */
 .swatch.banned i { filter: saturate(.45); }
 .swatch.banned::after { content: ""; position: absolute; width: 34px; height: 34px; box-sizing: border-box; border: 4px solid #e0392f; border-radius: 50%; background: linear-gradient(45deg, transparent 45%, #e0392f 45% 55%, transparent 55%); }
-.rm-me { width: var(--me); gap: 6px; padding-block: 10px 10px; }
+/* 共用的編成樣式可能後載入，房間的尺寸與位置必須優先，避免人數遮住退出鈕。 */
+.rm .rm-me { width: var(--me); gap: 6px; padding-block: 10px 10px; }
 .rm-mine { display: grid; align-content: center; flex: 1; }
 .rm-mine .rm-badge label { display: grid; gap: 2px; } .rm-mine .rm-badge { gap: 10px; } .rm-mine #colors { grid-template-columns: repeat(4, 1fr); }
 
 /* ── 大廳 ── */
-.rm-hall { left: calc(var(--sl) + var(--me) + 16px); width: auto; padding-block: 8px 12px; }
+.rm .rm-hall { left: calc(var(--sl) + var(--me) + 16px); width: auto; padding-block: 8px 12px; }
 .rm-hall header { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .rm-hall h2 { font-size: 20px; font-weight: 900; }
 .rm-hall header .plate { height: 44px; } .rm-hall header .plate-row { font-size: 15px; padding: 0 14px; } .rm-hall header .ic { font-size: 18px; }
@@ -63,7 +64,7 @@
 #alert::before { background: linear-gradient(#c8334c, var(--hurt-lo)); }
 
 /* ── 房間左邊：人數、密碼、聊天 ── */
-.rm-side { left: var(--sl); right: auto; top: calc(var(--st) + 50px); bottom: var(--sb); width: var(--side); padding-block: 6px 12px; gap: 4px; }
+.rm .rm-side { left: var(--sl); right: auto; top: calc(var(--st) + 50px); bottom: var(--sb); width: var(--side); padding-block: 6px 12px; gap: 4px; }
 .rm-info { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 #count i { font-style: normal; } #count { font-size: 15px; font-weight: 900; white-space: nowrap; color: var(--enamel-lo); }
 #passwordBox { display: flex; align-items: center; }

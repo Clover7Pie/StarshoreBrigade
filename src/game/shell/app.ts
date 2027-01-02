@@ -1,5 +1,7 @@
 import { type Group, Group as Layer } from 'three';
 import { audio } from '../audio';
+import { openCampaign } from '../campaign/store';
+import { watchSaveTrouble } from '../ui/save-trouble';
 import { applySettings } from './apply-settings';
 import { slowNotice, watchDowngrade } from './downgrade';
 import { settings } from './settings';
@@ -37,9 +39,20 @@ export class App {
     this.stage = new Stage(canvas, device.textures, device.calm);
     applySettings(settings, this.stage, document.documentElement);
     this.slow = watchDowngrade({ stage: this.stage, settings, show: slowNotice(ui) });
-    this.nav.onChange(() => void this.sync());
     addEventListener('keydown', event => { this.keyboard = true; if (event.key === 'Escape') this.nav.back(); });
     addEventListener('pointerdown', () => { this.keyboard = false; if (this.busy) this.stage.hurry(); });
+  }
+
+  /** 先建好導覽和瀏覽器歷史。直達時保留標題的初始化，等真的返回才載入標題場景。 */
+  start(first?: 'battle' | 'room') {
+    if (first) {
+      openCampaign();
+      watchSaveTrouble(this.nav);
+      audio.music('title');
+      this.nav.open(first);
+    }
+    this.nav.onChange(() => void this.sync());
+    return this.sync();
   }
 
   /** 把畫面追到導覽堆疊的樣子。 */

@@ -8,6 +8,11 @@ import { agree, bossOf, canPlay, comeBack, entered, gather as enterRoom, members
 test.use({ reducedMotion: 'reduce' });
 
 const countdown = (page: Page) => page.locator('#countdown');
+// 3 只顯示一秒。最後一人按準備時就同時看四個畫面，避免等前一頁時漏看其他頁。
+const lastReady = (pages: Page[]) => Promise.all([
+  ...pages.map(page => expect(countdown(page)).toHaveText('3')),
+  pages[3]!.getByRole('button', { name: '準備開始' }).click(),
+]);
 // 四位玩家進同一個房間：房主建房，其他人從大廳加入。
 const gather = (player: () => Promise<Page>) => enterRoom(player, ['房主', '客1', '客2', '客3'], { room: '四人房' });
 async function startBattle(pages: Page[]) {
@@ -22,8 +27,7 @@ test('四人從大廳進房、準備倒數、戰鬥打到結算，房主帶大�
   // 四個人都準備之後倒數，所有人看到同樣的倒數。
   for (const page of pages.slice(0, 3)) await page.getByRole('button', { name: '準備開始' }).click();
   await expect(countdown(host)).toHaveText('');
-  await pages[3].getByRole('button', { name: '準備開始' }).click();
-  for (const page of pages) await expect(countdown(page)).toHaveText('3');
+  await lastReady(pages);
   for (const page of pages) await canPlay(page);
   const boss = await bossOf(host);
   await agree(pages);
@@ -47,8 +51,8 @@ test('倒數中有人斷線：倒數取消，剩下的人回到未準備', async
   test.setTimeout(120_000);
   const pages = await gather(player);
   const [host, one, two, three] = pages;
-  for (const page of pages) await page.getByRole('button', { name: '準備開始' }).click();
-  for (const page of pages) await expect(countdown(page)).toHaveText('3');
+  for (const page of pages.slice(0, 3)) await page.getByRole('button', { name: '準備開始' }).click();
+  await lastReady(pages);
   await three.close();
   for (const page of [host, one, two]) {
     await expect(members(page)).toHaveCount(3, { timeout: 20_000 });
